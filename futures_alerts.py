@@ -75,7 +75,7 @@ def fetch_xt_klines(symbol, interval="15m", limit=100):
     clean = symbol.replace("1000", "").lower().replace("usdt", "")
     xt_symbol = f"{clean}_usdt"
     
-    url = f"https://fapi.xt.com/future/market/v1/public/kline?symbol={xt_symbol}&interval={interval}&limit={limit}"
+    url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={xt_symbol}&interval={interval}&limit={limit}"
     try:
         res = requests.get(url, timeout=12)
         if res.status_code == 200:
@@ -96,7 +96,7 @@ def fetch_xt_klines(symbol, interval="15m", limit=100):
     except Exception:
         pass
         
-    spot_url = f"https://sapi.xt.com/v4/public/kline?symbol={xt_symbol}&interval={interval}&limit={limit}"
+    spot_url = f"https://sapi.xt.com/v4/public/q/kline?symbol={xt_symbol}&interval={interval}&limit={limit}"
     try:
         res = requests.get(spot_url, timeout=12)
         if res.status_code == 200:
