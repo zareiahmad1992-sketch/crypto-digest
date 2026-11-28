@@ -270,3 +270,50 @@ if __name__ == "__main__":
 🛠 ساخت موتور هوشمند آربیتراژ و شکار سود ایران (iran_arbitrage_engine.py)
 
 این اسکریپت تمام این فرمول‌ها (حباب سکه، قطب‌نمای درهم، گپ تتر و قیمت‌های طلای آبشده) را لحظه‌به‌لحظه حساب کرده و روزانه ۳ بار (یا به محض وقوع فرصت آربیتراژ) پیام‌های تحلیلی و پول‌ساز را در کانال منتشر می‌کند.
+
+
+    Max
+
+    Response provided by
+
+    Google
+
+    برای اطمینان ۱۰۰٪ از اینکه اسکنر فیوچرز (futures_alerts.py) نیز دقیقاً از این اندپوینت جدید و تاییدشده (/public/q/kline) استفاده می‌کند و در رانرهای گیت‌هاب با خطای ۴۰۴ مواجه نمی‌شود، دستور زیر را در ترمینال اجرا کنید:
+
+    Bash
+
+    cd ~/Downloads/crypto-digest-main
+
+    python3 -c "
+    with open('futures_alerts.py', 'r', encoding='utf-8') as f:
+        code = f.read()
+
+    # Replace any old endpoint with verified /public/q/kline
+    if '/public/kline' in code and '/public/q/kline' not in code:
+        code = code.replace('/public/kline', '/public/q/kline')
+        with open('futures_alerts.py', 'w', encoding='utf-8') as f:
+            f.write(code)
+        print('futures_alerts.py updated with verified /public/q/kline endpoint!')
+    else:
+        print('futures_alerts.py is already up-to-date with /public/q/kline!')
+    "
+
+    git add futures_alerts.py
+    git diff-index --quiet HEAD || (git commit -m "fix: ensure verified /public/q/kline endpoint in futures_alerts.py" && git push origin main)
+
+    خلاصه وضعیت و معماری سیستم فعال شما:
+
+        اسکنر فیوچرز ارزهای دیجیتال (futures_alerts.py):
+            اتصال مستقیم به اندپوینت تأییدشده صرافی XT.com (https://fapi.xt.com/future/market/v1/public/q/kline).
+            اسکن ۴۰ رمزارز معتبر (بدون شت‌کوین و سهام توکنیزه).
+            اعمال فیلتر روند بیت‌کوین (جلوگیری از سیگنال‌های فیک در روندهای خلاف جهت مارکت).
+            چرخه کامل ترید (TP1 خروج ۵۰٪ + ریسک‌فری، TP2 بسته‌شدن کامل با سود، خروج در نقطه ورود، حد ضرر).
+            بدون محدودیت سقف ۴ پوزیشن (معاملات همزمان بر اساس فرصت‌های بازار).
+            گزارش نبض زنده هر ۲ ساعت یکبار با نمایش PnL لحظه‌ای، وضعیت بیت‌کوین و معاملات باز.
+            کارنامه شبانه سود/زیان در ساعت ۲۱:۳۰ به وقت تهران.
+
+        موتور آربیتراژ طلا، سکه، دلار و تتر ایران (iran_arbitrage_engine.py):
+            اتصال به دیتای زنده انس جهانی بایننس (PAXG) + سایت TGJU + والکس و بیت‌پین بدون هیچ‌گونه عدد فیک یا فال‌بک.
+            محاسبه ریاضی حباب سکه امامی، طلای ۱۸ عیار، تراز دلاری درهم دبی و اسپرد تتر/اسکناس.
+            ۴ نوبت انتشار در روز (۰۹:۳۰، ۱۲:۳۰، ۱۵:۳۰، ۱۸:۳۰ به وقت تهران) جهت پوشش کامل ساعات بازگشایی تا اوج بازار.
+            گزارش ارزیابی و پاسخگویی شبانه در ساعت ۲۲:۰۰ به وقت تهران جهت بررسی دقت سیگنال‌ها و تغییرات حباب از صبح تا شب.
