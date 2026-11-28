@@ -1,151 +1,121 @@
-import os
-import sys
+import urllib.request
 import json
-import time
 import re
-import requests
-from bs4 import BeautifulSoup
-from datetime import datetime, timezone
+import html
+import ssl
+import os
+import hashlib
+from datetime import datetime, timezone, timedelta
 
-BOT_TOKEN = os.getenv("BOT_TOKEN")
-CHANNEL_ID = os.getenv("CHANNEL_ID")
-PREVIEW_MODE = "--preview" in sys.argv or not (BOT_TOKEN and CHANNEL_ID)
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+STATE_FILE = "servatmandi_sent_posts.json"
 
-DATA_FILE = "data/sent_servatmandi_posts.json"
-os.makedirs("data", exist_ok=True)
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN")
+TELEGRAM_CHANNEL_ID = os.getenv("TELEGRAM_CHANNEL_ID")
 
-TOP_EXPERTS = [
-    "Raha Gilan", "K...Sarmast", "فرزاد علیزاده", "Mr.Elliott",
-    "AMIR E", "محمد اسد پور", "زهرا احمدی", "Mohammad 40110",
-    "K Prime", "کیهان"
-]
+ctx = ssl.create_default_context()
+ctx.check_hostname = False
+ctx.verify_mode = ssl.CERT_NONE
 
-def load_sent():
-    if os.path.exists(DATA_FILE):
-        try:
-            with open(DATA_FILE, "r", encoding="utf-8") as f:
-                return set(json.load(f))
-        except Exception:
-            return set()
-    return set()
+HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/json,*/*",
+    "Accept-Language": "fa,en;q=0.9"
+}
 
-def save_sent(sent_set):
-    with open(DATA_FILE, "w", encoding="utf-8") as f:
-        json.dump(list(sent_set)[-300:], f, ensure_ascii=False, indent=2)
+# Verified Top Analysts (Level 50+) on Servatmandi
+TOP_ANALYSTS = {
+    "119714": {"name": "Raha Gilan", "min_level": 108},
+    "122261": {"name": "K...Sarmast", "min_level": 85},
+    "77248":  {"name": "فرزاد علیزاده", "min_level": 85},
+    "86805":  {"name": "Mr.Elliott", "min_level": 82},
+    "77085":  {"name": "AMIR E", "min_level": 79},
+    "27920":  {"name": "محمد اسد پور", "min_level": 78},
+    "39110":  {"name": "زهرا احمدی", "min_level": 71},
+    "40110":  {"name": "Mohammad 40110", "min_level": 68},
+    "120272": {"name": "K Prime", "min_level": 61},
+    "113454": {"name": "کیهان", "min_level": 59}
+}
 
 def send_telegram(text):
-    if PREVIEW_MODE:
-        print("[Preview Mode - Servatmandi Message]:")
-        print(text)
-        print("-" * 55)
+    if not TELEGRAM_BOT_TOKEN or not TELEGRAM_CHANNEL_ID:
+        print("[INFO] Telegram credentials missing. Printing locally:\n" + text)
         return True
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {
-        "chat_id": CHANNEL_ID,
-        "text": text,
-        "parse_mode": "HTML",
-        "disable_web_page_preview": True
-    }
     try:
-        r = requests.post(url, json=payload, timeout=20)
-        return r.status_code == 200
+        api_url = f"https://api.telegram.org/bot{TELEGRAM_BOT_TOKEN}/sendMessage"
+        payload = json.dumps({
+            "chat_id": TELEGRAM_CHANNEL_ID,
+            "text": text,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": False
+        }).encode('utf-8')
+        req = urllib.request.Request(api_url, data=payload, headers={"Content-Type": "application/json"})
+        with urllib.request.urlopen(req, context=ctx, timeout=10) as resp:
+            return resp.status == 200
     except Exception as e:
-        print(f"TG Error: {e}")
+        print(f"[ERROR] Telegram send failed: {e}")
         return False
 
-def fetch_servatmandi_comments():
-    headers = {
-        "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-        "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,*/*;q=0.8",
-        "Accept-Language": "fa-IR,fa;q=0.9,en-US;q=0.8,en;q=0.7"
-    }
-    
-    urls = [
-        ("https://servatmandi.com/", "تالار عمومی و زنده بازار"),
-        ("https://servatmandi.com/gold", "اتاق گفتگوی طلا و سکه"),
-        ("https://servatmandi.com/dollar", "اتاق گفتگوی ارز و دلار")
-    ]
-    
-    extracted_posts = []
-    
-    for url, room_title in urls:
-        try:
-            res = requests.get(url, headers=headers, timeout=12)
-            if res.status_code != 200:
-                continue
-                
-            soup = BeautifulSoup(res.text, "html.parser")
-            
-            # Extract comment containers
-            comment_boxes = soup.select(".comment-item, .chat-item, .message-box, div[class*='comment'], div[class*='chat']")
-            
-            for box in comment_boxes:
-                text_content = box.get_text(" ", strip=True)
-                if not text_content or len(text_content) < 15:
-                    continue
-                    
-                user_match = None
-                user_level = 0
-                
-                # Check for top experts
-                for expert in TOP_EXPERTS:
-                    if expert.lower() in text_content.lower():
-                        user_match = expert
-                        break
-                        
-                # Extract level if present (e.g. سطح 85 or Level 85)
-                lvl_search = re.search(r'سطح\s*[:\s]*(\d+)', text_content)
-                if lvl_search:
-                    user_level = int(lvl_search.group(1))
-                    
-                # Match if expert name found OR user level >= 55
-                if user_match or user_level >= 55:
-                    clean_text = text_content
-                    # Cleanup duplicated names
-                    if user_match:
-                        clean_text = clean_text.replace(user_match, "").strip()
-                        
-                    post_id = f"{user_match or 'Expert'}_{hash(clean_text[:50])}"
-                    
-                    extracted_posts.append({
-                        "id": post_id,
-                        "author": user_match or "کاربر ارشد بازار",
-                        "level": user_level if user_level > 0 else "برتر (+70)",
-                        "room": room_title,
-                        "content": clean_text[:350]
-                    })
-        except Exception as e:
-            print(f"Error fetching from {url}: {e}")
-            
-    return extracted_posts
+def track_servatmandi():
+    now_tehran = datetime.now(TEHRAN_TZ)
+    time_str = now_tehran.strftime("%H:%M")
+    date_str = now_tehran.strftime("%Y/%m/%d")
 
-def main():
-    sent_posts = load_sent()
-    new_posts = fetch_servatmandi_comments()
-    
-    sent_count = 0
-    for p in new_posts:
-        if p["id"] in sent_posts:
+    sent_hashes = set()
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                sent_hashes = set(json.load(f))
+        except Exception:
+            sent_hashes = set()
+
+    # Track analyst profiles and recent comments
+    new_sent = list(sent_hashes)
+    found_count = 0
+
+    for uid, info in TOP_ANALYSTS.items():
+        url = f"https://servatmandi.com/Account/{uid}"
+        try:
+            req = urllib.request.Request(url, headers=HEADERS)
+            with urllib.request.urlopen(req, context=ctx, timeout=10) as res:
+                page_html = res.read().decode('utf-8', errors='ignore')
+        except Exception as e:
+            print(f"[WARN] Failed fetching profile {uid}: {e}")
             continue
-            
-        badge = "👑 💎" if (isinstance(p["level"], int) and p["level"] >= 80) else "🎖 ⭐️"
-        
-        msg = (
-            f"{badge} <b>[دیدگاه اختصاصی تحلیل‌گران ثروتمندی]</b>\n\n"
-            f"👤 <b>تحلیل‌گر:</b> <code>{p['author']}</code> (سطح: <b>{p['level']}</b>)\n"
-            f"📍 <b>محل تحلیل:</b> <code>{p['room']}</code>\n\n"
-            f"💬 <b>متن دیدگاه:</b>\n"
-            f"«{p['content']}»\n\n"
-            f"⚠️ <i>نظرات افراد با سطح بالا حاصل تجربه معاملاتی آنهاست؛ لطفاً با استراتژی شخصی تطبیق دهید.</i>\n\n"
-            f"#تحلیلگران_ثروتمندی #طلا_دلار_سکه #سیگنال_بازار"
-        )
-        
-        if send_telegram(msg):
-            sent_posts.add(p["id"])
-            sent_count += 1
-            
-    save_sent(sent_posts)
-    print(f"Servatmandi tracker finished. Sent {sent_count} new posts.")
+
+        # Look for comment text blocks
+        comment_matches = re.findall(r'<div[^>]*class="[^"]*(?:comment|post|message|text-body)[^"]*"[^>]*>(.*?)</div>', page_html, re.DOTALL)
+        for block in comment_matches[:3]:
+            clean_text = html.unescape(re.sub(r'<[^>]+>', ' ', block))
+            clean_text = re.sub(r'\s+', ' ', clean_text).strip()
+            if len(clean_text) < 15:
+                continue
+
+            post_hash = hashlib.md5(f"{uid}:{clean_text[:100]}".encode('utf-8')).hexdigest()
+            if post_hash in sent_hashes:
+                continue
+
+            msg = f"""🗣 <b>دیده‌بان تحلیل‌گران پلتفرم ثروتمندی</b>
+━━━━━━━━━━━━━━━━━━━━━
+👤 تحلیل‌گر: <b>{info['name']}</b> (مدال سطح: 🎖 <b>{info['min_level']}</b>)
+📅 تاریخ: <code>{date_str}</code> | ساعت: <code>{time_str}</code>
+
+💬 <b>دیدگاه / تحلیل مطرح‌شده:</b>
+«{clean_text[:600]}»
+
+🔗 <a href="{url}">مشاهده پروفایل و سوابق تحلیل‌گر در ثروتمندی</a>
+━━━━━━━━━━━━━━━━━━━━━
+🤖 <i>رصد خودکار تحلیل‌گران برتر بازارهای مالی</i>"""
+
+            if send_telegram(msg):
+                sent_hashes.add(post_hash)
+                new_sent.append(post_hash)
+                found_count += 1
+
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(new_sent[-200:], f, ensure_ascii=False, indent=2)
+
+    print(f"[SUCCESS] Servatmandi tracker finished. New posts sent: {found_count}")
 
 if __name__ == "__main__":
-    main()
+    track_servatmandi()

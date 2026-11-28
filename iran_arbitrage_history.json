@@ -1,0 +1,16 @@
+[
+  {
+    "timestamp": "2026-11-29T02:31:30.679073+03:30",
+    "time": "02:31",
+    "date": "2026/11/29",
+    "ounce_usd": 3649.62,
+    "usd_toman": 298700.0,
+    "aed_toman": 81422.0,
+    "coin_toman": 260460000.0,
+    "coin_bubble_toman": 4234917.879468411,
+    "coin_bubble_pct": 1.6259379096477047,
+    "dirham_parity_usd_toman": 299022.295,
+    "dirham_spread_pct": 0.1078992299966467,
+    "tether_toman": 298325.0
+  }
+]
