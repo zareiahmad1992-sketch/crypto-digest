@@ -1,5 +1,6 @@
 name: Servatmandi Analyst Tracker
-
+permissions:
+  contents: write
 on:
   schedule:
     - cron: '*/20 * * * *'
