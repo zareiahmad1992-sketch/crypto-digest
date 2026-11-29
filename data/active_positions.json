@@ -18,9 +18,9 @@
     "tp1": 0.12336785714285713,
     "tp2": 0.12154642857142854,
     "status": "TP1_HIT",
-    "curr_pnl_2x": 4.567803330689919,
+    "curr_pnl_2x": 4.04440919904837,
     "opened_at": "2026-11-27 22:10:59",
-    "last_price": 0.12322
+    "last_price": 0.12355
   },
   "WIFUSDT": {
     "symbol": "WIFUSDT",
@@ -30,9 +30,9 @@
     "tp1": 0.1459535714285714,
     "tp2": 0.14978928571428568,
     "status": "OPEN",
-    "curr_pnl_2x": -4.850213980028512,
+    "curr_pnl_2x": -4.279600570613414,
     "opened_at": "2026-11-28 02:49:46",
-    "last_price": 0.1368
+    "last_price": 0.1372
   },
   "DOTUSDT": {
     "symbol": "DOTUSDT",
@@ -42,9 +42,9 @@
     "tp1": 0.6467678571428571,
     "tp2": 0.6359464285714286,
     "status": "TP1_HIT",
-    "curr_pnl_2x": 6.8174962292609536,
+    "curr_pnl_2x": 6.636500754147819,
     "opened_at": "2026-11-28 02:49:48",
-    "last_price": 0.6404
+    "last_price": 0.641
   },
   "STXUSDT": {
     "symbol": "STXUSDT",
@@ -54,9 +54,9 @@
     "tp1": 0.27431964285714283,
     "tp2": 0.2808660714285714,
     "status": "OPEN",
-    "curr_pnl_2x": -1.209829867674851,
+    "curr_pnl_2x": -1.739130434782627,
     "opened_at": "2026-11-28 02:50:13",
-    "last_price": 0.2629
+    "last_price": 0.2622
   },
   "FILUSDT": {
     "symbol": "FILUSDT",
@@ -66,9 +66,9 @@
     "tp1": 0.5099642857142858,
     "tp2": 0.49860714285714286,
     "status": "TP1_HIT",
-    "curr_pnl_2x": 5.920303605313115,
+    "curr_pnl_2x": 5.692599620493363,
     "opened_at": "2026-11-28 02:50:15",
-    "last_price": 0.5114
+    "last_price": 0.512
   },
   "PENDLEUSDT": {
     "symbol": "PENDLEUSDT",
@@ -78,9 +78,9 @@
     "tp1": 1.1530357142857142,
     "tp2": 1.128392857142857,
     "status": "TP1_HIT",
-    "curr_pnl_2x": 6.033613445378159,
+    "curr_pnl_2x": 3.1764705882352806,
     "opened_at": "2026-11-28 02:50:20",
-    "last_price": 1.1541
+    "last_price": 1.1711
   },
   "AVAXUSDT": {
     "symbol": "AVAXUSDT",
@@ -90,9 +90,9 @@
     "tp1": 6.391428571428572,
     "tp2": 6.323714285714287,
     "status": "OPEN",
-    "curr_pnl_2x": 0.5544432465732537,
+    "curr_pnl_2x": -0.36962883104880845,
     "opened_at": "2026-11-28 10:59:54",
-    "last_price": 6.475
+    "last_price": 6.505
   },
   "SUIUSDT": {
     "symbol": "SUIUSDT",
@@ -102,9 +102,9 @@
     "tp1": 0.6521267857142857,
     "tp2": 0.644744642857143,
     "status": "OPEN",
-    "curr_pnl_2x": 0.8745476477683997,
+    "curr_pnl_2x": -0.4523522316043262,
     "opened_at": "2026-11-28 10:59:56",
-    "last_price": 0.6603
+    "last_price": 0.6647
   },
   "NEARUSDT": {
     "symbol": "NEARUSDT",
@@ -114,9 +114,9 @@
     "tp1": 2.922214285714286,
     "tp2": 2.876357142857143,
     "status": "OPEN",
-    "curr_pnl_2x": 2.0728853226345794,
+    "curr_pnl_2x": 1.8054162487462475,
     "opened_at": "2026-11-28 10:59:59",
-    "last_price": 2.96
+    "last_price": 2.964
   },
   "POLUSDT": {
     "symbol": "POLUSDT",
@@ -126,9 +126,9 @@
     "tp1": 0.07473392857142856,
     "tp2": 0.07400321428571427,
     "status": "OPEN",
-    "curr_pnl_2x": -0.1054991428194969,
+    "curr_pnl_2x": -0.817618356850863,
     "opened_at": "2026-11-28 11:00:15",
-    "last_price": 0.07587
+    "last_price": 0.07614
   },
   "TRXUSDT": {
     "symbol": "TRXUSDT",
@@ -138,9 +138,9 @@
     "tp1": 0.29951428571428573,
     "tp2": 0.2986571428571429,
     "status": "TP1_HIT",
-    "curr_pnl_2x": 0.9973404255319158,
+    "curr_pnl_2x": 0.7845744680851159,
     "opened_at": "2026-11-28 11:00:20",
-    "last_price": 0.2993
+    "last_price": 0.29962
   },
   "ETCUSDT": {
     "symbol": "ETCUSDT",
@@ -150,9 +150,9 @@
     "tp1": 5.692857142857143,
     "tp2": 5.6414285714285715,
     "status": "OPEN",
-    "curr_pnl_2x": 1.3864818024263137,
+    "curr_pnl_2x": 0.7972270363951366,
     "opened_at": "2026-11-28 11:00:23",
-    "last_price": 5.73
+    "last_price": 5.747
   },
   "BCHUSDT": {
     "symbol": "BCHUSDT",
@@ -162,9 +162,9 @@
     "tp1": 213.08214285714286,
     "tp2": 215.80357142857142,
     "status": "OPEN",
-    "curr_pnl_2x": 1.0239234449760701,
+    "curr_pnl_2x": 2.775119617224886,
     "opened_at": "2026-11-28 18:53:30",
-    "last_price": 210.07
+    "last_price": 211.9
   },
   "UNIUSDT": {
     "symbol": "UNIUSDT",
@@ -174,9 +174,9 @@
     "tp1": 4.571,
     "tp2": 4.505,
     "status": "OPEN",
-    "curr_pnl_2x": -1.0706638115631844,
+    "curr_pnl_2x": -1.2847965738758138,
     "opened_at": "2026-11-28 18:53:32",
-    "last_price": 4.695
+    "last_price": 4.7
   },
   "ADAUSDT": {
     "symbol": "ADAUSDT",
@@ -187,7 +187,37 @@
     "tp2": 0.14566428571428572,
     "status": "TP1_HIT",
     "time": "2026-11-29 15:16",
-    "curr_pnl_2x": 0.9708737864077756,
-    "last_price": 0.1449
+    "curr_pnl_2x": 1.386962552011097,
+    "last_price": 0.1452
+  },
+  "BTCUSDT": {
+    "symbol": "BTCUSDT",
+    "side": "LONG",
+    "entry": 59292.4,
+    "sl": 59124.30357142857,
+    "tp1": 59460.49642857143,
+    "tp2": 59572.56071428571,
+    "status": "OPEN",
+    "time": "2026-11-29 16:55"
+  },
+  "ETHUSDT": {
+    "symbol": "ETHUSDT",
+    "side": "LONG",
+    "entry": 1645.45,
+    "sl": 1638.4471428571428,
+    "tp1": 1652.4528571428573,
+    "tp2": 1657.1214285714286,
+    "status": "OPEN",
+    "time": "2026-11-29 16:55"
+  },
+  "BNBUSDT": {
+    "symbol": "BNBUSDT",
+    "side": "LONG",
+    "entry": 550.9,
+    "sl": 549.3175,
+    "tp1": 552.4825,
+    "tp2": 553.5375,
+    "status": "OPEN",
+    "time": "2026-11-29 16:55"
   }
 }
