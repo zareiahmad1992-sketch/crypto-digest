@@ -9,6 +9,9 @@ concurrency:
   group: state-sync
   cancel-in-progress: false
 
+permissions:
+  contents: write
+
 jobs:
   run-tv:
     runs-on: ubuntu-latest

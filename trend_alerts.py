@@ -1,3 +1,6 @@
+import os
+BOT_TOKEN = (os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or "").strip()
+CHANNEL_ID = (os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID") or os.getenv("TELEGRAM_CHAT_ID") or "").strip()
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
