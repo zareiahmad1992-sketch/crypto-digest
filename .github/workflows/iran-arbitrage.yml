@@ -1,11 +1,11 @@
 name: Iran Arbitrage & Bubble Engine
+
 permissions:
   contents: write
+
 on:
   schedule:
-    # 09:30, 12:30, 15:30, 18:30 Tehran time (06:00, 09:00, 12:00, 15:00 UTC)
     - cron: '0 6,9,12,15 * * *'
-    # 22:00 Tehran time evening accountability report (18:30 UTC)
     - cron: '30 18 * * *'
   workflow_dispatch:
     inputs:
@@ -29,7 +29,11 @@ jobs:
       - name: Determine Mode & Run Arbitrage Engine
         env:
           TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_TOKEN: ${{ secrets.TELEGRAM_TOKEN }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+          CHAT_ID: ${{ secrets.CHAT_ID }}
         run: |
           CURRENT_HOUR=$(date -u +'%H')
           MODE="snapshot"
