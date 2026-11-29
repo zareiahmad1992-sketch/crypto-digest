@@ -2,7 +2,7 @@ name: Instant Analyst & Channel Tracker
 
 on:
   schedule:
-    # Every 5 minutes (Maximum speed on GitHub Actions)
+    # Run every 5 minutes for instant updates
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
@@ -37,6 +37,6 @@ jobs:
           git config --global user.name "GitHub Action Bot"
           git config --global user.email "action@github.com"
           git pull --rebase origin main || true
-          git add data/forwarded_posts.json || true
-          git commit -m "chore: update forwarded posts state [skip ci]" || true
+          git add data/analysts_state.json || true
+          git commit -m "chore: update analysts state [skip ci]" || true
           git push origin main || true

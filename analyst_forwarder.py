@@ -1,142 +1,183 @@
 import os
-import json
 import re
+import json
+import time
+from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
-from datetime import datetime, timezone
-from telegram_utils import send_telegram_msg
+from telegram_utils import send_telegram_msg, send_telegram_photo
 
-TRACKED_FILE = "data/forwarded_posts.json"
+STATE_FILE = Path("data/analysts_state.json")
 
-# 🔴 لیست کانال‌های هدفی که می‌خواهید رصد شوند (یوزرنیم بدون @)
-# می‌توانید هر کانال عمومی تلگرام را به این لیست اضافه یا کم کنید
-TARGET_CHANNELS = [
-    "arzdigital",        # اخبار فوری ارز دیجیتال
-    "wallexchange",      # تحلیل‌های والکس
-    "bitpin_market",     # تحلیل‌های بیت‌پین
-    "nobitex_market",    # نوبیتکس
-    "tahlilbazaar",      # تحلیل بازار
+# 🎯 کانال‌های هدف با برچسب‌گذاری و هویت بصری تفکیک‌شده
+CHANNELS = [
+    {
+        "handle": "vebinar1404",
+        "name": "وبینار آینده طلا و دلار",
+        "tag": "#طلای_ایران #دلار_آزاد #حباب_سکه",
+        "badge": "🪙 🇮🇷 <b>[تحلیل بازار داخل • طلا، سکه و دلار]</b>"
+    },
+    {
+        "handle": "drarashamini",
+        "name": "دکتر آرش امینی",
+        "tag": "#اقتصاد_کلان #بازار_ارز #تحلیل_بنیادی",
+        "badge": "💵 📊 <b>[دیدگاه اقتصاد کلان و ارز • دکتر امینی]</b>"
+    },
+    {
+        "handle": "rtmyashtrader",
+        "name": "آرش تریدر (Rhythm Trader)",
+        "tag": "#انس_طلا #فارکس #XAUUSD",
+        "badge": "🥇 🌍 <b>[تحلیل انس جهانی طلا و فارکس]</b>"
+    },
+    {
+        "handle": "bitfa",
+        "name": "بیتفا (Bitfa)",
+        "tag": "#بیت_کوین #تحلیل_کریپتو",
+        "badge": "💎 📈 <b>[تحلیل تخصصی ساختار کریپتو]</b>"
+    },
+    {
+        "handle": "hamyar_crypto",
+        "name": "همیار کریپتو",
+        "tag": "#تکنیکال_کریپتو #آلت_کوین",
+        "badge": "💎 📊 <b>[تکنیکال و سناریوهای مارکت • همیار کریپتو]</b>"
+    },
+    {
+        "handle": "arzdigital",
+        "name": "ارزدیجیتال (فوری)",
+        "tag": "#اخبار_فوری #رویداد_مارکت",
+        "badge": "⚡️ 📡 <b>[اخبار و رویدادهای فوری مارکت]</b>"
+    }
 ]
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-    "Accept-Language": "fa,en;q=0.9",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+    "Accept-Language": "fa,en;q=0.9"
 }
 
-def load_tracked_posts() -> dict:
-    if os.path.exists(TRACKED_FILE):
+AD_FILTER = re.compile(r"کد تخفیف|ثبت نام در صرافی|تخفیف ویژه|خرید پکیج|واریز و برداشت|ایر‌دراپ|airdrop|پاداش دلاری|سیگنال VIP", re.I)
+
+def load_state() -> dict:
+    if STATE_FILE.exists():
         try:
-            with open(TRACKED_FILE, "r", encoding="utf-8") as f:
-                return json.load(f)
+            return json.loads(STATE_FILE.read_text(encoding="utf-8"))
         except Exception:
             pass
     return {}
 
-def save_tracked_posts(data: dict):
-    os.makedirs("data", exist_ok=True)
-    with open(TRACKED_FILE, "w", encoding="utf-8") as f:
-        json.dump(data, f, indent=2, ensure_ascii=False)
+def save_state(s: dict):
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(s, ensure_ascii=False, indent=2), encoding="utf-8")
 
-def clean_html_text(raw_html: str) -> str:
-    soup = BeautifulSoup(raw_html, "html.parser")
-    # تبدیل تگ‌های br به خط جدید
-    for br in soup.find_all("br"):
-        br.replace_with("\n")
-    return soup.get_text().strip()
+def clean_text(raw: str) -> str:
+    # حذف لینک‌های داخلی تلگرام و آیدی‌های متفرقه از متن
+    raw = re.sub(r"https?://t\.me/\S+", "", raw)
+    raw = re.sub(r"@\w+", "", raw)
+    return raw.strip()
 
-def fetch_latest_channel_posts(channel: str, last_seen_id: int) -> list:
-    url = f"https://t.me/s/{channel}"
-    posts = []
+def process_channel(ch: dict, state: dict) -> int:
+    handle = ch["handle"]
+    last_id = state.get(handle, 0)
+    url = f"https://t.me/s/{handle}"
     
     try:
-        resp = requests.get(url, headers=HEADERS, timeout=12)
-        if resp.status_code != 200:
-            print(f"[FORWARDER] Error fetching @{channel}: Status {resp.status_code}")
-            return []
+        r = requests.get(url, headers=HEADERS, timeout=15)
+        if r.status_code != 200:
+            print(f"[FORWARDER] Error fetching @{handle}: HTTP {r.status_code}")
+            return last_id
 
-        soup = BeautifulSoup(resp.text, "html.parser")
-        msg_divs = soup.find_all("div", class_="tgme_widget_message")
+        soup = BeautifulSoup(r.text, "html.parser")
+        msgs = soup.select(".tgme_widget_message")
+        if not msgs:
+            return last_id
 
-        for div in msg_divs:
-            data_post = div.get("data-post", "") # e.g. "arzdigital/12345"
-            if not data_post or "/" not in data_post:
+        newest_id = last_id
+        valid_posts = []
+
+        for m in msgs:
+            data_post = m.get("data-post", "")
+            if "/" not in data_post:
+                continue
+            pid_str = data_post.split("/")[-1]
+            if not pid_str.isdigit():
+                continue
+            pid = int(pid_str)
+
+            if last_id > 0 and pid <= last_id:
                 continue
 
-            try:
-                post_id = int(data_post.split("/")[-1])
-            except ValueError:
+            txt_el = m.select_one(".tgme_widget_message_text")
+            raw_text = txt_el.get_text("\n").strip() if txt_el else ""
+            
+            # فیلتر تبلیغات
+            if AD_FILTER.search(raw_text):
+                if pid > newest_id:
+                    newest_id = pid
                 continue
 
-            # فقط پست‌هایی که بعد از آخرین پست دیده‌شده هستند
-            if last_seen_id > 0 and post_id <= last_seen_id:
+            # استخراج تصویر چارت
+            p_wrap = m.select_one(".tgme_widget_message_photo_wrap")
+            photo_url = None
+            if p_wrap and "background-image:url('" in p_wrap.get("style", ""):
+                photo_url = p_wrap["style"].split("url('")[1].split("')")[0]
+
+            if len(raw_text) < 15 and not photo_url:
+                if pid > newest_id:
+                    newest_id = pid
                 continue
 
-            # استخراج متن پیام
-            text_div = div.find("div", class_="tgme_widget_message_text")
-            if not text_div:
-                continue
-
-            text_content = clean_html_text(str(text_div))
-            if len(text_content) < 15: # چشم‌پوشی از پیام‌های خیلی کوتاه یا استیکر
-                continue
-
-            # کوتاه کردن متن‌های بسیار طولانی
-            if len(text_content) > 3500:
-                text_content = text_content[:3500] + "...\n(ادامه در منبع)"
-
-            posts.append({
-                "channel": channel,
-                "post_id": post_id,
-                "text": text_content,
+            valid_posts.append({
+                "pid": pid,
+                "text": clean_text(raw_text),
+                "photo_url": photo_url,
                 "post_url": f"https://t.me/{data_post}"
             })
 
-    except Exception as e:
-        print(f"[FORWARDER] Exception for @{channel}: {e}")
+            if pid > newest_id:
+                newest_id = pid
 
-    return posts
+        # اگر برای بار اول این کانال اضافه شده، ۱ پست آخر معتبر را بفرست
+        if last_id == 0 and valid_posts:
+            valid_posts = valid_posts[-1:]
 
-def main():
-    tracked = load_tracked_posts()
-    new_found = False
-
-    for ch in TARGET_CHANNELS:
-        last_id = tracked.get(ch, 0)
-        posts = fetch_latest_channel_posts(ch, last_id)
-        
-        if not posts:
-            continue
-
-        # اگر برای بار اول این کانال اضافه شده، فقط آخرین پیام را می‌فرستیم تا اسپم نشود
-        if last_id == 0:
-            posts = posts[-1:]
-
-        for p in posts:
+        for post in valid_posts:
             msg = (
-                f"📡 <b>بازتاب تحلیل و اخبار فوری</b> (منبع: @{p['channel']})\n"
+                f"{ch['badge']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"{p['text']}\n"
+                f"{post['text']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"🔗 <a href='{p['post_url']}'>مشاهده پست اصلی در کانال منبع</a>"
+                f"🏷 <b>منبع معتبر:</b> {ch['name']}\n"
+                f"{ch['tag']}"
             )
             
-            # دکمه شیشه‌ای ارجاع به منبع
             kb = {
                 "inline_keyboard": [
-                    [{"text": f"📢 منبع اصلی: @{p['channel']}", "url": p['post_url']}]
+                    [{"text": f"📢 مشاهده در کانال اصلی ({ch['name']})", "url": post['post_url']}]
                 ]
             }
-            
-            send_telegram_msg(msg, reply_markup=kb)
-            tracked[ch] = max(tracked.get(ch, 0), p["post_id"])
-            new_found = True
-            print(f"[FORWARDER] Forwarded post {p['post_id']} from @{ch}")
 
-    if new_found:
-        save_tracked_posts(tracked)
-    else:
-        print("[FORWARDER] No new posts detected across tracked channels.")
+            if post["photo_url"]:
+                send_telegram_photo(post["photo_url"], msg, reply_markup=kb)
+            else:
+                send_telegram_msg(msg, reply_markup=kb)
+
+            print(f"[FORWARDER] Forwarded post {post['pid']} from @{handle}")
+            time.sleep(1.5)
+
+        return newest_id
+
+    except Exception as e:
+        print(f"[FORWARDER] Exception for @{handle}: {e}")
+        return last_id
+
+def main():
+    state = load_state()
+    updated_state = dict(state)
+    
+    for ch in CHANNELS:
+        new_last_id = process_channel(ch, state)
+        updated_state[ch["handle"]] = new_last_id
+
+    save_state(updated_state)
 
 if __name__ == "__main__":
     main()

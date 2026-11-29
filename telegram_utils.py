@@ -1,21 +1,16 @@
 import os
-import json
 import requests
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "").strip()
-
-# لینک‌های پیش‌فرض دکمه‌ها (می‌توانید لینک رفرال و گروه خود را بعداً تغییر دهید)
 XT_REFERRAL_URL = os.getenv("XT_REFERRAL_URL", "https://www.xt.com/en/accounts/register")
 DISCUSSION_GROUP_URL = os.getenv("DISCUSSION_GROUP_URL", "https://t.me/")
 
 def create_signal_keyboard(symbol: str) -> dict:
-    """ایجاد دکمه‌های شیشه‌ای برای سیگنال‌های معاملاتی فیوچرز"""
     base = symbol.upper().replace("USDT", "").replace("/", "")
     tv_url = f"https://www.tradingview.com/chart/?symbol=XT:{base}USDT"
     xt_url = f"https://www.xt.com/en/futures/trade/{base.lower()}_usdt"
-    
-    keyboard = {
+    return {
         "inline_keyboard": [
             [
                 {"text": "📊 چارت TradingView", "url": tv_url},
@@ -27,13 +22,8 @@ def create_signal_keyboard(symbol: str) -> dict:
             ]
         ]
     }
-    return keyboard
 
-def send_telegram_msg(text: str, reply_markup: dict = None, pin: bool = False, unpin_all: bool = False) -> int:
-    """
-    ارسال پیام به کانال با قابلیت پشتیبانی از دکمه شیشه‌ای و پین خودکار.
-    خروجی: message_id پیام ارسالی (یا 0 در صورت خطا)
-    """
+def send_telegram_msg(text: str, reply_markup: dict = None, pin: bool = False) -> int:
     if not BOT_TOKEN or not CHANNEL_ID:
         print("[TELEGRAM] Warning: BOT_TOKEN or CHANNEL_ID not set. Printing locally:")
         print(text)
@@ -57,21 +47,38 @@ def send_telegram_msg(text: str, reply_markup: dict = None, pin: bool = False, u
             return 0
         
         msg_id = data.get("result", {}).get("message_id", 0)
-        
         if pin and msg_id:
-            pin_url = f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage"
-            pin_payload = {
-                "chat_id": CHANNEL_ID,
-                "message_id": msg_id,
-                "disable_notification": True
-            }
-            p_resp = requests.post(pin_url, json=pin_payload, timeout=10)
-            if p_resp.json().get("ok"):
-                print(f"[TELEGRAM] Message {msg_id} pinned successfully.")
-            else:
-                print(f"[TELEGRAM] Pin Error: {p_resp.json().get('description')}")
-                
+            requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage", 
+                          json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True}, timeout=10)
         return msg_id
     except Exception as e:
         print(f"[TELEGRAM] Request Exception: {e}")
         return 0
+
+def send_telegram_photo(photo_url: str, caption: str, reply_markup: dict = None) -> int:
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("[TELEGRAM] Warning: BOT_TOKEN or CHANNEL_ID not set. Printing photo locally:")
+        print(f"Photo: {photo_url}\nCaption: {caption}")
+        return 0
+
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto"
+    payload = {
+        "chat_id": CHANNEL_ID,
+        "photo": photo_url,
+        "caption": caption[:1020], # محدودیت کپشن تلگرام
+        "parse_mode": "HTML"
+    }
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+
+    try:
+        resp = requests.post(url, json=payload, timeout=20)
+        data = resp.json()
+        if data.get("ok"):
+            return data.get("result", {}).get("message_id", 0)
+        else:
+            # اگر عکس لود نشد، پیام را به صورت متنی ارسال کن
+            return send_telegram_msg(caption, reply_markup=reply_markup)
+    except Exception as e:
+        print(f"[TELEGRAM] Photo Exception: {e}")
+        return send_telegram_msg(caption, reply_markup=reply_markup)
