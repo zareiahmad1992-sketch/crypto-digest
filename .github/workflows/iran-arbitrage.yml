@@ -1,5 +1,6 @@
 name: Iran Arbitrage & Bubble Engine
-
+permissions:
+  contents: write
 on:
   schedule:
     # 09:30, 12:30, 15:30, 18:30 Tehran time (06:00, 09:00, 12:00, 15:00 UTC)
