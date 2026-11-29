@@ -1,12 +1,14 @@
 import os
 import json
 import requests
+import time
 from datetime import datetime, timezone, timedelta
 from telegram_utils import send_telegram_msg, create_signal_keyboard
 from indicators import get_economic_calendar
 
 ACTIVE_FILE = "data/active_positions.json"
 HISTORY_FILE = "data/futures_history.json"
+STATE_FILE = "data/pulse_state.json"
 
 TOP_40_SYMBOLS = [
     "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT",
@@ -15,6 +17,20 @@ TOP_40_SYMBOLS = [
     "TIAUSDT", "SEIUSDT", "ARBUSDT", "OPUSDT", "POLUSDT", "FTMUSDT", "ICPUSDT", "XLMUSDT",
     "TRXUSDT", "ETCUSDT", "STXUSDT", "FILUSDT", "ATOMUSDT", "ONDOUSDT", "GALAUSDT", "PENDLEUSDT"
 ]
+
+def load_state() -> dict:
+    if os.path.exists(STATE_FILE):
+        try:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                return json.load(f)
+        except Exception:
+            pass
+    return {"last_pulse_ts": 0, "last_scoreboard_date": ""}
+
+def save_state(state: dict):
+    os.makedirs("data", exist_ok=True)
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(state, f, indent=2)
 
 def load_active_positions() -> dict:
     if not os.path.exists(ACTIVE_FILE):
@@ -116,7 +132,6 @@ def get_btc_trend() -> str:
     return "NEUTRAL"
 
 def manage_open_positions(active: dict):
-    """مدیریت دقیق تارگت‌های TP1، TP2، ریسک‌فری و استاپ‌لاس"""
     updated_active = {}
     now_utc = datetime.now(timezone.utc).isoformat()
     
@@ -138,14 +153,13 @@ def manage_open_positions(active: dict):
         pnl = 0.0
         
         if side == "LONG":
-            pnl_pct = ((curr_p - entry) / entry) * 100
             if stage == 1 and curr_p >= tp1:
                 pos["stage"] = 2
-                pos["sl"] = entry # انتقال استاپ به نقطه ورود (ریسک‌فری)
+                pos["sl"] = entry
                 send_telegram_msg(
                     f"🎯 <b>تارگت اول تاچ شد: #{sym}</b>\n"
                     f"🟢 <b>سود مرحله اول:</b> +{((tp1 - entry)/entry)*100:.2f}%\n"
-                    f"🛡 <b>اقدام هوشمند:</b> ۵۰٪ سیو سود شد و استاپ‌لاس به نقطه ورود (<b>${entry:,.4f}</b>) منتقل شد (Risk-Free)."
+                    f"🛡 <b>اقدام هوشمند:</b> ۵۰٪ سیو سود شد و استاپ به نقطه ورود منتقل شد (Risk-Free)."
                 )
                 updated_active[sym] = pos
                 continue
@@ -163,14 +177,13 @@ def manage_open_positions(active: dict):
                 if stage == 2:
                     outcome = "RISK_FREE"
                     pnl = 0.0
-                    send_telegram_msg(f"🛡 <b>خروج در نقطه سر‌به‌سر: #{sym}</b>\nمابقی پوزیشن در نقطه ورود بسته شد (بدون ضرر).")
+                    send_telegram_msg(f"🛡 <b>خروج در نقطه سر‌به‌سر: #{sym}</b>\nمابقی پوزیشن در نقطه ورود بسته شد.")
                 else:
                     outcome = "LOSS"
                     pnl = ((sl - entry) / entry) * 100
                     send_telegram_msg(f"🛑 <b>استاپ‌لاس فعال شد: #{sym}</b>\nدرصد نتیجه: <b>{pnl:.2f}%</b>")
                     
         elif side == "SHORT":
-            pnl_pct = ((entry - curr_p) / entry) * 100
             if stage == 1 and curr_p <= tp1:
                 pos["stage"] = 2
                 pos["sl"] = entry
@@ -213,7 +226,6 @@ def manage_open_positions(active: dict):
     save_active_positions(updated_active)
 
 def scan_and_generate_signals(active: dict):
-    # بررسی فیلتر هوشمند اخبار کلیدی اقتصادی
     _, is_freeze, freeze_reason = get_economic_calendar()
     if is_freeze:
         print(f"[NEWS FILTER] Trading frozen due to high impact news: {freeze_reason}")
@@ -236,7 +248,6 @@ def scan_and_generate_signals(active: dict):
         curr_p = closes[-1]
         
         signal = None
-        # استراتژی معاملاتی با تاییدیه روند BTC
         if rsi < 32 and curr_p > ema20 * 0.995 and btc_trend in ["BULLISH", "NEUTRAL"]:
             entry = curr_p
             sl = entry * 0.982
@@ -266,7 +277,6 @@ def scan_and_generate_signals(active: dict):
                 f"⚖️ <b>اهرم پیشنهادی:</b> کراس 5X تا 10X\n"
                 f"💡 <i>با تاچ تارگت اول، ۵۰٪ حجم بسته و استاپ به نقطه ورود منتقل می‌شود.</i>"
             )
-            # اضافه کردن دکمه‌های شیشه‌ای تعاملی
             kb = create_signal_keyboard(signal["symbol"])
             send_telegram_msg(post, reply_markup=kb)
             
@@ -344,20 +354,30 @@ def send_nightly_scoreboard():
 def main():
     tehran_tz = timezone(timedelta(hours=3, minutes=30))
     now = datetime.now(tehran_tz)
+    today_str = now.strftime("%Y-%m-%d")
     hour = now.hour
-    minute = now.minute
+    now_ts = int(time.time())
+    
+    state = load_state()
     
     active = load_active_positions()
     manage_open_positions(active)
     active = load_active_positions()
     scan_and_generate_signals(active)
     
-    # کارنامه شبانه ساعت ۲۱:۳۰
-    if hour == 21 and 25 <= minute <= 35:
-        send_nightly_scoreboard()
-    # گزارش نبض هر ۲ ساعت (زوج)
-    elif hour % 2 == 0 and minute <= 15:
+    # کارنامه شبانه ساعت ۲۱:۳۰ تا ۲۲:۳۰ (اگر امروز هنوز ارسال نشده باشد)
+    if (hour == 21 and now.minute >= 25) or (hour == 22 and now.minute <= 10):
+        if state.get("last_scoreboard_date") != today_str:
+            send_nightly_scoreboard()
+            state["last_scoreboard_date"] = today_str
+            save_state(state)
+            
+    # گزارش نبض هر ۲ ساعت یکبار (حداقل ۱۱۰ دقیقه فاصله از آخرین نبض)
+    last_pulse = state.get("last_pulse_ts", 0)
+    if (now_ts - last_pulse) >= (110 * 60):
         send_2hour_pulse_report(active)
+        state["last_pulse_ts"] = now_ts
+        save_state(state)
 
 if __name__ == "__main__":
     main()
