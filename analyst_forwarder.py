@@ -2,6 +2,7 @@ import os
 import re
 import json
 import time
+import html
 from pathlib import Path
 import requests
 from bs4 import BeautifulSoup
@@ -9,7 +10,6 @@ from telegram_utils import send_telegram_msg, send_telegram_photo
 
 STATE_FILE = Path("data/analysts_state.json")
 
-# 🎯 کانال‌های هدف با برچسب‌گذاری و هویت بصری تفکیک‌شده
 CHANNELS = [
     {
         "handle": "vebinar1404",
@@ -69,7 +69,6 @@ def save_state(s: dict):
     STATE_FILE.write_text(json.dumps(s, ensure_ascii=False, indent=2), encoding="utf-8")
 
 def clean_text(raw: str) -> str:
-    # حذف لینک‌های داخلی تلگرام و آیدی‌های متفرقه از متن
     raw = re.sub(r"https?://t\.me/\S+", "", raw)
     raw = re.sub(r"@\w+", "", raw)
     return raw.strip()
@@ -108,13 +107,11 @@ def process_channel(ch: dict, state: dict) -> int:
             txt_el = m.select_one(".tgme_widget_message_text")
             raw_text = txt_el.get_text("\n").strip() if txt_el else ""
             
-            # فیلتر تبلیغات
             if AD_FILTER.search(raw_text):
                 if pid > newest_id:
                     newest_id = pid
                 continue
 
-            # استخراج تصویر چارت
             p_wrap = m.select_one(".tgme_widget_message_photo_wrap")
             photo_url = None
             if p_wrap and "background-image:url('" in p_wrap.get("style", ""):
@@ -135,15 +132,19 @@ def process_channel(ch: dict, state: dict) -> int:
             if pid > newest_id:
                 newest_id = pid
 
-        # اگر برای بار اول این کانال اضافه شده، ۱ پست آخر معتبر را بفرست
         if last_id == 0 and valid_posts:
             valid_posts = valid_posts[-1:]
 
         for post in valid_posts:
+            # اسکپ کردن امن کاراکترهای HTML برای تلگرام
+            safe_body = html.escape(post['text'])
+            if len(safe_body) > 3000:
+                safe_body = safe_body[:3000] + "..."
+
             msg = (
                 f"{ch['badge']}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"{post['text']}\n"
+                f"{safe_body}\n"
                 f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"🏷 <b>منبع معتبر:</b> {ch['name']}\n"
                 f"{ch['tag']}"
