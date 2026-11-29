@@ -112,5 +112,27 @@
     "dirham_spread_pct": 1.1881417868013513,
     "tether_spread_toman": 494.0,
     "tether_spread_pct": 0.1652339699635415
+  },
+  {
+    "timestamp": "2026-11-29T18:42:35.528720+03:30",
+    "time": "18:42",
+    "date": "2026/11/29",
+    "mode": "snapshot",
+    "gold_ounce_usd": 3657.03,
+    "usd_toman": 298970.0,
+    "aed_toman": 82431.0,
+    "coin_toman": 261190000.0,
+    "gold18_toman": 26639700.0,
+    "tether_toman": 299464.0,
+    "tether_source": "والکس",
+    "intrinsic_coin": 257725557.71015358,
+    "coin_bubble_toman": 3464442.2898464203,
+    "coin_bubble_pct": 1.3264069412482946,
+    "intrinsic_gold18": 26407389.41249166,
+    "dirham_parity_usd": 302727.8475,
+    "dirham_spread_toman": 3757.8474999999744,
+    "dirham_spread_pct": 1.2569312974545854,
+    "tether_spread_toman": 494.0,
+    "tether_spread_pct": 0.1652339699635415
   }
 ]

@@ -259,9 +259,44 @@ def evaluate_setup(symbol, btc_regime):
         "reasons": reasons[:4]
     }
 
+def load_active_positions_safely():
+    raw = load_json(ACTIVE_POS_FILE, {})
+    normalized = {}
+    if isinstance(raw, dict):
+        if "positions" in raw and isinstance(raw["positions"], list):
+            items = raw["positions"]
+        else:
+            return raw
+    elif isinstance(raw, list):
+        items = raw
+    else:
+        items = []
+        
+    for p in items:
+        if isinstance(p, dict) and "symbol" in p:
+            sym = p["symbol"]
+            normalized[sym] = {
+                "symbol": sym,
+                "side": p.get("side") or p.get("direction", "LONG"),
+                "entry": float(p.get("entry", 0)),
+                "sl": float(p.get("sl", 0)),
+                "tp1": float(p.get("tp1", 0)),
+                "tp2": float(p.get("tp2", 0)),
+                "status": p.get("status", "OPEN"),
+                "curr_pnl_2x": float(p.get("curr_pnl_2x", 0.0)),
+                "opened_at": p.get("opened_at", "")
+            }
+    return normalized
+
 def track_and_update_positions():
-    active = load_json(ACTIVE_POS_FILE, {})
-    history = load_json(HISTORY_FILE, [])
+    active = load_active_positions_safely()
+    raw_hist = load_json(HISTORY_FILE, [])
+    if isinstance(raw_hist, dict):
+        history = raw_hist.get("trades", raw_hist.get("history", []))
+    elif isinstance(raw_hist, list):
+        history = raw_hist
+    else:
+        history = []
     
     if not active:
         return
@@ -388,8 +423,14 @@ def send_2hour_pulse_report(btc_regime):
     if now_ts - last_pulse_ts < 7000:
         return
         
-    active = load_json(ACTIVE_POS_FILE, {})
-    history = load_json(HISTORY_FILE, [])
+    active = load_active_positions_safely()
+    raw_hist = load_json(HISTORY_FILE, [])
+    if isinstance(raw_hist, dict):
+        history = raw_hist.get("trades", raw_hist.get("history", []))
+    elif isinstance(raw_hist, list):
+        history = raw_hist
+    else:
+        history = []
     
     active_lines = []
     for k, p in active.items():
@@ -405,8 +446,8 @@ def send_2hour_pulse_report(btc_regime):
         active_block += f"\n<i>... و {len(active_lines)-8} پوزیشن دیگر در حال مدیریت</i>"
         
     recent_20 = history[-20:]
-    wins = sum(1 for h in recent_20 if h["outcome"] in ["TP2_WIN", "TP1_RISKFREE"])
-    losses = sum(1 for h in recent_20 if h["outcome"] == "SL_LOSS")
+    wins = sum(1 for h in recent_20 if h.get("outcome") in ["TP2_WIN", "TP1_RISKFREE"] or h.get("result") in ["TP2_WIN", "TP1_RISKFREE"])
+    losses = sum(1 for h in recent_20 if h.get("outcome") == "SL_LOSS" or h.get("result") == "SL_LOSS")
     net_pnl = sum(h.get("pnl", 0) for h in recent_20)
     net_pnl_str = f"+{net_pnl:.2f}%" if net_pnl >= 0 else f"{net_pnl:.2f}%"
     
@@ -440,7 +481,13 @@ def send_nightly_scoreboard():
     if report_state.get("last_nightly_date") == today_str:
         return
         
-    history = load_json(HISTORY_FILE, [])
+    raw_hist = load_json(HISTORY_FILE, [])
+    if isinstance(raw_hist, dict):
+        history = raw_hist.get("trades", raw_hist.get("history", []))
+    elif isinstance(raw_hist, list):
+        history = raw_hist
+    else:
+        history = []
     if not history:
         return
         
@@ -481,7 +528,7 @@ def send_nightly_scoreboard():
 def main():
     track_and_update_positions()
     btc_regime = get_btc_regime()
-    active_positions = load_json(ACTIVE_POS_FILE, {})
+    active_positions = load_active_positions_safely()
     
     signals = []
     for symbol in TOP_40_ASSETS:

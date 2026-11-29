@@ -1,93 +1,146 @@
-{
-  "trades": [
-    {
-      "symbol": "ICPUSDT",
-      "direction": "SHORT",
-      "entry": 1.98,
-      "exit_price": 2.016642857142857,
-      "result": "SL_LOSS",
-      "pnl_pct": -3.7,
-      "leverage": 2,
-      "opened_at": "2026-11-27 22:10:56",
-      "closed_at": "2026-11-28 02:49:27"
-    },
-    {
-      "symbol": "FETUSDT",
-      "direction": "LONG",
-      "entry": 0.1269,
-      "exit_price": 0.12317142857142858,
-      "result": "SL_LOSS",
-      "pnl_pct": -5.88,
-      "leverage": 2,
-      "opened_at": "2026-11-27 22:10:45",
-      "closed_at": "2026-11-28 10:59:26"
-    },
-    {
-      "symbol": "LTCUSDT",
-      "direction": "LONG",
-      "entry": 44.88,
-      "exit_price": 44.09892857142857,
-      "result": "SL_LOSS",
-      "pnl_pct": -3.48,
-      "leverage": 2,
-      "opened_at": "2026-11-28 02:49:51",
-      "closed_at": "2026-11-28 10:59:33"
-    },
-    {
-      "symbol": "RENDERUSDT",
-      "direction": "LONG",
-      "entry": 1.392,
-      "exit_price": 1.359535714285714,
-      "result": "SL_LOSS",
-      "pnl_pct": -4.66,
-      "leverage": 2,
-      "opened_at": "2026-11-28 02:49:57",
-      "closed_at": "2026-11-28 10:59:35"
-    },
-    {
-      "symbol": "ETCUSDT",
-      "direction": "LONG",
-      "entry": 5.91,
-      "exit_price": 5.829642857142858,
-      "result": "SL_LOSS",
-      "pnl_pct": -2.72,
-      "leverage": 2,
-      "opened_at": "2026-11-28 02:50:11",
-      "closed_at": "2026-11-28 10:59:38"
-    },
-    {
-      "symbol": "GALAUSDT",
-      "direction": "LONG",
-      "entry": 0.00142,
-      "exit_price": 0.00139,
-      "result": "SL_LOSS",
-      "pnl_pct": -4.23,
-      "leverage": 2,
-      "opened_at": "2026-11-27 22:11:08",
-      "closed_at": "2026-11-28 18:52:47"
-    },
-    {
-      "symbol": "SEIUSDT",
-      "direction": "LONG",
-      "entry": 0.03845,
-      "exit_price": 0.03740107142857143,
-      "result": "SL_LOSS",
-      "pnl_pct": -5.46,
-      "leverage": 2,
-      "opened_at": "2026-11-28 02:50:00",
-      "closed_at": "2026-11-28 18:52:51"
-    },
-    {
-      "symbol": "ICPUSDT",
-      "direction": "SHORT",
-      "entry": 2.011,
-      "exit_price": 1.9183214285714285,
-      "result": "TP2_WIN",
-      "pnl_pct": 7.37,
-      "leverage": 2,
-      "opened_at": "2026-11-28 02:50:07",
-      "closed_at": "2026-11-28 18:52:52"
-    }
-  ],
-  "last_report_date": "2026-11-28"
-}
+[
+  {
+    "symbol": "ICPUSDT",
+    "direction": "SHORT",
+    "entry": 1.98,
+    "exit_price": 2.016642857142857,
+    "result": "SL_LOSS",
+    "pnl_pct": -3.7,
+    "leverage": 2,
+    "opened_at": "2026-11-27 22:10:56",
+    "closed_at": "2026-11-28 02:49:27"
+  },
+  {
+    "symbol": "FETUSDT",
+    "direction": "LONG",
+    "entry": 0.1269,
+    "exit_price": 0.12317142857142858,
+    "result": "SL_LOSS",
+    "pnl_pct": -5.88,
+    "leverage": 2,
+    "opened_at": "2026-11-27 22:10:45",
+    "closed_at": "2026-11-28 10:59:26"
+  },
+  {
+    "symbol": "LTCUSDT",
+    "direction": "LONG",
+    "entry": 44.88,
+    "exit_price": 44.09892857142857,
+    "result": "SL_LOSS",
+    "pnl_pct": -3.48,
+    "leverage": 2,
+    "opened_at": "2026-11-28 02:49:51",
+    "closed_at": "2026-11-28 10:59:33"
+  },
+  {
+    "symbol": "RENDERUSDT",
+    "direction": "LONG",
+    "entry": 1.392,
+    "exit_price": 1.359535714285714,
+    "result": "SL_LOSS",
+    "pnl_pct": -4.66,
+    "leverage": 2,
+    "opened_at": "2026-11-28 02:49:57",
+    "closed_at": "2026-11-28 10:59:35"
+  },
+  {
+    "symbol": "ETCUSDT",
+    "direction": "LONG",
+    "entry": 5.91,
+    "exit_price": 5.829642857142858,
+    "result": "SL_LOSS",
+    "pnl_pct": -2.72,
+    "leverage": 2,
+    "opened_at": "2026-11-28 02:50:11",
+    "closed_at": "2026-11-28 10:59:38"
+  },
+  {
+    "symbol": "GALAUSDT",
+    "direction": "LONG",
+    "entry": 0.00142,
+    "exit_price": 0.00139,
+    "result": "SL_LOSS",
+    "pnl_pct": -4.23,
+    "leverage": 2,
+    "opened_at": "2026-11-27 22:11:08",
+    "closed_at": "2026-11-28 18:52:47"
+  },
+  {
+    "symbol": "SEIUSDT",
+    "direction": "LONG",
+    "entry": 0.03845,
+    "exit_price": 0.03740107142857143,
+    "result": "SL_LOSS",
+    "pnl_pct": -5.46,
+    "leverage": 2,
+    "opened_at": "2026-11-28 02:50:00",
+    "closed_at": "2026-11-28 18:52:51"
+  },
+  {
+    "symbol": "ICPUSDT",
+    "direction": "SHORT",
+    "entry": 2.011,
+    "exit_price": 1.9183214285714285,
+    "result": "TP2_WIN",
+    "pnl_pct": 7.37,
+    "leverage": 2,
+    "opened_at": "2026-11-28 02:50:07",
+    "closed_at": "2026-11-28 18:52:52"
+  },
+  {
+    "symbol": "ATOMUSDT",
+    "side": "SHORT",
+    "outcome": "TP2_WIN",
+    "pnl": 7.1195905072126555,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "BTCUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -1.4588869231497945,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "ETHUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -1.6548264470407772,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "BNBUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -1.3927069489705057,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "XRPUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -1.724426713768,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "TIAUSDT",
+    "side": "SHORT",
+    "outcome": "TP1_RISKFREE",
+    "pnl": 2.3242204277982967,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "LINKUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -1.7741302128327856,
+    "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "ARBUSDT",
+    "side": "SHORT",
+    "outcome": "SL_LOSS",
+    "pnl": -2.68339768339767,
+    "close_time": "2026-11-29 15:16"
+  }
+]
