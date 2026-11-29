@@ -1,45 +1,42 @@
-name: Analysts Mirror & Trade Tracker
+name: Instant Analyst & Channel Tracker
 
 on:
   schedule:
-    - cron: '3,13,23,33,43,53 * * * *'
+    # Every 5 minutes (Maximum speed on GitHub Actions)
+    - cron: '*/5 * * * *'
   workflow_dispatch:
 
 permissions:
   contents: write
 
-concurrency:
-  group: crypto-state
-  cancel-in-progress: false
-
 jobs:
-  run-sync:
+  track-and-forward:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Code
+      - name: Checkout Repository
         uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
 
-      - name: Set up Python
-        uses: actions/setup-python@v5
+      - name: Setup Python
+        uses: setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Install dependencies
-        run: pip install requests beautifulsoup4
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4
 
-      - name: Run Analyst Mirror
+      - name: Run Analyst Forwarder
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: python analyst_forwarder.py
 
-      - name: Save State to Repository
+      - name: Commit & Push Updated Tracker State
         run: |
-          git config --global user.name 'github-actions[bot]'
-          git config --global user.email 'github-actions[bot]@users.noreply.github.com'
-          git add data/
-          git commit -m "Auto-update analyst state [skip ci]" || exit 0
-          git pull --rebase origin main
-          git push
+          git config --global user.name "GitHub Action Bot"
+          git config --global user.email "action@github.com"
+          git pull --rebase origin main || true
+          git add data/forwarded_posts.json || true
+          git commit -m "chore: update forwarded posts state [skip ci]" || true
+          git push origin main || true
