@@ -1,98 +1,51 @@
 name: Iran Arbitrage & Bubble Engine
 
+permissions:
+  contents: write
+
 on:
   schedule:
-    # Tehran 09:30, 12:30, 15:30, 18:30
+    # 09:30, 12:30, 15:30, 18:30 Tehran (06:00, 09:00, 12:00, 15:00 UTC)
     - cron: '0 6,9,12,15 * * *'
-    # Tehran 22:00
+    # 22:00 Tehran (18:30 UTC)
     - cron: '30 18 * * *'
 
   workflow_dispatch:
     inputs:
       mode:
-        description: 'Choose telegram_test first to verify delivery'
+        description: 'Execution mode'
         required: true
         type: choice
         options:
-          - telegram_test
           - snapshot
+          - telegram_test
           - evening_report
-        default: telegram_test
-
-permissions:
-  contents: write
-
-concurrency:
-  group: iran-arbitrage-state
-  cancel-in-progress: false
+        default: snapshot
 
 jobs:
   run-arbitrage:
     runs-on: ubuntu-latest
-
-    env:
-      TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN || secrets.TELEGRAM_TOKEN || secrets.BOT_TOKEN }}
-      TELEGRAM_CHANNEL_ID: ${{ secrets.TELEGRAM_CHANNEL_ID || secrets.TELEGRAM_CHAT_ID || secrets.CHAT_ID }}
-
     steps:
-      - name: Checkout repository
+      - name: Checkout Repository
         uses: actions/checkout@v4
 
-      - name: Set up Python
+      - name: Setup Python
         uses: actions/setup-python@v5
         with:
           python-version: '3.11'
 
-      - name: Verify Telegram secrets are available
-        shell: bash
-        run: |
-          if [[ -z "$TELEGRAM_BOT_TOKEN" ]]; then
-            echo "::error::Telegram bot token is empty. Add the repository secret TELEGRAM_BOT_TOKEN."
-            exit 1
-          fi
-
-          if [[ -z "$TELEGRAM_CHANNEL_ID" ]]; then
-            echo "::error::Telegram channel ID is empty. Add the repository secret TELEGRAM_CHANNEL_ID."
-            exit 1
-          fi
-
-          echo "Telegram credentials are present; values are not printed."
-
-      - name: Run engine
+      - name: Run Arbitrage Engine
         env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          TELEGRAM_CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           RUN_MODE: ${{ github.event_name == 'schedule' && github.event.schedule == '30 18 * * *' && 'evening_report' || inputs.mode || 'snapshot' }}
         run: |
-          echo "Mode: $RUN_MODE"
-          python3 -u iran_arbitrage_engine.py "$RUN_MODE"
+          echo "Executing mode: $RUN_MODE"
+          python iran_arbitrage_engine.py "$RUN_MODE"
 
-      - name: Commit published snapshot state
-        if: success()
-        shell: bash
+      - name: Commit State Updates
         run: |
-          if [[ ! -f iran_arbitrage_history.json ]]; then
-            echo "No new snapshot state to commit."
-            exit 0
-          fi
-
-          git add -- iran_arbitrage_history.json
-
-          if git diff --cached --quiet; then
-            echo "Snapshot state has not changed."
-            exit 0
-          fi
-
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git commit -m "chore: record published arbitrage snapshot"
-
-          for attempt in 1 2 3; do
-            if git push origin "HEAD:${GITHUB_REF_NAME}"; then
-              exit 0
-            fi
-
-            echo "Push attempt $attempt failed; rebasing and retrying."
-            git pull --rebase origin "$GITHUB_REF_NAME"
-          done
-
-          echo "::error::Telegram may have received the message, but snapshot state could not be pushed."
-          exit 1
+          git add -A
+          git diff-index --quiet HEAD || (git commit -m "chore: record published arbitrage snapshot" && git push)
