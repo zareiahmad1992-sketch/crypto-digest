@@ -7,7 +7,7 @@ on:
   schedule:
     # 09:30, 12:30, 15:30, 18:30 Tehran (06:00, 09:00, 12:00, 15:00 UTC)
     - cron: '0 6,9,12,15 * * *'
-    # 22:00 Tehran (18:30 UTC)
+    # 22:00 Tehran Nightly Review (18:30 UTC)
     - cron: '30 18 * * *'
 
   workflow_dispatch:
@@ -36,16 +36,17 @@ jobs:
 
       - name: Run Arbitrage Engine
         env:
-          TELEGRAM_BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          TELEGRAM_CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           RUN_MODE: ${{ github.event_name == 'schedule' && github.event.schedule == '30 18 * * *' && 'evening_report' || inputs.mode || 'snapshot' }}
         run: |
-          echo "Executing mode: $RUN_MODE"
-          python iran_arbitrage_engine.py "$RUN_MODE"
+          echo "Selected Mode: $RUN_MODE"
+          python3 -u iran_arbitrage_engine.py "$RUN_MODE"
 
       - name: Commit State Updates
+        if: success()
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "github-actions[bot]@users.noreply.github.com"
-          git add -A
-          git diff-index --quiet HEAD || (git commit -m "chore: record published arbitrage snapshot" && git push)
+          git add iran_arbitrage_history.json || true
+          git diff-index --quiet HEAD || (git commit -m "chore: update arbitrage history [skip ci]" && git push)
