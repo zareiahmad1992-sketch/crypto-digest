@@ -48,8 +48,14 @@ def send_telegram_msg(text: str, reply_markup: dict = None, pin: bool = False) -
         
         msg_id = data.get("result", {}).get("message_id", 0)
         if pin and msg_id:
-            requests.post(f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage", 
-                          json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True}, timeout=10)
+            try:
+                requests.post(
+                    f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage",
+                    json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True},
+                    timeout=10
+                )
+            except Exception as pe:
+                print(f"[TELEGRAM] Pin warning: {pe}")
         return msg_id
     except Exception as e:
         print(f"[TELEGRAM] Request Exception: {e}")
@@ -65,7 +71,7 @@ def send_telegram_photo(photo_url: str, caption: str, reply_markup: dict = None)
     payload = {
         "chat_id": CHANNEL_ID,
         "photo": photo_url,
-        "caption": caption[:1020], # محدودیت کپشن تلگرام
+        "caption": caption,
         "parse_mode": "HTML"
     }
     if reply_markup:
@@ -77,8 +83,8 @@ def send_telegram_photo(photo_url: str, caption: str, reply_markup: dict = None)
         if data.get("ok"):
             return data.get("result", {}).get("message_id", 0)
         else:
-            # اگر عکس لود نشد، پیام را به صورت متنی ارسال کن
+            print(f"[TELEGRAM] Photo Send Error: {data.get('description')}, falling back to text.")
             return send_telegram_msg(caption, reply_markup=reply_markup)
     except Exception as e:
-        print(f"[TELEGRAM] Photo Exception: {e}")
+        print(f"[TELEGRAM] Photo Exception: {e}, falling back to text.")
         return send_telegram_msg(caption, reply_markup=reply_markup)

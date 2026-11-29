@@ -136,10 +136,14 @@ def process_channel(ch: dict, state: dict) -> int:
             valid_posts = valid_posts[-1:]
 
         for post in valid_posts:
-            # اسکپ کردن امن کاراکترهای HTML برای تلگرام
             safe_body = html.escape(post['text'])
-            if len(safe_body) > 3000:
-                safe_body = safe_body[:3000] + "..."
+            # برای عکس‌ها متن را کوتاه می‌کنیم تا کپشن از ۱۰۲۴ رد نشود
+            if post["photo_url"]:
+                if len(safe_body) > 650:
+                    safe_body = safe_body[:650] + "..."
+            else:
+                if len(safe_body) > 3000:
+                    safe_body = safe_body[:3000] + "..."
 
             msg = (
                 f"{ch['badge']}\n"

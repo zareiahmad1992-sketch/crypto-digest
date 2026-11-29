@@ -21,7 +21,6 @@ def generate_weekly_report():
         except Exception as e:
             print(f"[WEEKLY] Error loading history: {e}")
 
-    # تفکیک معاملات ۷ روز اخیر
     seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
     recent_trades = []
     
@@ -46,7 +45,7 @@ def generate_weekly_report():
     be_hits = 0
     total_pnl = 0.0
     best_trade = None
-    max_pnl = -999.0
+    max_pnl = 0.0
 
     for t in recent_trades:
         outcome = str(t.get("outcome", t.get("result", ""))).upper()
