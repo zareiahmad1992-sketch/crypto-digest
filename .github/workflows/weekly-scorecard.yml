@@ -2,7 +2,6 @@ name: Weekly Performance Scorecard
 
 on:
   schedule:
-    # Every Friday at 19:00 UTC (22:30 Tehran time)
     - cron: '0 19 * * 5'
   workflow_dispatch:
 
