@@ -12,5 +12,19 @@
     "dirham_parity_usd_toman": 299022.295,
     "dirham_spread_pct": 0.1078992299966467,
     "tether_toman": 298325.0
+  },
+  {
+    "timestamp": "2026-11-29T14:15:46.987938+03:30",
+    "time": "14:15",
+    "date": "2026/11/29",
+    "ounce_usd": 3646.41,
+    "usd_toman": 298980.8,
+    "aed_toman": 82372.0,
+    "coin_toman": 262020000.0,
+    "coin_bubble_toman": 5042876.243869722,
+    "coin_bubble_pct": 1.9246150079649347,
+    "dirham_parity_usd_toman": 302511.17,
+    "dirham_spread_pct": 1.180801576556085,
+    "tether_toman": 299464.0
   }
 ]
