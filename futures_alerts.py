@@ -4,7 +4,7 @@ import sys
 import json
 import time
 import requests
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "")
 CHANNEL_ID = os.getenv("CHANNEL_ID", "")
@@ -22,18 +22,19 @@ FF_CAL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 SYMBOLS = ["btc_usdt","eth_usdt","sol_usdt","xrp_usdt","doge_usdt","bnb_usdt","avax_usdt","link_usdt","arb_usdt","op_usdt"]
 
 STATE_FILE = os.path.join("data","futures_positions.json")
+LEGACY_STATE_FILE = os.path.join("data","active_positions.json")
+STATE_FILES = [STATE_FILE, LEGACY_STATE_FILE]
 PULSE_FILE = os.path.join("data","futures_last_pulse.txt")
-SCORE_FLAG = os.path.join("data","futures_score_date.txt")
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesFAST/3.0","Accept":"application/json"})
+SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesFAST/3.2","Accept":"application/json"})
 
 def tehran_now():
-    return datetime.utcnow() + timedelta(hours=3, minutes=30)
+    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=3, minutes=30)
 
 def tg_send(text):
     if not BOT_TOKEN or not CHANNEL_ID:
-        print("[TG-SKIP-LOCAL] " + text[:200])
+        print("[TG-LOCAL] " + text[:160].replace("\n", " "))
         return True
     try:
         r = SESSION.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", data={"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML"}, timeout=15)
@@ -219,12 +220,10 @@ def check_news_guard():
         if r.status_code != 200:
             return False, "UNKNOWN feed timeout - allow"
         data = r.json()
-        now = datetime.utcnow()
+        now = datetime.now(timezone.utc).replace(tzinfo=None)
         for ev in data:
             try:
-                if ev.get("country") != "USD":
-                    continue
-                if ev.get("impact") != "High":
+                if ev.get("country") != "USD" or ev.get("impact") != "High":
                     continue
                 ds = ev.get("date","")
                 et = datetime.strptime(ds[:19], "%Y-%m-%dT%H:%M:%S")
@@ -237,17 +236,66 @@ def check_news_guard():
     except Exception:
         return False, "UNKNOWN feed error - allow"
 
-def load_positions():
+def normalize_position(k, v):
+    if not isinstance(v, dict):
+        return None, None
+    raw_sym = str(v.get("symbol", k)).lower().replace("-", "_")
+    sym = f"{raw_sym}_usdt" if not raw_sym.endswith("_usdt") else raw_sym
+    side = str(v.get("side", v.get("direction", "LONG"))).upper()
+    if side not in ("LONG", "SHORT"):
+        return None, None
     try:
-        if os.path.exists(STATE_FILE):
-            return json.load(open(STATE_FILE, encoding="utf-8"))
+        entry = float(v.get("entry", 0))
+        sl = float(v.get("sl", 0))
+        tp1 = float(v.get("tp1", 0))
+        tp2 = float(v.get("tp2", 0))
+        tp3 = float(v.get("tp3", 0))
+        if entry <= 0 or sl <= 0:
+            return None, None
     except Exception:
-        pass
-    return {}
+        return None, None
+    tp1_done = bool(v.get("tp1_done", v.get("tp1_hit", False)))
+    tp2_done = bool(v.get("tp2_done", v.get("tp2_hit", False)))
+    tp3_done = bool(v.get("tp3_done", v.get("tp3_hit", False)))
+    norm = {
+        "side": side,
+        "entry": entry,
+        "sl": sl,
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "risk_usd": float(v.get("risk_usd", 10.0)),
+        "margin": float(v.get("margin", 38.2)),
+        "leverage": int(v.get("leverage", 30)),
+        "open_time": v.get("open_time", v.get("opened_at", tehran_now().isoformat())),
+        "tp1_done": tp1_done,
+        "tp2_done": tp2_done,
+        "tp3_done": tp3_done
+    }
+    return sym, norm
+
+def load_positions():
+    merged = {}
+    for f in STATE_FILES:
+        try:
+            if os.path.exists(f):
+                d = json.load(open(f, encoding="utf-8"))
+                if isinstance(d, dict):
+                    for k, v in d.items():
+                        norm_sym, norm_pos = normalize_position(k, v)
+                        if norm_sym and norm_sym not in merged:
+                            merged[norm_sym] = norm_pos
+        except Exception as e:
+            print(f"[!] load {f} error: {e}")
+    return merged
 
 def save_positions(pos):
-    os.makedirs(os.path.dirname(STATE_FILE) or ".", exist_ok=True)
-    json.dump(pos, open(STATE_FILE, "w", encoding="utf-8"), indent=2)
+    os.makedirs("data", exist_ok=True)
+    for f in STATE_FILES:
+        try:
+            json.dump(pos, open(f, "w", encoding="utf-8"), indent=2)
+        except Exception as e:
+            print(f"[!] save {f} error: {e}")
 
 def check_exits(current_price, pos):
     side = pos.get("side")
@@ -258,35 +306,31 @@ def check_exits(current_price, pos):
     tp3 = float(pos.get("tp3", 0))
     if side == "LONG":
         if current_price <= sl:
-            if pos.get("tp1_done"):
-                return "SL_BE", sl
-            return "SL", sl
+            return ("SL_BE", sl) if pos.get("tp1_done") else ("SL", sl)
         if not pos.get("tp1_done") and current_price >= tp1:
             pos["tp1_done"] = True
             pos["sl"] = entry * 1.0015
-            return "TP1", tp1
+            return ("TP1", tp1)
         if pos.get("tp1_done") and not pos.get("tp2_done") and current_price >= tp2:
             pos["tp2_done"] = True
             pos["sl"] = tp1
-            return "TP2", tp2
+            return ("TP2", tp2)
         if pos.get("tp2_done") and current_price >= tp3:
-            return "TP3", tp3
+            return ("TP3", tp3)
     else:
         if current_price >= sl:
-            if pos.get("tp1_done"):
-                return "SL_BE", sl
-            return "SL", sl
+            return ("SL_BE", sl) if pos.get("tp1_done") else ("SL", sl)
         if not pos.get("tp1_done") and current_price <= tp1:
             pos["tp1_done"] = True
             pos["sl"] = entry * 0.9985
-            return "TP1", tp1
+            return ("TP1", tp1)
         if pos.get("tp1_done") and not pos.get("tp2_done") and current_price <= tp2:
             pos["tp2_done"] = True
             pos["sl"] = tp1
-            return "TP2", tp2
+            return ("TP2", tp2)
         if pos.get("tp2_done") and current_price <= tp3:
-            return "TP3", tp3
-    return None, 0
+            return ("TP3", tp3)
+    return (None, 0)
 
 def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t15, t1h, btc, risk):
     symU = sym.replace("_usdt","").upper() + "USDT"
@@ -294,39 +338,40 @@ def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t15
     d = abs(entry - sl)
     tp1_r = "+1.2R"
     tp2_r = "+2.5R"
-    sl_pct = d / entry * 100 if entry else 0
-    tp1_pct = abs(tp1-entry)/entry*100 if entry else 0
-    tp2_pct = abs(tp2-entry)/entry*100 if entry else 0
+    sl_pct = (d / entry * 100) if entry else 0
+    tp1_pct = (abs(tp1-entry)/entry*100) if entry else 0
+    tp2_pct = (abs(tp2-entry)/entry*100) if entry else 0
     lev = risk.get("safe_leverage", 10)
     margin = risk.get("required_margin", 0)
-    lines = []
-    lines.append("⚡ سیگنال الگوریتمی فیوچرز [PAPER / شبیه‌سازی]")
-    lines.append(f"💎 نماد: {emoji} #{side} ( #{symU} )")
-    lines.append(f"🔹 قیمت ورود: {entry:.4f} (کندل بسته‌شده 5دقیقه)")
-    lines.append(f"🎯 تارگت اول (۵۰٪ - TP1): {tp1:.4f} ({tp1_r} | {tp1_pct:.2f}%)")
-    lines.append(f"🎯 تارگت دوم (۲۵٪ - TP2): {tp2:.4f} ({tp2_r} | {tp2_pct:.2f}%)")
-    lines.append(f"🎯 تارگت روند (۲۵٪ - TP3): {tp3:.4f} (تریلینگ با ATR)")
-    lines.append(f"🛑 حد ضرر محافظتی (SL): {sl:.4f} (-1.0R- | {sl_pct:.2f}%)")
-    lines.append("")
-    lines.append("📊 تاییدیه اندیکاتورها و مومنتوم:")
-    lines.append(f"◾ نسبت حجم: {vol_ratio:.2f}x | کندل بسته RSI: {rsi:.1f}")
-    lines.append(f"◾ روند 15دقیقه: {t15} | روند 1ساعته: {t1h} | BTC لیدر: {btc}")
-    lines.append("")
-    lines.append("🛡 مدیریت ریسک R-Based (مارجین ایزوله):")
-    lines.append("◾ سقف ریسک معامله: فقط ۱٪ کل حساب (1R)")
-    lines.append(f"◾ اهرم پیشنهادی: {lev}x Isolated | مارجین تقریبی: ~{margin:.1f} USDT")
-    lines.append("💡 در TP1 نیمی از پوزیشن سیو سود و استاپ باقی‌مانده به نقطه ورود + کارمزد (Breakeven) منتقل می‌شود.")
-    lines.append("")
-    lines.append("📋 کپی سریع سفارش (Quick Copy):")
-    lines.append(f"#{symU.replace('USDT','')}/USDT")
-    lines.append(f"Side: {side}")
-    lines.append(f"Entry: {entry:.4f}")
-    lines.append(f"TP1 (50%): {tp1:.4f}")
-    lines.append(f"TP2 (25%): {tp2:.4f}")
-    lines.append(f"SL: {sl:.4f}")
-    lines.append(f"Mode: Isolated {lev}x | Risk: 1R")
-    lines.append("")
-    lines.append("@crypto_digest_ir | #XT_Futures #R_Based_Risk")
+    lines = [
+        "⚡ سیگنال الگوریتمی فیوچرز [PAPER / شبیه‌سازی]",
+        f"💎 نماد: {emoji} #{side} ( #{symU} )",
+        f"🔹 قیمت ورود: {entry:.4f} (کندل بسته‌شده 5دقیقه)",
+        f"🎯 تارگت اول (۵۰٪ - TP1): {tp1:.4f} ({tp1_r} | {tp1_pct:.2f}%)",
+        f"🎯 تارگت دوم (۲۵٪ - TP2): {tp2:.4f} ({tp2_r} | {tp2_pct:.2f}%)",
+        f"🎯 تارگت روند (۲۵٪ - TP3): {tp3:.4f} (تریلینگ با ATR)",
+        f"🛑 حد ضرر محافظتی (SL): {sl:.4f} (-1.0R- | {sl_pct:.2f}%)",
+        "",
+        "📊 تاییدیه اندیکاتورها و مومنتوم:",
+        f"◾ نسبت حجم: {vol_ratio:.2f}x | کندل بسته RSI: {rsi:.1f}",
+        f"◾ روند 15دقیقه: {t15} | روند 1ساعته: {t1h} | BTC لیدر: {btc}",
+        "",
+        "🛡 مدیریت ریسک R-Based (مارجین ایزوله):",
+        "◾ سقف ریسک معامله: فقط ۱٪ کل حساب (1R)",
+        f"◾ اهرم پیشنهادی: {lev}x Isolated | مارجین تقریبی: ~{margin:.1f} USDT",
+        "💡 در TP1 نیمی از پوزیشن سیو سود و استاپ باقی‌مانده به نقطه ورود + کارمزد (Breakeven) منتقل می‌شود.",
+        "",
+        "📋 کپی سریع سفارش (Quick Copy):",
+        f"#{symU.replace('USDT','')}/USDT",
+        f"Side: {side}",
+        f"Entry: {entry:.4f}",
+        f"TP1 (50%): {tp1:.4f}",
+        f"TP2 (25%): {tp2:.4f}",
+        f"SL: {sl:.4f}",
+        f"Mode: Isolated {lev}x | Risk: 1R",
+        "",
+        "@crypto_digest_ir | #XT_Futures #R_Based_Risk"
+    ]
     return "\n".join(lines)
 
 def build_exit_message(sym, side, event, price, pos):
@@ -388,48 +433,61 @@ def main():
     print("[*] FAST 5m futures engine start...")
     os.makedirs("data", exist_ok=True)
     positions = load_positions()
+    print(f"[*] Loaded active positions: {list(positions.keys())}")
     btc_kl = fetch_klines("btc_usdt", TREND_INTERVAL, 60)
-    if len(btc_kl) >= 50:
-        btc_trend = get_trend([c["close"] for c in btc_kl[:-1]])
-    else:
-        btc_trend = "UNKNOWN"
+    btc_trend = get_trend([c["close"] for c in btc_kl[:-1]]) if len(btc_kl) >= 50 else "UNKNOWN"
     news_blocked, news_msg = check_news_guard()
-    print(f"BTC={btc_trend} NEWS_BLOCKED={news_blocked} {news_msg}")
-    # 1. check exits first (instant TP/SL announce)
+    print(f"[*] BTC={btc_trend} | NEWS_GUARD={news_blocked} ({news_msg})")
+    
+    # 1. Check active position exits
     to_close = []
     for sym, pos in list(positions.items()):
         px = fetch_ticker_price(sym)
         if px <= 0:
-            print(f"skip exit check {sym}: no price")
             continue
         ev, lvl = check_exits(px, pos)
         if ev:
             msg = build_exit_message(sym, pos.get("side"), ev, px, pos)
-            print(f"[EXIT] {sym} {ev} @ {px}")
+            print(f"[EXIT-HIT] {sym} {ev} @ {px}")
             tg_send(msg)
             if ev in ("TP3","SL","SL_BE"):
                 to_close.append(sym)
     for s in to_close:
         positions.pop(s, None)
     save_positions(positions)
-    # 2. scan new entries
+
+    # 2. Scan new opportunities
     for sym in SYMBOLS:
         if sym in positions:
             continue
         try:
             sig, reason = scan_symbol(sym, btc_trend, news_blocked)
             if sig:
-                positions[sym] = {"side": sig["side"], "entry": sig["entry"], "sl": sig["sl"], "tp1": sig["tp1"], "tp2": sig["tp2"], "tp3": sig["tp3"], "risk_usd": sig["risk"]["risk_usd"], "margin": sig["risk"]["required_margin"], "leverage": sig["risk"]["safe_leverage"], "open_time": tehran_now().isoformat(), "tp1_done": False, "tp2_done": False}
+                positions[sym] = {
+                    "side": sig["side"],
+                    "entry": sig["entry"],
+                    "sl": sig["sl"],
+                    "tp1": sig["tp1"],
+                    "tp2": sig["tp2"],
+                    "tp3": sig["tp3"],
+                    "risk_usd": sig["risk"]["risk_usd"],
+                    "margin": sig["risk"]["required_margin"],
+                    "leverage": sig["risk"]["safe_leverage"],
+                    "open_time": tehran_now().isoformat(),
+                    "tp1_done": False,
+                    "tp2_done": False
+                }
                 save_positions(positions)
                 msg = build_entry_message(sym, sig["side"], sig["entry"], sig["tp1"], sig["tp2"], sig["tp3"], sig["sl"], sig["rsi"], sig["vol_ratio"], sig["t15"], sig["t1h"], sig["btc"], sig["risk"])
-                print(f"[ENTRY] {sym} {sig['side']} @ {sig['entry']}")
+                print(f"[ENTRY-FOUND] {sym} {sig['side']} @ {sig['entry']}")
                 tg_send(msg)
             else:
                 print(f"[-] {sym}: {reason}")
         except Exception as e:
             print(f"[!] scan {sym}: {e}")
     save_positions(positions)
-    # 3. pulse every 2h if flat
+
+    # 3. Radar pulse if flat
     try:
         now = tehran_now()
         last = 0
@@ -439,33 +497,9 @@ def main():
             tg_send(f"📡 رادار فیوچرز FAST 5m\n⏰ {now.strftime('%H:%M')} تهران\n◾ بازار در 5 دقیقه گذشته ستاپ استاندارد نداشت (RSI+حجم+روند).\n◾ BTC: {btc_trend} | خبر: {news_msg}\n◾ پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures")
             open(PULSE_FILE,"w").write(str(time.time()))
     except Exception as e:
-        print(f"pulse err: {e}")
-    print("[+] FAST engine done.")
+        print(f"pulse error: {e}")
+    print("[+] FAST engine run completed.")
     return 0
 
 if __name__ == "__main__":
     sys.exit(main())
-
-LEGACY_STATE_FILE = "data/active_positions.json"
-_orig_load_positions = load_positions
-_orig_save_positions = save_positions
-def load_positions():
-    import json, os
-    for f in [STATE_FILE, LEGACY_STATE_FILE]:
-        try:
-            if os.path.exists(f):
-                d = json.load(open(f, encoding="utf-8"))
-                if isinstance(d, dict):
-                    return d
-        except Exception:
-            pass
-    return {}
-
-def save_positions(pos):
-    import json, os
-    os.makedirs("data", exist_ok=True)
-    for f in [STATE_FILE, LEGACY_STATE_FILE]:
-        try:
-            json.dump(pos, open(f, "w", encoding="utf-8"), indent=2)
-        except Exception as e:
-            print(f"save {f} err: {e}")

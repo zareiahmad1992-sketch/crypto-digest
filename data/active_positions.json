@@ -1,28 +1,30 @@
 {
-  "algo": {
-    "trade_id": "xt-1796075203-algo",
-    "symbol": "ALGO",
-    "direction": "LONG",
-    "entry": 0.07709,
-    "tp1": 0.07793342857142858,
-    "tp2": 0.07884714285714287,
-    "tp3": 0.07990142857142858,
-    "sl": 0.07720563500000001,
-    "tp1_hit": true,
-    "tp2_hit": false,
-    "opened_at": "2026-11-30 21:46"
-  },
-  "sol": {
-    "trade_id": "xt-1796076218-sol",
-    "symbol": "SOL",
-    "direction": "LONG",
+  "sol_usdt": {
+    "side": "LONG",
     "entry": 70.6,
-    "tp1": 71.23771428571428,
-    "tp2": 71.92857142857142,
-    "tp3": 72.72571428571428,
-    "sl": 70.06857142857142,
-    "tp1_hit": false,
-    "tp2_hit": false,
-    "opened_at": "2026-11-30 22:03"
+    "tp1": 71.2377,
+    "tp2": 71.9286,
+    "tp3": 72.7257,
+    "sl": 70.0686,
+    "risk_usd": 10.0,
+    "margin": 38.2,
+    "leverage": 30,
+    "open_time": "2026-11-30T22:03:00",
+    "tp1_done": false,
+    "tp2_done": false
+  },
+  "algo_usdt": {
+    "side": "LONG",
+    "entry": 0.07709,
+    "tp1": 0.077933,
+    "tp2": 0.078847,
+    "tp3": 0.079901,
+    "sl": 0.077205,
+    "risk_usd": 10.0,
+    "margin": 25.0,
+    "leverage": 20,
+    "open_time": "2026-11-30T21:46:00",
+    "tp1_done": true,
+    "tp2_done": false
   }
 }
