@@ -2,7 +2,6 @@ name: Analyst Tracker
 
 on:
   schedule:
-    # اجرا هر ۵ دقیقه
     - cron: '*/5 * * * *'
   workflow_dispatch:
 
@@ -21,7 +20,7 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          if [ -f requirements.txt ]; then pip install -r requirements.txt; fi
+          pip install requests beautifulsoup4 urllib3
 
       - name: Run Analyst Forwarder
         env:
