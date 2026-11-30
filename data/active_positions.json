@@ -20,7 +20,8 @@
     "status": "TP1_HIT",
     "curr_pnl_2x": 4.04440919904837,
     "opened_at": "2026-11-27 22:10:59",
-    "last_price": 0.12355
+    "last_price": 0.12355,
+    "tp1_hit": true
   },
   "WIF": {
     "symbol": "WIF",
@@ -44,7 +45,8 @@
     "status": "TP1_HIT",
     "curr_pnl_2x": 6.636500754147819,
     "opened_at": "2026-11-28 02:49:48",
-    "last_price": 0.641
+    "last_price": 0.641,
+    "tp1_hit": true
   },
   "STX": {
     "symbol": "STX",
@@ -140,7 +142,8 @@
     "status": "TP1_HIT",
     "curr_pnl_2x": 0.7845744680851159,
     "opened_at": "2026-11-28 11:00:20",
-    "last_price": 0.29962
+    "last_price": 0.29962,
+    "tp1_hit": true
   },
   "ETC": {
     "symbol": "ETC",
@@ -189,35 +192,5 @@
     "time": "2026-11-29 15:16",
     "curr_pnl_2x": 1.386962552011097,
     "last_price": 0.1452
-  },
-  "BTC": {
-    "symbol": "BTC",
-    "side": "LONG",
-    "entry": 59292.4,
-    "sl": 59124.30357142857,
-    "tp1": 59460.49642857143,
-    "tp2": 59572.56071428571,
-    "status": "OPEN",
-    "time": "2026-11-29 16:55"
-  },
-  "ETH": {
-    "symbol": "ETH",
-    "side": "LONG",
-    "entry": 1645.45,
-    "sl": 1638.4471428571428,
-    "tp1": 1652.4528571428573,
-    "tp2": 1657.1214285714286,
-    "status": "OPEN",
-    "time": "2026-11-29 16:55"
-  },
-  "BNB": {
-    "symbol": "BNB",
-    "side": "LONG",
-    "entry": 550.9,
-    "sl": 549.3175,
-    "tp1": 552.4825,
-    "tp2": 553.5375,
-    "status": "OPEN",
-    "time": "2026-11-29 16:55"
   }
 }

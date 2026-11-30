@@ -142,5 +142,32 @@
     "outcome": "SL_LOSS",
     "pnl": -2.68339768339767,
     "close_time": "2026-11-29 15:16"
+  },
+  {
+    "symbol": "BTC",
+    "side": "LONG",
+    "entry": 59292.4,
+    "exit": 59572.56071428571,
+    "pnl_pct": 0.47250695584208113,
+    "status": "TP2_WIN",
+    "date": "2026-11-30 10:24"
+  },
+  {
+    "symbol": "ETH",
+    "side": "LONG",
+    "entry": 1645.45,
+    "exit": 1657.1214285714286,
+    "pnl_pct": 0.7093152980296319,
+    "status": "TP2_WIN",
+    "date": "2026-11-30 10:24"
+  },
+  {
+    "symbol": "BNB",
+    "side": "LONG",
+    "entry": 550.9,
+    "exit": 553.5375,
+    "pnl_pct": 0.47876202577601124,
+    "status": "TP2_WIN",
+    "date": "2026-11-30 10:24"
   }
 ]
