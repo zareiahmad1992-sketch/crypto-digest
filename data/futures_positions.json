@@ -28,5 +28,33 @@
     "tp1_done": true,
     "tp2_done": false,
     "tp3_done": false
+  },
+  "doge_usdt": {
+    "side": "SHORT",
+    "entry": 0.05668,
+    "sl": 0.05734535714285714,
+    "tp1": 0.05588157142857143,
+    "tp2": 0.05501660714285715,
+    "tp3": 0.054351250000000004,
+    "risk_usd": 10.0,
+    "margin": 26.166705577737126,
+    "leverage": 30,
+    "open_time": "2026-12-01T02:02:27.479760",
+    "tp1_done": false,
+    "tp2_done": false
+  },
+  "link_usdt": {
+    "side": "SHORT",
+    "entry": 9.064,
+    "sl": 9.167178571428572,
+    "tp1": 8.940185714285715,
+    "tp2": 8.80605357142857,
+    "tp3": 8.702874999999999,
+    "risk_usd": 10.0,
+    "margin": 26.917891267806795,
+    "leverage": 30,
+    "open_time": "2026-12-01T02:02:29.292453",
+    "tp1_done": false,
+    "tp2_done": false
   }
 }
