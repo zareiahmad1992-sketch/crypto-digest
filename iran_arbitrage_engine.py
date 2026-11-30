@@ -11,7 +11,7 @@ ROTATION_STATE_FILE = os.path.join(DATA_DIR, "rotation_state.json")
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
     "Accept": "application/json, text/plain, */*",
-    "Referer": "https://rahavard365.com/"
+    "Referer": "https://www.tgju.org/"
 }
 
 def load_json(filepath):
@@ -29,9 +29,9 @@ def save_json(filepath, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 def fetch_gold_ounce_usd():
-    for url, key, parser in [
-        ("https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT", "price", lambda d: float(d.get("price", 0))),
-        ("https://fapi.xt.com/future/market/v1/public/q/ticker?symbol=paxg_usdt", "result", lambda d: float(d.get("result", {}).get("p", 0) or d.get("result", {}).get("price", 0)))
+    for url, parser in [
+        ("https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT", lambda d: float(d.get("price", 0))),
+        ("https://fapi.xt.com/future/market/v1/public/q/ticker?symbol=paxg_usdt", lambda d: float(d.get("result", {}).get("p", 0) or d.get("result", {}).get("price", 0)))
     ]:
         try:
             r = requests.get(url, timeout=5, headers=HEADERS)
@@ -52,7 +52,6 @@ def fetch_usdt_toman():
                 return p
     except Exception:
         pass
-
     try:
         r = requests.get("https://api.nobitex.ir/market/stats", timeout=5, headers=HEADERS)
         if r.status_code == 200:
@@ -82,7 +81,6 @@ def fetch_tgju_data():
     return {}
 
 def fetch_rahavard_gold_funds():
-    """استخراج قیمت زنده صندوق‌های طلای بورس از ره‌آورد ۳۶۵"""
     funds = {}
     try:
         r = requests.get("https://rahavard365.com/api/web/v1/markets/gold", timeout=6, headers=HEADERS)
@@ -90,7 +88,7 @@ def fetch_rahavard_gold_funds():
             items = r.json().get("data", [])
             for item in items[:5]:
                 sym = item.get("symbol_fa", "")
-                last_p = item.get("close_price", 0) / 10.0 # تبدیل به تومان
+                last_p = item.get("close_price", 0) / 10.0
                 if sym and last_p > 0:
                     funds[sym] = last_p
     except Exception:
@@ -150,38 +148,66 @@ def calculate_metrics(data):
         "tether_dollar_diff": tether_dollar_diff
     }
 
+def build_bubble_meter(bubble_pct: float, kind: str = "coin"):
+    if kind == "coin":
+        low_action = "خرید سکه امامی از محل تتر یا طلای آب‌شده (فرصت شکار اهرم طلا)"
+        hold_action = "نگهداری سکه فعلی؛ ورود پلکانی با حجم کم"
+        warm_action = "از خرید جدید سکه پرهیز کنید؛ آماده نقد کردن باشید"
+        high_action = "نقد کردن سکه و سوئیچ به طلای آب‌شده یا صندوق‌های طلای بورس (عیار، کهربا، طلا)"
+    else:
+        low_action = "خرید گرم طلای ۱۸ عیار (قیمت ارزنده نسبت به انس جهانی)"
+        hold_action = "نگهداری طلای موجود؛ ورود پلکانی با حجم کم"
+        warm_action = "خرید جدید طلا را متوقف کنید؛ فقط نگهداری"
+        high_action = "نقد کردن طلای فیزیکی و سوئیچ به تتر یا صندوق‌های درآمد ثابت"
+
+    if bubble_pct < 12.0:
+        bars = "🟩 🟩 ⬜️ ⬜️ ⬜️"
+        zone = "منطقه ارزنده (کف حباب)"
+        advice = f"🟢 <b>بهترین اقدام: خرید</b> — {low_action}"
+    elif bubble_pct < 20.0:
+        bars = "🟩 🟩 🟩 ⬜️ ⬜️"
+        zone = "منطقه منصفانه و متعادل"
+        advice = f"🟡 <b>بهترین اقدام: صبر و نگهداری</b> — {hold_action}"
+    elif bubble_pct < 28.0:
+        bars = "🟨 🟨 🟨 🟨 ⬜️"
+        zone = "منطقه گرم و هیجانی"
+        advice = f"🟠 <b>بهترین اقدام: صبر و احتیاط</b> — {warm_action}"
+    else:
+        bars = "🟥 🟥 🟥 🟥 🟥"
+        zone = "منطقه بحرانی (هیجان سقف)"
+        advice = f"🔴 <b>بهترین اقدام: نقد کردن</b> — {high_action}"
+
+    return bars, zone, advice
+
 def check_and_send_rotation_alerts(metrics, data):
-    """رادار اختصاصی چرخش هوشمند دارایی‌ها (Asset Rotation Radar)"""
     rot_state = load_json(ROTATION_STATE_FILE)
     last_signal = rot_state.get("last_signal")
     bubble = metrics["coin_bubble_pct"]
-    
-    # سناریو ۱: حباب سکه بالای ۲۸٪ (منطقه اشباع خطرناک -> خروج از سکه به طلای ۱۸ عیار یا صندوق)
+
     if bubble >= 28.0 and last_signal != "SELL_COIN":
         msg = (
             f"🚨 <b>هشدار چرخش دارایی: تخلیه حباب سکه و سوئیچ به طلای امن</b>\n\n"
             f"📊 حباب سکه امامی به رقم بحرانی <b>%{bubble:.2f}</b> رسیده است!\n"
             f"▫️ قیمت بازار سکه: <code>{data['emami_market']:,.0f} تومان</code>\n"
             f"▫️ ارزش طلای واقعی سکه: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n\n"
-            f"🔄 <b>فرمان استراتژی ثروتمندی:</b>\n"
-            f"تبدیل سکه امامی به <b>طلای ۱۸ عیار / آب‌شده یا صندوق‌های طلای بورس (عیار/کهربا)</b>.\n"
-            f"💡 <i>هدف: ذخیره سود حباب و جلوگیری از افت ریالی با تخلیه احتمالی هیجان بازار.</i>\n\n"
+            f"🔄 <b>فرمان استراتژی چرخش دارایی:</b>\n"
+            f"تبدیل سکه امامی به <b>طلای ۱۸ عیار / آب‌شده یا صندوق‌های طلای بورس</b>.\n"
+            f"💡 <i>هدف: ذخیره سود حباب و جلوگیری از افت ریالی در صورت تخلیه هیجان بازار.</i>\n\n"
             f"🆔 @crypto_digest_ir | #رادار_چرخش_دارایی #سیگنال_سکه"
         )
         send_message(msg, pin=True)
         rot_state["last_signal"] = "SELL_COIN"
         save_json(ROTATION_STATE_FILE, rot_state)
 
-    # سناریو ۲: حباب سکه زیر ۱۲٪ (کف تاریخی حباب -> سوئیچ از طلا/تتر به سکه برای اهرم صعود)
     elif bubble <= 12.0 and last_signal != "BUY_COIN":
         msg = (
             f"💎 <b>سیگنال ورود و چرخش دارایی: شکار سکه در کف حباب</b>\n\n"
             f"📊 حباب سکه امامی به کف ارزنده <b>%{bubble:.2f}</b> کاهش یافت!\n"
             f"▫️ قیمت بازار سکه: <code>{data['emami_market']:,.0f} تومان</code>\n"
             f"▫️ ارزش ذاتی: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n\n"
-            f"🔄 <b>فرمان استراتژی ثروتمندی:</b>\n"
+            f"🔄 <b>فرمان استراتژی چرخش دارایی:</b>\n"
             f"تبدیل طلای آب‌شده یا تتر به <b>سکه طرح جدید (امامی)</b>.\n"
-            f"💡 <i>منطق: در موج‌های صعودی بعدی، سکه به دلیل تقاضای اهرمی بالاترین بازدهی را ثبت می‌کند.</i>\n\n"
+            f"💡 <i>منطق: در موج‌های صعودی بعدی، سکه بالاترین بازدهی اهرمی را ثبت می‌کند.</i>\n\n"
             f"🆔 @crypto_digest_ir | #رادار_چرخش_دارایی #فرصت_سکه"
         )
         send_message(msg, pin=True)
@@ -210,8 +236,10 @@ def run_arbitrage_report(is_evening_eval=False):
     })
     save_json(STATE_FILE, state)
 
-    # بررسی آلارم سوئیچ دارایی
     check_and_send_rotation_alerts(metrics, data)
+
+    coin_bars, coin_zone, coin_advice = build_bubble_meter(metrics["coin_bubble_pct"], "coin")
+    gold_bars, gold_zone, gold_advice = build_bubble_meter(metrics["gold_18k_bubble_pct"], "gold")
 
     if is_evening_eval:
         snaps = state["snapshots"]
@@ -229,9 +257,11 @@ def run_arbitrage_report(is_evening_eval=False):
             f"▫️ میانگین حباب روز: <code>%{avg_b:.2f}</code>\n\n"
             f"📊 <b>وضعیت پایانی بازار:</b>\n"
             f"▫️ سکه امامی: <code>{data['emami_market']:,.0f} تومان</code> (ارزش ذاتی: <code>{metrics['coin_intrinsic']:,.0f}</code>)\n"
+            f"🎚 {coin_bars} — {coin_zone}\n"
+            f"{coin_advice}\n\n"
             f"▫️ گرم طلای ۱۸ عیار: <code>{data['gold_18k_market']:,.0f} تومان</code> (ارزش ذاتی: <code>{metrics['gold_18k_intrinsic']:,.0f}</code>)\n"
             f"▫️ تتر صرافی‌ها: <code>{data['usdt_toman']:,.0f} تومان</code>\n\n"
-            f"💡 <i>دیدگاه تحلیلی ره‌آورد و ثروتمندی: در حباب بالای ۲۰٪ خرید سکه پرریسک و خرید صندوق‌های طلا با حباب صفر اولویت است.</i>\n\n"
+            f"💡 <i>این توصیه‌ها بر پایه مدل ریاضی ارزش ذاتی است؛ تصمیم نهایی با شماست.</i>\n\n"
             f"🆔 @crypto_digest_ir | #ارزیابی_شامگاهی #حباب_سکه"
         )
         send_message(msg, pin=True)
@@ -245,21 +275,26 @@ def run_arbitrage_report(is_evening_eval=False):
             funds_str = f"\n🏦 <b>صندوق‌های طلای بورس (ره‌آورد ۳۶۵):</b>\n" + "\n".join(f_lines) + "\n"
 
         msg = (
-            f"⚖️ <b>پالس زنده آربیتراژ، حباب طلا و چرخش دارایی‌ها</b>\n\n"
+            f"⚖️ <b>پالس زنده آربیتراژ، حباب و چرخش دارایی‌ها</b>\n\n"
             f"🪙 <b>سکه طرح جدید (امامی):</b>\n"
             f"▫️ قیمت بازار: <code>{data['emami_market']:,.0f} تومان</code>\n"
             f"▫️ ارزش ذاتی واقعی: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n"
-            f"▫️ حباب سکه: <b>%{metrics['coin_bubble_pct']:.2f}</b> (<code>{metrics['coin_bubble_toman']:,.0f} تومان</code>)\n\n"
+            f"▫️ حباب سکه: <b>%{metrics['coin_bubble_pct']:.2f}</b>\n"
+            f"🎚 {coin_bars} — {coin_zone}\n"
+            f"{coin_advice}\n\n"
             f"🥇 <b>طلای ۱۸ عیار (هر گرم):</b>\n"
             f"▫️ قیمت بازار: <code>{data['gold_18k_market']:,.0f} تومان</code>\n"
             f"▫️ ارزش ذاتی واقعی: <code>{metrics['gold_18k_intrinsic']:,.0f} تومان</code>\n"
-            f"▫️ حباب گرم طلا: <b>%{metrics['gold_18k_bubble_pct']:.2f}</b>\n\n"
+            f"▫️ حباب گرم طلا: <b>%{metrics['gold_18k_bubble_pct']:.2f}</b>\n"
+            f"🎚 {gold_bars} — {gold_zone}\n"
+            f"{gold_advice}\n\n"
             f"💵 <b>دلار، تتر و برابری ارزی:</b>\n"
             f"▫️ تتر زنده: <code>{data['usdt_toman']:,.0f} تومان</code>\n"
             f"▫️ انس جهانی طلا: <code>${data['paxg_usd']:,.2f}</code>\n"
             f"{parity_str}"
             f"{diff_str}"
             f"{funds_str}\n"
+            f"💡 <i>توصیه‌ها بر پایه ارزش ذاتی و استراتژی چرخش دارایی؛ تصمیم نهایی با شماست.</i>\n"
             f"🆔 @crypto_digest_ir | #حباب_سکه #طلا_۱۸_عیار #آربیتراژ_تتر"
         )
         send_message(msg, pin=False)
