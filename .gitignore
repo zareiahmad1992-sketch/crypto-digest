@@ -1,4 +1,14 @@
+# Security & Sessions
+*.json.state
+*session*
+xt_trade_session/
+data/xt_browser_state.json
+*.png
+*.log
 
+# Python cache
 __pycache__/
 *.pyc
-.DS_Store
+
+# Local Test Receipts
+xt_*_receipt.png
