@@ -11,8 +11,7 @@ CHANNEL_ID = os.getenv("CHANNEL_ID", "")
 EQUITY_USD = float(os.getenv("EQUITY_USD", "1000"))
 RISK_PCT = 0.01
 
-EXEC_INTERVAL = "5m"
-TREND_INTERVAL = "15m"
+EXEC_INTERVAL = "15m"
 MAJOR_INTERVAL = "1h"
 
 XT_TICKER = "https://fapi.xt.com/future/market/v1/public/q/ticker"
@@ -27,7 +26,7 @@ STATE_FILES = [STATE_FILE, LEGACY_STATE_FILE]
 PULSE_FILE = os.path.join("data","futures_last_pulse.txt")
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesFAST/3.2","Accept":"application/json"})
+SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesMTF/3.3","Accept":"application/json"})
 
 def tehran_now():
     return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=3, minutes=30)
@@ -180,38 +179,34 @@ def build_levels(entry, sl, side):
     else:
         return (entry - d*1.2, entry - d*2.5, entry - d*3.5)
 
-def is_valid_long(rsi, vol_ratio, trend15, trend1h, btc_trend):
+def is_valid_long(rsi, vol_ratio, trend1h, btc_trend):
     if rsi is None or vol_ratio is None:
         return False, "UNKNOWN data - suppress"
     if rsi < 52 or rsi > 78:
         return False, f"RSI {rsi:.1f} not in [52-78]"
     if vol_ratio < 1.2:
-        return False, f"Vol {vol_ratio:.2f}x <1.2x"
-    if trend15 == "BEARISH":
-        return False, "15m bearish"
-    if trend15 == "UNKNOWN" or trend1h == "UNKNOWN":
+        return False, f"Vol {vol_ratio:.2f}x < 1.2x"
+    if trend1h == "UNKNOWN" or btc_trend == "UNKNOWN":
         return False, "UNKNOWN trend - suppress"
     if trend1h == "BEARISH":
-        return False, "1H bearish guard"
+        return False, "1H HTF bearish guard"
     if btc_trend == "BEARISH":
-        return False, "BTC bearish guard"
+        return False, "BTC leader bearish guard"
     return True, "OK"
 
-def is_valid_short(rsi, vol_ratio, trend15, trend1h, btc_trend):
+def is_valid_short(rsi, vol_ratio, trend1h, btc_trend):
     if rsi is None or vol_ratio is None:
         return False, "UNKNOWN data - suppress"
     if rsi > 48 or rsi < 22:
         return False, f"RSI {rsi:.1f} not in [22-48]"
     if vol_ratio < 1.2:
-        return False, f"Vol {vol_ratio:.2f}x <1.2x"
-    if trend15 == "BULLISH":
-        return False, "15m bullish"
-    if trend15 == "UNKNOWN" or trend1h == "UNKNOWN":
+        return False, f"Vol {vol_ratio:.2f}x < 1.2x"
+    if trend1h == "UNKNOWN" or btc_trend == "UNKNOWN":
         return False, "UNKNOWN trend - suppress"
     if trend1h == "BULLISH":
-        return False, "1H bullish guard"
+        return False, "1H HTF bullish guard"
     if btc_trend == "BULLISH":
-        return False, "BTC bullish guard"
+        return False, "BTC leader bullish guard"
     return True, "OK"
 
 def check_news_guard():
@@ -332,7 +327,7 @@ def check_exits(current_price, pos):
             return ("TP3", tp3)
     return (None, 0)
 
-def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t15, t1h, btc, risk):
+def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t1h, btc, risk):
     symU = sym.replace("_usdt","").upper() + "USDT"
     emoji = "🟢" if side == "LONG" else "🔴"
     d = abs(entry - sl)
@@ -346,7 +341,7 @@ def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t15
     lines = [
         "⚡ سیگنال الگوریتمی فیوچرز [PAPER / شبیه‌سازی]",
         f"💎 نماد: {emoji} #{side} ( #{symU} )",
-        f"🔹 قیمت ورود: {entry:.4f} (کندل بسته‌شده 5دقیقه)",
+        f"🔹 قیمت ورود: {entry:.4f} (کندل بسته‌شده ۱۵دقیقه)",
         f"🎯 تارگت اول (۵۰٪ - TP1): {tp1:.4f} ({tp1_r} | {tp1_pct:.2f}%)",
         f"🎯 تارگت دوم (۲۵٪ - TP2): {tp2:.4f} ({tp2_r} | {tp2_pct:.2f}%)",
         f"🎯 تارگت روند (۲۵٪ - TP3): {tp3:.4f} (تریلینگ با ATR)",
@@ -354,7 +349,7 @@ def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t15
         "",
         "📊 تاییدیه اندیکاتورها و مومنتوم:",
         f"◾ نسبت حجم: {vol_ratio:.2f}x | کندل بسته RSI: {rsi:.1f}",
-        f"◾ روند 15دقیقه: {t15} | روند 1ساعته: {t1h} | BTC لیدر: {btc}",
+        f"◾ روند ماژور ۱ساعته: {t1h} | BTC لیدر: {btc}",
         "",
         "🛡 مدیریت ریسک R-Based (مارجین ایزوله):",
         "◾ سقف ریسک معامله: فقط ۱٪ کل حساب (1R)",
@@ -392,27 +387,25 @@ def build_exit_message(sym, side, event, price, pos):
 def scan_symbol(symbol, btc_trend, news_blocked):
     if news_blocked:
         return None, "news blocked"
-    kl5 = fetch_klines(symbol, EXEC_INTERVAL, 100)
-    if len(kl5) < 60:
-        return None, "no 5m data"
-    closed = kl5[-2]
-    closes5 = [c["close"] for c in kl5[:-1]]
-    vols5 = [c["vol"] for c in kl5[:-1]]
+    kl15 = fetch_klines(symbol, EXEC_INTERVAL, 100)
+    if len(kl15) < 60:
+        return None, "no 15m data"
+    closed = kl15[-2]
+    closes15 = [c["close"] for c in kl15[:-1]]
+    vols15 = [c["vol"] for c in kl15[:-1]]
     entry = float(closed["close"])
-    rsi = rsi_calc(closes5, 14)
-    atr = atr_calc(kl5[:-1], 14)
-    avg_vol = sum(vols5[-20:]) / 20 if len(vols5) >= 20 else 1
+    rsi = rsi_calc(closes15, 14)
+    atr = atr_calc(kl15[:-1], 14)
+    avg_vol = sum(vols15[-20:]) / 20 if len(vols15) >= 20 else 1
     vol_ratio = (closed["vol"] / avg_vol) if avg_vol > 0 else 0
-    e20 = ema(closes5[-25:], 20)
-    e50 = ema(closes5[-55:], 50) if len(closes5) >= 55 else e20
-    kl15 = fetch_klines(symbol, TREND_INTERVAL, 60)
+    e20 = ema(closes15[-25:], 20)
+    e50 = ema(closes15[-55:], 50) if len(closes15) >= 55 else e20
     kl1h = fetch_klines(symbol, MAJOR_INTERVAL, 60)
-    if len(kl15) < 50 or len(kl1h) < 50:
-        return None, "no trend data"
-    t15 = get_trend([c["close"] for c in kl15[:-1]])
+    if len(kl1h) < 50:
+        return None, "no 1h trend data"
     t1h = get_trend([c["close"] for c in kl1h[:-1]])
-    long_ok, _ = is_valid_long(rsi, vol_ratio, t15, t1h, btc_trend)
-    short_ok, _ = is_valid_short(rsi, vol_ratio, t15, t1h, btc_trend)
+    long_ok, _ = is_valid_long(rsi, vol_ratio, t1h, btc_trend)
+    short_ok, _ = is_valid_short(rsi, vol_ratio, t1h, btc_trend)
     side = None
     if entry > e20 and e20 > e50 and long_ok:
         side = "LONG"
@@ -426,20 +419,20 @@ def scan_symbol(symbol, btc_trend, news_blocked):
     sl = entry - sl_dist if side == "LONG" else entry + sl_dist
     risk = calc_r_risk_sizing(entry_price=entry, sl_price=sl, equity_usd=EQUITY_USD, risk_pct=RISK_PCT)
     tp1, tp2, tp3 = build_levels(entry, sl, side)
-    sig = {"symbol": symbol, "side": side, "entry": entry, "sl": sl, "tp1": tp1, "tp2": tp2, "tp3": tp3, "rsi": rsi, "vol_ratio": vol_ratio, "t15": t15, "t1h": t1h, "btc": btc_trend, "risk": risk}
+    sig = {"symbol": symbol, "side": side, "entry": entry, "sl": sl, "tp1": tp1, "tp2": tp2, "tp3": tp3, "rsi": rsi, "vol_ratio": vol_ratio, "t1h": t1h, "btc": btc_trend, "risk": risk}
     return sig, "OK"
 
 def main():
-    print("[*] FAST 5m futures engine start...")
+    print("[*] MTF 15m/1h futures engine start...")
     os.makedirs("data", exist_ok=True)
     positions = load_positions()
     print(f"[*] Loaded active positions: {list(positions.keys())}")
-    btc_kl = fetch_klines("btc_usdt", TREND_INTERVAL, 60)
+    btc_kl = fetch_klines("btc_usdt", MAJOR_INTERVAL, 60)
     btc_trend = get_trend([c["close"] for c in btc_kl[:-1]]) if len(btc_kl) >= 50 else "UNKNOWN"
     news_blocked, news_msg = check_news_guard()
-    print(f"[*] BTC={btc_trend} | NEWS_GUARD={news_blocked} ({news_msg})")
+    print(f"[*] BTC 1H Trend={btc_trend} | NEWS_GUARD={news_blocked} ({news_msg})")
     
-    # 1. Check active position exits
+    # 1. Check live exits on active positions
     to_close = []
     for sym, pos in list(positions.items()):
         px = fetch_ticker_price(sym)
@@ -456,7 +449,7 @@ def main():
         positions.pop(s, None)
     save_positions(positions)
 
-    # 2. Scan new opportunities
+    # 2. Scan 15m setups
     for sym in SYMBOLS:
         if sym in positions:
             continue
@@ -478,7 +471,7 @@ def main():
                     "tp2_done": False
                 }
                 save_positions(positions)
-                msg = build_entry_message(sym, sig["side"], sig["entry"], sig["tp1"], sig["tp2"], sig["tp3"], sig["sl"], sig["rsi"], sig["vol_ratio"], sig["t15"], sig["t1h"], sig["btc"], sig["risk"])
+                msg = build_entry_message(sym, sig["side"], sig["entry"], sig["tp1"], sig["tp2"], sig["tp3"], sig["sl"], sig["rsi"], sig["vol_ratio"], sig["t1h"], sig["btc"], sig["risk"])
                 print(f"[ENTRY-FOUND] {sym} {sig['side']} @ {sig['entry']}")
                 tg_send(msg)
             else:
@@ -494,11 +487,11 @@ def main():
         if os.path.exists(PULSE_FILE):
             last = float(open(PULSE_FILE).read().strip() or 0)
         if not positions and (time.time() - last > 7200):
-            tg_send(f"📡 رادار فیوچرز FAST 5m\n⏰ {now.strftime('%H:%M')} تهران\n◾ بازار در 5 دقیقه گذشته ستاپ استاندارد نداشت (RSI+حجم+روند).\n◾ BTC: {btc_trend} | خبر: {news_msg}\n◾ پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures")
+            tg_send(f"📡 رادار فیوچرز MTF (15m + 1H)\n⏰ {now.strftime('%H:%M')} تهران\n◾ ستاپ استاندارد در کندل‌های ۱۵دقیقه یافت نشد.\n◾ روند BTC: {btc_trend} | خبر: {news_msg}\n◾ پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures")
             open(PULSE_FILE,"w").write(str(time.time()))
     except Exception as e:
         print(f"pulse error: {e}")
-    print("[+] FAST engine run completed.")
+    print("[+] MTF engine run completed.")
     return 0
 
 if __name__ == "__main__":
