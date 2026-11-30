@@ -1,3 +1,4 @@
+from xt_auto_trader import execute_auto_trade
 import os
 import json
 import time
@@ -182,6 +183,7 @@ def scan_and_alert():
             del active_positions[k]
 
     save_json(POSITIONS_FILE, active_positions)
+            execute_auto_trade(sym_clean, signal, curr_p, tp1, tp2, sl)
     save_json(HISTORY_FILE, history)
 
     # 2. اسکن نمادهای جدید (بدون سقف ۴ پوزیشن)
@@ -240,6 +242,7 @@ def scan_and_alert():
                 "time": datetime.utcnow().strftime("%Y-%m-%d %H:%M")
             }
             save_json(POSITIONS_FILE, active_positions)
+            execute_auto_trade(sym_clean, signal, curr_p, tp1, tp2, sl)
 
             emoji = "🟢 #LONG" if signal == "LONG" else "🔴 #SHORT"
             msg = (

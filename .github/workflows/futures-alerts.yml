@@ -29,6 +29,8 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          XT_API_KEY: ${{ secrets.XT_API_KEY }}
+          XT_API_SECRET: ${{ secrets.XT_API_SECRET }}
         run: python futures_alerts.py
 
       - name: Commit and Push State
