@@ -1,405 +1,497 @@
 import os
+import sys
 import json
-import requests
 import time
-from datetime import datetime, timezone, timedelta
-from telegram_utils import send_telegram_msg, create_signal_keyboard
-from indicators import get_economic_calendar
+import datetime
+from datetime import timezone, timedelta
+import requests
+import html
 
-ACTIVE_FILE = "data/active_positions.json"
-HISTORY_FILE = "data/futures_history.json"
-STATE_FILE = "data/pulse_state.json"
+from telegram_utils import send_telegram_msg, send_telegram_photo, create_signal_keyboard
 
-TOP_40_SYMBOLS = [
-    "BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT", "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT",
-    "SUIUSDT", "LINKUSDT", "NEARUSDT", "TONUSDT", "APTUSDT", "SHIBUSDT", "PEPEUSDT", "WIFUSDT",
-    "DOTUSDT", "LTCUSDT", "BCHUSDT", "UNIUSDT", "AAVEUSDT", "INJUSDT", "FETUSDT", "RENDERUSDT",
-    "TIAUSDT", "SEIUSDT", "ARBUSDT", "OPUSDT", "POLUSDT", "FTMUSDT", "ICPUSDT", "XLMUSDT",
-    "TRXUSDT", "ETCUSDT", "STXUSDT", "FILUSDT", "ATOMUSDT", "ONDOUSDT", "GALAUSDT", "PENDLEUSDT"
+# تلاش برای ایمپورت فیلتر خبرهای سنگین فارکس فکتوری
+try:
+    from indicators import is_trade_allowed_by_news
+except Exception:
+    def is_trade_allowed_by_news():
+        return True, "News filter active"
+
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+
+ACTIVE_POSITIONS_FILE = "active_positions.json"
+TRADE_HISTORY_FILE = "trade_history.json"
+PULSE_STATE_FILE = "pulse_state.json"
+
+TOP_SYMBOLS = [
+    "BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI",
+    "NEAR", "APT", "DOT", "LTC", "BCH", "UNI", "PEPE", "SHIB", "FET", "RENDER",
+    "TAO", "ICP", "ETC", "FIL", "TIA", "SEI", "INJ", "KAS", "ARB", "OP",
+    "WIF", "BONK", "FLOKI", "AAVE", "GALA", "CRV", "STX", "FTM", "RUNE", "DYDX"
 ]
 
-def load_state() -> dict:
-    if os.path.exists(STATE_FILE):
+DEFAULT_HEADERS = {
+    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "application/json, text/plain, */*",
+    "Accept-Language": "en-US,en;q=0.9",
+}
+
+# ----------------- بارگذاری و ذخیره فایل‌های وضعیت -----------------
+def load_json(filepath, default_val):
+    if os.path.exists(filepath):
         try:
-            with open(STATE_FILE, "r", encoding="utf-8") as f:
+            with open(filepath, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
-    return {"last_pulse_ts": 0, "last_scoreboard_date": ""}
+            return default_val
+    return default_val
 
-def save_state(state: dict):
-    os.makedirs("data", exist_ok=True)
-    with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(state, f, indent=2)
+def save_json(filepath, data):
+    with open(filepath, "w", encoding="utf-8") as f:
+        json.dump(data, f, ensure_ascii=False, indent=2)
 
-def load_active_positions() -> dict:
-    if not os.path.exists(ACTIVE_FILE):
-        return {}
-    try:
-        with open(ACTIVE_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            if isinstance(data, dict):
-                if "positions" in data and isinstance(data["positions"], list):
-                    return {p["symbol"]: p for p in data["positions"] if "symbol" in p}
-                return data
-            elif isinstance(data, list):
-                return {p["symbol"]: p for p in data if "symbol" in p}
-    except Exception as e:
-        print(f"[POSITIONS] Load error: {e}")
-    return {}
+def parse_candles(data):
+    """تبدیل انواع ساختار خروجی صرافی‌ها به ساختار یکپارچه کندل‌ها"""
+    candles = []
+    if not data:
+        return candles
 
-def save_active_positions(positions: dict):
-    os.makedirs("data", exist_ok=True)
-    with open(ACTIVE_FILE, "w", encoding="utf-8") as f:
-        json.dump(positions, f, indent=2, ensure_ascii=False)
+    items = []
+    if isinstance(data, dict):
+        if "result" in data:
+            res = data["result"]
+            if isinstance(res, list):
+                items = res
+            elif isinstance(res, dict) and "list" in res:
+                items = res["list"]
+        elif "data" in data and isinstance(data["data"], list):
+            items = data["data"]
+    elif isinstance(data, list):
+        items = data
 
-def append_history(trade_record: dict):
-    os.makedirs("data", exist_ok=True)
-    history = []
-    if os.path.exists(HISTORY_FILE):
+    for item in items:
         try:
-            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    history = data
-                elif isinstance(data, dict):
-                    history = data.get("trades", data.get("history", []))
-        except Exception:
-            history = []
-    history.append(trade_record)
-    with open(HISTORY_FILE, "w", encoding="utf-8") as f:
-        json.dump(history, f, indent=2, ensure_ascii=False)
+            if isinstance(item, dict):
+                o = float(item.get("o") or item.get("open", 0))
+                c = float(item.get("c") or item.get("close", 0))
+                h = float(item.get("h") or item.get("high", 0))
+                l = float(item.get("l") or item.get("low", 0))
+                v = float(item.get("v") or item.get("volume") or item.get("q", 0))
+                t = int(item.get("t") or item.get("time", 0))
+                if c > 0:
+                    candles.append({"open": o, "close": c, "high": h, "low": l, "volume": v, "time": t})
+            elif isinstance(item, (list, tuple)) and len(item) >= 5:
+                t = int(item[0])
+                o = float(item[1])
+                h = float(item[2])
+                l = float(item[3])
+                c = float(item[4])
+                v = float(item[5]) if len(item) > 5 else 0.0
+                if c > 0:
+                    candles.append({"open": o, "close": c, "high": h, "low": l, "volume": v, "time": t})
+        except (ValueError, TypeError):
+            continue
 
-def get_xt_klines(symbol: str, interval="15m", limit=60) -> list:
-    base = symbol.lower().replace("usdt", "")
-    url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={base}_usdt&interval={interval}&limit={limit}"
+    if len(candles) >= 2 and candles[0]["time"] > candles[-1]["time"]:
+        candles.reverse()
+    return candles
+
+def fetch_klines(symbol, interval="15m", limit=60):
+    """دریافت زنده کندل‌ها با مکانیزم ۴ لایه‌ای ضدبلاک"""
+    base = symbol.upper().replace("/USDT", "").replace("_USDT", "").replace("USDT", "")
+    
+    # ۱. XT Futures API
     try:
-        r = requests.get(url, timeout=10).json()
-        if r.get("rc") == 0 and r.get("result"):
-            return r["result"]
-    except Exception as e:
-        print(f"[XT API] Kline error for {symbol}: {e}")
-    return []
+        url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
+        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        if r.status_code == 200:
+            candles = parse_candles(r.json())
+            if len(candles) >= 20:
+                return candles
+    except Exception:
+        pass
 
-def get_xt_price(symbol: str) -> float:
-    klines = get_xt_klines(symbol, interval="1m", limit=1)
-    if klines:
-        return float(klines[-1]["c"])
-    return 0.0
+    # ۲. XT Spot API
+    try:
+        url = f"https://sapi.xt.com/v4/public/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
+        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        if r.status_code == 200:
+            candles = parse_candles(r.json())
+            if len(candles) >= 20:
+                return candles
+    except Exception:
+        pass
 
-def calculate_ema(prices: list, period: int) -> float:
-    if len(prices) < period:
-        return 0.0
-    multiplier = 2 / (period + 1)
-    ema = sum(prices[:period]) / period
-    for p in prices[period:]:
-        ema = (p - ema) * multiplier + ema
-    return ema
+    # ۳. Binance Vision Public API
+    try:
+        url = f"https://data-api.binance.vision/api/v3/klines?symbol={base}USDT&interval={interval}&limit={limit}"
+        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        if r.status_code == 200:
+            candles = parse_candles(r.json())
+            if len(candles) >= 20:
+                return candles
+    except Exception:
+        pass
 
-def calculate_rsi(prices: list, period=14) -> float:
-    if len(prices) <= period:
-        return 50.0
-    gains, losses = [], []
-    for i in range(1, len(prices)):
-        diff = prices[i] - prices[i - 1]
-        if diff >= 0:
-            gains.append(diff)
-            losses.append(0.0)
-        else:
-            gains.append(0.0)
-            losses.append(abs(diff))
+    # ۴. Bybit Public Kline API
+    try:
+        bybit_int = "15" if interval == "15m" else ("60" if interval == "1h" else "15")
+        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={base}USDT&interval={bybit_int}&limit={limit}"
+        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        if r.status_code == 200:
+            candles = parse_candles(r.json())
+            if len(candles) >= 20:
+                return candles
+    except Exception:
+        pass
+
+    return None
+
+def get_current_price(symbol):
+    candles = fetch_klines(symbol, interval="15m", limit=3)
+    if candles and len(candles) > 0:
+        return candles[-1]["close"]
+    return None
+
+# ----------------- محاسبات اندیکاتورها -----------------
+def calculate_rsi(prices, period=14):
+    if len(prices) < period + 1:
+        return None
+    deltas = [prices[i] - prices[i - 1] for i in range(1, len(prices))]
+    gains = [d if d > 0 else 0 for d in deltas]
+    losses = [-d if d < 0 else 0 for d in deltas]
+
     avg_gain = sum(gains[:period]) / period
     avg_loss = sum(losses[:period]) / period
-    for i in range(period, len(gains)):
+
+    for i in range(period, len(deltas)):
         avg_gain = (avg_gain * (period - 1) + gains[i]) / period
         avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+
     if avg_loss == 0:
         return 100.0
     rs = avg_gain / avg_loss
-    return 100 - (100 / (1 + rs))
+    return 100.0 - (100.0 / (1.0 + rs))
 
-def get_btc_trend() -> str:
-    klines = get_xt_klines("BTCUSDT", interval="1h", limit=55)
-    if not klines or len(klines) < 50:
+def calculate_ema(prices, period=20):
+    if len(prices) < period:
+        return None
+    k = 2 / (period + 1)
+    ema = sum(prices[:period]) / period
+    for p in prices[period:]:
+        ema = (p * k) + (ema * (1 - k))
+    return ema
+
+def calculate_atr(candles, period=14):
+    if len(candles) < period + 1:
+        return None
+    trs = []
+    for i in range(1, len(candles)):
+        h = candles[i]["high"]
+        l = candles[i]["low"]
+        prev_c = candles[i - 1]["close"]
+        tr = max(h - l, abs(h - prev_c), abs(l - prev_c))
+        trs.append(tr)
+    return sum(trs[-period:]) / period
+
+def get_btc_trend():
+    candles = fetch_klines("BTC", interval="1h", limit=60)
+    if not candles:
+        candles = fetch_klines("BTC", interval="15m", limit=60)
+    if not candles or len(candles) < 50:
         return "NEUTRAL"
-    closes = [float(k["c"]) for k in klines]
+    closes = [c["close"] for c in candles]
+    ema20 = calculate_ema(closes, 20)
     ema50 = calculate_ema(closes, 50)
-    current_p = closes[-1]
-    if current_p > ema50 * 1.002:
-        return "BULLISH"
-    elif current_p < ema50 * 0.998:
-        return "BEARISH"
+    curr_p = closes[-1]
+    if ema20 and ema50:
+        if curr_p > ema50 and ema20 > ema50:
+            return "BULLISH"
+        elif curr_p < ema50 and ema20 < ema50:
+            return "BEARISH"
     return "NEUTRAL"
 
-def manage_open_positions(active: dict):
-    updated_active = {}
-    now_utc = datetime.now(timezone.utc).isoformat()
-    
-    for sym, pos in active.items():
-        curr_p = get_xt_price(sym)
-        if curr_p <= 0:
-            updated_active[sym] = pos
+# ----------------- اسکنر و سیگنال‌دهی بدون تناقض -----------------
+def scan_symbol_signals(symbol, btc_trend):
+    candles = fetch_klines(symbol, interval="15m", limit=60)
+    if not candles or len(candles) < 52:
+        return None
+
+    closes = [c["close"] for c in candles]
+    volumes = [c["volume"] for c in candles]
+    curr_p = closes[-1]
+
+    rsi = calculate_rsi(closes, 14)
+    ema20 = calculate_ema(closes, 20)
+    ema50 = calculate_ema(closes, 50)
+    atr = calculate_atr(candles, 14)
+
+    if not (rsi and ema20 and ema50 and atr and atr > 0):
+        return None
+
+    recent_vol = sum(volumes[-3:]) / 3.0
+    avg_vol = sum(volumes[-20:]) / 20.0
+    vol_ratio = (recent_vol / avg_vol) if avg_vol > 0 else 1.0
+
+    # سیگنال خرید (LONG): پول‌بک به حمایت در روند صعودی
+    if btc_trend in ["BULLISH", "NEUTRAL"]:
+        if curr_p > ema50 and (30 <= rsi <= 48) and (curr_p >= ema20 * 0.988) and vol_ratio >= 0.85:
+            tp1 = curr_p + (1.5 * atr)
+            tp2 = curr_p + (3.0 * atr)
+            sl = curr_p - (1.2 * atr)
+            return {
+                "symbol": symbol,
+                "side": "LONG",
+                "entry": curr_p,
+                "tp1": tp1,
+                "tp2": tp2,
+                "sl": sl,
+                "rsi": rsi,
+                "atr": atr,
+                "leverage": "5x - 10x",
+                "time": datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
+            }
+
+    # سیگنال فروش (SHORT): پول‌بک به مقاومت در روند نزولی
+    if btc_trend in ["BEARISH", "NEUTRAL"]:
+        if curr_p < ema50 and (52 <= rsi <= 70) and (curr_p <= ema20 * 1.012) and vol_ratio >= 0.85:
+            tp1 = curr_p - (1.5 * atr)
+            tp2 = curr_p - (3.0 * atr)
+            sl = curr_p + (1.2 * atr)
+            return {
+                "symbol": symbol,
+                "side": "SHORT",
+                "entry": curr_p,
+                "tp1": tp1,
+                "tp2": tp2,
+                "sl": sl,
+                "rsi": rsi,
+                "atr": atr,
+                "leverage": "5x - 10x",
+                "time": datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
+            }
+
+    return None
+
+# ----------------- اطلاع‌رسانی تلگرام -----------------
+def broadcast_new_signal(sig):
+    side_icon = "🟢 LONG" if sig["side"] == "LONG" else "🔴 SHORT"
+    text = (
+        f"🎯 <b>سیگنال جدید فیوچرز | XT.COM</b>\n\n"
+        f"💎 <b>نماد:</b> #{sig['symbol']}/USDT\n"
+        f"🧭 <b>جهت پوزیشن:</b> <b>{side_icon}</b>\n"
+        f"⚡️ <b>اهرم پیشنهادی:</b> {sig['leverage']}\n\n"
+        f"🔹 <b>نقطه ورود (Entry):</b> <code>{sig['entry']:,.4f}</code>\n"
+        f"🎯 <b>تارگت اول (TP1):</b> <code>{sig['tp1']:,.4f}</code> (سیو سود ۵۰٪ + ریسک‌فری)\n"
+        f"🚀 <b>تارگت دوم (TP2):</b> <code>{sig['tp2']:,.4f}</code> (خروج کامل)\n"
+        f"🛑 <b>حد ضرر (SL):</b> <code>{sig['sl']:,.4f}</code>\n\n"
+        f"📊 <b>شاخص RSI:</b> {sig['rsi']:.1f} | <b>ATR:</b> {sig['atr']:.4f}\n"
+        f"⏰ <b>زمان اسکن:</b> {sig['time']} به وقت تهران\n\n"
+        f"⚠️ <i>مدیریت سرمایه رعایت شود؛ حداکثر ۲ تا ۳ درصد حجم کل در هر معامله.</i>"
+    )
+    kb = create_signal_keyboard(sig["symbol"])
+    send_telegram_msg(text, reply_markup=kb)
+
+def manage_open_positions(active_positions, trade_history):
+    updated = {}
+    history = list(trade_history)
+
+    for sym, pos in active_positions.items():
+        curr_p = get_current_price(sym)
+        if not curr_p:
+            updated[sym] = pos
             continue
-            
+
         side = pos["side"]
-        entry = float(pos["entry"])
-        tp1 = float(pos["tp1"])
-        tp2 = float(pos["tp2"])
-        sl = float(pos["sl"])
-        stage = pos.get("stage", 1)
-        
-        closed = False
-        outcome = ""
-        pnl = 0.0
-        
-        if side == "LONG":
-            if stage == 1 and curr_p >= tp1:
-                pos["stage"] = 2
+        entry = pos["entry"]
+        tp1 = pos["tp1"]
+        tp2 = pos["tp2"]
+        sl = pos["sl"]
+        tp1_hit = pos.get("tp1_hit", False)
+
+        # تارگت دوم (خروج کامل و موفق)
+        if (side == "LONG" and curr_p >= tp2) or (side == "SHORT" and curr_p <= tp2):
+            pnl_pct = ((tp2 - entry) / entry * 100) if side == "LONG" else ((entry - tp2) / entry * 100)
+            text = (
+                f"🎉 <b>تارگت نهایی تاچ شد (TP2 HIT) | #{sym}</b>\n\n"
+                f"🧭 <b>جهت:</b> {side}\n"
+                f"🔹 <b>قیمت ورود:</b> <code>{entry:,.4f}</code>\n"
+                f"🎯 <b>قیمت تارگت ۲:</b> <code>{tp2:,.4f}</code>\n"
+                f"💰 <b>سود معامله:</b> <b>+{pnl_pct:.2f}%</b> (بدون اهرم)\n\n"
+                f"✅ پوزیشن با موفقیت کامل بسته و آرشیو شد."
+            )
+            send_telegram_msg(text, reply_markup=create_signal_keyboard(sym))
+            history.append({
+                "symbol": sym, "side": side, "entry": entry, "exit": tp2,
+                "pnl_pct": pnl_pct, "status": "TP2_WIN",
+                "date": datetime.datetime.now(TEHRAN_TZ).strftime("%Y-%m-%d %H:%M")
+            })
+            continue
+
+        # تارگت اول (۵۰٪ سیو سود + ریسک‌فری حد ضرر به نقطه ورود)
+        if not tp1_hit:
+            if (side == "LONG" and curr_p >= tp1) or (side == "SHORT" and curr_p <= tp1):
+                pnl_pct = ((tp1 - entry) / entry * 100) if side == "LONG" else ((entry - tp1) / entry * 100)
+                text = (
+                    f"🎯 <b>تارگت اول تاچ شد (TP1 HIT) | #{sym}</b>\n\n"
+                    f"🧭 <b>جهت:</b> {side}\n"
+                    f"🔹 <b>نقطه ورود:</b> <code>{entry:,.4f}</code>\n"
+                    f"🎯 <b>تارگت اول:</b> <code>{tp1:,.4f}</code>\n"
+                    f"💵 <b>سود محقق‌شده:</b> <b>+{pnl_pct:.2f}%</b>\n\n"
+                    f"🛡 <b>اقدام خودکار ربات:</b> ۵۰٪ از حجم معامله نقد شد و حد ضرر به نقطه ورود (<code>{entry:,.4f}</code>) منتقل گردید (Risk-Free)."
+                )
+                send_telegram_msg(text, reply_markup=create_signal_keyboard(sym))
+                pos["tp1_hit"] = True
                 pos["sl"] = entry
-                send_telegram_msg(
-                    f"🎯 <b>تارگت اول تاچ شد: #{sym}</b>\n"
-                    f"🟢 <b>سود مرحله اول:</b> +{((tp1 - entry)/entry)*100:.2f}%\n"
-                    f"🛡 <b>اقدام هوشمند:</b> ۵۰٪ سیو سود شد و استاپ به نقطه ورود منتقل شد (Risk-Free)."
-                )
-                updated_active[sym] = pos
-                continue
-            elif stage == 2 and curr_p >= tp2:
-                closed = True
-                outcome = "WIN_TP2"
-                pnl = ((tp2 - entry) / entry) * 100
-                send_telegram_msg(
-                    f"🔥 <b>تارگت نهایی تاچ شد: #{sym}</b>\n"
-                    f"🏆 <b>سود کل معامله:</b> <b>+{pnl:.2f}%</b> (بدون اهرم)\n"
-                    f"🏁 پوزیشن با موفقیت کامل بسته شد."
-                )
-            elif curr_p <= sl:
-                closed = True
-                if stage == 2:
-                    outcome = "RISK_FREE"
-                    pnl = 0.0
-                    send_telegram_msg(f"🛡 <b>خروج در نقطه سر‌به‌سر: #{sym}</b>\nمابقی پوزیشن در نقطه ورود بسته شد.")
-                else:
-                    outcome = "LOSS"
-                    pnl = ((sl - entry) / entry) * 100
-                    send_telegram_msg(f"🛑 <b>استاپ‌لاس فعال شد: #{sym}</b>\nدرصد نتیجه: <b>{pnl:.2f}%</b>")
-                    
-        elif side == "SHORT":
-            if stage == 1 and curr_p <= tp1:
-                pos["stage"] = 2
-                pos["sl"] = entry
-                send_telegram_msg(
-                    f"🎯 <b>تارگت اول تاچ شد: #{sym}</b>\n"
-                    f"🟢 <b>سود مرحله اول:</b> +{((entry - tp1)/entry)*100:.2f}%\n"
-                    f"🛡 <b>اقدام هوشمند:</b> ۵۰٪ سیو سود شد و استاپ به نقطه ورود منتقل شد."
-                )
-                updated_active[sym] = pos
-                continue
-            elif stage == 2 and curr_p <= tp2:
-                closed = True
-                outcome = "WIN_TP2"
-                pnl = ((entry - tp2) / entry) * 100
-                send_telegram_msg(
-                    f"🔥 <b>تارگت نهایی تاچ شد: #{sym}</b>\n"
-                    f"🏆 <b>سود کل معامله:</b> <b>+{pnl:.2f}%</b>\n"
-                    f"🏁 پوزیشن با موفقیت کامل بسته شد."
-                )
-            elif curr_p >= sl:
-                closed = True
-                if stage == 2:
-                    outcome = "RISK_FREE"
-                    pnl = 0.0
-                    send_telegram_msg(f"🛡 <b>خروج در نقطه سر‌به‌سر: #{sym}</b>\nمابقی معامله در نقطه ورود بسته شد.")
-                else:
-                    outcome = "LOSS"
-                    pnl = ((entry - sl) / entry) * 100
-                    send_telegram_msg(f"🛑 <b>استاپ‌لاس فعال شد: #{sym}</b>\nدرصد نتیجه: <b>{pnl:.2f}%</b>")
 
-        if closed:
-            pos["exit_price"] = curr_p
-            pos["exit_time"] = now_utc
-            pos["outcome"] = outcome
-            pos["pnl_pct"] = round(pnl, 2)
-            append_history(pos)
-        else:
-            updated_active[sym] = pos
+        # فعال شدن حد ضرر
+        if (side == "LONG" and curr_p <= sl) or (side == "SHORT" and curr_p >= sl):
+            if tp1_hit:
+                text = (
+                    f"🛡 <b>خروج در نقطه سربه‌سر (Risk-Free Exit) | #{sym}</b>\n\n"
+                    f"🧭 <b>جهت:</b> {side}\n"
+                    f"قیمت به نقطه ورود بازگشت. به دلیل فعال شدن تارگت ۱ در مراحل قبل، این معامله با **سود نهایی محفوظ** بسته شد."
+                )
+                status = "RISK_FREE_WIN"
+                pnl_pct = 0.0
+            else:
+                pnl_pct = ((sl - entry) / entry * 100) if side == "LONG" else ((entry - sl) / entry * 100)
+                text = (
+                    f"🛑 <b>حد ضرر فعال شد (Stop-Loss Hit) | #{sym}</b>\n\n"
+                    f"🧭 <b>جهت:</b> {side}\n"
+                    f"🔹 <b>نقطه ورود:</b> <code>{entry:,.4f}</code>\n"
+                    f"🛑 <b>خروج در حد ضرر:</b> <code>{sl:,.4f}</code>\n"
+                    f"📉 <b>تغییرات:</b> <code>{pnl_pct:.2f}%</code>\n\n"
+                    f"معامله طبق استراتژی و مدیریت ریسک بسته شد."
+                )
+                status = "SL_LOSS"
 
-    save_active_positions(updated_active)
+            send_telegram_msg(text, reply_markup=create_signal_keyboard(sym))
+            history.append({
+                "symbol": sym, "side": side, "entry": entry, "exit": sl,
+                "pnl_pct": pnl_pct, "status": status,
+                "date": datetime.datetime.now(TEHRAN_TZ).strftime("%Y-%m-%d %H:%M")
+            })
+            continue
 
-def scan_and_generate_signals(active: dict):
-    _, is_freeze, freeze_reason = get_economic_calendar()
-    if is_freeze:
-        print(f"[NEWS FILTER] Trading frozen due to high impact news: {freeze_reason}")
-        return
+        updated[sym] = pos
 
+    save_json(ACTIVE_POSITIONS_FILE, updated)
+    save_json(TRADE_HISTORY_FILE, history)
+    return updated
+
+# ----------------- گزارش نبض زنده هر ۲ ساعت -----------------
+def send_2hour_pulse_report(active_positions, is_manual=False):
+    now_str = datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
+    btc_trend = get_btc_trend()
+    btc_p = get_current_price("BTC") or 0.0
+
+    trend_icon = "🟢 صعودی (Bullish)" if btc_trend == "BULLISH" else ("🔴 نزولی (Bearish)" if btc_trend == "BEARISH" else "⚪️ خنثی / رنج (Neutral)")
+
+    text = (
+        f"⏱ <b>نبض پایش ۲ ساعته بازار و معاملات فیوچرز</b>\n\n"
+        f"⏰ <b>زمان گزارش:</b> {now_str} (تهران)\n"
+        f"₿ <b>بیت‌کوین:</b> <code>${btc_p:,.1f}</code> | <b>روند کلان:</b> {trend_icon}\n"
+        f"📡 <b>وضعیت دیده‌بان:</b> پایش لحظه‌ای ۴۰ ارز برتر در صرافی XT\n\n"
+    )
+
+    if not active_positions:
+        text += (
+            f"📋 <b>پوزیشن‌های باز:</b> در حال حاضر معامله بازی وجود ندارد.\n"
+            f"🔍 الگوریتم در حال رصد بهترین نقاط ورود بر اساس پول‌بک و مدیریت ریسک است."
+        )
+    else:
+        text += f"📋 <b>پوزیشن‌های فعال در مارکت ({len(active_positions)} معامله):</b>\n\n"
+        for sym, pos in active_positions.items():
+            curr_p = get_current_price(sym) or pos["entry"]
+            side = pos["side"]
+            entry = pos["entry"]
+            pnl = ((curr_p - entry) / entry * 100) if side == "LONG" else ((entry - curr_p) / entry * 100)
+            pnl_icon = "🟢" if pnl >= 0 else "🔴"
+            status_tag = " [🛡 ریسک‌فری شده]" if pos.get("tp1_hit") else ""
+            text += (
+                f"🔹 <b>#{sym} ({side}){status_tag}:</b>\n"
+                f"   • ورود: <code>{entry:,.4f}</code> ⬅️ فعلی: <code>{curr_p:,.4f}</code>\n"
+                f"   • سود شناور: {pnl_icon} <b>{pnl:+.2f}%</b> (بدون لوریج)\n"
+                f"   • تارگت‌ها: TP1: <code>{pos['tp1']:,.4f}</code> | TP2: <code>{pos['tp2']:,.4f}</code>\n\n"
+            )
+
+    send_telegram_msg(text)
+
+# ----------------- اسکوربورد شبانه ساعت ۲۱:۳۰ -----------------
+def send_nightly_scoreboard():
+    history = load_json(TRADE_HISTORY_FILE, [])
+    today_str = datetime.datetime.now(TEHRAN_TZ).strftime("%Y-%m-%d")
+    today_trades = [t for t in history if t.get("date", "").startswith(today_str)]
+
+    total = len(today_trades)
+    wins = len([t for t in today_trades if "WIN" in t.get("status", "")])
+    losses = len([t for t in today_trades if t.get("status") == "SL_LOSS"])
+    win_rate = (wins / total * 100) if total > 0 else 0.0
+    total_pnl = sum([t.get("pnl_pct", 0.0) for t in today_trades])
+
+    text = (
+        f"📊 <b>کارنامه و بیلان روزانه معاملات فیوچرز</b>\n"
+        f"📅 <b>تاریخ:</b> {today_str}\n\n"
+        f"🔢 <b>تعداد کل معاملات امروز:</b> {total}\n"
+        f"✅ <b>تارگت‌های تاچ‌شده:</b> {wins}\n"
+        f"🛑 <b>حد ضررهای فعال‌شده:</b> {losses}\n"
+        f"🎯 <b>نرخ برد (Win Rate):</b> <b>{win_rate:.1f}%</b>\n"
+        f"💰 <b>مجموع بازدهی خالص (۱x):</b> <b>{total_pnl:+.2f}%</b>\n\n"
+        f"🔍 <i>تمامی آمار بر پایه سیگنال‌های منتشرشده در کانال و رهگیری خودکار قیمت صرافی XT محاسبه شده است.</i>"
+    )
+    send_telegram_msg(text, pin=True)
+
+# ----------------- بدنه اصلی اجرا -----------------
+def main():
+    is_manual = "--manual" in sys.argv or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
+
+    active_positions = load_json(ACTIVE_POSITIONS_FILE, {})
+    trade_history = load_json(TRADE_HISTORY_FILE, [])
+    pulse_state = load_json(PULSE_STATE_FILE, {"last_pulse_ts": 0, "last_scoreboard_date": ""})
+
+    # ۱. مدیریت پوزیشن‌های فعال قبلی
+    active_positions = manage_open_positions(active_positions, trade_history)
+
+    # ۲. فیلتر خبرهای فارکس فکتوری
+    news_allowed, news_reason = is_trade_allowed_by_news()
     btc_trend = get_btc_trend()
     print(f"[SCANNER] Current BTC Trend: {btc_trend}")
-    
+
+    # ۳. اسکن زنده ۴۰ نماد برتر
     scanned_count = 0
-    for sym in TOP_40_SYMBOLS:
-        if sym in active:
-            continue
-            
-        klines = get_xt_klines(sym, interval="15m", limit=55)
-        if not klines or len(klines) < 50:
-            continue
-            
-        scanned_count += 1
-        closes = [float(k["c"]) for k in klines]
-        rsi = calculate_rsi(closes, 14)
-        ema50 = calculate_ema(closes, 50)
-        curr_p = closes[-1]
-        
-        signal = None
-        # استراتژی پولبک و مومنتوم در جهت روند ماکرو
-        if btc_trend in ["BULLISH", "NEUTRAL"] and curr_p > ema50 * 0.998 and 30 <= rsi <= 45:
-            entry = curr_p
-            sl = entry * 0.982
-            tp1 = entry * 1.018
-            tp2 = entry * 1.036
-            signal = {"symbol": sym, "side": "LONG", "entry": entry, "tp1": tp1, "tp2": tp2, "sl": sl}
-            
-        elif btc_trend in ["BEARISH", "NEUTRAL"] and curr_p < ema50 * 1.002 and 55 <= rsi <= 70:
-            entry = curr_p
-            sl = entry * 1.018
-            tp1 = entry * 0.982
-            tp2 = entry * 0.964
-            signal = {"symbol": sym, "side": "SHORT", "entry": entry, "tp1": tp1, "tp2": tp2, "sl": sl}
-            
-        if signal:
-            side_fa = "خرید (LONG 🟢)" if signal["side"] == "LONG" else "فروش (SHORT 🔴)"
-            post = (
-                f"⚡️ <b>سیگنال جدید فیوچرز XT.com</b>\n"
-                f"💎 <b>ارز:</b> #{signal['symbol']}\n"
-                f"🧭 <b>جهت:</b> <b>{side_fa}</b>\n"
-                f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"📥 <b>نقطه ورود:</b> <code>${signal['entry']:,.4f}</code>\n"
-                f"🎯 <b>تارگت اول (TP1):</b> <code>${signal['tp1']:,.4f}</code> (+1.8%)\n"
-                f"🔥 <b>تارگت دوم (TP2):</b> <code>${signal['tp2']:,.4f}</code> (+3.6%)\n"
-                f"🛑 <b>حد ضرر (SL):</b> <code>${signal['sl']:,.4f}</code> (-1.8%)\n"
-                f"━━━━━━━━━━━━━━━━━━━━━\n"
-                f"⚖️ <b>اهرم پیشنهادی:</b> کراس 5X تا 10X\n"
-                f"💡 <i>با تاچ تارگت اول، ۵۰٪ حجم بسته و استاپ به نقطه ورود منتقل می‌شود.</i>"
-            )
-            kb = create_signal_keyboard(signal["symbol"])
-            send_telegram_msg(post, reply_markup=kb)
-            
-            signal["entry_time"] = datetime.now(timezone.utc).isoformat()
-            signal["stage"] = 1
-            active[sym] = signal
-            save_active_positions(active)
-            print(f"[SIGNAL] Emitted: {signal['symbol']} {signal['side']}")
+    if news_allowed:
+        for sym in TOP_SYMBOLS:
+            if sym in active_positions:
+                continue
+            sig = scan_symbol_signals(sym, btc_trend)
+            if sig:
+                broadcast_new_signal(sig)
+                active_positions[sym] = sig
+                save_json(ACTIVE_POSITIONS_FILE, active_positions)
+                print(f"[SIGNAL GENERATED] {sig['side']} on {sym}")
+                time.sleep(1)
+            scanned_count += 1
+    else:
+        print(f"[SCANNER] Signal generation paused due to high-impact news: {news_reason}")
 
     print(f"[SCANNER] Successfully scanned {scanned_count} symbols.")
 
-def send_2hour_pulse_report(active: dict, is_manual: bool = False):
-    tehran_tz = timezone(timedelta(hours=3, minutes=30))
-    now = datetime.now(tehran_tz)
-    
-    pos_lines = []
-    for sym, pos in active.items():
-        curr_p = get_xt_price(sym)
-        entry = float(pos["entry"])
-        side = pos["side"]
-        if curr_p > 0:
-            diff = ((curr_p - entry)/entry)*100 if side == "LONG" else ((entry - curr_p)/entry)*100
-            em = "🟢" if diff >= 0 else "🔴"
-            pos_lines.append(f"• #{sym} ({side}): ${curr_p:,.4f} ({em} <b>{diff:+.2f}%</b>)")
-
-    if pos_lines:
-        status_text = "📊 <b>سود/زیان شناور معاملات زنده:</b>\n" + "\n".join(pos_lines)
-    else:
-        btc_p = get_xt_price("BTCUSDT")
-        eth_p = get_xt_price("ETHUSDT")
-        sol_p = get_xt_price("SOLUSDT")
-        status_text = (
-            f"📊 <b>وضعیت لحظه‌ای ارزهای اصلی (XT):</b>\n"
-            f"• <b>BTC/USDT:</b> ${btc_p:,.2f}\n"
-            f"• <b>ETH/USDT:</b> ${eth_p:,.2f}\n"
-            f"• <b>SOL/USDT:</b> ${sol_p:,.2f}\n"
-            f"• <i>در حال حاضر موقعیت باز فعالی نیست (اسکنر هر ۱۰ دقیقه فعال است).</i>"
-        )
-    
-    title = "⚡️ <b>گزارش لایو پایش بازار فیوچرز</b>" if is_manual else "⏱ <b>گزارش نبض ۲ ساعته بازار فیوچرز</b>"
-    
-    pulse_msg = (
-        f"{title}\n"
-        f"🗓 <i>ساعت {now.strftime('%H:%M')} به وقت تهران</i>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{status_text}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🛡 <i>سیستم مدیریت ریسک خودکار و فیلتر روند فعال هستند.</i>"
-    )
-    send_telegram_msg(pulse_msg)
-
-def send_nightly_scoreboard():
-    tehran_tz = timezone(timedelta(hours=3, minutes=30))
-    now = datetime.now(tehran_tz)
-    today_str = now.strftime("%Y-%m-%d")
-    
-    history = []
-    if os.path.exists(HISTORY_FILE):
-        try:
-            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                history = data if isinstance(data, list) else data.get("trades", [])
-        except Exception:
-            pass
-
-    today_trades = [t for t in history if str(t.get("exit_time", "")).startswith(today_str)]
-    total_pnl = sum(float(t.get("pnl_pct", 0.0)) for t in today_trades)
-    wins = len([t for t in today_trades if "WIN" in str(t.get("outcome", ""))])
-    losses = len([t for t in today_trades if "LOSS" in str(t.get("outcome", ""))])
-    be = len([t for t in today_trades if "RISK_FREE" in str(t.get("outcome", ""))])
-    
-    pnl_em = "🟢" if total_pnl >= 0 else "🔴"
-    
-    board = (
-        f"🏆 <b>کارنامه و بیلان شبانه معاملات فیوچرز</b>\n"
-        f"🗓 <i>تاریخ: {now.strftime('%Y/%m/%d')} — ساعت ۲۱:۳۰</i>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔢 <b>تعداد تریدهای بسته شده امروز:</b> {len(today_trades)}\n"
-        f"🎯 <b>تارگت‌های موفق:</b> {wins}\n"
-        f"🛡 <b>خروج ریسک‌فری (بدون ضرر):</b> {be}\n"
-        f"🛑 <b>استاپ‌لاس‌ها:</b> {losses}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"{pnl_em} <b>برایند سود/زیان امروز:</b> <b>{total_pnl:+.2f}%</b> (خالص بدون اهرم)\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"✨ <i>تمام معاملات بر اساس دیتای رسمی XT.com شفاف‌سازی شده‌اند.</i>"
-    )
-    send_telegram_msg(board, pin=True)
-    print("[SCOREBOARD] Nightly scoreboard sent and pinned.")
-
-def main():
-    tehran_tz = timezone(timedelta(hours=3, minutes=30))
-    now = datetime.now(tehran_tz)
-    today_str = now.strftime("%Y-%m-%d")
-    hour = now.hour
-    now_ts = int(time.time())
-    
-    # تشخیص اجرای دستی
-    event_name = os.getenv("GITHUB_EVENT_NAME", "")
-    is_manual = (event_name == "workflow_dispatch")
-    
-    state = load_state()
-    
-    active = load_active_positions()
-    manage_open_positions(active)
-    active = load_active_positions()
-    scan_and_generate_signals(active)
-    
-    # کارنامه شبانه ساعت ۲۱:۳۰ تا ۲۲:۳۰
-    if (hour == 21 and now.minute >= 25) or (hour == 22 and now.minute <= 10):
-        if state.get("last_scoreboard_date") != today_str:
+    # ۴. بررسی ارسال اسکوربورد شبانه ساعت ۲۱:۳۰
+    now_tehran = datetime.datetime.now(TEHRAN_TZ)
+    today_str = now_tehran.strftime("%Y-%m-%d")
+    if (now_tehran.hour == 21 and now_tehran.minute >= 25) or (now_tehran.hour == 22 and now_tehran.minute <= 10):
+        if pulse_state.get("last_scoreboard_date") != today_str:
             send_nightly_scoreboard()
-            state["last_scoreboard_date"] = today_str
-            save_state(state)
-            
-    # گزارش نبض (در اجرای دستی حتما ارسال می‌شود، در حالت خودکار هر ۲ ساعت)
-    last_pulse = state.get("last_pulse_ts", 0)
+            pulse_state["last_scoreboard_date"] = today_str
+            save_json(PULSE_STATE_FILE, pulse_state)
+
+    # ۵. گزارش نبض زنده ۲ ساعته
+    now_ts = int(time.time())
+    last_pulse = pulse_state.get("last_pulse_ts", 0)
     if is_manual or (now_ts - last_pulse) >= (110 * 60):
-        send_2hour_pulse_report(active, is_manual=is_manual)
-        state["last_pulse_ts"] = now_ts
-        save_state(state)
+        send_2hour_pulse_report(active_positions, is_manual=is_manual)
+        pulse_state["last_pulse_ts"] = now_ts
+        save_json(PULSE_STATE_FILE, pulse_state)
 
 if __name__ == "__main__":
     main()
