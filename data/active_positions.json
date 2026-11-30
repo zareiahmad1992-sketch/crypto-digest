@@ -41,7 +41,8 @@
     "leverage": 30,
     "open_time": "2026-12-01T02:02:27.479760",
     "tp1_done": false,
-    "tp2_done": false
+    "tp2_done": false,
+    "tp3_done": false
   },
   "link_usdt": {
     "side": "SHORT",
@@ -55,6 +56,7 @@
     "leverage": 30,
     "open_time": "2026-12-01T02:02:29.292453",
     "tp1_done": false,
-    "tp2_done": false
+    "tp2_done": false,
+    "tp3_done": false
   }
 }
