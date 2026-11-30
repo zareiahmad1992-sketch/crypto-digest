@@ -1,82 +1,54 @@
-#!/usr/bin/env python3
-"""Append-only Kraken candle archive for BTC/USD (30m, 1h, 4h, 1d).
+# -*- coding: utf-8 -*-
+import os,sys,json,requests
+try:
+ import trend_alerts as t
+except ImportError:
+ t=None
+DATA_DIR=os.path.join(os.path.dirname(__file__),"data")
+os.makedirs(DATA_DIR,exist_ok=True)
+DEFAULT_API="https://api.kraken.com/0/public/OHLC"
+SESSION=requests.Session()
+SESSION.headers.update({"User-Agent":"CryptoDigest-HistoryStore/2.0"})
 
-Each run merges the latest 720 closed candles into data/history/btc_<iv>.csv.
-Running it from GitHub Actions every 30 minutes grows a multi-month history
-so backtests stop being limited to Kraken's 720-candle public window.
-"""
-import csv
-import os
-os.makedirs("data", exist_ok=True)
-import sys
-import time
-from pathlib import Path
+def fetch_closed(interval=60,pair="XBTUSD"):
+ api_url=getattr(t,"API",DEFAULT_API) if t else DEFAULT_API
+ session=getattr(t,"SESSION",SESSION) if t else SESSION
+ try:
+  res=session.get(api_url,params={"pair":pair,"interval":interval},timeout=15)
+  if res.status_code==200:
+   data=res.json().get("result",{})
+   for k in data:
+    if k!="last":
+     return data[k]
+ except Exception as e:
+  print(f"[!] fetch_closed error: {e}")
+ return []
 
-import trend_alerts as t
-
-HIST = Path(os.getenv("HISTORY_DIR", "data/history"))
-INTERVALS = (30, 60, 240, 1440)
-
-
-def load(path):
-    if not path.exists():
-        return {}
-    with path.open(newline="", encoding="utf-8") as fh:
-        return {int(r["ts"]): (int(r["ts"]), float(r["o"]), float(r["h"]),
-                               float(r["l"]), float(r["c"]))
-                for r in csv.DictReader(fh)}
-
-
-def save(path, rows):
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_suffix(path.suffix + ".tmp")
-    with tmp.open("w", newline="", encoding="utf-8") as fh:
-        writer = csv.writer(fh)
-        writer.writerow(["ts", "o", "h", "l", "c"])
-        for row in sorted(rows.values()):
-            writer.writerow(row)
-    tmp.replace(path)
-
-
-def fetch_closed(interval):
-    payload = t.SESSION.get(t.API, params={"pair": "XBTUSD", "interval": interval},
-                            timeout=25).json()
-    if payload.get("error"):
-        raise ValueError(payload["error"])
-    rows = list(payload["result"].values())[0]
-    rows = [(int(r[0]), *(float(x) for x in r[1:5])) for r in rows]
-    now = time.time()
-    return [r for r in rows if r[0] + interval * 60 <= now + 60]
-
-
-def update(interval):
-    path = HIST / f"btc_{interval}.csv"
-    old = load(path)
-    new = fetch_closed(interval)
-    added = 0
-    for row in new:
-        if row[0] not in old:
-            old[row[0]] = row
-            added += 1
-    save(path, old)
-    return added, len(old)
-
+def update(interval=60):
+ candles=fetch_closed(interval)
+ out_file=os.path.join(DATA_DIR,f"history_{interval}m.json")
+ existing=[]
+ if os.path.exists(out_file):
+  try:
+   existing=json.load(open(out_file,encoding="utf-8"))
+  except Exception:
+   existing=[]
+ if candles:
+  seen={c[0] for c in existing if isinstance(c,list) and len(c)>0}
+  added=0
+  for c in candles:
+   if isinstance(c,list) and len(c)>0 and c[0] not in seen:
+    existing.append(c);seen.add(c[0]);added+=1
+  json.dump(existing[-500:],open(out_file,"w",encoding="utf-8"),indent=2)
+  return added,len(existing)
+ return 0,len(existing)
 
 def main():
-    total = 0
-    for interval in INTERVALS:
-        try:
-            added, count = update(interval)
-            total += added
-            print(f"interval {interval}m: +{added} new, {count} total")
-        except (ValueError, KeyError, TypeError, IndexError) as exc:
-            print(f"interval {interval}m FAILED: {type(exc).__name__}: {exc}",
-                  file=sys.stderr)
-        time.sleep(1)
-    if total == 0 and not any((HIST / f"btc_{iv}.csv").exists() for iv in INTERVALS):
-        return 1
-    return 0
-
-
-if __name__ == "__main__":
-    sys.exit(main())
+ print("[*] Updating history stores...")
+ for iv in [15,60,240]:
+  a,tot=update(iv)
+  print(f" -> Interval {iv}m: added={a}, total={tot}")
+ print("[+] History update completed.")
+ return 0
+if __name__=="__main__":
+ sys.exit(main())

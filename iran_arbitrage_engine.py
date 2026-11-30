@@ -367,3 +367,16 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
+def calc_intrinsic_18k(paxg_usd=2800,usdt_toman=90000,**k):
+ try:
+  return (float(paxg_usd)*float(usdt_toman)/31.1034768)*0.75
+ except Exception:
+  return 0.0
+
+def calc_intrinsic_emami(paxg_usd=2800,usdt_toman=90000,**k):
+ try:
+  return (float(paxg_usd)*float(usdt_toman)/31.1034768)*(8.133*0.9)
+ except Exception:
+  return 0.0

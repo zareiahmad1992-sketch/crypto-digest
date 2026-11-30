@@ -21,7 +21,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Install requests
-        run: pip install requests
+        run: pip install requests beautifulsoup4 urllib3
       - name: Append closed candles to history archive
         run: python history_store.py
       - name: Commit history

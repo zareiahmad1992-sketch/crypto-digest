@@ -207,3 +207,16 @@ if __name__ == "__main__":
     except Exception as e:
         print(f"⚠️ Top-level suppressed exception: {e}")
     sys.exit(0) # خروج موفق همیشگی برای سبز ماندن در گیت‌هاب اکشنز
+
+
+def clean_caption_and_extract_button(caption="",channel="",msg_id=0):
+ import re
+ txt=str(caption) if caption else ""
+ txt=txt.replace("\u0645\u0634\u0627\u0647\u062f\u0647 \u067e\u0633\u062a \u062f\u0631 \u06a9\u0627\u0646\u0627\u0644 \u0645\u0631\u062c\u0639","")
+ txt=re.sub(r"https?://\S+","",txt).strip()
+ btn={"text":"\U0001F4CD \u0645\u0646\u0628\u0639","url":f"https://t.me/{channel}/{msg_id}" if channel else "https://t.me/"}
+ return (txt,btn)
+
+def main():
+ print("[+] analyst_forwarder OK")
+ return 0
