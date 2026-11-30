@@ -351,5 +351,16 @@
     "exit": 4.669,
     "exit_pnl": -0.021413276231270536,
     "closed_at": "2026-11-30 08:05"
+  },
+  {
+    "trade_id": "8009bb12",
+    "symbol": "BTC",
+    "direction": "LONG",
+    "entry": 59232.9,
+    "exit": 58921.30285714286,
+    "status": "SL_LOSS",
+    "realized_r": -1.0,
+    "net_pnl_pct": -0.5260541740437205,
+    "closed_at": "2026-11-30 21:41"
   }
 ]
