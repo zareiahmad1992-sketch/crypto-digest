@@ -5,22 +5,17 @@ import time
 import datetime
 from datetime import timezone, timedelta
 import requests
-import html
 
-from telegram_utils import send_telegram_msg, send_telegram_photo, create_signal_keyboard
-
-# تلاش برای ایمپورت فیلتر خبرهای سنگین فارکس فکتوری
-try:
-    from indicators import is_trade_allowed_by_news
-except Exception:
-    def is_trade_allowed_by_news():
-        return True, "News filter active"
+from telegram_utils import send_telegram_msg, create_signal_keyboard
+from indicators import is_trade_allowed_by_news
 
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+DATA_DIR = "data"
+os.makedirs(DATA_DIR, exist_ok=True)
 
-ACTIVE_POSITIONS_FILE = "active_positions.json"
-TRADE_HISTORY_FILE = "trade_history.json"
-PULSE_STATE_FILE = "pulse_state.json"
+ACTIVE_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
+TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
+PULSE_STATE_FILE = os.path.join(DATA_DIR, "pulse_state.json")
 
 TOP_SYMBOLS = [
     "BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI",
@@ -29,13 +24,11 @@ TOP_SYMBOLS = [
     "WIF", "BONK", "FLOKI", "AAVE", "GALA", "CRV", "STX", "FTM", "RUNE", "DYDX"
 ]
 
-DEFAULT_HEADERS = {
+HEADERS = {
     "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-    "Accept-Language": "en-US,en;q=0.9",
+    "Accept": "application/json, text/plain, */*"
 }
 
-# ----------------- بارگذاری و ذخیره فایل‌های وضعیت -----------------
 def load_json(filepath, default_val):
     if os.path.exists(filepath):
         try:
@@ -50,7 +43,6 @@ def save_json(filepath, data):
         json.dump(data, f, ensure_ascii=False, indent=2)
 
 def parse_candles(data):
-    """تبدیل انواع ساختار خروجی صرافی‌ها به ساختار یکپارچه کندل‌ها"""
     candles = []
     if not data:
         return candles
@@ -88,7 +80,7 @@ def parse_candles(data):
                 v = float(item[5]) if len(item) > 5 else 0.0
                 if c > 0:
                     candles.append({"open": o, "close": c, "high": h, "low": l, "volume": v, "time": t})
-        except (ValueError, TypeError):
+        except Exception:
             continue
 
     if len(candles) >= 2 and candles[0]["time"] > candles[-1]["time"]:
@@ -96,51 +88,50 @@ def parse_candles(data):
     return candles
 
 def fetch_klines(symbol, interval="15m", limit=60):
-    """دریافت زنده کندل‌ها با مکانیزم ۴ لایه‌ای ضدبلاک"""
     base = symbol.upper().replace("/USDT", "").replace("_USDT", "").replace("USDT", "")
     
     # ۱. XT Futures API
     try:
         url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            candles = parse_candles(r.json())
-            if len(candles) >= 20:
-                return candles
+            c = parse_candles(r.json())
+            if len(c) >= 20:
+                return c
     except Exception:
         pass
 
     # ۲. XT Spot API
     try:
         url = f"https://sapi.xt.com/v4/public/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            candles = parse_candles(r.json())
-            if len(candles) >= 20:
-                return candles
+            c = parse_candles(r.json())
+            if len(c) >= 20:
+                return c
     except Exception:
         pass
 
-    # ۳. Binance Vision Public API
+    # ۳. Binance Vision API
     try:
         url = f"https://data-api.binance.vision/api/v3/klines?symbol={base}USDT&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            candles = parse_candles(r.json())
-            if len(candles) >= 20:
-                return candles
+            c = parse_candles(r.json())
+            if len(c) >= 20:
+                return c
     except Exception:
         pass
 
-    # ۴. Bybit Public Kline API
+    # ۴. Bybit API
     try:
         bybit_int = "15" if interval == "15m" else ("60" if interval == "1h" else "15")
         url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={base}USDT&interval={bybit_int}&limit={limit}"
-        r = requests.get(url, headers=DEFAULT_HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            candles = parse_candles(r.json())
-            if len(candles) >= 20:
-                return candles
+            c = parse_candles(r.json())
+            if len(c) >= 20:
+                return c
     except Exception:
         pass
 
@@ -152,7 +143,6 @@ def get_current_price(symbol):
         return candles[-1]["close"]
     return None
 
-# ----------------- محاسبات اندیکاتورها -----------------
 def calculate_rsi(prices, period=14):
     if len(prices) < period + 1:
         return None
@@ -210,7 +200,6 @@ def get_btc_trend():
             return "BEARISH"
     return "NEUTRAL"
 
-# ----------------- اسکنر و سیگنال‌دهی بدون تناقض -----------------
 def scan_symbol_signals(symbol, btc_trend):
     candles = fetch_klines(symbol, interval="15m", limit=60)
     if not candles or len(candles) < 52:
@@ -232,47 +221,34 @@ def scan_symbol_signals(symbol, btc_trend):
     avg_vol = sum(volumes[-20:]) / 20.0
     vol_ratio = (recent_vol / avg_vol) if avg_vol > 0 else 1.0
 
-    # سیگنال خرید (LONG): پول‌بک به حمایت در روند صعودی
+    # ورود LONG در پول‌بک صعودی
     if btc_trend in ["BULLISH", "NEUTRAL"]:
-        if curr_p > ema50 and (30 <= rsi <= 48) and (curr_p >= ema20 * 0.988) and vol_ratio >= 0.85:
+        if curr_p > ema50 and (30 <= rsi <= 48) and (curr_p >= ema20 * 0.985) and vol_ratio >= 0.8:
             tp1 = curr_p + (1.5 * atr)
             tp2 = curr_p + (3.0 * atr)
             sl = curr_p - (1.2 * atr)
             return {
-                "symbol": symbol,
-                "side": "LONG",
-                "entry": curr_p,
-                "tp1": tp1,
-                "tp2": tp2,
-                "sl": sl,
-                "rsi": rsi,
-                "atr": atr,
+                "symbol": symbol, "side": "LONG", "entry": curr_p,
+                "tp1": tp1, "tp2": tp2, "sl": sl, "rsi": rsi, "atr": atr,
                 "leverage": "5x - 10x",
                 "time": datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
             }
 
-    # سیگنال فروش (SHORT): پول‌بک به مقاومت در روند نزولی
+    # ورود SHORT در پول‌بک نزولی
     if btc_trend in ["BEARISH", "NEUTRAL"]:
-        if curr_p < ema50 and (52 <= rsi <= 70) and (curr_p <= ema20 * 1.012) and vol_ratio >= 0.85:
+        if curr_p < ema50 and (52 <= rsi <= 70) and (curr_p <= ema20 * 1.015) and vol_ratio >= 0.8:
             tp1 = curr_p - (1.5 * atr)
             tp2 = curr_p - (3.0 * atr)
             sl = curr_p + (1.2 * atr)
             return {
-                "symbol": symbol,
-                "side": "SHORT",
-                "entry": curr_p,
-                "tp1": tp1,
-                "tp2": tp2,
-                "sl": sl,
-                "rsi": rsi,
-                "atr": atr,
+                "symbol": symbol, "side": "SHORT", "entry": curr_p,
+                "tp1": tp1, "tp2": tp2, "sl": sl, "rsi": rsi, "atr": atr,
                 "leverage": "5x - 10x",
                 "time": datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
             }
 
     return None
 
-# ----------------- اطلاع‌رسانی تلگرام -----------------
 def broadcast_new_signal(sig):
     side_icon = "🟢 LONG" if sig["side"] == "LONG" else "🔴 SHORT"
     text = (
@@ -281,15 +257,14 @@ def broadcast_new_signal(sig):
         f"🧭 <b>جهت پوزیشن:</b> <b>{side_icon}</b>\n"
         f"⚡️ <b>اهرم پیشنهادی:</b> {sig['leverage']}\n\n"
         f"🔹 <b>نقطه ورود (Entry):</b> <code>{sig['entry']:,.4f}</code>\n"
-        f"🎯 <b>تارگت اول (TP1):</b> <code>{sig['tp1']:,.4f}</code> (سیو سود ۵۰٪ + ریسک‌فری)\n"
+        f"🎯 <b>تارگت اول (TP1):</b> <code>{sig['tp1']:,.4f}</code> (سیو ۵۰٪ سود + ریسک‌فری)\n"
         f"🚀 <b>تارگت دوم (TP2):</b> <code>{sig['tp2']:,.4f}</code> (خروج کامل)\n"
         f"🛑 <b>حد ضرر (SL):</b> <code>{sig['sl']:,.4f}</code>\n\n"
         f"📊 <b>شاخص RSI:</b> {sig['rsi']:.1f} | <b>ATR:</b> {sig['atr']:.4f}\n"
         f"⏰ <b>زمان اسکن:</b> {sig['time']} به وقت تهران\n\n"
-        f"⚠️ <i>مدیریت سرمایه رعایت شود؛ حداکثر ۲ تا ۳ درصد حجم کل در هر معامله.</i>"
+        f"⚠️ <i>مدیریت سرمایه: حداکثر ۲ تا ۳ درصد کل موجودی در هر معامله.</i>"
     )
-    kb = create_signal_keyboard(sig["symbol"])
-    send_telegram_msg(text, reply_markup=kb)
+    send_telegram_msg(text, reply_markup=create_signal_keyboard(sig["symbol"]))
 
 def manage_open_positions(active_positions, trade_history):
     updated = {}
@@ -308,7 +283,7 @@ def manage_open_positions(active_positions, trade_history):
         sl = pos["sl"]
         tp1_hit = pos.get("tp1_hit", False)
 
-        # تارگت دوم (خروج کامل و موفق)
+        # تارگت دوم
         if (side == "LONG" and curr_p >= tp2) or (side == "SHORT" and curr_p <= tp2):
             pnl_pct = ((tp2 - entry) / entry * 100) if side == "LONG" else ((entry - tp2) / entry * 100)
             text = (
@@ -317,7 +292,7 @@ def manage_open_positions(active_positions, trade_history):
                 f"🔹 <b>قیمت ورود:</b> <code>{entry:,.4f}</code>\n"
                 f"🎯 <b>قیمت تارگت ۲:</b> <code>{tp2:,.4f}</code>\n"
                 f"💰 <b>سود معامله:</b> <b>+{pnl_pct:.2f}%</b> (بدون اهرم)\n\n"
-                f"✅ پوزیشن با موفقیت کامل بسته و آرشیو شد."
+                f"✅ پوزیشن با موفقیت کامل بسته و ذخیره شد."
             )
             send_telegram_msg(text, reply_markup=create_signal_keyboard(sym))
             history.append({
@@ -327,7 +302,7 @@ def manage_open_positions(active_positions, trade_history):
             })
             continue
 
-        # تارگت اول (۵۰٪ سیو سود + ریسک‌فری حد ضرر به نقطه ورود)
+        # تارگت اول
         if not tp1_hit:
             if (side == "LONG" and curr_p >= tp1) or (side == "SHORT" and curr_p <= tp1):
                 pnl_pct = ((tp1 - entry) / entry * 100) if side == "LONG" else ((entry - tp1) / entry * 100)
@@ -337,19 +312,19 @@ def manage_open_positions(active_positions, trade_history):
                     f"🔹 <b>نقطه ورود:</b> <code>{entry:,.4f}</code>\n"
                     f"🎯 <b>تارگت اول:</b> <code>{tp1:,.4f}</code>\n"
                     f"💵 <b>سود محقق‌شده:</b> <b>+{pnl_pct:.2f}%</b>\n\n"
-                    f"🛡 <b>اقدام خودکار ربات:</b> ۵۰٪ از حجم معامله نقد شد و حد ضرر به نقطه ورود (<code>{entry:,.4f}</code>) منتقل گردید (Risk-Free)."
+                    f"🛡 ۵۰٪ پوزیشن سیو سود شد و حد ضرر به نقطه ورود منتقل گردید (Risk-Free)."
                 )
                 send_telegram_msg(text, reply_markup=create_signal_keyboard(sym))
                 pos["tp1_hit"] = True
                 pos["sl"] = entry
 
-        # فعال شدن حد ضرر
+        # حد ضرر
         if (side == "LONG" and curr_p <= sl) or (side == "SHORT" and curr_p >= sl):
             if tp1_hit:
                 text = (
                     f"🛡 <b>خروج در نقطه سربه‌سر (Risk-Free Exit) | #{sym}</b>\n\n"
                     f"🧭 <b>جهت:</b> {side}\n"
-                    f"قیمت به نقطه ورود بازگشت. به دلیل فعال شدن تارگت ۱ در مراحل قبل، این معامله با **سود نهایی محفوظ** بسته شد."
+                    f"قیمت به نقطه ورود بازگشت و معامله با سود ذخیره‌شده مرحله قبل بسته شد."
                 )
                 status = "RISK_FREE_WIN"
                 pnl_pct = 0.0
@@ -360,8 +335,7 @@ def manage_open_positions(active_positions, trade_history):
                     f"🧭 <b>جهت:</b> {side}\n"
                     f"🔹 <b>نقطه ورود:</b> <code>{entry:,.4f}</code>\n"
                     f"🛑 <b>خروج در حد ضرر:</b> <code>{sl:,.4f}</code>\n"
-                    f"📉 <b>تغییرات:</b> <code>{pnl_pct:.2f}%</code>\n\n"
-                    f"معامله طبق استراتژی و مدیریت ریسک بسته شد."
+                    f"📉 <b>تغییرات:</b> <code>{pnl_pct:.2f}%</code>"
                 )
                 status = "SL_LOSS"
 
@@ -379,7 +353,6 @@ def manage_open_positions(active_positions, trade_history):
     save_json(TRADE_HISTORY_FILE, history)
     return updated
 
-# ----------------- گزارش نبض زنده هر ۲ ساعت -----------------
 def send_2hour_pulse_report(active_positions, is_manual=False):
     now_str = datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
     btc_trend = get_btc_trend()
@@ -407,17 +380,16 @@ def send_2hour_pulse_report(active_positions, is_manual=False):
             entry = pos["entry"]
             pnl = ((curr_p - entry) / entry * 100) if side == "LONG" else ((entry - curr_p) / entry * 100)
             pnl_icon = "🟢" if pnl >= 0 else "🔴"
-            status_tag = " [🛡 ریسک‌فری شده]" if pos.get("tp1_hit") else ""
+            status_tag = " [🛡 ریسک‌فری]" if pos.get("tp1_hit") else ""
             text += (
                 f"🔹 <b>#{sym} ({side}){status_tag}:</b>\n"
                 f"   • ورود: <code>{entry:,.4f}</code> ⬅️ فعلی: <code>{curr_p:,.4f}</code>\n"
-                f"   • سود شناور: {pnl_icon} <b>{pnl:+.2f}%</b> (بدون لوریج)\n"
+                f"   • سود شناور: {pnl_icon} <b>{pnl:+.2f}%</b>\n"
                 f"   • تارگت‌ها: TP1: <code>{pos['tp1']:,.4f}</code> | TP2: <code>{pos['tp2']:,.4f}</code>\n\n"
             )
 
     send_telegram_msg(text)
 
-# ----------------- اسکوربورد شبانه ساعت ۲۱:۳۰ -----------------
 def send_nightly_scoreboard():
     history = load_json(TRADE_HISTORY_FILE, [])
     today_str = datetime.datetime.now(TEHRAN_TZ).strftime("%Y-%m-%d")
@@ -437,11 +409,10 @@ def send_nightly_scoreboard():
         f"🛑 <b>حد ضررهای فعال‌شده:</b> {losses}\n"
         f"🎯 <b>نرخ برد (Win Rate):</b> <b>{win_rate:.1f}%</b>\n"
         f"💰 <b>مجموع بازدهی خالص (۱x):</b> <b>{total_pnl:+.2f}%</b>\n\n"
-        f"🔍 <i>تمامی آمار بر پایه سیگنال‌های منتشرشده در کانال و رهگیری خودکار قیمت صرافی XT محاسبه شده است.</i>"
+        f"🔍 <i>تمامی آمار بر پایه سیگنال‌های کانال و رهگیری خودکار قیمت صرافی XT محاسبه شده است.</i>"
     )
     send_telegram_msg(text, pin=True)
 
-# ----------------- بدنه اصلی اجرا -----------------
 def main():
     is_manual = "--manual" in sys.argv or os.environ.get("GITHUB_EVENT_NAME") == "workflow_dispatch"
 
@@ -449,15 +420,15 @@ def main():
     trade_history = load_json(TRADE_HISTORY_FILE, [])
     pulse_state = load_json(PULSE_STATE_FILE, {"last_pulse_ts": 0, "last_scoreboard_date": ""})
 
-    # ۱. مدیریت پوزیشن‌های فعال قبلی
+    # ۱. مدیریت پوزیشن‌های قبلی
     active_positions = manage_open_positions(active_positions, trade_history)
 
-    # ۲. فیلتر خبرهای فارکس فکتوری
+    # ۲. فیلتر خبر و ترند بیت‌کوین
     news_allowed, news_reason = is_trade_allowed_by_news()
     btc_trend = get_btc_trend()
     print(f"[SCANNER] Current BTC Trend: {btc_trend}")
 
-    # ۳. اسکن زنده ۴۰ نماد برتر
+    # ۳. اسکن نمادها
     scanned_count = 0
     if news_allowed:
         for sym in TOP_SYMBOLS:
@@ -472,11 +443,11 @@ def main():
                 time.sleep(1)
             scanned_count += 1
     else:
-        print(f"[SCANNER] Signal generation paused due to high-impact news: {news_reason}")
+        print(f"[SCANNER] Paused by news filter: {news_reason}")
 
     print(f"[SCANNER] Successfully scanned {scanned_count} symbols.")
 
-    # ۴. بررسی ارسال اسکوربورد شبانه ساعت ۲۱:۳۰
+    # ۴. ارسال اسکوربورد شبانه ۲۱:۳۰
     now_tehran = datetime.datetime.now(TEHRAN_TZ)
     today_str = now_tehran.strftime("%Y-%m-%d")
     if (now_tehran.hour == 21 and now_tehran.minute >= 25) or (now_tehran.hour == 22 and now_tehran.minute <= 10):
@@ -485,7 +456,7 @@ def main():
             pulse_state["last_scoreboard_date"] = today_str
             save_json(PULSE_STATE_FILE, pulse_state)
 
-    # ۵. گزارش نبض زنده ۲ ساعته
+    # ۵. گزارش نبض زنده هر ۲ ساعت (یا اجرای دستی)
     now_ts = int(time.time())
     last_pulse = pulse_state.get("last_pulse_ts", 0)
     if is_manual or (now_ts - last_pulse) >= (110 * 60):

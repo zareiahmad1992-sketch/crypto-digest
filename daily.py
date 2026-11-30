@@ -1,51 +1,67 @@
+import datetime
+from datetime import timezone, timedelta
 import requests
-from datetime import datetime, timezone, timedelta
-from telegram_utils import send_telegram_msg
-from indicators import get_fear_and_greed, get_economic_calendar
 
-def get_market_overview():
-    """دریافت قیمت‌های لایو جفت‌ارزهای کلیدی از XT Spot"""
-    symbols = ["btc_usdt", "eth_usdt", "sol_usdt", "paxg_usdt"]
-    lines = []
-    for s in symbols:
-        url = f"https://sapi.xt.com/v4/public/kline?symbol={s}&interval=1d&limit=1"
+from telegram_utils import send_telegram_msg
+from indicators import get_fear_and_greed, get_usd_economic_calendar
+
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+
+def fetch_crypto_prices():
+    prices = {}
+    for sym in ["BTC", "ETH", "PAXG"]:
         try:
-            r = requests.get(url, timeout=10).json()
-            if r.get("rc") == 0 and r.get("result"):
-                k = r["result"][0]
-                close_p = float(k["c"])
-                open_p = float(k["o"])
-                change = ((close_p - open_p) / open_p) * 100
-                emoji = "🟢" if change >= 0 else "🔴"
-                sym_name = s.replace("_usdt", "").upper()
-                lines.append(f"• <b>{sym_name}/USDT:</b> ${close_p:,.2f} ({emoji} {change:+.2f}%)")
+            r = requests.get(f"https://data-api.binance.vision/api/v3/ticker/price?symbol={sym}USDT", timeout=5)
+            if r.status_code == 200:
+                prices[sym] = float(r.json().get("price", 0))
         except Exception:
-            continue
-    return "\n".join(lines) if lines else "• داده‌های مارکت موقتاً در دسترس نیستند."
+            prices[sym] = 0.0
+    return prices
+
+def fetch_wallex_tether():
+    try:
+        r = requests.get("https://api.wallex.ir/v1/markets", timeout=5)
+        if r.status_code == 200:
+            return float(r.json().get("result", {}).get("symbols", {}).get("USDTTMN", {}).get("stats", {}).get("lastPrice", 0))
+    except Exception:
+        pass
+    return 0.0
 
 def main():
-    tehran_tz = timezone(timedelta(hours=3, minutes=30))
-    now = datetime.now(tehran_tz)
+    now_tehran = datetime.datetime.now(TEHRAN_TZ)
+    date_str = now_tehran.strftime("%Y/%m/%d")
     
-    fear_greed_text = get_fear_and_greed()
-    calendar_text, _, _ = get_economic_calendar()
-    prices_text = get_market_overview()
-    
-    post = (
-        f"☀️ <b>نبض صبحگاهی بازار و چشم‌انداز روز</b>\n"
-        f"🗓 <i>{now.strftime('%Y/%m/%d')} — ساعت ۰۸:۳۰ به وقت تهران</i>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📊 <b>وضعیت قیمت شاخص‌های کلیدی:</b>\n"
-        f"{prices_text}\n\n"
-        f"{fear_greed_text}\n\n"
-        f"{calendar_text}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🎯 <i>سیستم اسکن فیوچرز XT و موتور آربیتراژ طلا و تتر فعال هستند.</i>\n"
-        f"☕️ <b>روز معاملاتی پرسود و پربرکتی داشته باشید!</b>"
+    prices = fetch_crypto_prices()
+    tether_tmn = fetch_wallex_tether()
+    fg_val, fg_fa, fg_meter = get_fear_and_greed()
+    econ_events = get_usd_economic_calendar()
+
+    text = (
+        f"☀️ <b>صبح‌بخیر | نبض صبحگاهی بازارهای مالی</b>\n"
+        f"📅 <b>امروز:</b> {date_str} | ⏰ <b>ساعت:</b> ۰۸:۳۰\n\n"
+        f"📊 <b>قیمت‌های کلیدی مارکت:</b>\n"
+        f"₿ <b>بیت‌کوین:</b> <code>${prices.get('BTC', 0):,.1f}</code>\n"
+        f"💎 <b>اتریوم:</b> <code>${prices.get('ETH', 0):,.1f}</code>\n"
+        f"🥇 <b>انس طلا:</b> <code>${prices.get('PAXG', 0):,.2f}</code>\n"
+        f"💵 <b>دلار تتر:</b> <code>{tether_tmn:,.0f} تومان</code>\n\n"
+        f"🌡 <b>شاخص ترس و طمع کریپتو:</b>\n"
+        f"{fg_meter}\n"
+        f"وضعیت: <b>{fg_fa}</b>\n\n"
     )
-    
-    send_telegram_msg(post, pin=True)
-    print("[DAILY] Morning digest sent and pinned.")
+
+    if econ_events:
+        text += "🔴 <b>مهم‌ترین رویدادهای اقتصادی امروز (USD):</b>\n"
+        for ev in econ_events[:4]:
+            text += f"• <b>{ev['time_tehran']}</b> | {ev['title']} (پیش‌بینی: {ev['forecast']})\n"
+        text += "\n"
+    else:
+        text += "📌 <i>امروز خبر با اهمیت بالای دلاری در تقویم اقتصادی وجود ندارد.</i>\n\n"
+
+    text += (
+        f"🎯 <i>دیده‌بان کانال فعال است و در صورت رویت فرصت‌های ورود کم‌ریسک فیوچرز و آربیتراژ طلا، اطلاع‌رسانی خواهد شد.</i>"
+    )
+
+    send_telegram_msg(text, pin=True)
 
 if __name__ == "__main__":
     main()

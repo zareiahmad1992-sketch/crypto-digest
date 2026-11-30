@@ -1,98 +1,68 @@
-import json
 import os
-from datetime import datetime, timezone, timedelta
+import json
+import datetime
+from datetime import timezone, timedelta
+
 from telegram_utils import send_telegram_msg
 
-HISTORY_FILE = "data/futures_history.json"
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+DATA_DIR = "data"
+TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
 
-def generate_weekly_report():
-    tehran_tz = timezone(timedelta(hours=3, minutes=30))
-    now_tehran = datetime.now(tehran_tz)
+def main():
+    if not os.path.exists(TRADE_HISTORY_FILE):
+        print("[WEEKLY SCORECARD] No trade history found.")
+        return
+
+    try:
+        with open(TRADE_HISTORY_FILE, "r", encoding="utf-8") as f:
+            trades = json.load(f)
+    except Exception:
+        trades = []
+
+    now = datetime.datetime.now(TEHRAN_TZ)
+    seven_days_ago = now - timedelta(days=7)
     
-    trades = []
-    if os.path.exists(HISTORY_FILE):
-        try:
-            with open(HISTORY_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    trades = data
-                elif isinstance(data, dict):
-                    trades = data.get("trades", data.get("history", []))
-        except Exception as e:
-            print(f"[WEEKLY] Error loading history: {e}")
-
-    seven_days_ago = datetime.now(timezone.utc) - timedelta(days=7)
     recent_trades = []
-    
     for t in trades:
-        exit_time_str = t.get("exit_time") or t.get("timestamp") or t.get("entry_time")
-        if exit_time_str:
-            try:
-                dt = datetime.fromisoformat(exit_time_str)
-                if dt.tzinfo is None:
-                    dt = dt.replace(tzinfo=timezone.utc)
-                if dt >= seven_days_ago:
-                    recent_trades.append(t)
-            except Exception:
+        dt_str = t.get("date", "")
+        try:
+            t_dt = datetime.datetime.strptime(dt_str, "%Y-%m-%d %H:%M").replace(tzinfo=TEHRAN_TZ)
+            if t_dt >= seven_days_ago:
                 recent_trades.append(t)
-        else:
-            recent_trades.append(t)
+        except Exception:
+            continue
 
-    total_signals = len(recent_trades)
-    tp1_hits = 0
-    tp2_hits = 0
-    sl_hits = 0
-    be_hits = 0
-    total_pnl = 0.0
-    best_trade = None
-    max_pnl = 0.0
+    total = len(recent_trades)
+    wins = len([t for t in recent_trades if "WIN" in t.get("status", "")])
+    losses = len([t for t in recent_trades if t.get("status") == "SL_LOSS"])
+    win_rate = (wins / total * 100) if total > 0 else 0.0
+    total_pnl = sum([t.get("pnl_pct", 0.0) for t in recent_trades])
 
-    for t in recent_trades:
-        outcome = str(t.get("outcome", t.get("result", ""))).upper()
-        pnl = float(t.get("pnl_pct", t.get("pnl", 0.0)))
-        total_pnl += pnl
+    best_trade = max(recent_trades, key=lambda x: x.get("pnl_pct", 0), default=None)
+    worst_trade = min(recent_trades, key=lambda x: x.get("pnl_pct", 0), default=None)
 
-        if "TP2" in outcome or outcome == "WIN_TP2":
-            tp2_hits += 1
-        elif "TP1" in outcome or outcome == "WIN_TP1":
-            tp1_hits += 1
-        elif "SL" in outcome or outcome == "LOSS":
-            sl_hits += 1
-        elif "BE" in outcome or "BREAKEVEN" in outcome or outcome == "RISK_FREE":
-            be_hits += 1
-
-        if pnl > max_pnl:
-            max_pnl = pnl
-            best_trade = t
-
-    win_count = tp1_hits + tp2_hits
-    completed = win_count + sl_hits + be_hits
-    win_rate = (win_count / completed * 100) if completed > 0 else 0.0
-
-    pnl_emoji = "🟢" if total_pnl >= 0 else "🔴"
-    best_sym = best_trade.get("symbol", "N/A") if best_trade else "N/A"
-    best_gain = f"+{max_pnl:.2f}%" if max_pnl > 0 else f"{max_pnl:.2f}%"
-
-    report = (
-        f"📊 <b>کارنامه تجمیعی عملکرد هفتگی کانال</b>\n"
-        f"🗓 <i>هفته منتهی به {now_tehran.strftime('%Y/%m/%d')} — ساعت ۲۲:۳۰</i>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔢 <b>آمار کل موقعیت‌های صادرشده:</b> {total_signals} سیگنال\n"
-        f"🎯 <b>تارگت‌های نهایی تاچ‌شده (TP2):</b> {tp2_hits} معامله\n"
-        f"⚡️ <b>تارگت‌های اول تاچ‌شده (TP1):</b> {tp1_hits} معامله\n"
-        f"🛡 <b>خروج در نقطه سر‌به‌سر (Risk-Free):</b> {be_hits} معامله\n"
-        f"🛑 <b>استاپ‌لاس‌های فعال‌شده:</b> {sl_hits} معامله\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🏆 <b>نرخ برد معاملات (Win Rate):</b> <b>{win_rate:.1f}%</b>\n"
-        f"{pnl_emoji} <b>بازدهی خالص هفتگی:</b> <b>{total_pnl:+.2f}%</b> (بدون احتساب اهرم)\n"
-        f"💎 <b>بهترین ترید هفته:</b> #{best_sym} با بازدهی <b>{best_gain}</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💡 <i>تمامی سیگنال‌ها بر اساس داده‌های لایو صرافی XT.com و با مدیریت ریسک دقیق ثبت شده‌اند.</i>\n"
-        f"✨ <b>هفته معاملاتی پرسودی را برای شما آرزومندیم!</b>"
+    text = (
+        f"🏆 <b>کارنامه هفتگی معاملات و عملکرد الگوریتم کانال</b>\n"
+        f"📅 <b>بازه زمانی:</b> ۷ روز گذشته (منتهی به {now.strftime('%Y-%m-%d')})\n\n"
+        f"📈 <b>تعداد کل پوزیشن‌ها:</b> {total}\n"
+        f"🎯 <b>تارگت‌های موفق:</b> {wins}\n"
+        f"🛑 <b>حد ضررهای فعال‌شده:</b> {losses}\n"
+        f"🔥 <b>نرخ برد کلی (Win Rate):</b> <b>{win_rate:.1f}%</b>\n"
+        f"💰 <b>مجموع بازدهی خالص (بدون اهرم):</b> <b>{total_pnl:+.2f}%</b>\n\n"
     )
 
-    send_telegram_msg(report, pin=True)
-    print("[WEEKLY] Weekly scorecard generated and pinned.")
+    if best_trade:
+        text += f"🌟 <b>بهترین معامله هفته:</b> #{best_trade.get('symbol')} ({best_trade.get('pnl_pct'):+.2f}%)\n"
+    if worst_trade and worst_trade.get("pnl_pct", 0) < 0:
+        text += f"⚠️ <b>بیشترین افت:</b> #{worst_trade.get('symbol')} ({worst_trade.get('pnl_pct'):+.2f}%)\n\n"
+
+    text += (
+        f"💎 <i>تمام معاملات به‌صورت کاملاً شفاف، بدون دستکاری و بر اساس استراتژی مدیریت ریسک انجام شده است.</i>\n"
+        f"🚀 <i>هفته پیش‌رو با قدرت و استراتژی‌های جدید در کنارتان خواهیم بود.</i>"
+    )
+
+    send_telegram_msg(text, pin=True)
 
 if __name__ == "__main__":
-    generate_weekly_report()
+    main()
