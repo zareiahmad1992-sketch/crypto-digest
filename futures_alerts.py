@@ -280,14 +280,40 @@ def scan_and_alert():
                 pnl = ((curr - pos["entry"]) / pos["entry"] * 100) if pos.get("direction", pos.get("side", "LONG")) == "LONG" else ((pos["entry"] - curr) / pos["entry"] * 100)
                 icon = "🟢" if pnl >= 0 else "🔴"
                 lines.append(f"▫️ <b>#{sym_k}</b> ({pos.get('direction', pos.get('side', 'LONG'))}): ورود <code>{pos['entry']:,.4f}</code> | زنده <code>{curr:,.4f}</code> ({icon} <b>%{pnl:+.2f}</b>)")
-        if lines:
+                if lines:
             pulse_msg = (
-                f"📡 <b>دیده‌بان زنده پوزیشن‌های فعال (پالس ۲ ساعته)</b>\n\n"
-                + "\n".join(lines) + "\n\n"
-                f"📊 روند کلی بیت‌کوین: <code>{btc_trend}</code>\n"
+                f"📡 <b>دیده‌بان زنده پوزیشن‌های فعال (پالس ۲ ساعته)</b>
+
+"
+                + "
+".join(lines) + "
+
+"
+                f"📊 روند کلی بیت‌کوین: <code>{btc_trend}</code>
+"
                 f"🆔 @crypto_digest_ir | #دیده‌بان_فیوچرز"
             )
             send_message(pulse_msg)
+            pulse_state["last_pulse_ts"] = now_ts
+            save_json(PULSE_FILE, pulse_state)
+        else:
+            # ارسال گزارش رادار در صورت نبود پوزیشن فعال
+            radar_msg = (
+                f"📡 <b>رادار دیده‌بان فیوچرز XT (پالس ۲ ساعته)</b>
+
+"
+                f"▫️ وضعیت رصد: <b>۴۰ نماد برتر صرافی XT در حال اسکن</b>
+"
+                f"▫️ روند مارکت لیدر (BTC): <code>{btc_trend}</code>
+"
+                f"▫️ استراتژی: حفظ سرمایه در نوسانات رِنج و شکار موقعیت‌های پرپتانسیل
+
+"
+                f"⚙️ <i>سیستم آماده ورود با اهرم ماکسیمم و مارجین ۱-۲٪ به محض شکل‌گیری ستاپ.</i>
+"
+                f"🆔 @crypto_digest_ir | #دیده‌بان_فیوچرز"
+            )
+            send_message(radar_msg)
             pulse_state["last_pulse_ts"] = now_ts
             save_json(PULSE_FILE, pulse_state)
 
