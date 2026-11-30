@@ -85,7 +85,7 @@ def process_and_forward():
                     f"📡 <b>{meta['badge']}</b>\n\n"
                     f"{post['text'][:900]}\n\n"
                     f"{meta['tags']}\n"
-                    f"🔗 <a href='https://t.me/{ch_id}/{post['id']}'>مشاهده پست در کانال مرجع</a>"
+                    f""
                 )
                 btn = {"inline_keyboard": [[{"text": f"📍 منبع: {meta['name']}", "url": f"https://t.me/{ch_id}/{post['id']}"}]]}
 
