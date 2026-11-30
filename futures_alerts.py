@@ -60,6 +60,19 @@ def send_message(text, pin=False):
         print(f"[TELEGRAM ERROR] {e}")
         return None
 
+def parse_kline_item(k):
+    """پارس ایمن کندل در هر دو فرمت لیستی و دیکشنری صرافی"""
+    if isinstance(k, dict):
+        o = float(k.get("o", k.get("open", 0)))
+        h = float(k.get("h", k.get("high", 0)))
+        l = float(k.get("l", k.get("low", 0)))
+        c = float(k.get("c", k.get("close", k.get("p", 0))))
+        v = float(k.get("v", k.get("vol", k.get("volume", k.get("a", 0)))))
+        return {"open": o, "high": h, "low": l, "close": c, "vol": v}
+    elif isinstance(k, (list, tuple)) and len(k) >= 5:
+        return {"open": float(k[1]), "high": float(k[2]), "low": float(k[3]), "close": float(k[4]), "vol": float(k[5]) if len(k) > 5 else 0.0}
+    return None
+
 def get_klines(symbol, interval="15m", limit=35):
     sym = symbol.lower() + "_usdt"
     url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={sym}&interval={interval}&limit={limit}"
@@ -68,17 +81,20 @@ def get_klines(symbol, interval="15m", limit=35):
         res = urllib.request.urlopen(req, timeout=8)
         data = json.loads(res.read().decode())
         if data.get("returnCode") == 0 and "result" in data:
-            return data["result"]
+            raw_list = data["result"]
+            parsed = [parse_kline_item(x) for x in raw_list]
+            return [x for x in parsed if x is not None and x["close"] > 0]
     except Exception:
         pass
     return None
 
 def get_btc_trend():
     klines = get_klines("btc", "15m", 30)
-    if not klines or len(klines) < 20:
+    if not klines or len(klines) < 15:
         return "NEUTRAL"
-    closes = [float(k[4]) for k in klines]
-    ema20 = sum(closes[-20:]) / 20
+    closes = [k["close"] for k in klines]
+    ema_len = min(20, len(closes))
+    ema20 = sum(closes[-ema_len:]) / ema_len
     curr = closes[-1]
     if curr > ema20 * 1.002:
         return "BULLISH"
@@ -88,10 +104,11 @@ def get_btc_trend():
 
 def get_symbol_1h_trend(symbol):
     klines = get_klines(symbol, "1h", 25)
-    if not klines or len(klines) < 20:
+    if not klines or len(klines) < 15:
         return "NEUTRAL"
-    closes = [float(k[4]) for k in klines]
-    ema20 = sum(closes[-20:]) / 20
+    closes = [k["close"] for k in klines]
+    ema_len = min(20, len(closes))
+    ema20 = sum(closes[-ema_len:]) / ema_len
     curr = closes[-1]
     if curr > ema20 * 1.003:
         return "BULLISH"
@@ -119,15 +136,16 @@ def calc_rsi(closes, period=14):
     return 100.0 - (100.0 / (1.0 + rs))
 
 def calc_atr(klines, period=14):
-    if len(klines) < period + 1:
-        return float(klines[-1][4]) * 0.015
+    if len(klines) < 2:
+        return klines[-1]["close"] * 0.015 if klines else 1.0
     trs = []
     for i in range(1, len(klines)):
-        h = float(klines[i][2])
-        l = float(klines[i][3])
-        prev_c = float(klines[i - 1][4])
+        h = klines[i]["high"]
+        l = klines[i]["low"]
+        prev_c = klines[i - 1]["close"]
         tr = max(h - l, abs(h - prev_c), abs(l - prev_c))
         trs.append(tr)
+    period = min(period, len(trs))
     return sum(trs[-period:]) / period
 
 def build_signal_text(symbol, direction, entry, tp1, tp2, sl, rsi_val, btc_trend, trend_1h):
@@ -183,8 +201,8 @@ def scan_and_alert():
         klines = get_klines(sym_key, "15m", 5)
         if not klines:
             continue
-        curr_p = float(klines[-1][4])
-        dir_val = pos.get("direction", pos.get("side", "LONG"))
+        curr_p = float(klines[-1]["close"])
+        dir_val = pos.get("direction", pos.get("side", "LONG")).upper()
         entry_p = float(pos["entry"])
         tp1_p = float(pos["tp1"])
         tp2_p = float(pos["tp2"])
@@ -246,27 +264,25 @@ def scan_and_alert():
             send_message(msg)
             continue
     
-    # 2. Scan for New Signals (Enhanced 24/7 sensitivity)
+    # 2. Scan for New Signals (24/7 Enhanced sensitivity)
     for sym in TOP_SYMBOLS:
         scanned_count += 1
         if sym in active_positions:
             continue
         
         klines = get_klines(sym, "15m", 35)
-        if not klines or len(klines) < 25:
+        if not klines or len(klines) < 20:
             continue
             
-        closes = [float(k[4]) for k in klines]
+        closes = [k["close"] for k in klines]
         rsi_val = calc_rsi(closes, 14)
         atr_val = calc_atr(klines, 14)
         curr_p = closes[-1]
         trend_1h = get_symbol_1h_trend(sym)
         
         signal_dir = None
-        # Long condition: oversold / turning up
         if rsi_val < 44 and btc_trend in ["BULLISH", "NEUTRAL"] and trend_1h in ["BULLISH", "NEUTRAL"]:
             signal_dir = "LONG"
-        # Short condition: overbought / turning down
         elif rsi_val > 56 and btc_trend in ["BEARISH", "NEUTRAL"] and trend_1h in ["BEARISH", "NEUTRAL"]:
             signal_dir = "SHORT"
             
@@ -297,17 +313,17 @@ def scan_and_alert():
     save_json(POSITIONS_FILE, active_positions)
     save_json(HISTORY_FILE, history)
     
-    # 3. Two-Hour Pulse Report (Always active)
+    # 3. Two-Hour Pulse Report
     if (now_ts - pulse_state.get("last_pulse_ts", 0)) >= 7200:
         lines = []
         for sym_k, pos in active_positions.items():
             kl = get_klines(sym_k, "15m", 3)
-            if kl:
-                curr = float(kl[-1][4])
-                d_val = pos.get("direction", pos.get("side", "LONG"))
-                pnl = ((curr - pos["entry"]) / pos["entry"] * 100) if d_val == "LONG" else ((pos["entry"] - curr) / pos["entry"] * 100)
-                icon = "🟢" if pnl >= 0 else "🔴"
-                lines.append(f"▫️ <b>#{sym_k.upper()}</b> ({d_val}): ورود <code>{pos['entry']:,.4f}</code> | زنده <code>{curr:,.4f}</code> ({icon} <b>%{pnl:+.2f}</b>)")
+            curr = float(kl[-1]["close"]) if kl else float(pos.get("entry", 0))
+            d_val = pos.get("direction", pos.get("side", "LONG")).upper()
+            entry = float(pos["entry"])
+            pnl = ((curr - entry) / entry * 100) if d_val == "LONG" else ((entry - curr) / entry * 100)
+            icon = "🟢" if pnl >= 0 else "🔴"
+            lines.append(f"▫️ <b>#{sym_k.upper()}</b> ({d_val}): ورود <code>{entry:,.4f}</code> | زنده <code>{curr:,.4f}</code> ({icon} <b>%{pnl:+.2f}</b>)")
         
         if lines:
             pulse_msg = (
