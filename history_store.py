@@ -7,6 +7,7 @@ so backtests stop being limited to Kraken's 720-candle public window.
 """
 import csv
 import os
+os.makedirs("data", exist_ok=True)
 import sys
 import time
 from pathlib import Path

@@ -13,9 +13,9 @@ TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 DATA_DIR = "data"
 os.makedirs(DATA_DIR, exist_ok=True)
 
-ACTIVE_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
-TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
-PULSE_STATE_FILE = os.path.join(DATA_DIR, "pulse_state.json")
+ACTIVE_POSITIONS_FILE = os.path.join(DATA_DIR, "data/active_positions.json")
+TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "data/trade_history.json")
+PULSE_STATE_FILE = os.path.join(DATA_DIR, "data/pulse_state.json")
 
 TOP_SYMBOLS = [
     "BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI",

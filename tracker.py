@@ -4,6 +4,7 @@
 tracker.py — رصد لحظه‌ای معاملات فعال و ارسال هشدار ریسک‌فری و تارگت‌ها
 """
 import os
+os.makedirs("data", exist_ok=True)
 import json
 from pathlib import Path
 import requests
