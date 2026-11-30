@@ -238,24 +238,25 @@ def scan_and_generate_signals(active: dict):
         if sym in active:
             continue
             
-        klines = get_xt_klines(sym, interval="15m", limit=35)
-        if not klines or len(klines) < 30:
+        klines = get_xt_klines(sym, interval="15m", limit=55)
+        if not klines or len(klines) < 50:
             continue
             
         closes = [float(k["c"]) for k in klines]
         rsi = calculate_rsi(closes, 14)
-        ema20 = calculate_ema(closes, 20)
+        ema50 = calculate_ema(closes, 50)
         curr_p = closes[-1]
         
         signal = None
-        if rsi < 32 and curr_p > ema20 * 0.995 and btc_trend in ["BULLISH", "NEUTRAL"]:
+        # استراتژی پولبک دقیق در جهت روند
+        if btc_trend in ["BULLISH", "NEUTRAL"] and curr_p > ema50 and 30 <= rsi <= 42:
             entry = curr_p
             sl = entry * 0.982
             tp1 = entry * 1.018
             tp2 = entry * 1.036
             signal = {"symbol": sym, "side": "LONG", "entry": entry, "tp1": tp1, "tp2": tp2, "sl": sl}
             
-        elif rsi > 68 and curr_p < ema20 * 1.005 and btc_trend in ["BEARISH", "NEUTRAL"]:
+        elif btc_trend in ["BEARISH", "NEUTRAL"] and curr_p < ema50 and 58 <= rsi <= 70:
             entry = curr_p
             sl = entry * 1.018
             tp1 = entry * 0.982
@@ -300,13 +301,24 @@ def send_2hour_pulse_report(active: dict):
             em = "🟢" if diff >= 0 else "🔴"
             pos_lines.append(f"• #{sym} ({side}): ${curr_p:,.4f} ({em} <b>{diff:+.2f}%</b>)")
 
-    status_text = "\n".join(pos_lines) if pos_lines else "• در حال حاضر موقعیت بازی وجود ندارد (آماده اسکن مجدد مارکت)."
+    if pos_lines:
+        status_text = "📊 <b>سود/زیان شناور معاملات زنده:</b>\n" + "\n".join(pos_lines)
+    else:
+        btc_p = get_xt_price("BTCUSDT")
+        eth_p = get_xt_price("ETHUSDT")
+        sol_p = get_xt_price("SOLUSDT")
+        status_text = (
+            f"📊 <b>وضعیت لحظه‌ای ارزهای اصلی (XT):</b>\n"
+            f"• <b>BTC/USDT:</b> ${btc_p:,.2f}\n"
+            f"• <b>ETH/USDT:</b> ${eth_p:,.2f}\n"
+            f"• <b>SOL/USDT:</b> ${sol_p:,.2f}\n"
+            f"• <i>در حال حاضر موقعیت باز فعالی نیست (اسکنر هر ۱۰ دقیقه فعال است).</i>"
+        )
     
     pulse_msg = (
-        f"⏱ <b>گزارش نبض دو ساعته موقعیت‌های فعال</b>\n"
+        f"⏱ <b>گزارش نبض ۲ ساعته بازار فیوچرز</b>\n"
         f"🗓 <i>ساعت {now.strftime('%H:%M')} به وقت تهران</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"📊 <b>سود/زیان شناور معاملات زنده:</b>\n"
         f"{status_text}\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🛡 <i>سیستم مدیریت ریسک خودکار و فیلتر روند فعال هستند.</i>"
@@ -365,14 +377,14 @@ def main():
     active = load_active_positions()
     scan_and_generate_signals(active)
     
-    # کارنامه شبانه ساعت ۲۱:۳۰ تا ۲۲:۳۰ (اگر امروز هنوز ارسال نشده باشد)
+    # کارنامه شبانه ساعت ۲۱:۳۰ تا ۲۲:۳۰
     if (hour == 21 and now.minute >= 25) or (hour == 22 and now.minute <= 10):
         if state.get("last_scoreboard_date") != today_str:
             send_nightly_scoreboard()
             state["last_scoreboard_date"] = today_str
             save_state(state)
             
-    # گزارش نبض هر ۲ ساعت یکبار (حداقل ۱۱۰ دقیقه فاصله از آخرین نبض)
+    # گزارش نبض هر ۲ ساعت یکبار
     last_pulse = state.get("last_pulse_ts", 0)
     if (now_ts - last_pulse) >= (110 * 60):
         send_2hour_pulse_report(active)
