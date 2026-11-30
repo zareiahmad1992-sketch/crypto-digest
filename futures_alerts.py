@@ -141,6 +141,19 @@ def fetch_klines(symbol, interval="15m", limit=60):
     return None
 
 def get_current_price(symbol):
+    base = symbol.upper().replace("/USDT", "").replace("_USDT", "").replace("USDT", "")
+    try:
+        r = requests.get(f"https://data-api.binance.vision/api/v3/ticker/price?symbol={base}USDT", timeout=3)
+        if r.status_code == 200:
+            return float(r.json().get("price", 0))
+    except Exception:
+        pass
+    try:
+        r = requests.get(f"https://api.bybit.com/v5/market/tickers?category=linear&symbol={base}USDT", timeout=3)
+        if r.status_code == 200:
+            return float(r.json()["result"]["list"][0]["lastPrice"])
+    except Exception:
+        pass
     candles = fetch_klines(symbol, interval="15m", limit=3)
     if candles and len(candles) > 0:
         return candles[-1]["close"]
@@ -385,7 +398,8 @@ def send_2hour_pulse_report(active_positions, is_manual=False):
             pnl_icon = "🟢" if pnl >= 0 else "🔴"
             status_tag = " [🛡 ریسک‌فری]" if pos.get("tp1_hit") else ""
             text += (
-                f"🔹 <b>#{sym} ({side}){status_tag}:</b>\n"
+                clean_sym = sym.replace('USDT', '')
+            text += f"🔹 <b>#{clean_sym} ({side}){status_tag}:</b>\n"
                 f"   • ورود: <code>{entry:,.4f}</code> ⬅️ فعلی: <code>{curr_p:,.4f}</code>\n"
                 f"   • سود شناور: {pnl_icon} <b>{pnl:+.2f}%</b>\n"
                 f"   • تارگت‌ها: TP1: <code>{pos['tp1']:,.4f}</code> | TP2: <code>{pos['tp2']:,.4f}</code>\n\n"
