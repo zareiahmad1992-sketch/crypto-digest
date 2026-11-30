@@ -13,9 +13,9 @@ TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 DATA_DIR = "data"
 os.makedirs(DATA_DIR, exist_ok=True)
 
-ACTIVE_POSITIONS_FILE = os.path.join(DATA_DIR, "data/active_positions.json")
-TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "data/trade_history.json")
-PULSE_STATE_FILE = os.path.join(DATA_DIR, "data/pulse_state.json")
+ACTIVE_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
+TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
+PULSE_STATE_FILE = os.path.join(DATA_DIR, "pulse_state.json")
 
 TOP_SYMBOLS = [
     "BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AVAX", "LINK", "SUI",
@@ -39,6 +39,9 @@ def load_json(filepath, default_val):
     return default_val
 
 def save_json(filepath, data):
+    parent = os.path.dirname(filepath)
+    if parent:
+        os.makedirs(parent, exist_ok=True)
     with open(filepath, "w", encoding="utf-8") as f:
         json.dump(data, f, ensure_ascii=False, indent=2)
 

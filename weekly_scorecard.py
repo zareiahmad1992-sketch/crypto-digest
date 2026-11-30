@@ -8,7 +8,7 @@ from telegram_utils import send_telegram_msg
 
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 DATA_DIR = "data"
-TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "data/trade_history.json")
+TRADE_HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
 
 def main():
     if not os.path.exists(TRADE_HISTORY_FILE):

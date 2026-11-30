@@ -9,7 +9,7 @@ from telegram_utils import send_telegram_msg
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 DATA_DIR = "data"
 os.makedirs(DATA_DIR, exist_ok=True)
-STATE_FILE = os.path.join(DATA_DIR, "data/arbitrage_state.json")
+STATE_FILE = os.path.join(DATA_DIR, "arbitrage_state.json")
 
 def fetch_live_paxg():
     try:
