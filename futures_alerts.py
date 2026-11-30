@@ -234,6 +234,7 @@ def scan_and_generate_signals(active: dict):
     btc_trend = get_btc_trend()
     print(f"[SCANNER] Current BTC Trend: {btc_trend}")
     
+    scanned_count = 0
     for sym in TOP_40_SYMBOLS:
         if sym in active:
             continue
@@ -242,21 +243,22 @@ def scan_and_generate_signals(active: dict):
         if not klines or len(klines) < 50:
             continue
             
+        scanned_count += 1
         closes = [float(k["c"]) for k in klines]
         rsi = calculate_rsi(closes, 14)
         ema50 = calculate_ema(closes, 50)
         curr_p = closes[-1]
         
         signal = None
-        # استراتژی پولبک دقیق در جهت روند
-        if btc_trend in ["BULLISH", "NEUTRAL"] and curr_p > ema50 and 30 <= rsi <= 42:
+        # استراتژی پولبک و مومنتوم در جهت روند ماکرو
+        if btc_trend in ["BULLISH", "NEUTRAL"] and curr_p > ema50 * 0.998 and 30 <= rsi <= 45:
             entry = curr_p
             sl = entry * 0.982
             tp1 = entry * 1.018
             tp2 = entry * 1.036
             signal = {"symbol": sym, "side": "LONG", "entry": entry, "tp1": tp1, "tp2": tp2, "sl": sl}
             
-        elif btc_trend in ["BEARISH", "NEUTRAL"] and curr_p < ema50 and 58 <= rsi <= 70:
+        elif btc_trend in ["BEARISH", "NEUTRAL"] and curr_p < ema50 * 1.002 and 55 <= rsi <= 70:
             entry = curr_p
             sl = entry * 1.018
             tp1 = entry * 0.982
@@ -287,7 +289,9 @@ def scan_and_generate_signals(active: dict):
             save_active_positions(active)
             print(f"[SIGNAL] Emitted: {signal['symbol']} {signal['side']}")
 
-def send_2hour_pulse_report(active: dict):
+    print(f"[SCANNER] Successfully scanned {scanned_count} symbols.")
+
+def send_2hour_pulse_report(active: dict, is_manual: bool = False):
     tehran_tz = timezone(timedelta(hours=3, minutes=30))
     now = datetime.now(tehran_tz)
     
@@ -315,8 +319,10 @@ def send_2hour_pulse_report(active: dict):
             f"• <i>در حال حاضر موقعیت باز فعالی نیست (اسکنر هر ۱۰ دقیقه فعال است).</i>"
         )
     
+    title = "⚡️ <b>گزارش لایو پایش بازار فیوچرز</b>" if is_manual else "⏱ <b>گزارش نبض ۲ ساعته بازار فیوچرز</b>"
+    
     pulse_msg = (
-        f"⏱ <b>گزارش نبض ۲ ساعته بازار فیوچرز</b>\n"
+        f"{title}\n"
         f"🗓 <i>ساعت {now.strftime('%H:%M')} به وقت تهران</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"{status_text}\n"
@@ -370,6 +376,10 @@ def main():
     hour = now.hour
     now_ts = int(time.time())
     
+    # تشخیص اجرای دستی
+    event_name = os.getenv("GITHUB_EVENT_NAME", "")
+    is_manual = (event_name == "workflow_dispatch")
+    
     state = load_state()
     
     active = load_active_positions()
@@ -384,10 +394,10 @@ def main():
             state["last_scoreboard_date"] = today_str
             save_state(state)
             
-    # گزارش نبض هر ۲ ساعت یکبار
+    # گزارش نبض (در اجرای دستی حتما ارسال می‌شود، در حالت خودکار هر ۲ ساعت)
     last_pulse = state.get("last_pulse_ts", 0)
-    if (now_ts - last_pulse) >= (110 * 60):
-        send_2hour_pulse_report(active)
+    if is_manual or (now_ts - last_pulse) >= (110 * 60):
+        send_2hour_pulse_report(active, is_manual=is_manual)
         state["last_pulse_ts"] = now_ts
         save_state(state)
 
