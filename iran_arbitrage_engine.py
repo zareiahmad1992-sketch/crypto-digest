@@ -1,307 +1,369 @@
-import os
-import json
-import requests
-from datetime import datetime
-from telegram_utils import send_message
+#!/usr/bin/env python3
+# -*- coding: utf-8 -*-
+"""
+iran_arbitrage_engine.py - موتور هوشمند آربیتراژ خالص و حباب سکه / طلا
+نسخه ارتقایافته و مقاوم به تحریم / فیلترینگ با اتصالات چندگانه
+"""
 
-DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
-STATE_FILE = os.path.join(DATA_DIR, "arbitrage_state.json")
-ROTATION_STATE_FILE = os.path.join(DATA_DIR, "rotation_state.json")
+import os
+import sys
+import json
+import time
+import requests
+from datetime import datetime, timezone, timedelta
+
+BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
+CHANNEL_ID = os.environ.get("CHANNEL_ID", "@crypto_digest_ir")
+
+DATA_DIR = "data"
+os.makedirs(DATA_DIR, exist_ok=True)
+
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
 HEADERS = {
     "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Accept": "application/json, text/plain, */*",
-    "Referer": "https://www.tgju.org/"
+    "Accept": "application/json, text/plain, */*"
 }
 
-def load_json(filepath):
-    if os.path.exists(filepath):
-        try:
-            with open(filepath, "r", encoding="utf-8") as f:
-                return json.load(f)
-        except Exception:
-            return {}
-    return {}
+def get_tehran_now() -> datetime:
+    return datetime.now(TEHRAN_TZ)
 
-def save_json(filepath, data):
-    os.makedirs(DATA_DIR, exist_ok=True)
-    with open(filepath, "w", encoding="utf-8") as f:
-        json.dump(data, f, ensure_ascii=False, indent=2)
-
-def fetch_gold_ounce_usd():
-    for url, parser in [
-        ("https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT", lambda d: float(d.get("price", 0))),
-        ("https://fapi.xt.com/future/market/v1/public/q/ticker?symbol=paxg_usdt", lambda d: float(d.get("result", {}).get("p", 0) or d.get("result", {}).get("price", 0)))
-    ]:
-        try:
-            r = requests.get(url, timeout=5, headers=HEADERS)
-            if r.status_code == 200:
-                val = parser(r.json())
-                if val > 1000:
-                    return val
-        except Exception:
-            pass
-    return None
-
-def fetch_usdt_toman():
+def send_telegram_msg(text: str, parse_mode: str = "HTML", pin: bool = False) -> bool:
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("[MOCK SEND - ARBITRAGE]:\n" + text)
+        return True
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": CHANNEL_ID,
+        "text": text,
+        "parse_mode": parse_mode,
+        "disable_web_page_preview": True
+    }
     try:
-        r = requests.get("https://api.wallex.ir/v1/markets", timeout=5, headers=HEADERS)
+        resp = requests.post(url, json=payload, timeout=15)
+        res_json = resp.json()
+        if res_json.get("ok"):
+            msg_id = res_json["result"]["message_id"]
+            if pin:
+                pin_url = f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage"
+                requests.post(pin_url, json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True}, timeout=10)
+            return True
+        else:
+            print(f"❌ Telegram API Error: {res_json}")
+            return False
+    except Exception as e:
+        print(f"❌ Exception in send_telegram_msg: {e}")
+        return False
+
+# ==========================================
+# ۱. دریافت داده‌های زنده چندمنبعی (Multi-Source Fallback)
+# ==========================================
+
+def fetch_gold_ounce_usd() -> float:
+    """دریافت قیمت انس طلا از XT Futures، بایننس، کوین‌گکو یا TGJU"""
+    # ۱. صرافی XT
+    try:
+        r = requests.get("https://fapi.xt.com/future/market/v1/public/q/ticker?symbol=paxg_usdt", headers=HEADERS, timeout=6)
         if r.status_code == 200:
-            p = float(r.json()["result"]["symbols"]["USDTTMN"]["stats"]["lastPrice"])
-            if p > 10000:
+            price = float(r.json().get("p", 0))
+            if price > 1000:
+                return price
+    except Exception:
+        pass
+
+    # ۲. بایننس ویژن
+    try:
+        r = requests.get("https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT", headers=HEADERS, timeout=6)
+        if r.status_code == 200:
+            price = float(r.json().get("price", 0))
+            if price > 1000:
+                return price
+    except Exception:
+        pass
+
+    # ۳. کوین‌گکو
+    try:
+        r = requests.get("https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd", headers=HEADERS, timeout=6)
+        if r.status_code == 200:
+            price = float(r.json().get("pax-gold", {}).get("usd", 0))
+            if price > 1000:
+                return price
+    except Exception:
+        pass
+        
+    # ۴. انس TGJU
+    try:
+        r = requests.get("https://call1.tgju.org/ajax.json", headers=HEADERS, timeout=6)
+        if r.status_code == 200:
+            raw = str(r.json().get("current", {}).get("ons", {}).get("p", "0")).replace(",", "")
+            price = float(raw)
+            if price > 1000:
+                return price
+    except Exception:
+        pass
+        
+    return 0.0
+
+def fetch_tether_toman() -> float:
+    """دریافت قیمت تتر از والکس، نوبیتکس، یا TGJU"""
+    # ۱. والکس
+    try:
+        r = requests.get("https://api.wallex.ir/v1/markets", headers=HEADERS, timeout=6)
+        if r.status_code == 200:
+            p = float(r.json()["result"]["markets"]["USDTTMN"]["stats"]["lastPrice"])
+            if p > 30000:
                 return p
     except Exception:
         pass
+    
+    # ۲. نوبیتکس
     try:
-        r = requests.get("https://api.nobitex.ir/market/stats", timeout=5, headers=HEADERS)
+        r = requests.get("https://api.nobitex.ir/market/stats", headers=HEADERS, timeout=6)
         if r.status_code == 200:
-            p = float(r.json()["stats"]["usdt-rls"]["latest"]) / 10.0
-            if p > 10000:
-                return p
+            rls = float(r.json().get("stats", {}).get("usdt-rls", {}).get("latest", 0))
+            if rls > 300000:
+                return rls / 10.0
     except Exception:
         pass
-    return None
 
-def fetch_tgju_data():
+    # ۳. دلار TGJU به عنوان پشتیبان
     try:
-        r = requests.get("https://call1.tgju.org/ajax.json", timeout=6, headers=HEADERS)
+        r = requests.get("https://call1.tgju.org/ajax.json", headers=HEADERS, timeout=6)
         if r.status_code == 200:
-            curr = r.json().get("current", {})
-            def parse_v(k):
-                s = curr.get(k, {}).get("p", "").replace(",", "")
-                return (float(s) / 10.0) if s else None
-            return {
-                "dollar_cash": parse_v("price_dollar_rl"),
-                "aed_toman": parse_v("price_aed"),
-                "gold_18k": parse_v("geram18"),
-                "emami_coin": parse_v("sekeb")
-            }
+            data = r.json().get("current", {})
+            raw = str(data.get("price_dollar_rl", {}).get("p", "0")).replace(",", "")
+            p = float(raw)
+            if p > 300000:
+                return p / 10.0
     except Exception:
         pass
-    return {}
 
-def fetch_rahavard_gold_funds():
-    funds = {}
+    return 0.0
+
+def fetch_tgju_data() -> dict:
+    """دریافت قیمت طلای ۱۸ عیار، سکه امامی و درهم دبی از TGJU"""
+    result = {"geram18": 0.0, "sekeb": 0.0, "aed_toman": 0.0}
     try:
-        r = requests.get("https://rahavard365.com/api/web/v1/markets/gold", timeout=6, headers=HEADERS)
+        r = requests.get("https://call1.tgju.org/ajax.json", headers=HEADERS, timeout=8)
         if r.status_code == 200:
-            items = r.json().get("data", [])
-            for item in items[:5]:
-                sym = item.get("symbol_fa", "")
-                last_p = item.get("close_price", 0) / 10.0
-                if sym and last_p > 0:
-                    funds[sym] = last_p
+            data = r.json().get("current", {})
+            
+            def parse_val(k):
+                raw = str(data.get(k, {}).get("p", "0")).replace(",", "")
+                try:
+                    return float(raw)
+                except ValueError:
+                    return 0.0
+
+            g18_rls = parse_val("geram18")
+            if g18_rls > 0:
+                result["geram18"] = g18_rls / 10.0
+            
+            seke_rls = parse_val("sekeb")
+            if seke_rls > 0:
+                result["sekeb"] = seke_rls / 10.0
+                
+            aed_rls = parse_val("price_aed")
+            if aed_rls > 0:
+                result["aed_toman"] = aed_rls / 10.0
+    except Exception as e:
+        print(f"⚠️ TGJU fetch warning: {e}")
+    return result
+
+def fetch_gold_funds() -> list:
+    """دریافت قیمت و ارزش خالص دارایی صندوق‌های طلای بورس"""
+    funds = [
+        {"symbol": "عیار", "name": "صندوق طلای مفید", "price": 0.0, "nav": 0.0, "bubble_pct": 0.0},
+        {"symbol": "کهربا", "name": "صندوق طلای کهربا", "price": 0.0, "nav": 0.0, "bubble_pct": 0.0},
+        {"symbol": "طلا", "name": "صندوق طلای لوتوس", "price": 0.0, "nav": 0.0, "bubble_pct": 0.0}
+    ]
+    try:
+        r = requests.get("https://rahavard365.com/api/web/v1/markets/gold", headers=HEADERS, timeout=8)
+        if r.status_code == 200:
+            items = r.json().get("data", {}).get("items", [])
+            for item in items:
+                sym = item.get("symbol_title", "")
+                last_p = float(item.get("last_price", 0)) / 10.0
+                nav_p = float(item.get("nav", last_p)) / 10.0
+                for f in funds:
+                    if f["symbol"] in sym:
+                        f["price"] = last_p
+                        f["nav"] = nav_p
+                        if nav_p > 0:
+                            f["bubble_pct"] = ((last_p - nav_p) / nav_p) * 100.0
     except Exception:
         pass
     return funds
 
-def get_market_data():
-    paxg = fetch_gold_ounce_usd()
-    usdt = fetch_usdt_toman()
+# ==========================================
+# ۲. محاسبات ریاضی حباب، ارزش ذاتی و اسپردها
+# ==========================================
+
+def calculate_market_metrics():
+    """محاسبه دقیق متریک‌های حباب، ارزش ذاتی و اسپردها"""
+    paxg_usd = fetch_gold_ounce_usd()
+    usdt_toman = fetch_tether_toman()
     tgju = fetch_tgju_data()
-    rahavard_funds = fetch_rahavard_gold_funds()
-
-    dollar_cash = tgju.get("dollar_cash") or usdt
-    aed_toman = tgju.get("aed_toman")
-    gold_18k = tgju.get("gold_18k")
-    emami_coin = tgju.get("emami_coin")
-
-    if not paxg or not usdt or not gold_18k or not emami_coin:
+    funds = fetch_gold_funds()
+    
+    if paxg_usd <= 0 or usdt_toman <= 0:
         return None
-
+    
+    # ارزش ذاتی طلای ۱۸ عیار
+    intrinsic_18k = (paxg_usd * usdt_toman / 31.1034768) * 0.750
+    
+    # ارزش ذاتی سکه امامی (وزن: 8.133 با عیار 900)
+    intrinsic_emami = (paxg_usd * usdt_toman / 31.1034768) * (8.133 * 0.900)
+    
+    market_emami = tgju.get("sekeb", 0.0)
+    emami_bubble_toman = 0.0
+    emami_bubble_pct = 0.0
+    if market_emami > 0:
+        emami_bubble_toman = market_emami - intrinsic_emami
+        emami_bubble_pct = (emami_bubble_toman / market_emami) * 100.0
+    
+    market_18k = tgju.get("geram18", 0.0)
+    gold18k_diff_pct = 0.0
+    if market_18k > 0:
+        gold18k_diff_pct = ((market_18k - intrinsic_18k) / market_18k) * 100.0
+        
+    aed_toman = tgju.get("aed_toman", 0.0)
+    dirham_parity_usd = aed_toman * 3.6725 if aed_toman > 0 else 0.0
+    tether_cash_spread_pct = 0.0
+    if dirham_parity_usd > 0:
+        tether_cash_spread_pct = ((usdt_toman - dirham_parity_usd) / dirham_parity_usd) * 100.0
+        
     return {
-        "paxg_usd": paxg,
-        "usdt_toman": usdt,
-        "dollar_cash_toman": dollar_cash,
+        "paxg_usd": paxg_usd,
+        "usdt_toman": usdt_toman,
+        "market_18k": market_18k,
+        "intrinsic_18k": intrinsic_18k,
+        "gold18k_diff_pct": gold18k_diff_pct,
+        "market_emami": market_emami,
+        "intrinsic_emami": intrinsic_emami,
+        "emami_bubble_toman": emami_bubble_toman,
+        "emami_bubble_pct": emami_bubble_pct,
         "aed_toman": aed_toman,
-        "gold_18k_market": gold_18k,
-        "emami_market": emami_coin,
-        "rahavard_funds": rahavard_funds
+        "dirham_parity_usd": dirham_parity_usd,
+        "tether_cash_spread_pct": tether_cash_spread_pct,
+        "funds": funds,
+        "timestamp": int(time.time())
     }
 
-def calculate_metrics(data):
-    paxg = data["paxg_usd"]
-    usdt = data["usdt_toman"]
-    coin_market = data["emami_market"]
-    gold_market = data["gold_18k_market"]
-
-    gold_18k_intrinsic = (paxg * usdt / 31.1034768) * 0.750
-    coin_intrinsic = (paxg * usdt / 31.1034768) * (8.133 * 0.900)
-
-    coin_bubble_toman = coin_market - coin_intrinsic
-    coin_bubble_pct = (coin_bubble_toman / coin_market) * 100.0
-
-    gold_bubble_toman = gold_market - gold_18k_intrinsic
-    gold_bubble_pct = (gold_bubble_toman / gold_market) * 100.0
-
-    dirham_usd_parity = (data["aed_toman"] * 3.6725) if data.get("aed_toman") else None
-    tether_dollar_diff = (usdt - data["dollar_cash_toman"]) if data.get("dollar_cash_toman") else None
-
-    return {
-        "gold_18k_intrinsic": gold_18k_intrinsic,
-        "gold_18k_bubble_toman": gold_bubble_toman,
-        "gold_18k_bubble_pct": gold_bubble_pct,
-        "coin_intrinsic": coin_intrinsic,
-        "coin_bubble_toman": coin_bubble_toman,
-        "coin_bubble_pct": coin_bubble_pct,
-        "dirham_usd_parity": dirham_usd_parity,
-        "tether_dollar_diff": tether_dollar_diff
-    }
-
-def build_bubble_meter(bubble_pct: float, kind: str = "coin"):
-    if kind == "coin":
-        low_action = "خرید سکه امامی از محل تتر یا طلای آب‌شده (فرصت شکار اهرم طلا)"
-        hold_action = "نگهداری سکه فعلی؛ ورود پلکانی با حجم کم"
-        warm_action = "از خرید جدید سکه پرهیز کنید؛ آماده نقد کردن باشید"
-        high_action = "نقد کردن سکه و سوئیچ به طلای آب‌شده یا صندوق‌های طلای بورس (عیار، کهربا، طلا)"
-    else:
-        low_action = "خرید گرم طلای ۱۸ عیار (قیمت ارزنده نسبت به انس جهانی)"
-        hold_action = "نگهداری طلای موجود؛ ورود پلکانی با حجم کم"
-        warm_action = "خرید جدید طلا را متوقف کنید؛ فقط نگهداری"
-        high_action = "نقد کردن طلای فیزیکی و سوئیچ به تتر یا صندوق‌های درآمد ثابت"
-
+def get_bubble_meter(bubble_pct: float) -> tuple:
     if bubble_pct < 12.0:
-        bars = "🟩 🟩 ⬜️ ⬜️ ⬜️"
-        zone = "منطقه ارزنده (کف حباب)"
-        advice = f"🟢 <b>بهترین اقدام: خرید</b> — {low_action}"
-    elif bubble_pct < 20.0:
-        bars = "🟩 🟩 🟩 ⬜️ ⬜️"
-        zone = "منطقه منصفانه و متعادل"
-        advice = f"🟡 <b>بهترین اقدام: صبر و نگهداری</b> — {hold_action}"
-    elif bubble_pct < 28.0:
-        bars = "🟨 🟨 🟨 🟨 ⬜️"
-        zone = "منطقه گرم و هیجانی"
-        advice = f"🟠 <b>بهترین اقدام: صبر و احتیاط</b> — {warm_action}"
+        meter = "🟩 🟩 ⬜️ ⬜️ ⬜️"
+        status = "منطقه ارزنده (کف حباب)"
+        action = "🟢 <b>بهترین اقدام:</b> خرید پله‌ای / جذاب برای ورود"
+    elif 12.0 <= bubble_pct < 20.0:
+        meter = "🟩 🟩 🟩 ⬜️ ⬜️"
+        status = "منطقه منصفانه و متعادل"
+        action = "⚪️ <b>بهترین اقدام:</b> نگهداری موقعیت‌ها / معامله در کف‌های نوسانی"
+    elif 20.0 <= bubble_pct < 28.0:
+        meter = "🟨 🟨 🟨 🟨 ⬜️"
+        status = "منطقه گرم و هیجانی"
+        action = "🟡 <b>بهترین اقدام:</b> عدم ورود جدید / صبر و احتیاط"
     else:
-        bars = "🟥 🟥 🟥 🟥 🟥"
-        zone = "منطقه بحرانی (هیجان سقف)"
-        advice = f"🔴 <b>بهترین اقدام: نقد کردن</b> — {high_action}"
+        meter = "🟥 🟥 🟥 🟥 🟥"
+        status = "منطقه بحرانی (اشباع سقف حباب)"
+        action = "🔴 <b>بهترین اقدام:</b> شناسایی سود و خروج تدریجی به سمت صندوق طلا یا تتر"
+    return meter, status, action
 
-    return bars, zone, advice
+def format_snapshot_report(metrics: dict, round_title: str) -> str:
+    now_tehran = get_tehran_now().strftime("%H:%M")
+    b_meter, b_status, b_action = get_bubble_meter(metrics["emami_bubble_pct"])
+    
+    msg = (
+        f"⚖️ <b>گزارش تحلیلی حباب و آربیتراژ طلا و ارز ({round_title})</b>\n"
+        f"⏰ ساعت به‌روزرسانی: <code>{now_tehran}</code> (به وقت تهران)\n\n"
+        f"🪙 <b>وضعیت سکه امامی (طرح جدید):</b>\n"
+        f"▫️ قیمت بازار: <code>{metrics['market_emami']:,.0f}</code> تومان\n"
+        f"▫️ ارزش ذاتی واقعی: <code>{metrics['intrinsic_emami']:,.0f}</code> تومان\n"
+        f"▫️ مقدار حباب: <code>{metrics['emami_bubble_toman']:,.0f}</code> تومان (<b>{metrics['emami_bubble_pct']:.1f}%</b>)\n\n"
+        f"📊 <b>حباب‌سنج بازار (Bubble Meter):</b>\n"
+        f"[{b_meter}] <b>{b_status}</b>\n"
+        f"{b_action}\n\n"
+        f"🥇 <b>وضعیت طلای ۱۸ عیار:</b>\n"
+        f"▫️ مظنه بازار: <code>{metrics['market_18k']:,.0f}</code> تومان\n"
+        f"▫️ ارزش ذاتی بر مبنای انس: <code>{metrics['intrinsic_18k']:,.0f}</code> تومان\n"
+        f"▫️ اختلاف با بازار جهانی: <code>{metrics['gold18k_diff_pct']:+.1f}%</code>\n\n"
+        f"💵 <b>تتر و برابری درهم دبی:</b>\n"
+        f"▫️ تتر آزاد: <code>{metrics['usdt_toman']:,.0f}</code> تومان\n"
+        f"▫️ برابری دلاری درهم: <code>{metrics['dirham_parity_usd']:,.0f}</code> تومان\n"
+        f"▫️ اسپرد اسکناس/تتر: <code>{metrics['tether_cash_spread_pct']:+.2f}%</code>\n\n"
+    )
+    
+    funds = [f for f in metrics.get("funds", []) if f["price"] > 0]
+    if funds:
+        msg += "🏦 <b>صندوق‌های طلای بورس (حباب نسبت به NAV):</b>\n"
+        for f in funds:
+            msg += f"▫️ صندوق <b>{f['symbol']}</b>: <code>{f['price']:,.0f}</code> ت ({f['bubble_pct']:+.1f}% حباب)\n"
+        msg += "\n"
+        
+    msg += (
+        f"🛡 <i>محاسبات بر پایه قیمت لحظه‌ای انس جهانی ({metrics['paxg_usd']:,.1f}$) و تتر نوبیتکس/والکس انجام شده است.</i>\n"
+        f"🆔 @crypto_digest_ir | #حباب_سکه #آربیتراژ"
+    )
+    return msg
 
-def check_and_send_rotation_alerts(metrics, data):
-    rot_state = load_json(ROTATION_STATE_FILE)
-    last_signal = rot_state.get("last_signal")
-    bubble = metrics["coin_bubble_pct"]
+def check_smart_rotation(metrics: dict):
+    if metrics["emami_bubble_pct"] >= 28.0:
+        funds = [f for f in metrics.get("funds", []) if f["price"] > 0 and f["bubble_pct"] <= 4.0]
+        if funds:
+            best_fund = min(funds, key=lambda x: x["bubble_pct"])
+            alert_msg = (
+                f"🚨 <b>هشدار چرخش هوشمند دارایی (Smart Asset Rotation)</b>\n\n"
+                f"⚠️ <b>حباب سکه امامی به سطح بحرانی رسید:</b> <code>{metrics['emami_bubble_pct']:.1f}%</code> ({metrics['emami_bubble_toman']:,.0f} تومان حباب خالص)\n\n"
+                f"💡 <b>فرصت طلایی آربیتراژ و پوشش ریسک:</b>\n"
+                f"صندوق طلای بورس (نماد <b>{best_fund['symbol']}</b>) با تنها <b>{best_fund['bubble_pct']:+.1f}%</b> حباب معامله می‌شود.\n\n"
+                f"🎯 <b>استراتژی:</b> خروج تدریجی از سکه فیزیکی پرحباب و خرید صندوق <b>{best_fund['symbol']}</b> در بورس.\n\n"
+                f"🆔 @crypto_digest_ir | #چرخش_دارایی #فرصت_آربیتراژ"
+            )
+            send_telegram_msg(alert_msg)
 
-    if bubble >= 28.0 and last_signal != "SELL_COIN":
-        msg = (
-            f"🚨 <b>هشدار چرخش دارایی: تخلیه حباب سکه و سوئیچ به طلای امن</b>\n\n"
-            f"📊 حباب سکه امامی به رقم بحرانی <b>%{bubble:.2f}</b> رسیده است!\n"
-            f"▫️ قیمت بازار سکه: <code>{data['emami_market']:,.0f} تومان</code>\n"
-            f"▫️ ارزش طلای واقعی سکه: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n\n"
-            f"🔄 <b>فرمان استراتژی چرخش دارایی:</b>\n"
-            f"تبدیل سکه امامی به <b>طلای ۱۸ عیار / آب‌شده یا صندوق‌های طلای بورس</b>.\n"
-            f"💡 <i>هدف: ذخیره سود حباب و جلوگیری از افت ریالی در صورت تخلیه هیجان بازار.</i>\n\n"
-            f"🆔 @crypto_digest_ir | #رادار_چرخش_دارایی #سیگنال_سکه"
-        )
-        send_message(msg, pin=True)
-        rot_state["last_signal"] = "SELL_COIN"
-        save_json(ROTATION_STATE_FILE, rot_state)
+def run_retrospective_evaluation(metrics: dict):
+    now_tehran = get_tehran_now().strftime("%Y/%m/%d - %H:%M")
+    msg = (
+        f"🌙 <b>کارنامه و ارزیابی شامگاهی بازار طلا، سکه و ارز</b>\n"
+        f"📅 تاریخ: <code>{now_tehran}</code>\n\n"
+        f"📌 <b>جمع‌بندی پایانی حباب‌ها در بسته شدن بازار:</b>\n"
+        f"▫️ حباب پایانی سکه امامی: <b>{metrics['emami_bubble_pct']:.1f}%</b> ({metrics['emami_bubble_toman']:,.0f} تومان)\n"
+        f"▫️ ارزش منصفانه سکه برای فردا: <code>{metrics['intrinsic_emami']:,.0f}</code> تومان\n"
+        f"▫️ قیمت پایانی تتر: <code>{metrics['usdt_toman']:,.0f}</code> تومان\n"
+        f"▫️ انس جهانی طلا: <code>{metrics['paxg_usd']:,.1f}</code> دلار\n\n"
+        f"🔮 <b>چشم‌انداز روز معاملاتی آینده:</b>\n"
+        f"{'⚠️ ریسک اصلاح حباب سکه بالاست؛ اولویت ورود با صندوق‌های طلای کم‌حباب است.' if metrics['emami_bubble_pct'] > 22 else '✅ ثبات نسبی در حباب سکه؛ بازار در وضعیت معقولی برای خریدهای خرد قرار دارد.'}\n\n"
+        f"🆔 @crypto_digest_ir | #ارزیابی_شامگاهی #تحلیل_طلا"
+    )
+    send_telegram_msg(msg, pin=True)
 
-    elif bubble <= 12.0 and last_signal != "BUY_COIN":
-        msg = (
-            f"💎 <b>سیگنال ورود و چرخش دارایی: شکار سکه در کف حباب</b>\n\n"
-            f"📊 حباب سکه امامی به کف ارزنده <b>%{bubble:.2f}</b> کاهش یافت!\n"
-            f"▫️ قیمت بازار سکه: <code>{data['emami_market']:,.0f} تومان</code>\n"
-            f"▫️ ارزش ذاتی: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n\n"
-            f"🔄 <b>فرمان استراتژی چرخش دارایی:</b>\n"
-            f"تبدیل طلای آب‌شده یا تتر به <b>سکه طرح جدید (امامی)</b>.\n"
-            f"💡 <i>منطق: در موج‌های صعودی بعدی، سکه بالاترین بازدهی اهرمی را ثبت می‌کند.</i>\n\n"
-            f"🆔 @crypto_digest_ir | #رادار_چرخش_دارایی #فرصت_سکه"
-        )
-        send_message(msg, pin=True)
-        rot_state["last_signal"] = "BUY_COIN"
-        save_json(ROTATION_STATE_FILE, rot_state)
-
-def run_arbitrage_report(is_evening_eval=False):
-    data = get_market_data()
-    if not data:
-        print("[ARBITRAGE] Essential live market data unreachable. Aborting without fallback.")
+def main():
+    print("[ARBITRAGE] Starting Iran Arbitrage & Bubble Engine...")
+    metrics = calculate_market_metrics()
+    if not metrics:
+        print("❌ Could not calculate metrics (APIs unreachable).")
         return False
-
-    metrics = calculate_metrics(data)
-    state = load_json(STATE_FILE)
-    today_str = datetime.utcnow().strftime("%Y-%m-%d")
-
-    if state.get("date") != today_str:
-        state = {"date": today_str, "snapshots": []}
-
-    now_tehran = datetime.utcnow().strftime("%H:%M")
-    state["snapshots"].append({
-        "time": now_tehran,
-        "coin_bubble_pct": metrics["coin_bubble_pct"],
-        "coin_market": data["emami_market"],
-        "usdt": data["usdt_toman"]
-    })
-    save_json(STATE_FILE, state)
-
-    check_and_send_rotation_alerts(metrics, data)
-
-    coin_bars, coin_zone, coin_advice = build_bubble_meter(metrics["coin_bubble_pct"], "coin")
-    gold_bars, gold_zone, gold_advice = build_bubble_meter(metrics["gold_18k_bubble_pct"], "gold")
-
-    if is_evening_eval:
-        snaps = state["snapshots"]
-        bubbles = [s["coin_bubble_pct"] for s in snaps]
-        min_b = min(bubbles)
-        max_b = max(bubbles)
-        avg_b = sum(bubbles) / len(bubbles)
-
-        msg = (
-            f"🌙 <b>ارزیابی و تحلیل شامگاهی حباب و آربیتراژ بازار طلا و ارز</b>\n\n"
-            f"📅 تاریخ: <code>{today_str}</code>\n\n"
-            f"🪙 <b>کارنامه نوسان حباب سکه امامی امروز:</b>\n"
-            f"▫️ کمترین حباب ثبت‌شده: <code>%{min_b:.2f}</code>\n"
-            f"▫️ بیشترین حباب ثبت‌شده: <code>%{max_b:.2f}</code>\n"
-            f"▫️ میانگین حباب روز: <code>%{avg_b:.2f}</code>\n\n"
-            f"📊 <b>وضعیت پایانی بازار:</b>\n"
-            f"▫️ سکه امامی: <code>{data['emami_market']:,.0f} تومان</code> (ارزش ذاتی: <code>{metrics['coin_intrinsic']:,.0f}</code>)\n"
-            f"🎚 {coin_bars} — {coin_zone}\n"
-            f"{coin_advice}\n\n"
-            f"▫️ گرم طلای ۱۸ عیار: <code>{data['gold_18k_market']:,.0f} تومان</code> (ارزش ذاتی: <code>{metrics['gold_18k_intrinsic']:,.0f}</code>)\n"
-            f"▫️ تتر صرافی‌ها: <code>{data['usdt_toman']:,.0f} تومان</code>\n\n"
-            f"💡 <i>این توصیه‌ها بر پایه مدل ریاضی ارزش ذاتی است؛ تصمیم نهایی با شماست.</i>\n\n"
-            f"🆔 @crypto_digest_ir | #ارزیابی_شامگاهی #حباب_سکه"
-        )
-        send_message(msg, pin=True)
-    else:
-        diff_str = f"▫️ اسپرد تتر و اسکناس: <code>{metrics['tether_dollar_diff']:+,.0f} تومان</code>\n" if metrics["tether_dollar_diff"] is not None else ""
-        parity_str = f"▫️ برابری درهم امارات: <code>{metrics['dirham_usd_parity']:,.0f} تومان</code>\n" if metrics["dirham_usd_parity"] is not None else ""
-
-        funds_str = ""
-        if data.get("rahavard_funds"):
-            f_lines = [f"▫️ {k}: <code>{v:,.0f} ت</code>" for k, v in list(data["rahavard_funds"].items())[:2]]
-            funds_str = f"\n🏦 <b>صندوق‌های طلای بورس (ره‌آورد ۳۶۵):</b>\n" + "\n".join(f_lines) + "\n"
-
-        msg = (
-            f"⚖️ <b>پالس زنده آربیتراژ، حباب و چرخش دارایی‌ها</b>\n\n"
-            f"🪙 <b>سکه طرح جدید (امامی):</b>\n"
-            f"▫️ قیمت بازار: <code>{data['emami_market']:,.0f} تومان</code>\n"
-            f"▫️ ارزش ذاتی واقعی: <code>{metrics['coin_intrinsic']:,.0f} تومان</code>\n"
-            f"▫️ حباب سکه: <b>%{metrics['coin_bubble_pct']:.2f}</b>\n"
-            f"🎚 {coin_bars} — {coin_zone}\n"
-            f"{coin_advice}\n\n"
-            f"🥇 <b>طلای ۱۸ عیار (هر گرم):</b>\n"
-            f"▫️ قیمت بازار: <code>{data['gold_18k_market']:,.0f} تومان</code>\n"
-            f"▫️ ارزش ذاتی واقعی: <code>{metrics['gold_18k_intrinsic']:,.0f} تومان</code>\n"
-            f"▫️ حباب گرم طلا: <b>%{metrics['gold_18k_bubble_pct']:.2f}</b>\n"
-            f"🎚 {gold_bars} — {gold_zone}\n"
-            f"{gold_advice}\n\n"
-            f"💵 <b>دلار، تتر و برابری ارزی:</b>\n"
-            f"▫️ تتر زنده: <code>{data['usdt_toman']:,.0f} تومان</code>\n"
-            f"▫️ انس جهانی طلا: <code>${data['paxg_usd']:,.2f}</code>\n"
-            f"{parity_str}"
-            f"{diff_str}"
-            f"{funds_str}\n"
-            f"💡 <i>توصیه‌ها بر پایه ارزش ذاتی و استراتژی چرخش دارایی؛ تصمیم نهایی با شماست.</i>\n"
-            f"🆔 @crypto_digest_ir | #حباب_سکه #طلا_۱۸_عیار #آربیتراژ_تتر"
-        )
-        send_message(msg, pin=False)
-
-    print(f"[ARBITRAGE] Report dispatched successfully (Evening={is_evening_eval}).")
+        
+    tehran_hour = get_tehran_now().hour
+    print(f"[ARBITRAGE] Tehran Hour: {tehran_hour:02d} | Emami Bubble: {metrics['emami_bubble_pct']:.1f}% | USDT: {metrics['usdt_toman']:,.0f}")
+    
+    round_title = "نوبت روزانه"
+    if 9 <= tehran_hour < 11:
+        round_title = "گشایش صبحگاهی ۰۹:۳۰"
+    elif 11 <= tehran_hour < 14:
+        round_title = "نیمروز ۱۲:۳۰"
+    elif 14 <= tehran_hour < 17:
+        round_title = "عصرگاهی ۱۵:۳۰"
+    elif 17 <= tehran_hour < 20:
+        round_title = "پایانی ۱۸:۳۰"
+    elif tehran_hour >= 21:
+        run_retrospective_evaluation(metrics)
+        return True
+        
+    report = format_snapshot_report(metrics, round_title)
+    send_telegram_msg(report)
+    check_smart_rotation(metrics)
     return True
 
 if __name__ == "__main__":
-    is_evening = "--evening" in os.sys.argv
-    run_arbitrage_report(is_evening_eval=is_evening)
+    main()
