@@ -2,18 +2,14 @@ name: Futures Alerts & Trade Reporter
 
 on:
   schedule:
-    # Run every 10 minutes
     - cron: '*/10 * * * *'
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   scan-and-track:
     runs-on: ubuntu-latest
     steps:
-      - name: Checkout Repository
+      - name: Checkout Code
         uses: actions/checkout@v4
 
       - name: Setup Python
@@ -26,15 +22,20 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests
 
-      - name: Run Futures Alerts Engine
+      - name: Run Futures Scanner & Tracker
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: python futures_alerts.py
 
-      - name: Commit and push state
+      - name: Commit and Push State
         run: |
           git config --global user.name "github-actions[bot]"
-          git config --global user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --quiet && git diff --staged --quiet || (git commit -m "chore: update futures active positions and pulse state [skip ci]" && git push)
+          git diff --quiet && git diff --staged --quiet || (
+            git commit -m "chore: update futures active positions and pulse state [skip ci]"
+            for i in 1 2 3 4 5; do
+              git pull --rebase origin main && git push origin main && break || sleep 3
+            done
+          )
