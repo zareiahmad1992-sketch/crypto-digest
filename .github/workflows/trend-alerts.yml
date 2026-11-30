@@ -1,15 +1,24 @@
-name: Legacy Trend Alerts (Archived)
-
+name: Trend Alerts
 on:
+  schedule:
+    - cron: '0 */2 * * *'
   workflow_dispatch:
-
+permissions:
+  contents: write
 jobs:
-  archived:
+  alerts:
     runs-on: ubuntu-latest
     steps:
-    - name: Install Dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install requests beautifulsoup4 urllib3
-      - name: Notice
-        run: echo "This module is replaced by the unified Futures Scanner Engine."
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install Dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Run Trend Alerts
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: python trend_alerts.py

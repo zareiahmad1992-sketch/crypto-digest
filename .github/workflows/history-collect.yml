@@ -1,35 +1,29 @@
-
-name: history-collect
+name: History Collect
 on:
-  workflow_dispatch:
   schedule:
-    - cron: "12 3 * * *"
+    - cron: '0 * * * *'
+  workflow_dispatch:
 permissions:
   contents: write
-
-concurrency:
-  group: history-collect
-  cancel-in-progress: false
-
 jobs:
   collect:
     runs-on: ubuntu-latest
-    timeout-minutes: 6
     steps:
-      - uses: actions/checkout@v6
-      - uses: actions/setup-python@v6
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
         with:
-          python-version: "3.12"
-      - name: Install requests
-        run: pip install requests beautifulsoup4 urllib3
-      - name: Append closed candles to history archive
-        run: python history_store.py
-      - name: Commit history
+          python-version: '3.12'
+      - name: Install Dependencies
         run: |
-          git config user.name 'github-actions[bot]'
-          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
-          git add -f -- data/history/btc_*.csv
-          if ! git diff --cached --quiet; then
-            git commit -m 'Append BTC candle history'
-            git push
-          fi
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Run History Store
+        run: python history_store.py
+      - name: Persist history
+        run: |
+          git config user.name "history-bot"
+          git config user.email "history-bot@users.noreply.github.com"
+          git pull --rebase || true
+          git add data/history_*.json || true
+          git diff --staged --quiet || git commit -m "auto: update history [skip ci]" || true
+          git push || true
