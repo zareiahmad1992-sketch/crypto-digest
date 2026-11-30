@@ -23,8 +23,6 @@ def send_telegram_msg(text, reply_markup=None, pin=False):
         r = requests.post(url, json=payload, timeout=12)
         res = r.json()
         if not res.get("ok"):
-            print(f"[TELEGRAM FAIL] sendMessage: {res.get('description')}")
-            # تلاش مجدد با متن خام بدون HTML در صورت بروز مشکل پارسر
             payload["parse_mode"] = None
             payload["text"] = re.sub(r'<[^>]+>', '', text)
             r2 = requests.post(url, json=payload, timeout=10)
@@ -47,10 +45,10 @@ def send_telegram_photo(photo_url, caption, reply_markup=None):
         return None
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto"
     
-    # اطمینان از طول امن کپشن (حداکثر ۹۵۰ کاراکتر برای جلوگیری از سرریز تلگرام)
     clean_caption = caption
-    if len(clean_caption) > 950:
-        clean_caption = clean_caption[:920] + "...\n\n<i>(ادامه در منبع اصلی)</i>"
+    if len(clean_caption) > 900:
+        clean_caption = clean_caption[:850] + "..."
+        clean_caption = re.sub(r'<[^>]+$', '', clean_caption)
         
     payload = {
         "chat_id": CHANNEL_ID,
@@ -65,11 +63,9 @@ def send_telegram_photo(photo_url, caption, reply_markup=None):
         res = r.json()
         if res.get("ok"):
             return res.get("result", {}).get("message_id")
-        print(f"[TELEGRAM PHOTO FAIL] {res.get('description')} -> Falling back to text")
-    except Exception as e:
-        print(f"[TELEGRAM PHOTO EXCEPTION] {e} -> Falling back to text")
+    except Exception:
+        pass
         
-    # در صورت عدم امکان ارسال عکس، به عنوان پیام متنی فوروارد می‌شود
     return send_telegram_msg(caption, reply_markup=reply_markup)
 
 def create_signal_keyboard(symbol):

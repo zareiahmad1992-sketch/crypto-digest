@@ -26,7 +26,7 @@ def get_fear_and_greed():
             return val, cls_fa, meter
     except Exception:
         pass
-    return 50, "خنثی / تعادل ⚖️", "[🟨🟨🟨🟨🟨⬜️⬜️⬜️⬜️⬜️] 50/100"
+    return None, "نامشخص", ""
 
 def get_usd_economic_calendar():
     events = []
@@ -34,15 +34,15 @@ def get_usd_economic_calendar():
         r = requests.get("https://nfs.faireconomy.media/ff_calendar_thisweek.json", timeout=8)
         if r.status_code == 200:
             data = r.json()
-            now_utc = datetime.datetime.now(timezone.utc)
-            today_utc_str = now_utc.strftime("%Y-%m-%d")
+            now_tehran = datetime.datetime.now(TEHRAN_TZ)
+            today_date = now_tehran.date()
             for item in data:
                 if item.get("country") == "USD" and item.get("impact") in ["High", "Medium"]:
                     dt_str = item.get("date", "")
-                    if dt_str.startswith(today_utc_str):
-                        try:
-                            ev_dt = datetime.datetime.fromisoformat(dt_str)
-                            ev_tehran = ev_dt.astimezone(TEHRAN_TZ)
+                    try:
+                        ev_dt = datetime.datetime.fromisoformat(dt_str)
+                        ev_tehran = ev_dt.astimezone(TEHRAN_TZ)
+                        if ev_tehran.date() == today_date:
                             events.append({
                                 "title": item.get("title"),
                                 "impact": item.get("impact"),
@@ -51,8 +51,8 @@ def get_usd_economic_calendar():
                                 "forecast": item.get("forecast", "-"),
                                 "previous": item.get("previous", "-")
                             })
-                        except Exception:
-                            continue
+                    except Exception:
+                        continue
     except Exception:
         pass
     return events

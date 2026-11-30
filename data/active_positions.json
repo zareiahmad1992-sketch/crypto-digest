@@ -1,6 +1,6 @@
 {
-  "FTMUSDT": {
-    "symbol": "FTMUSDT",
+  "FTM": {
+    "symbol": "FTM",
     "side": "LONG",
     "entry": 0.6994,
     "sl": 0.6843142857142858,
@@ -10,8 +10,8 @@
     "curr_pnl_2x": 0.0,
     "opened_at": "2026-11-27 22:10:54"
   },
-  "XLMUSDT": {
-    "symbol": "XLMUSDT",
+  "XLM": {
+    "symbol": "XLM",
     "side": "SHORT",
     "entry": 0.1261,
     "sl": 0.1261,
@@ -22,8 +22,8 @@
     "opened_at": "2026-11-27 22:10:59",
     "last_price": 0.12355
   },
-  "WIFUSDT": {
-    "symbol": "WIFUSDT",
+  "WIF": {
+    "symbol": "WIF",
     "side": "LONG",
     "entry": 0.1402,
     "sl": 0.13636428571428572,
@@ -34,8 +34,8 @@
     "opened_at": "2026-11-28 02:49:46",
     "last_price": 0.1372
   },
-  "DOTUSDT": {
-    "symbol": "DOTUSDT",
+  "DOT": {
+    "symbol": "DOT",
     "side": "SHORT",
     "entry": 0.663,
     "sl": 0.663,
@@ -46,8 +46,8 @@
     "opened_at": "2026-11-28 02:49:48",
     "last_price": 0.641
   },
-  "STXUSDT": {
-    "symbol": "STXUSDT",
+  "STX": {
+    "symbol": "STX",
     "side": "LONG",
     "entry": 0.2645,
     "sl": 0.25795357142857145,
@@ -58,8 +58,8 @@
     "opened_at": "2026-11-28 02:50:13",
     "last_price": 0.2622
   },
-  "FILUSDT": {
-    "symbol": "FILUSDT",
+  "FIL": {
+    "symbol": "FIL",
     "side": "SHORT",
     "entry": 0.527,
     "sl": 0.527,
@@ -70,8 +70,8 @@
     "opened_at": "2026-11-28 02:50:15",
     "last_price": 0.512
   },
-  "PENDLEUSDT": {
-    "symbol": "PENDLEUSDT",
+  "PENDLE": {
+    "symbol": "PENDLE",
     "side": "SHORT",
     "entry": 1.19,
     "sl": 1.19,
@@ -82,8 +82,8 @@
     "opened_at": "2026-11-28 02:50:20",
     "last_price": 1.1711
   },
-  "AVAXUSDT": {
-    "symbol": "AVAXUSDT",
+  "AVAX": {
+    "symbol": "AVAX",
     "side": "SHORT",
     "entry": 6.493,
     "sl": 6.560714285714286,
@@ -94,8 +94,8 @@
     "opened_at": "2026-11-28 10:59:54",
     "last_price": 6.505
   },
-  "SUIUSDT": {
-    "symbol": "SUIUSDT",
+  "SUI": {
+    "symbol": "SUI",
     "side": "SHORT",
     "entry": 0.6632,
     "sl": 0.6705821428571429,
@@ -106,8 +106,8 @@
     "opened_at": "2026-11-28 10:59:56",
     "last_price": 0.6647
   },
-  "NEARUSDT": {
-    "symbol": "NEARUSDT",
+  "NEAR": {
+    "symbol": "NEAR",
     "side": "SHORT",
     "entry": 2.991,
     "sl": 3.036857142857143,
@@ -118,8 +118,8 @@
     "opened_at": "2026-11-28 10:59:59",
     "last_price": 2.964
   },
-  "POLUSDT": {
-    "symbol": "POLUSDT",
+  "POL": {
+    "symbol": "POL",
     "side": "SHORT",
     "entry": 0.07583,
     "sl": 0.07656071428571429,
@@ -130,8 +130,8 @@
     "opened_at": "2026-11-28 11:00:15",
     "last_price": 0.07614
   },
-  "TRXUSDT": {
-    "symbol": "TRXUSDT",
+  "TRX": {
+    "symbol": "TRX",
     "side": "SHORT",
     "entry": 0.3008,
     "sl": 0.3008,
@@ -142,8 +142,8 @@
     "opened_at": "2026-11-28 11:00:20",
     "last_price": 0.29962
   },
-  "ETCUSDT": {
-    "symbol": "ETCUSDT",
+  "ETC": {
+    "symbol": "ETC",
     "side": "SHORT",
     "entry": 5.77,
     "sl": 5.821428571428571,
@@ -154,8 +154,8 @@
     "opened_at": "2026-11-28 11:00:23",
     "last_price": 5.747
   },
-  "BCHUSDT": {
-    "symbol": "BCHUSDT",
+  "BCH": {
+    "symbol": "BCH",
     "side": "LONG",
     "entry": 209.0,
     "sl": 206.27857142857144,
@@ -166,8 +166,8 @@
     "opened_at": "2026-11-28 18:53:30",
     "last_price": 211.9
   },
-  "UNIUSDT": {
-    "symbol": "UNIUSDT",
+  "UNI": {
+    "symbol": "UNI",
     "side": "SHORT",
     "entry": 4.67,
     "sl": 4.736,
@@ -178,8 +178,8 @@
     "opened_at": "2026-11-28 18:53:32",
     "last_price": 4.7
   },
-  "ADAUSDT": {
-    "symbol": "ADAUSDT",
+  "ADA": {
+    "symbol": "ADA",
     "side": "LONG",
     "entry": 0.1442,
     "sl": 0.1442,
@@ -190,8 +190,8 @@
     "curr_pnl_2x": 1.386962552011097,
     "last_price": 0.1452
   },
-  "BTCUSDT": {
-    "symbol": "BTCUSDT",
+  "BTC": {
+    "symbol": "BTC",
     "side": "LONG",
     "entry": 59292.4,
     "sl": 59124.30357142857,
@@ -200,8 +200,8 @@
     "status": "OPEN",
     "time": "2026-11-29 16:55"
   },
-  "ETHUSDT": {
-    "symbol": "ETHUSDT",
+  "ETH": {
+    "symbol": "ETH",
     "side": "LONG",
     "entry": 1645.45,
     "sl": 1638.4471428571428,
@@ -210,8 +210,8 @@
     "status": "OPEN",
     "time": "2026-11-29 16:55"
   },
-  "BNBUSDT": {
-    "symbol": "BNBUSDT",
+  "BNB": {
+    "symbol": "BNB",
     "side": "LONG",
     "entry": 550.9,
     "sl": 549.3175,
