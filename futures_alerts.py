@@ -56,6 +56,8 @@ def parse_candles(data):
             res = data["result"]
             if isinstance(res, list):
                 items = res
+            elif isinstance(res, dict) and "items" in res:
+                items = res["items"]
             elif isinstance(res, dict) and "list" in res:
                 items = res["list"]
         elif "data" in data and isinstance(data["data"], list):
@@ -92,48 +94,22 @@ def parse_candles(data):
 
 def fetch_klines(symbol, interval="15m", limit=60):
     base = symbol.upper().replace("/USDT", "").replace("_USDT", "").replace("USDT", "")
-    
-    # ۱. XT Futures API
     try:
         url = f"https://fapi.xt.com/future/market/v1/public/q/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=5)
         if r.status_code == 200:
             c = parse_candles(r.json())
-            if len(c) >= 20:
+            if len(c) > 0:
                 return c
     except Exception:
         pass
 
-    # ۲. XT Spot API
     try:
         url = f"https://sapi.xt.com/v4/public/kline?symbol={base.lower()}_usdt&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=HEADERS, timeout=4)
+        r = requests.get(url, headers=HEADERS, timeout=5)
         if r.status_code == 200:
             c = parse_candles(r.json())
-            if len(c) >= 20:
-                return c
-    except Exception:
-        pass
-
-    # ۳. Binance Vision API
-    try:
-        url = f"https://data-api.binance.vision/api/v3/klines?symbol={base}USDT&interval={interval}&limit={limit}"
-        r = requests.get(url, headers=HEADERS, timeout=4)
-        if r.status_code == 200:
-            c = parse_candles(r.json())
-            if len(c) >= 20:
-                return c
-    except Exception:
-        pass
-
-    # ۴. Bybit API
-    try:
-        bybit_int = "15" if interval == "15m" else ("60" if interval == "1h" else "15")
-        url = f"https://api.bybit.com/v5/market/kline?category=linear&symbol={base}USDT&interval={bybit_int}&limit={limit}"
-        r = requests.get(url, headers=HEADERS, timeout=4)
-        if r.status_code == 200:
-            c = parse_candles(r.json())
-            if len(c) >= 20:
+            if len(c) > 0:
                 return c
     except Exception:
         pass
@@ -143,17 +119,32 @@ def fetch_klines(symbol, interval="15m", limit=60):
 def get_current_price(symbol):
     base = symbol.upper().replace("/USDT", "").replace("_USDT", "").replace("USDT", "")
     try:
-        r = requests.get(f"https://data-api.binance.vision/api/v3/ticker/price?symbol={base}USDT", timeout=3)
+        url = f"https://fapi.xt.com/future/market/v1/public/q/ticker?symbol={base.lower()}_usdt"
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            return float(r.json().get("price", 0))
+            res = r.json().get("result", {})
+            p = float(res.get("p") or res.get("price") or res.get("lastPrice", 0))
+            if p > 0:
+                return p
     except Exception:
         pass
+
     try:
-        r = requests.get(f"https://api.bybit.com/v5/market/tickers?category=linear&symbol={base}USDT", timeout=3)
+        url = f"https://sapi.xt.com/v4/public/ticker/price?symbol={base.lower()}_usdt"
+        r = requests.get(url, headers=HEADERS, timeout=4)
         if r.status_code == 200:
-            return float(r.json()["result"]["list"][0]["lastPrice"])
+            res = r.json().get("result", {})
+            if isinstance(res, dict):
+                p = float(res.get("price") or res.get("p", 0))
+                if p > 0:
+                    return p
+            elif isinstance(res, list) and len(res) > 0:
+                p = float(res[0].get("price") or res[0].get("p", 0))
+                if p > 0:
+                    return p
     except Exception:
         pass
+
     candles = fetch_klines(symbol, interval="15m", limit=3)
     if candles and len(candles) > 0:
         return candles[-1]["close"]
@@ -203,11 +194,11 @@ def get_btc_trend():
     candles = fetch_klines("BTC", interval="1h", limit=60)
     if not candles:
         candles = fetch_klines("BTC", interval="15m", limit=60)
-    if not candles or len(candles) < 50:
+    if not candles or len(candles) < 25:
         return "NEUTRAL"
     closes = [c["close"] for c in candles]
     ema20 = calculate_ema(closes, 20)
-    ema50 = calculate_ema(closes, 50)
+    ema50 = calculate_ema(closes, min(50, len(closes)-1))
     curr_p = closes[-1]
     if ema20 and ema50:
         if curr_p > ema50 and ema20 > ema50:
@@ -218,7 +209,7 @@ def get_btc_trend():
 
 def scan_symbol_signals(symbol, btc_trend):
     candles = fetch_klines(symbol, interval="15m", limit=60)
-    if not candles or len(candles) < 52:
+    if not candles or len(candles) < 25:
         return None
 
     closes = [c["close"] for c in candles]
@@ -227,19 +218,18 @@ def scan_symbol_signals(symbol, btc_trend):
 
     rsi = calculate_rsi(closes, 14)
     ema20 = calculate_ema(closes, 20)
-    ema50 = calculate_ema(closes, 50)
+    ema50 = calculate_ema(closes, min(50, len(closes)-1))
     atr = calculate_atr(candles, 14)
 
     if not (rsi and ema20 and ema50 and atr and atr > 0):
         return None
 
     recent_vol = sum(volumes[-3:]) / 3.0
-    avg_vol = sum(volumes[-20:]) / 20.0
+    avg_vol = sum(volumes[-15:]) / 15.0
     vol_ratio = (recent_vol / avg_vol) if avg_vol > 0 else 1.0
 
-    # ورود LONG در پول‌بک صعودی
     if btc_trend in ["BULLISH", "NEUTRAL"]:
-        if curr_p > ema50 and (30 <= rsi <= 48) and (curr_p >= ema20 * 0.985) and vol_ratio >= 0.8:
+        if curr_p > ema50 and (30 <= rsi <= 48) and (curr_p >= ema20 * 0.985) and vol_ratio >= 0.75:
             tp1 = curr_p + (1.5 * atr)
             tp2 = curr_p + (3.0 * atr)
             sl = curr_p - (1.2 * atr)
@@ -250,9 +240,8 @@ def scan_symbol_signals(symbol, btc_trend):
                 "time": datetime.datetime.now(TEHRAN_TZ).strftime("%H:%M")
             }
 
-    # ورود SHORT در پول‌بک نزولی
     if btc_trend in ["BEARISH", "NEUTRAL"]:
-        if curr_p < ema50 and (52 <= rsi <= 70) and (curr_p <= ema20 * 1.015) and vol_ratio >= 0.8:
+        if curr_p < ema50 and (52 <= rsi <= 70) and (curr_p <= ema20 * 1.015) and vol_ratio >= 0.75:
             tp1 = curr_p - (1.5 * atr)
             tp2 = curr_p - (3.0 * atr)
             sl = curr_p + (1.2 * atr)
@@ -299,7 +288,6 @@ def manage_open_positions(active_positions, trade_history):
         sl = pos["sl"]
         tp1_hit = pos.get("tp1_hit", False)
 
-        # تارگت دوم
         if (side == "LONG" and curr_p >= tp2) or (side == "SHORT" and curr_p <= tp2):
             pnl_pct = ((tp2 - entry) / entry * 100) if side == "LONG" else ((entry - tp2) / entry * 100)
             text = (
@@ -318,7 +306,6 @@ def manage_open_positions(active_positions, trade_history):
             })
             continue
 
-        # تارگت اول
         if not tp1_hit:
             if (side == "LONG" and curr_p >= tp1) or (side == "SHORT" and curr_p <= tp1):
                 pnl_pct = ((tp1 - entry) / entry * 100) if side == "LONG" else ((entry - tp1) / entry * 100)
@@ -334,13 +321,12 @@ def manage_open_positions(active_positions, trade_history):
                 pos["tp1_hit"] = True
                 pos["sl"] = entry
 
-        # حد ضرر
         if (side == "LONG" and curr_p <= sl) or (side == "SHORT" and curr_p >= sl):
             if tp1_hit:
                 text = (
                     f"🛡 <b>خروج در نقطه سربه‌سر (Risk-Free Exit) | #{sym}</b>\n\n"
                     f"🧭 <b>جهت:</b> {side}\n"
-                    f"قیمت به نقطه ورود بازگشت و معامله با سود ذخیره‌شده مرحله قبل بسته شد."
+                    f"قیمت به نقطه ورود بازگشت و معامله با سود مرحله اول بسته شد."
                 )
                 status = "RISK_FREE_WIN"
                 pnl_pct = 0.0
@@ -379,7 +365,7 @@ def send_2hour_pulse_report(active_positions, is_manual=False):
     text = (
         f"⏱ <b>نبض پایش ۲ ساعته بازار و معاملات فیوچرز</b>\n\n"
         f"⏰ <b>زمان گزارش:</b> {now_str} (تهران)\n"
-        f"₿ <b>بیت‌کوین:</b> <code>${btc_p:,.1f}</code> | <b>روند کلان:</b> {trend_icon}\n"
+        f"₿ <b>بیت‌کوین (XT):</b> <code>${btc_p:,.1f}</code> | <b>روند کلان:</b> {trend_icon}\n"
         f"📡 <b>وضعیت دیده‌بان:</b> پایش لحظه‌ای ۴۰ ارز برتر در صرافی XT\n\n"
     )
 
@@ -397,9 +383,9 @@ def send_2hour_pulse_report(active_positions, is_manual=False):
             pnl = ((curr_p - entry) / entry * 100) if side == "LONG" else ((entry - curr_p) / entry * 100)
             pnl_icon = "🟢" if pnl >= 0 else "🔴"
             status_tag = " [🛡 ریسک‌فری]" if pos.get("tp1_hit") else ""
+            clean_sym = sym.replace("USDT", "")
             text += (
-                clean_sym = sym.replace('USDT', '')
-            text += f"🔹 <b>#{clean_sym} ({side}){status_tag}:</b>\n"
+                f"🔹 <b>#{clean_sym} ({side}){status_tag}:</b>\n"
                 f"   • ورود: <code>{entry:,.4f}</code> ⬅️ فعلی: <code>{curr_p:,.4f}</code>\n"
                 f"   • سود شناور: {pnl_icon} <b>{pnl:+.2f}%</b>\n"
                 f"   • تارگت‌ها: TP1: <code>{pos['tp1']:,.4f}</code> | TP2: <code>{pos['tp2']:,.4f}</code>\n\n"
@@ -437,15 +423,12 @@ def main():
     trade_history = load_json(TRADE_HISTORY_FILE, [])
     pulse_state = load_json(PULSE_STATE_FILE, {"last_pulse_ts": 0, "last_scoreboard_date": ""})
 
-    # ۱. مدیریت پوزیشن‌های قبلی
     active_positions = manage_open_positions(active_positions, trade_history)
 
-    # ۲. فیلتر خبر و ترند بیت‌کوین
     news_allowed, news_reason = is_trade_allowed_by_news()
     btc_trend = get_btc_trend()
     print(f"[SCANNER] Current BTC Trend: {btc_trend}")
 
-    # ۳. اسکن نمادها
     scanned_count = 0
     if news_allowed:
         for sym in TOP_SYMBOLS:
@@ -462,9 +445,8 @@ def main():
     else:
         print(f"[SCANNER] Paused by news filter: {news_reason}")
 
-    print(f"[SCANNER] Successfully scanned {scanned_count} symbols.")
+    print(f"[SCANNER] Successfully scanned {scanned_count} symbols on XT.com.")
 
-    # ۴. ارسال اسکوربورد شبانه ۲۱:۳۰
     now_tehran = datetime.datetime.now(TEHRAN_TZ)
     today_str = now_tehran.strftime("%Y-%m-%d")
     if (now_tehran.hour == 21 and now_tehran.minute >= 25) or (now_tehran.hour == 22 and now_tehran.minute <= 10):
@@ -473,7 +455,6 @@ def main():
             pulse_state["last_scoreboard_date"] = today_str
             save_json(PULSE_STATE_FILE, pulse_state)
 
-    # ۵. گزارش نبض زنده هر ۲ ساعت (یا اجرای دستی)
     now_ts = int(time.time())
     last_pulse = pulse_state.get("last_pulse_ts", 0)
     if is_manual or (now_ts - last_pulse) >= (110 * 60):

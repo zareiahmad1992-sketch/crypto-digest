@@ -5,6 +5,9 @@ on:
     - cron: '*/10 * * * *'
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   scan-and-track:
     runs-on: ubuntu-latest
@@ -33,9 +36,8 @@ jobs:
           git config --global user.name "github-actions[bot]"
           git config --global user.email "github-actions[bot]@users.noreply.github.com"
           git add data/
-          git diff --quiet && git diff --staged --quiet || (
-            git commit -m "chore: update futures active positions and pulse state [skip ci]"
-            for i in 1 2 3 4 5; do
-              git pull --rebase origin main && git push origin main && break || sleep 3
-            done
-          )
+          if [ -n "$(git status --porcelain data/)" ]; then
+            git commit -m "chore: update futures state [skip ci]"
+            git pull --rebase origin main
+            git push origin main
+          fi

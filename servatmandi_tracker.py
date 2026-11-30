@@ -1,6 +1,7 @@
 import os
 import json
 import html
+import hashlib
 import requests
 from bs4 import BeautifulSoup
 from telegram_utils import send_telegram_msg
@@ -50,7 +51,8 @@ def main():
                 if len(text) < 25:
                     continue
                     
-                post_id = f"{analyst['uid']}_{hash(text[:50])}"
+                text_hash = hashlib.md5(text[:100].encode("utf-8")).hexdigest()
+                post_id = f"{analyst['uid']}_{text_hash}"
                 if post_id in sent_posts:
                     continue
                     
