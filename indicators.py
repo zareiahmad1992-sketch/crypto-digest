@@ -1,70 +1,57 @@
-import requests
-import datetime
-from datetime import timezone, timedelta
+def calc_rsi(prices, period=14):
+    if not prices or len(prices) < period + 1:
+        return 50.0
+    gains = []
+    losses = []
+    for i in range(1, len(prices)):
+        change = prices[i] - prices[i - 1]
+        if change > 0:
+            gains.append(change)
+            losses.append(0.0)
+        else:
+            gains.append(0.0)
+            losses.append(abs(change))
+    
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    
+    for i in range(period, len(gains)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+        
+    if avg_loss == 0:
+        return 100.0
+    rs = avg_gain / avg_loss
+    return 100.0 - (100.0 / (1.0 + rs))
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+def calc_ema(prices, period=20):
+    if not prices:
+        return 0.0
+    if len(prices) < period:
+        return prices[-1]
+    multiplier = 2.0 / (period + 1.0)
+    ema = sum(prices[:period]) / period
+    for p in prices[period:]:
+        ema = (p - ema) * multiplier + ema
+    return ema
 
-def get_fear_and_greed():
-    try:
-        r = requests.get("https://api.alternative.me/fng/?limit=1", timeout=8)
-        if r.status_code == 200:
-            d = r.json().get("data", [])[0]
-            val = int(d.get("value", 50))
-            cls_en = d.get("value_classification", "Neutral")
-            cls_fa = {
-                "Extreme Fear": "ترس شدید 😨",
-                "Fear": "ترس 📉",
-                "Neutral": "خنثی / تعادل ⚖️",
-                "Greed": "طمع 📈",
-                "Extreme Greed": "طمع شدید 🤑"
-            }.get(cls_en, cls_en)
-            
-            filled = min(10, max(0, val // 10))
-            empty = 10 - filled
-            color_emoji = "🟩" if val >= 55 else ("🟥" if val <= 45 else "🟨")
-            meter = f"[{color_emoji * filled}{'⬜️' * empty}] {val}/100"
-            return val, cls_fa, meter
-    except Exception:
-        pass
-    return None, "نامشخص", ""
+def calc_atr(highs, lows, closes, period=14):
+    if not closes or len(closes) < period + 1:
+        return (highs[-1] - lows[-1]) if highs and lows else 0.0
+    trs = []
+    for i in range(1, len(closes)):
+        h = highs[i]
+        l = lows[i]
+        cp = closes[i - 1]
+        tr = max(h - l, abs(h - cp), abs(l - cp))
+        trs.append(tr)
+    if len(trs) < period:
+        return sum(trs) / len(trs) if trs else 0.0
+    atr = sum(trs[:period]) / period
+    for tr in trs[period:]:
+        atr = (atr * (period - 1) + tr) / period
+    return atr
 
-def get_usd_economic_calendar():
-    events = []
-    try:
-        r = requests.get("https://nfs.faireconomy.media/ff_calendar_thisweek.json", timeout=8)
-        if r.status_code == 200:
-            data = r.json()
-            now_tehran = datetime.datetime.now(TEHRAN_TZ)
-            today_date = now_tehran.date()
-            for item in data:
-                if item.get("country") == "USD" and item.get("impact") in ["High", "Medium"]:
-                    dt_str = item.get("date", "")
-                    try:
-                        ev_dt = datetime.datetime.fromisoformat(dt_str)
-                        ev_tehran = ev_dt.astimezone(TEHRAN_TZ)
-                        if ev_tehran.date() == today_date:
-                            events.append({
-                                "title": item.get("title"),
-                                "impact": item.get("impact"),
-                                "time_tehran": ev_tehran.strftime("%H:%M"),
-                                "datetime_utc": ev_dt.astimezone(timezone.utc),
-                                "forecast": item.get("forecast", "-"),
-                                "previous": item.get("previous", "-")
-                            })
-                    except Exception:
-                        continue
-    except Exception:
-        pass
-    return events
-
-def is_trade_allowed_by_news():
-    now_utc = datetime.datetime.now(timezone.utc)
-    events = get_usd_economic_calendar()
-    for ev in events:
-        if ev.get("impact") == "High" and "datetime_utc" in ev:
-            ev_dt = ev["datetime_utc"]
-            start_freeze = ev_dt - timedelta(minutes=30)
-            end_freeze = ev_dt + timedelta(minutes=15)
-            if start_freeze <= now_utc <= end_freeze:
-                return False, f"رویداد سنگین {ev['title']} در ساعت {ev['time_tehran']} (تهران)"
-    return True, "No critical news nearby"
+calculate_rsi = calc_rsi
+calculate_ema = calc_ema
+calculate_atr = calc_atr

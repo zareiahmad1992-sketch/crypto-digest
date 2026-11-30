@@ -1,4 +1,5 @@
 import os
+import re
 import json
 import requests
 from bs4 import BeautifulSoup
@@ -8,7 +9,9 @@ DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STATE_FILE = os.path.join(DATA_DIR, "sent_tv_ideas.json")
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
+    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
+    "Accept-Language": "en-US,en;q=0.9"
 }
 
 def load_sent():
@@ -29,23 +32,44 @@ def fetch_symbol_ideas(symbol: str = "BTCUSD"):
     url = f"https://www.tradingview.com/symbols/{symbol}/ideas/"
     ideas = []
     try:
-        r = requests.get(url, headers=HEADERS, timeout=8)
+        r = requests.get(url, headers=HEADERS, timeout=10)
         if r.status_code == 200:
             soup = BeautifulSoup(r.text, "html.parser")
-            cards = soup.find_all("div", class_=lambda x: x and "card-" in x) or soup.find_all("article")
-            for c in cards[:5]:
-                a_tag = c.find("a", href=lambda h: h and "/chart/" in h)
-                title_tag = c.find("a", class_=lambda x: x and "title" in x)
-                img_tag = c.find("img")
+            seen = set()
 
-                link = f"https://www.tradingview.com{a_tag['href']}" if a_tag and a_tag.get('href') else None
-                title = title_tag.get_text(strip=True) if title_tag else "تحلیل تکنیکال تریدینگ‌ویو"
-                img = img_tag.get("src") if img_tag else None
+            # روش ۱: جستجوی کارت‌ها و تگ‌های لینک چارت
+            cards = soup.find_all("a", href=re.compile(r"/chart/[^/]+/[A-Za-z0-9]+"))
+            for a in cards:
+                href = a.get("href", "")
+                full_link = f"https://www.tradingview.com{href}" if href.startswith("/") else href
+                if full_link in seen:
+                    continue
+                seen.add(full_link)
 
-                if link:
-                    ideas.append({"link": link, "title": title, "img": img})
-    except Exception:
-        pass
+                title = a.get_text(strip=True) or f"تحلیل تکنیکال TradingView ({symbol})"
+                parent = a.find_parent("article") or a.find_parent("div")
+                img_url = None
+                if parent:
+                    img = parent.find("img")
+                    if img and img.get("src"):
+                        img_url = img.get("src")
+
+                ideas.append({"link": full_link, "title": title[:100], "img": img_url})
+                if len(ideas) >= 4:
+                    break
+
+            # روش ۲: استخراج بر اساس الگوهای متنی
+            if not ideas:
+                matches = re.findall(r'href="(/chart/[^"]+)"', r.text)
+                for m in matches:
+                    fl = f"https://www.tradingview.com{m}"
+                    if fl not in seen:
+                        seen.add(fl)
+                        ideas.append({"link": fl, "title": f"ایده معاملاتی برتر (#{symbol})", "img": None})
+                        if len(ideas) >= 3:
+                            break
+    except Exception as e:
+        print(f"[TRADINGVIEW ERROR] {e}")
     return ideas
 
 def get_symbol_ideas(symbol: str = "BTCUSD"):
