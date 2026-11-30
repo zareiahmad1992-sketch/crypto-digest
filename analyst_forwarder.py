@@ -1,52 +1,24 @@
 import os
 import re
 import json
-import html
 import requests
 from bs4 import BeautifulSoup
-from telegram_utils import send_telegram_msg, send_telegram_photo
+from telegram_utils import send_photo, send_message
 
-DATA_DIR = "data"
-os.makedirs(DATA_DIR, exist_ok=True)
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STATE_FILE = os.path.join(DATA_DIR, "analysts_state.json")
 
 TARGET_CHANNELS = {
-    "vebinar1404": {
-        "name": "وبینار آینده طلا و دلار",
-        "badge": "🪙 🇮🇷 [تحلیل بازار داخل • طلا، سکه و دلار]",
-        "tag": "#طلای_ایران #دلار_آزاد #حباب_سکه"
-    },
-    "drarashamini": {
-        "name": "دکتر آرش امینی",
-        "badge": "💵 📊 [دیدگاه اقتصاد کلان و ارز • دکتر امینی]",
-        "tag": "#اقتصاد_کلان #بازار_ارز #تحلیل_بنیادی"
-    },
-    "rtmyashtrader": {
-        "name": "آرش تریدر",
-        "badge": "🥇 🌍 [تحلیل انس جهانی طلا و فارکس]",
-        "tag": "#انس_طلا #فارکس #XAUUSD"
-    },
-    "bitfa": {
-        "name": "بیتفا",
-        "badge": "💎 📈 [تحلیل تخصصی ساختار کریپتو]",
-        "tag": "#بیت_کوین #تحلیل_کریپتو"
-    },
-    "hamyar_crypto": {
-        "name": "همیار کریپتو",
-        "badge": "💎 📊 [تکنیکال و سناریوهای مارکت • همیار کریپتو]",
-        "tag": "#تکنیکال_کریپتو #آلت_کوین"
-    },
-    "arzdigital": {
-        "name": "ارزدیجیتال فوری",
-        "badge": "⚡️ 📡 [اخبار و رویدادهای فوری مارکت]",
-        "tag": "#اخبار_فوری #رویداد_مارکت"
-    }
+    "vebinar1404": {"name": "وبینار آینده طلا و دلار", "badge": "🪙 🇮🇷 [تحلیل بازار داخل • طلا، سکه و دلار]", "tags": "#طلای_ایران #دلار_آزاد #حباب_سکه"},
+    "drarashamini": {"name": "دکتر آرش امینی", "badge": "💵 📊 [دیدگاه اقتصاد کلان و ارز • دکتر امینی]", "tags": "#اقتصاد_کلان #بازار_ارز #تحلیل_بنیادی"},
+    "rtmyashtrader": {"name": "آرش تریدر", "badge": "🥇 🌍 [تحلیل انس جهانی طلا و فارکس]", "tags": "#انس_طلا #فارکس #XAUUSD"},
+    "bitfa": {"name": "بیتفا", "badge": "💎 📈 [تحلیل تخصصی ساختار کریپتو]", "tags": "#بیت_کوین #تحلیل_کریپتو"},
+    "hamyar_crypto": {"name": "همیار کریپتو", "badge": "💎 📊 [تکنیکال و سناریوهای مارکت • همیار کریپتو]", "tags": "#تکنیکال_کریپتو #آلت_کوین"},
+    "arzdigital": {"name": "ارزدیجیتال فوری", "badge": "⚡️ 📡 [اخبار و رویدادهای فوری مارکت]", "tags": "#اخبار_فوری #رویداد_مارکت"}
 }
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-    "Accept-Language": "en-US,en;q=0.9,fa;q=0.8"
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 }
 
 def load_state():
@@ -55,117 +27,79 @@ def load_state():
             with open(STATE_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            return {}
     return {}
 
 def save_state(state):
+    os.makedirs(DATA_DIR, exist_ok=True)
     with open(STATE_FILE, "w", encoding="utf-8") as f:
         json.dump(state, f, ensure_ascii=False, indent=2)
 
-def extract_photo_url(post_elem):
-    # ۱. جستجو در تگ‌های استایل پس‌زمینه
-    photo_wrap = post_elem.find(class_=re.compile(r"tgme_widget_message_photo_wrap|tgme_widget_message_photo"))
-    if photo_wrap and photo_wrap.get("style"):
-        style = photo_wrap["style"]
-        m = re.search(r"background-image:\s*url\(['\"]?(.*?)['\"]?\)", style)
-        if m:
-            return m.group(1)
-            
-    # ۲. جستجو در تگ مستقیم تصویر
-    img = post_elem.find("img")
-    if img and img.get("src") and "http" in img["src"]:
-        return img["src"]
-        
-    return None
-
-def main():
-    state = load_state()
-    
-    for ch_username, info in TARGET_CHANNELS.items():
-        url = f"https://t.me/s/{ch_username}"
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=10)
-            if r.status_code != 200:
-                continue
-                
+def fetch_channel_posts(channel_username: str):
+    url = f"https://t.me/s/{channel_username}"
+    posts = []
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=8)
+        if r.status_code == 200:
             soup = BeautifulSoup(r.text, "html.parser")
-            posts = soup.find_all(class_=re.compile(r"tgme_widget_message_wrap\s+js-widget_message_wrap"))
-            
-            last_sent_id = state.get(ch_username, 0)
-            new_max_id = last_sent_id
-            
-            for post in posts:
-                # استخراج شناسه پیام (Message ID)
-                msg_div = post.find(class_="tgme_widget_message")
-                if not msg_div or not msg_div.get("data-post"):
+            message_divs = soup.find_all("div", class_="tgme_widget_message_wrap")
+            for div in message_divs:
+                msg = div.find("div", class_="tgme_widget_message")
+                if not msg or not msg.get("data-post"):
                     continue
-                    
-                post_id_str = msg_div["data-post"].split("/")[-1]
-                try:
-                    post_id = int(post_id_str)
-                except ValueError:
-                    continue
-                    
-                # بررسی پیام‌های جدید
-                if last_sent_id == 0:
-                    if post_id > new_max_id:
-                        new_max_id = post_id
-                    continue
-                    
-                if post_id <= last_sent_id:
-                    continue
-                    
-                # استخراج متن
-                text_elem = post.find(class_="tgme_widget_message_text")
-                if not text_elem:
-                    if post_id > new_max_id:
-                        new_max_id = post_id
-                    continue
-                    
-                body_text = text_elem.get_text(separator="\n").strip()
-                if not body_text or len(body_text) < 15:
-                    if post_id > new_max_id:
-                        new_max_id = post_id
-                    continue
-                    
-                # فیلتر پیام‌های تبلیغاتی مرسوم
-                if any(x in body_text for x in ["تبلیغات", "کد تخفیف", "پشتیبانی ربات", "VIP", "پکیج"]):
-                    if post_id > new_max_id:
-                        new_max_id = post_id
-                    continue
-                    
-                photo_url = extract_photo_url(post)
-                
-                # ساخت قالب پیام حرفه‌ای با منبع
-                caption = (
-                    f"{info['badge']}\n\n"
-                    f"{html.escape(body_text)}\n\n"
-                    f"🏷 {info['tag']}\n"
-                    f"📢 منبع: @{ch_username}"
+                post_id = int(msg.get("data-post").split("/")[-1])
+                text_el = msg.find("div", class_="tgme_widget_message_text")
+                text = text_el.get_text(separator="\n").strip() if text_el else ""
+
+                photo_url = None
+                photo_el = msg.find("a", class_="tgme_widget_message_photo_wrap")
+                if photo_el and photo_el.get("style"):
+                    m = re.search(r"background-image:url\('([^']+)'\)", photo_el["style"])
+                    if m:
+                        photo_url = m.group(1)
+
+                if text or photo_url:
+                    posts.append({
+                        "id": post_id,
+                        "text": text,
+                        "photo": photo_url
+                    })
+    except Exception:
+        pass
+    return posts
+
+def get_channel_posts(channel_username: str):
+    return fetch_channel_posts(channel_username)
+
+def process_and_forward():
+    state = load_state()
+    for ch_id, meta in TARGET_CHANNELS.items():
+        posts = fetch_channel_posts(ch_id)
+        if not posts:
+            continue
+
+        last_id = state.get(ch_id, posts[-1]["id"] - 1)
+        for post in posts:
+            if post["id"] > last_id:
+                formatted_text = (
+                    f"📡 <b>{meta['badge']}</b>\n\n"
+                    f"{post['text'][:900]}\n\n"
+                    f"{meta['tags']}\n"
+                    f"🔗 <a href='https://t.me/{ch_id}/{post['id']}'>مشاهده پست در کانال مرجع</a>"
                 )
-                
-                kb = {
-                    "inline_keyboard": [
-                        [
-                            {"text": f"🔗 مشاهده در کانال اصلی ({info['name']})", "url": f"https://t.me/{ch_username}/{post_id}"}
-                        ]
-                    ]
-                }
-                
-                if photo_url:
-                    send_telegram_photo(photo_url, caption, reply_markup=kb)
-                else:
-                    send_telegram_msg(caption, reply_markup=kb)
-                    
-                if post_id > new_max_id:
-                    new_max_id = post_id
-                    
-            state[ch_username] = new_max_id
-            
-        except Exception as e:
-            print(f"[ANALYST TRACKER] Error processing {ch_username}: {e}")
-            
-    save_state(state)
+                btn = {"inline_keyboard": [[{"text": f"📍 منبع: {meta['name']}", "url": f"https://t.me/{ch_id}/{post['id']}"}]]}
+
+                if post["photo"]:
+                    send_photo(post["photo"], caption=formatted_text, reply_markup=btn)
+                elif post["text"]:
+                    send_message(formatted_text, reply_markup=btn)
+
+                state[ch_id] = post["id"]
+                save_state(state)
+                time.sleep(1)
+
+    print("[ANALYSTS] Finished scanning target channels.")
+    return True
 
 if __name__ == "__main__":
-    main()
+    process_and_forward()

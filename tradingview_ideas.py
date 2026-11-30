@@ -1,95 +1,77 @@
 import os
 import json
-import html
 import requests
 from bs4 import BeautifulSoup
-from telegram_utils import send_telegram_msg, send_telegram_photo
+from telegram_utils import send_photo, send_message
 
-DATA_DIR = "data"
-os.makedirs(DATA_DIR, exist_ok=True)
-SENT_FILE = os.path.join(DATA_DIR, "sent_tv_ideas.json")
+DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
+STATE_FILE = os.path.join(DATA_DIR, "sent_tv_ideas.json")
 
 HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8"
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36"
 }
 
-SYMBOLS = [
-    {"name": "انس طلا", "sym": "XAUUSD", "tag": "#طلا #XAUUSD"},
-    {"name": "بیت‌کوین", "sym": "BTCUSD", "tag": "#بیت_کوین #BTC"},
-    {"name": "یورو/دلار", "sym": "EURUSD", "tag": "#فارکس #EURUSD"}
-]
-
 def load_sent():
-    if os.path.exists(SENT_FILE):
+    if os.path.exists(STATE_FILE):
         try:
-            with open(SENT_FILE, "r", encoding="utf-8") as f:
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
                 return json.load(f)
         except Exception:
-            pass
+            return []
     return []
 
-def save_sent(sent_list):
-    with open(SENT_FILE, "w", encoding="utf-8") as f:
-        json.dump(sent_list[-100:], f, ensure_ascii=False, indent=2)
+def save_sent(sent):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(sent[-100:], f, ensure_ascii=False, indent=2)
 
-def main():
-    sent_ideas = load_sent()
-    
-    for item in SYMBOLS:
-        url = f"https://www.tradingview.com/symbols/{item['sym']}/ideas/"
-        try:
-            r = requests.get(url, headers=HEADERS, timeout=12)
-            if r.status_code != 200:
-                continue
-                
+def fetch_symbol_ideas(symbol: str = "BTCUSD"):
+    url = f"https://www.tradingview.com/symbols/{symbol}/ideas/"
+    ideas = []
+    try:
+        r = requests.get(url, headers=HEADERS, timeout=8)
+        if r.status_code == 200:
             soup = BeautifulSoup(r.text, "html.parser")
-            cards = soup.find_all(class_=lambda x: x and ("card-" in x or "item-" in x or "cardContainer" in x))
-            
-            for card in cards[:3]:
-                link_elem = card.find("a", href=lambda h: h and "/chart/" in h)
-                if not link_elem:
-                    continue
-                    
-                idea_id = link_elem["href"]
-                if idea_id in sent_ideas:
-                    continue
-                    
-                title = link_elem.get_text(strip=True)
-                full_link = f"https://www.tradingview.com{idea_id}" if idea_id.startswith("/") else idea_id
-                
-                # استخراج تصویر چارت
-                img_elem = card.find("img")
-                img_url = img_elem["src"] if (img_elem and img_elem.get("src") and "http" in img_elem["src"]) else None
-                
+            cards = soup.find_all("div", class_=lambda x: x and "card-" in x) or soup.find_all("article")
+            for c in cards[:5]:
+                a_tag = c.find("a", href=lambda h: h and "/chart/" in h)
+                title_tag = c.find("a", class_=lambda x: x and "title" in x)
+                img_tag = c.find("img")
+
+                link = f"https://www.tradingview.com{a_tag['href']}" if a_tag and a_tag.get('href') else None
+                title = title_tag.get_text(strip=True) if title_tag else "تحلیل تکنیکال تریدینگ‌ویو"
+                img = img_tag.get("src") if img_tag else None
+
+                if link:
+                    ideas.append({"link": link, "title": title, "img": img})
+    except Exception:
+        pass
+    return ideas
+
+def get_symbol_ideas(symbol: str = "BTCUSD"):
+    return fetch_symbol_ideas(symbol)
+
+def process_tv():
+    sent = load_sent()
+    for sym in ["XAUUSD", "BTCUSD", "EURUSD"]:
+        ideas = fetch_symbol_ideas(sym)
+        for idea in ideas:
+            if idea["link"] not in sent:
                 msg = (
-                    f"💡 <b>ایده معاملاتی برتر تریدینگ‌ویو (TradingView)</b>\n\n"
-                    f"📊 <b>دارایی:</b> {item['name']} ({item['sym']})\n"
-                    f"📌 <b>عنوان ایده:</b> {html.escape(title)}\n\n"
-                    f"🏷 {item['tag']} #ایده_تریدینگ_ویو\n"
-                    f"🌐 <i>مشاهده تحلیل کامل و تایم‌فریم‌ها در تریدینگ‌ویو</i>"
+                    f"📊 <b>ایده تکنیکال داغ TradingView (#{sym})</b>\n\n"
+                    f"▫️ عنوان ایده: <b>{idea['title']}</b>\n\n"
+                    f"🆔 @crypto_digest_ir | #TradingView #{sym}"
                 )
-                
-                kb = {
-                    "inline_keyboard": [
-                        [
-                            {"text": "🔍 مشاهده نمودار در TradingView", "url": full_link}
-                        ]
-                    ]
-                }
-                
-                if img_url:
-                    send_telegram_photo(img_url, msg, reply_markup=kb)
+                btn = {"inline_keyboard": [[{"text": "🔍 مشاهده چارت کامل در TradingView", "url": idea["link"]}]]}
+                if idea["img"]:
+                    send_photo(idea["img"], caption=msg, reply_markup=btn)
                 else:
-                    send_telegram_msg(msg, reply_markup=kb)
-                    
-                sent_ideas.append(idea_id)
+                    send_message(msg, reply_markup=btn)
+                sent.append(idea["link"])
+                save_sent(sent)
                 break
-                
-        except Exception as e:
-            print(f"[TV IDEAS] Error fetching {item['sym']}: {e}")
-            
-    save_sent(sent_ideas)
+    print("[TRADINGVIEW] Scanned ideas successfully.")
+    return True
 
 if __name__ == "__main__":
-    main()
+    process_tv()
