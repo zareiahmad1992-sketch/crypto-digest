@@ -73,5 +73,19 @@
     "tp1_done": false,
     "tp2_done": false,
     "tp3_done": false
+  },
+  "bnb_usdt": {
+    "side": "SHORT",
+    "entry": 550.7,
+    "sl": 555.5578571428572,
+    "tp1": 544.8705714285715,
+    "tp2": 538.5553571428572,
+    "tp3": 533.6975,
+    "risk_usd": 10.0,
+    "margin": 33.94,
+    "leverage": 30,
+    "open_time": "2026-12-01T17:47:06.881443",
+    "tp1_done": false,
+    "tp2_done": false
   }
 }

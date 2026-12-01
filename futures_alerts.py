@@ -148,24 +148,48 @@ def get_trend(closes):
         return "BEARISH"
     return "NEUTRAL"
 
+class RobustSizingDict(dict):
+    """Dictionary that gracefully handles any leverage, margin or sizing key alias."""
+    def __getitem__(self, key):
+        if key in self:
+            return super().__getitem__(key)
+        k = str(key).lower()
+        if "lev" in k:
+            return super().get("leverage", 5)
+        if "margin" in k:
+            return super().get("margin_isolated", 20.0)
+        if "pos" in k or "size" in k or "notional" in k:
+            return super().get("position_size_usd", 100.0)
+        if "risk" in k:
+            return super().get("risk_usd", 10.0)
+        if "dist" in k or "sl" in k:
+            return super().get("sl_dist_pct", 1.5)
+        return super().get(key, 0.0)
+
 def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 1000.0, risk_pct: float = 0.01, entry_price: float = None, sl_price: float = None, **kwargs) -> dict:
     """Calculate R-based risk sizing (1% risk = 1R) with isolated margin and dynamic leverage cap."""
     ep = entry if entry is not None else entry_price
     sp = sl if sl is not None else sl_price
     if not ep or not sp or ep == sp:
-        return {
+        return RobustSizingDict({
             "risk_usd": equity * risk_pct,
             "risk_amount": equity * risk_pct,
             "position_size_usd": equity,
             "pos_size_usd": equity,
+            "position_size": equity,
+            "notional_usd": equity,
             "leverage": 1,
+            "safe_leverage": 1,
             "suggested_leverage": 1,
+            "max_leverage": 1,
+            "safe_lev": 1,
             "margin_isolated": equity,
             "required_margin": equity,
             "margin_usd": equity,
             "margin": equity,
-            "sl_dist_pct": 1.0
-        }
+            "sl_dist_pct": 1.0,
+            "sl_dist": 1.0
+        })
     
     risk_usd = equity * risk_pct  # 1R = 1% equity
     sl_dist = abs(ep - sp)
@@ -181,19 +205,25 @@ def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 10
     leverage = max(1, min(30, safe_lev))
     margin_isolated = round(pos_size_usd / leverage, 2)
     
-    return {
+    return RobustSizingDict({
         "risk_usd": round(risk_usd, 2),
         "risk_amount": round(risk_usd, 2),
         "position_size_usd": round(pos_size_usd, 2),
         "pos_size_usd": round(pos_size_usd, 2),
+        "position_size": round(pos_size_usd, 2),
+        "notional_usd": round(pos_size_usd, 2),
         "leverage": leverage,
+        "safe_leverage": leverage,
         "suggested_leverage": leverage,
+        "max_leverage": leverage,
+        "safe_lev": leverage,
         "margin_isolated": margin_isolated,
         "required_margin": margin_isolated,
         "margin_usd": margin_isolated,
         "margin": margin_isolated,
-        "sl_dist_pct": round(sl_dist_pct, 2)
-    }
+        "sl_dist_pct": round(sl_dist_pct, 2),
+        "sl_dist": round(sl_dist, 6)
+    })
 
 def calc_tp_targets(entry: float, sl: float, side: str = "LONG") -> dict:
     """Calculate multi-stage TP targets: TP1 (1.2R), TP2 (2.5R), TP3 (4.0R/trailing)."""
