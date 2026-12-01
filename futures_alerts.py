@@ -6,8 +6,8 @@ import time
 import requests
 from datetime import datetime, timedelta, timezone
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "")
-CHANNEL_ID = os.getenv("CHANNEL_ID", "")
+BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
+CHANNEL_ID = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID", "")
 EQUITY_USD = float(os.getenv("EQUITY_USD", "1000"))
 RISK_PCT = 0.01
 
