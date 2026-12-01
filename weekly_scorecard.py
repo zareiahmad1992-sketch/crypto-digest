@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-Performance Scoreboard Engine (Daily Nightly Summary & Weekly Friday Scorecard)
-Calculates R-Multiple Net Gains, Win Rate, and Full Transparency Logs.
+Bulletproof Performance Scoreboard Engine
+Daily Nightly Summary (23:45 Tehran) & Weekly Friday Scorecard (22:30 Tehran)
 """
 
-import os, sys, json, time, requests
+import os, sys, json, time, re, requests
 from datetime import datetime, timedelta
 
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
@@ -14,49 +14,64 @@ TRADE_HIST_FILE = "data/trade_history.json"
 POSITIONS_FILE = "data/futures_positions.json"
 
 def load_trade_history() -> list:
+    """Safely load trade history list with corruption fallback."""
     if os.path.exists(TRADE_HIST_FILE):
         try:
             with open(TRADE_HIST_FILE, "r", encoding="utf-8") as f:
-                data = json.load(f)
-                if isinstance(data, list):
-                    return data
+                d = json.load(f)
+                if isinstance(d, list):
+                    return d
         except Exception:
             pass
     return []
 
 def load_active_positions() -> dict:
+    """Safely load active open positions."""
     if os.path.exists(POSITIONS_FILE):
         try:
             with open(POSITIONS_FILE, "r", encoding="utf-8") as f:
                 d = json.load(f)
-                return {k: v for k, v in d.items() if not k.startswith("_")}
+                if isinstance(d, dict):
+                    return {k: v for k, v in d.items() if not k.startswith("_")}
         except Exception:
             pass
     return {}
 
 def send_telegram(text: str, pin: bool = False) -> bool:
+    """Bulletproof Telegram sender with HTML sanitization, fallback and pin support."""
     if not BOT_TOKEN or not CHANNEL_ID:
-        print(f"[TG-LOCAL-SCOREBOARD] (pin={pin})
-{text}
+        print("[TG-LOCAL-SCOREBOARD] (pin=" + str(pin) + ")
+" + text + "
 ")
         return False
-    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    
+    url = "https://api.telegram.org/bot" + BOT_TOKEN + "/sendMessage"
     payload = {
         "chat_id": CHANNEL_ID,
         "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": True
     }
-    try:
-        r = requests.post(url, json=payload, timeout=12)
-        if r.status_code == 200:
-            msg_id = r.json().get("result", {}).get("message_id")
-            if pin and msg_id:
-                pin_url = f"https://api.telegram.org/bot{BOT_TOKEN}/pinChatMessage"
-                requests.post(pin_url, json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True}, timeout=10)
-            return True
-    except Exception as e:
-        print(f"[!] Scoreboard TG error: {e}")
+    
+    for attempt in range(1, 4):
+        try:
+            r = requests.post(url, json=payload, timeout=12)
+            if r.status_code == 200:
+                msg_id = r.json().get("result", {}).get("message_id")
+                if pin and msg_id:
+                    pin_url = "https://api.telegram.org/bot" + BOT_TOKEN + "/pinChatMessage"
+                    requests.post(pin_url, json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True}, timeout=10)
+                return True
+            # Fallback to plain text if HTML parsing fails
+            if "can't parse entities" in r.text or r.status_code == 400:
+                payload.pop("parse_mode", None)
+                payload["text"] = re.sub(r'<[^>]+>', '', text)
+                r_fb = requests.post(url, json=payload, timeout=12)
+                if r_fb.status_code == 200:
+                    return True
+            time.sleep(1.5 * attempt)
+        except Exception:
+            time.sleep(1.5 * attempt)
     return False
 
 def generate_daily_report(target_date: str = None) -> str:
@@ -65,72 +80,72 @@ def generate_daily_report(target_date: str = None) -> str:
         target_date = datetime.now().strftime("%Y-%m-%d")
     
     trades = load_trade_history()
-    daily_trades = [t for t in trades if t.get("date") == target_date or (t.get("closed_at", "").startswith(target_date))]
+    daily_trades = [t for t in trades if isinstance(t, dict) and (t.get("date") == target_date or str(t.get("closed_at", "")).startswith(target_date))]
     active_pos = load_active_positions()
     
     total = len(daily_trades)
-    wins = [t for t in daily_trades if t.get("r_multiple", 0) > 0]
-    losses = [t for t in daily_trades if t.get("r_multiple", 0) < 0]
-    bes = [t for t in daily_trades if t.get("r_multiple", 0) == 0]
+    wins = [t for t in daily_trades if float(t.get("r_multiple", 0.0)) > 0]
+    losses = [t for t in daily_trades if float(t.get("r_multiple", 0.0)) < 0]
+    bes = [t for t in daily_trades if float(t.get("r_multiple", 0.0)) == 0]
     
-    net_r = sum(t.get("r_multiple", 0) for t in daily_trades)
+    net_r = sum(float(t.get("r_multiple", 0.0)) for t in daily_trades)
     win_rate = (len(wins) / total * 100.0) if total > 0 else 0.0
     r_emoji = "🟢" if net_r >= 0 else "🔴"
     
     msg = (
-        f"📊 <b>گزارش عملکرد روزانه پوزیشن‌های فیوچرز</b>
+        "📊 <b>گزارش عملکرد روزانه پوزیشن‌های فیوچرز</b>
 "
-        f"📅 تاریخ: <code>{target_date}</code> | بازه: ۲۴ ساعت گذشته
+        "📅 تاریخ: <code>" + target_date + "</code> | بازه: ۲۴ ساعت گذشته
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"🔹 <b>تعداد کل معاملات بسته شده:</b> {total}
+        "🔹 <b>تعداد کل معاملات بسته شده:</b> " + str(total) + "
 "
-        f"✅ <b>معاملات موفق (TP):</b> {len(wins)}
+        "✅ <b>معاملات موفق (TP):</b> " + str(len(wins)) + "
 "
-        f"❌ <b>معاملات حد ضرر (SL):</b> {len(losses)}
+        "❌ <b>معاملات حد ضرر (SL):</b> " + str(len(losses)) + "
 "
-        f"⚪️ <b>سر‌به‌سر (Breakeven):</b> {len(bes)}
+        "⚪️ <b>سر‌به‌سر (Breakeven):</b> " + str(len(bes)) + "
 "
-        f"🎯 <b>وین‌ریت روزانه:</b> <code>{win_rate:.1f}%</code>
+        "🎯 <b>وین‌ریت روزانه:</b> <code>" + f"{win_rate:.1f}%" + "</code>
 "
-        f"{r_emoji} <b>برآیند خالص روز:</b> <code>{net_r:+.2f}R</code> "
-        f"<i>({net_r:+.2f}% رشد حساب با ریسک ۱٪)</i>
+        + r_emoji + " <b>برآیند خالص روز:</b> <code>" + f"{net_r:+.2f}R" + "</code> "
+        "<i>(" + f"{net_r:+.2f}%" + " رشد حساب با ریسک ۱٪)</i>
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
     )
     
     if daily_trades:
         msg += "📋 <b>ریز معاملات ثبت‌شده امروز:</b>
 "
-        for t in daily_trades[-8:]:  # show up to last 8
-            sym = t.get('symbol', '').replace('_usdt', '').upper()
-            side = "🟢 #LONG" if t.get("side", "").upper() == "LONG" else "🔴 #SHORT"
-            r_val = t.get("r_multiple", 0.0)
-            status = f"✅ +{r_val:.1f}R" if r_val > 0 else (f"❌ {r_val:.1f}R" if r_val < 0 else "⚪️ BE")
-            msg += f"◾ {side} ( #{sym} ) ➔ {status} | خروج: <code>{t.get('exit_type', 'EXIT')}</code>
+        for t in daily_trades[-8:]:
+            sym = str(t.get("symbol", "")).replace("_usdt", "").upper()
+            side = "🟢 #LONG" if str(t.get("side", "")).upper() == "LONG" else "🔴 #SHORT"
+            r_val = float(t.get("r_multiple", 0.0))
+            status = "✅ +" + f"{r_val:.1f}R" if r_val > 0 else ("❌ " + f"{r_val:.1f}R" if r_val < 0 else "⚪️ BE")
+            msg += "◾ " + side + " ( #" + sym + " ) ➔ " + status + " | خروج: <code>" + str(t.get("exit_type", "EXIT")) + "</code>
 "
     else:
-        msg += "ℹ️ <i>امروز معامله بسته‌شده‌ای ثبت نشد (پوزیشن‌ها در حال مدیریت هستند).</i>
+        msg += "ℹ️ <i>امروز معامله بسته‌شده‌ای ثبت نشد (پوزیشن‌ها باز و در حال مدیریت هستند).</i>
 "
         
     if active_pos:
-        msg += f"
-📡 <b>پوزیشن‌های باز در حال انتقال به فردا:</b> {len(active_pos)} پوزیشن
+        msg += "
+📡 <b>پوزیشن‌های باز در حال انتقال به فردا:</b> " + str(len(active_pos)) + " پوزیشن
 "
         for sym, p in active_pos.items():
-            s_name = sym.replace('_usdt', '').upper()
-            s_side = "🟢 LONG" if p.get("side", "").upper() == "LONG" else "🔴 SHORT"
-            msg += f"• #{s_name} ({s_side}) | ورود: <code>{p.get('entry_price', p.get('entry', 0))}</code>
+            s_name = str(sym).replace("_usdt", "").upper()
+            s_side = "🟢 LONG" if str(p.get("side", "")).upper() == "LONG" else "🔴 SHORT"
+            msg += "• #" + s_name + " (" + s_side + ") | ورود: <code>" + str(p.get("entry_price", p.get("entry", 0.0))) + "</code>
 "
             
     msg += (
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"🛡 <i>مدیریت سرمایه: ریسک ثابت ۱٪ (1R) در هر معامله | مارجین ایزوله</i>
+        "🛡 <i>مدیریت سرمایه: ریسک ثابت ۱٪ (1R) در هر معامله | مارجین ایزوله</i>
 "
-        f"🆔 @crypto_digest_ir"
+        "🆔 @crypto_digest_ir"
     )
     return msg
 
@@ -138,70 +153,68 @@ def generate_weekly_report() -> str:
     """Generate weekly performance scorecard (past 7 days)."""
     trades = load_trade_history()
     seven_days_ago = (datetime.now() - timedelta(days=7)).strftime("%Y-%m-%d")
-    weekly_trades = [t for t in trades if t.get("date", t.get("closed_at", "")) >= seven_days_ago]
+    weekly_trades = [t for t in trades if isinstance(t, dict) and (str(t.get("date", t.get("closed_at", ""))) >= seven_days_ago)]
     
     total = len(weekly_trades)
-    wins = [t for t in weekly_trades if t.get("r_multiple", 0) > 0]
-    losses = [t for t in weekly_trades if t.get("r_multiple", 0) < 0]
-    bes = [t for t in weekly_trades if t.get("r_multiple", 0) == 0]
+    wins = [t for t in weekly_trades if float(t.get("r_multiple", 0.0)) > 0]
+    losses = [t for t in weekly_trades if float(t.get("r_multiple", 0.0)) < 0]
+    bes = [t for t in weekly_trades if float(t.get("r_multiple", 0.0)) == 0]
     
-    net_r = sum(t.get("r_multiple", 0) for t in weekly_trades)
+    net_r = sum(float(t.get("r_multiple", 0.0)) for t in weekly_trades)
     win_rate = (len(wins) / total * 100.0) if total > 0 else 0.0
     r_emoji = "🟢" if net_r >= 0 else "🔴"
-    
-    best_trade = max([t.get("r_multiple", 0) for t in weekly_trades], default=0.0)
+    best_trade = max([float(t.get("r_multiple", 0.0)) for t in weekly_trades], default=0.0)
     
     msg = (
-        f"🏆 <b>کارنامه جامع هفتگی معاملات فیوچرز</b> 📌
+        "🏆 <b>کارنامه جامع هفتگی معاملات فیوچرز</b> 📌
 "
-        f"📅 بازه: ۷ روز گذشته منتهی به <code>{datetime.now().strftime('%Y-%m-%d')}</code>
+        "📅 بازه: ۷ روز گذشته منتهی به <code>" + datetime.now().strftime("%Y-%m-%d") + "</code>
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"📊 <b>آمار کل معاملات هفته:</b> {total}
+        "📊 <b>آمار کل معاملات هفته:</b> " + str(total) + "
 "
-        f"✅ <b>معاملات تارگت (برد):</b> {len(wins)}
+        "✅ <b>معاملات تارگت (برد):</b> " + str(len(wins)) + "
 "
-        f"❌ <b>معاملات استاپ (باخت):</b> {len(losses)}
+        "❌ <b>معاملات استاپ (باخت):</b> " + str(len(losses)) + "
 "
-        f"⚪️ <b>معاملات ریسک‌فری (BE):</b> {len(bes)}
+        "⚪️ <b>معاملات ریسک‌فری (BE):</b> " + str(len(bes)) + "
 "
-        f"🎯 <b>وین‌ریت هفتگی:</b> <code>{win_rate:.1f}%</code>
+        "🎯 <b>وین‌ریت هفتگی:</b> <code>" + f"{win_rate:.1f}%" + "</code>
 "
-        f"💎 <b>بهترین معامله:</b> <code>+{best_trade:.1f}R</code>
+        "💎 <b>بهترین معامله:</b> <code>+" + f"{best_trade:.1f}R" + "</code>
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"{r_emoji} <b>برآیند بازدهی خالص هفته:</b> <code>{net_r:+.2f}R</code>
+        + r_emoji + " <b>برآیند بازدهی خالص هفته:</b> <code>" + f"{net_r:+.2f}R" + "</code>
 "
-        f"📈 <b>رشد بالانس کل (با ریسک ۱R):</b> <code>{net_r:+.2f}%</code>
+        "📈 <b>رشد بالانس کل (با ریسک ۱R):</b> <code>" + f"{net_r:+.2f}%" + "</code>
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"⚖️ <b>بیانیه شفافیت و انضباط:</b>
+        "⚖️ <b>بیانیه شفافیت و انضباط:</b>
 "
-        f"• تمامی تارگت‌ها و حدضررها با محاسبه دقیق کارمزد و بدون اغراق ثبت شده‌اند.
+        "• تمامی تارگت‌ها و حدضررها با محاسبه دقیق کارمزد و بدون اغراق ثبت شده‌اند.
 "
-        f"• اصل بقای سرمایه و مدیریت ریسک ایزوله در تمامی سیگنال‌ها اولویت اول است.
+        "• اصل بقای سرمایه و مدیریت ریسک ایزوله در تمامی سیگنال‌ها اولویت اول است.
 "
-        f"━━━━━━━━━━━━━━━━━━━━━
+        "━━━━━━━━━━━━━━━━━━━━━
 "
-        f"🆔 @crypto_digest_ir"
+        "🆔 @crypto_digest_ir"
     )
     return msg
 
 def main():
     mode = "weekly" if "--weekly" in sys.argv else ("daily" if "--daily" in sys.argv else "auto")
     now = datetime.now()
-    
-    if mode == "daily" or (mode == "auto" and now.weekday() != 4):  # Not Friday night -> Daily
+    if mode == "daily" or (mode == "auto" and now.weekday() != 4):
         msg = generate_daily_report()
         send_telegram(msg, pin=False)
-        print("[+] Daily Scoreboard sent.")
-    else:  # Friday night -> Weekly
+        print("[+] Daily Scoreboard completed.")
+    else:
         msg = generate_weekly_report()
         send_telegram(msg, pin=True)
-        print("[+] Weekly Scorecard sent (pinned).")
+        print("[+] Weekly Scorecard completed (pinned).")
 
 if __name__ == "__main__":
     main()
