@@ -179,6 +179,33 @@ def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 10
         "sl_dist_pct": round(sl_dist_pct, 2)
     }
 
+def calc_tp_targets(entry: float, sl: float, side: str = "LONG") -> dict:
+    """Calculate multi-stage TP targets: TP1 (1.2R), TP2 (2.5R), TP3 (4.0R/trailing)."""
+    r_dist = abs(entry - sl)
+    is_long = side.upper() == "LONG"
+    if is_long:
+        tp1 = entry + (r_dist * 1.2)
+        tp2 = entry + (r_dist * 2.5)
+        tp3 = entry + (r_dist * 4.0)
+    else:
+        tp1 = entry - (r_dist * 1.2)
+        tp2 = entry - (r_dist * 2.5)
+        tp3 = entry - (r_dist * 4.0)
+    return {
+        "tp1": round(tp1, 6 if entry < 1 else 4),
+        "tp2": round(tp2, 6 if entry < 1 else 4),
+        "tp3": round(tp3, 6 if entry < 1 else 4),
+        "r_dist": round(r_dist, 6 if entry < 1 else 4)
+    }
+
+def calc_true_be_sl(entry: float, side: str = "LONG") -> float:
+    """Calculate true Breakeven SL with fee buffer (+-0.15%)."""
+    if side.upper() == "LONG":
+        return round(entry * 1.0015, 6 if entry < 1 else 4)
+    else:
+        return round(entry * 0.9985, 6 if entry < 1 else 4)
+
+
 def build_levels(entry, sl, side):
     d = abs(entry - sl)
     if side == "LONG":
