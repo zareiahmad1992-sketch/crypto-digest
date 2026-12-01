@@ -71,6 +71,7 @@
     "leverage": 30,
     "open_time": "2026-12-01T17:41:10.362337",
     "tp1_done": false,
-    "tp2_done": false
+    "tp2_done": false,
+    "tp3_done": false
   }
 }
