@@ -24,9 +24,10 @@ STATE_FILE = os.path.join("data","futures_positions.json")
 LEGACY_STATE_FILE = os.path.join("data","active_positions.json")
 STATE_FILES = [STATE_FILE, LEGACY_STATE_FILE]
 PULSE_FILE = os.path.join("data","futures_last_pulse.txt")
+HISTORY_FILE = os.path.join("data","trade_history.json")
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesMTF/3.3","Accept":"application/json"})
+SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesMTF/3.4","Accept":"application/json"})
 
 def tehran_now():
     return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=3, minutes=30)
@@ -292,6 +293,31 @@ def save_positions(pos):
         except Exception as e:
             print(f"[!] save {f} error: {e}")
 
+def record_trade_history(sym, side, entry, exit_price, outcome, r_multiple):
+    os.makedirs("data", exist_ok=True)
+    history = []
+    if os.path.exists(HISTORY_FILE):
+        try:
+            history = json.load(open(HISTORY_FILE, encoding="utf-8"))
+            if not isinstance(history, list):
+                history = []
+        except Exception:
+            history = []
+    record = {
+        "symbol": sym,
+        "side": side,
+        "entry": entry,
+        "exit": exit_price,
+        "outcome": outcome,
+        "r_multiple": r_multiple,
+        "close_time": tehran_now().strftime("%Y-%m-%d %H:%M")
+    }
+    history.append(record)
+    try:
+        json.dump(history[-200:], open(HISTORY_FILE, "w", encoding="utf-8"), indent=2)
+    except Exception as e:
+        print(f"[!] history save err: {e}")
+
 def check_exits(current_price, pos):
     side = pos.get("side")
     entry = float(pos.get("entry", 0))
@@ -443,7 +469,14 @@ def main():
             msg = build_exit_message(sym, pos.get("side"), ev, px, pos)
             print(f"[EXIT-HIT] {sym} {ev} @ {px}")
             tg_send(msg)
-            if ev in ("TP3","SL","SL_BE"):
+            if ev == "TP3":
+                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "TP3_WIN", 2.1)
+                to_close.append(sym)
+            elif ev == "SL":
+                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "SL_LOSS", -1.0)
+                to_close.append(sym)
+            elif ev == "SL_BE":
+                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "BREAKEVEN", 0.6)
                 to_close.append(sym)
     for s in to_close:
         positions.pop(s, None)
@@ -480,17 +513,39 @@ def main():
             print(f"[!] scan {sym}: {e}")
     save_positions(positions)
 
-    # 3. Radar pulse if flat
+    # 3. Guaranteed 2-Hour Smart Radar Pulse
     try:
         now = tehran_now()
         last = 0
         if os.path.exists(PULSE_FILE):
             last = float(open(PULSE_FILE).read().strip() or 0)
-        if not positions and (time.time() - last > 7200):
-            tg_send(f"📡 رادار فیوچرز MTF (15m + 1H)\n⏰ {now.strftime('%H:%M')} تهران\n◾ ستاپ استاندارد در کندل‌های ۱۵دقیقه یافت نشد.\n◾ روند BTC: {btc_trend} | خبر: {news_msg}\n◾ پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures")
-            open(PULSE_FILE,"w").write(str(time.time()))
+            
+        if time.time() - last > 7200:
+            if positions:
+                # Active positions pulse
+                pos_lines = []
+                for sym, p in positions.items():
+                    px = fetch_ticker_price(sym)
+                    side_emoji = "🟢" if p["side"]=="LONG" else "🔴"
+                    pnl_r = "+0.0R"
+                    if px > 0 and p["entry"] > 0:
+                        diff = (px - p["entry"]) if p["side"]=="LONG" else (p["entry"] - px)
+                        r_est = diff / abs(p["entry"] - p["sl"]) if abs(p["entry"] - p["sl"]) > 0 else 0
+                        pnl_r = f"{r_est:+.2f}R"
+                    tp_status = "در انتظار TP1" if not p["tp1_done"] else ("سیو سود ۵۰٪ + ریسک‌فری" if not p["tp2_done"] else "سیو سود ۷۵٪")
+                    pos_lines.append(f"◾ {side_emoji} #{sym.replace('_usdt','').upper()}: ورود {p['entry']} | فعلی {px} | وضعیت: {tp_status} ({pnl_r})")
+                
+                msg = f"📡 دیده‌بان وضعیت پوزیشن‌های فعال فیوچرز\n⏰ {now.strftime('%H:%M')} تهران\n" + "\n".join(pos_lines) + f"\n\n◾ روند ماژور BTC: {btc_trend}\n◾ استراتژی: R-Based پایدار | پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures"
+                tg_send(msg)
+                open(PULSE_FILE,"w").write(str(time.time()))
+            else:
+                # Flat radar pulse
+                msg = f"📡 رادار دیده‌بان فیوچرز MTF (15m + 1H)\n⏰ {now.strftime('%H:%M')} تهران\n◾ بازار در کندل‌های ۱۵دقیقه ستاپ جدیدی با تایید حجم و مومنتوم نداشت.\n◾ روند ماژور BTC: {btc_trend} | تقویم خبر: {news_msg}\n◾ ۱۰ نماد برتر زیر پایش مداوم قرار دارند.\n@crypto_digest_ir | #XT_Futures"
+                tg_send(msg)
+                open(PULSE_FILE,"w").write(str(time.time()))
     except Exception as e:
-        print(f"pulse error: {e}")
+        print(f"[!] pulse error: {e}")
+        
     print("[+] MTF engine run completed.")
     return 0
 

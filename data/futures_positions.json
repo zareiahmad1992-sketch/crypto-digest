@@ -58,5 +58,19 @@
     "tp1_done": false,
     "tp2_done": false,
     "tp3_done": false
+  },
+  "arb_usdt": {
+    "side": "SHORT",
+    "entry": 0.10734,
+    "sl": 0.10871571428571429,
+    "tp1": 0.10568914285714286,
+    "tp2": 0.10390071428571429,
+    "tp3": 0.102525,
+    "risk_usd": 10.0,
+    "margin": 24.125886924474397,
+    "leverage": 30,
+    "open_time": "2026-12-01T17:41:10.362337",
+    "tp1_done": false,
+    "tp2_done": false
   }
 }
