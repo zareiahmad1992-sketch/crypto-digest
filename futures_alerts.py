@@ -153,9 +153,21 @@ def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 10
     ep = entry if entry is not None else entry_price
     sp = sl if sl is not None else sl_price
     if not ep or not sp or ep == sp:
-        return {"risk_usd": equity * risk_pct, "position_size_usd": equity, "leverage": 1, "suggested_leverage": 1, "margin_isolated": equity, "sl_dist_pct": 1.0}
+        return {
+            "risk_usd": equity * risk_pct,
+            "risk_amount": equity * risk_pct,
+            "position_size_usd": equity,
+            "pos_size_usd": equity,
+            "leverage": 1,
+            "suggested_leverage": 1,
+            "margin_isolated": equity,
+            "required_margin": equity,
+            "margin_usd": equity,
+            "margin": equity,
+            "sl_dist_pct": 1.0
+        }
     
-    risk_usd = equity * risk_pct  # 1R
+    risk_usd = equity * risk_pct  # 1R = 1% equity
     sl_dist = abs(ep - sp)
     sl_dist_pct = (sl_dist / ep) * 100.0
     
@@ -171,11 +183,15 @@ def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 10
     
     return {
         "risk_usd": round(risk_usd, 2),
+        "risk_amount": round(risk_usd, 2),
         "position_size_usd": round(pos_size_usd, 2),
+        "pos_size_usd": round(pos_size_usd, 2),
         "leverage": leverage,
         "suggested_leverage": leverage,
         "margin_isolated": margin_isolated,
+        "required_margin": margin_isolated,
         "margin_usd": margin_isolated,
+        "margin": margin_isolated,
         "sl_dist_pct": round(sl_dist_pct, 2)
     }
 
