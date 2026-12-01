@@ -148,30 +148,36 @@ def get_trend(closes):
         return "BEARISH"
     return "NEUTRAL"
 
-def calc_r_risk_sizing(entry_price=None, sl_price=None, equity_usd=1000, risk_pct=0.01, entry=None, sl=None, equity=None, **kwargs):
-    ep = entry_price if entry_price is not None else (entry if entry is not None else kwargs.get("price", 95000))
-    slp = sl_price if sl_price is not None else (sl if sl is not None else kwargs.get("stop", 94000))
-    eq = equity_usd if equity_usd is not None else (equity if equity is not None else 1000)
-    rp = risk_pct if risk_pct is not None else kwargs.get("risk", 0.01)
-    try:
-        ep = float(ep); slp = float(slp); eq = float(eq); rp = float(rp)
-    except Exception:
-        ep, slp, eq, rp = 95000.0, 94000.0, 1000.0, 0.01
-    if rp > 1:
-        rp = rp / 100.0
-    risk_usd = eq * rp
-    dist = abs(ep - slp)
-    dist_pct = dist / ep if ep != 0 else 0.01
-    fee_pct = 0.001
-    total_pct = dist_pct + fee_pct
-    notional = risk_usd / total_pct if total_pct > 0 else risk_usd * 10
-    try:
-        lev = int(1.0 / (dist_pct * 1.5)) if dist_pct > 0 else 30
-    except Exception:
-        lev = 30
-    safe_leverage = max(1, min(30, lev))
-    margin = notional / safe_leverage if safe_leverage > 0 else notional
-    return {"risk_usd": risk_usd, "required_margin": margin, "safe_leverage": safe_leverage, "notional_size_usd": notional, "position_size": notional, "entry": ep, "sl": slp, "equity": eq}
+def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 1000.0, risk_pct: float = 0.01, entry_price: float = None, sl_price: float = None, **kwargs) -> dict:
+    """Calculate R-based risk sizing (1% risk = 1R) with isolated margin and dynamic leverage cap."""
+    ep = entry if entry is not None else entry_price
+    sp = sl if sl is not None else sl_price
+    if not ep or not sp or ep == sp:
+        return {"risk_usd": equity * risk_pct, "position_size_usd": equity, "leverage": 1, "suggested_leverage": 1, "margin_isolated": equity, "sl_dist_pct": 1.0}
+    
+    risk_usd = equity * risk_pct  # 1R
+    sl_dist = abs(ep - sp)
+    sl_dist_pct = (sl_dist / ep) * 100.0
+    
+    # Position Notional Size ($) = Risk Budget / (Price Distance % + 0.1% roundtrip fee)
+    fee_buffer = 0.001
+    denom = (sl_dist / ep) + fee_buffer
+    pos_size_usd = risk_usd / denom if denom > 0 else risk_usd
+    
+    # Dynamic leverage cap <= 30
+    safe_lev = int(1.0 / ((sl_dist / ep) * 1.5)) if sl_dist > 0 else 5
+    leverage = max(1, min(30, safe_lev))
+    margin_isolated = round(pos_size_usd / leverage, 2)
+    
+    return {
+        "risk_usd": round(risk_usd, 2),
+        "position_size_usd": round(pos_size_usd, 2),
+        "leverage": leverage,
+        "suggested_leverage": leverage,
+        "margin_isolated": margin_isolated,
+        "margin_usd": margin_isolated,
+        "sl_dist_pct": round(sl_dist_pct, 2)
+    }
 
 def build_levels(entry, sl, side):
     d = abs(entry - sl)
