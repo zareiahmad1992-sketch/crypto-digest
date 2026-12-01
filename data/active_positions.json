@@ -1,21 +1,59 @@
 {
-  "_last_pulse_ts": 0,
   "bnb_usdt": {
-    "symbol": "bnb_usdt",
     "side": "SHORT",
-    "entry_price": 550.7,
     "entry": 550.7,
     "sl": 555.56,
-    "sl_price": 555.56,
     "tp1": 544.87,
     "tp2": 538.0,
     "tp3": 525.0,
-    "leverage": 10,
+    "risk_usd": 10.0,
     "margin": 20.0,
-    "opened_at": "2026-12-01 22:40",
+    "leverage": 10,
+    "open_time": "2026-12-01 22:40",
     "tp1_done": false,
     "tp2_done": false,
-    "tp3_done": false,
-    "be_active": false
+    "tp3_done": false
+  },
+  "btc_usdt": {
+    "side": "SHORT",
+    "entry": 58523.1,
+    "sl": 59007.50357142857,
+    "tp1": 57941.815714285716,
+    "tp2": 57312.09107142857,
+    "tp3": 56827.6875,
+    "risk_usd": 10.0,
+    "margin": 35.93,
+    "leverage": 30,
+    "open_time": "2026-12-01T22:11:44.391911",
+    "tp1_done": false,
+    "tp2_done": false
+  },
+  "doge_usdt": {
+    "side": "SHORT",
+    "entry": 0.05795,
+    "sl": 0.05845892857142858,
+    "tp1": 0.05733928571428571,
+    "tp2": 0.05667767857142856,
+    "tp3": 0.05616874999999998,
+    "risk_usd": 10.0,
+    "margin": 34.08,
+    "leverage": 30,
+    "open_time": "2026-12-01T22:11:46.749013",
+    "tp1_done": false,
+    "tp2_done": false
+  },
+  "arb_usdt": {
+    "side": "SHORT",
+    "entry": 0.10866,
+    "sl": 0.10998535714285715,
+    "tp1": 0.10706957142857143,
+    "tp2": 0.10534660714285715,
+    "tp3": 0.10402125000000001,
+    "risk_usd": 10.0,
+    "margin": 25.26,
+    "leverage": 30,
+    "open_time": "2026-12-01T22:11:48.642034",
+    "tp1_done": false,
+    "tp2_done": false
   }
 }

@@ -251,23 +251,15 @@ def calculate_market_metrics():
     }
 
 def get_bubble_meter(bubble_pct: float) -> tuple:
+    """Return 4-tier visual bubble meter and actionable advisory."""
     if bubble_pct < 12.0:
-        meter = "🟩 🟩 ⬜️ ⬜️ ⬜️"
-        status = "منطقه ارزنده (کف حباب)"
-        action = "🟢 <b>بهترین اقدام:</b> خرید پله‌ای / جذاب برای ورود"
+        return ("🟩 🟩 ⬜️ ⬜️ ⬜️", "منطقه ارزنده (کف حباب) | بهترین اقدام: خرید پله‌ای")
     elif 12.0 <= bubble_pct < 20.0:
-        meter = "🟩 🟩 🟩 ⬜️ ⬜️"
-        status = "منطقه منصفانه و متعادل"
-        action = "⚪️ <b>بهترین اقدام:</b> نگهداری موقعیت‌ها / معامله در کف‌های نوسانی"
+        return ("🟩 🟩 🟩 ⬜️ ⬜️", "منطقه منصفانه و متعادل | بهترین اقدام: صبر و نگهداری")
     elif 20.0 <= bubble_pct < 28.0:
-        meter = "🟨 🟨 🟨 🟨 ⬜️"
-        status = "منطقه گرم و هیجانی"
-        action = "🟡 <b>بهترین اقدام:</b> عدم ورود جدید / صبر و احتیاط"
+        return ("🟨 🟨 🟨 🟨 ⬜️", "منطقه گرم و هیجانی | بهترین اقدام: صبر و احتیاط")
     else:
-        meter = "🟥 🟥 🟥 🟥 🟥"
-        status = "منطقه بحرانی (اشباع سقف حباب)"
-        action = "🔴 <b>بهترین اقدام:</b> شناسایی سود و خروج تدریجی به سمت صندوق طلا یا تتر"
-    return meter, status, action
+        return ("🟥 🟥 🟥 🟥 🟥", "منطقه بحرانی (اشباع سقف) | بهترین اقدام: شناسایی سود و خروج")
 
 def format_snapshot_report(metrics: dict, round_title: str) -> str:
     now_tehran = get_tehran_now().strftime("%H:%M")
