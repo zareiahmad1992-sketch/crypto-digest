@@ -9,10 +9,20 @@
       "usdt": 296603.0,
       "gold_18k": 25809600.0,
       "paxg_usd": 3603.49
+    },
+    {
+      "time": "10:35",
+      "slot": "SNAP_0930",
+      "coin_bubble_pct": 3.81,
+      "coin_market": 261415000.0,
+      "usdt": 296603.0,
+      "gold_18k": 25809600.0,
+      "paxg_usd": 3602.45
     }
   ],
   "sent_slots": [
-    "SNAP_MANUAL"
+    "SNAP_MANUAL",
+    "SNAP_0930"
   ],
   "retro_sent": false
 }
