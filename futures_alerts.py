@@ -369,6 +369,8 @@ get_live_price = get_ticker_price
 
 
 def check_news_guard() -> tuple:
+    """(ok, status) برمي‌گرداند. ok=True فقط وقتي داده تقويم سالم باشد
+    و هيچ رويداد USD با تاثير High در بازه ۴۵ دقيقه اطراف اکنون نباشد."""
     events = None
     now_ts = time.time()
     try:
@@ -379,7 +381,6 @@ def check_news_guard() -> tuple:
                 events = cache.get("events", [])
     except Exception:
         events = None
-
     if events is None:
         try:
             r = SESSION.get(FF_CALENDAR_URL, timeout=10)
@@ -389,25 +390,22 @@ def check_news_guard() -> tuple:
                 with open(NEWS_CACHE_FILE, "w", encoding="utf-8") as f:
                     json.dump({"ts": now_ts, "events": events}, f)
             else:
-                return (False, f"UNKNOWN (HTTP {r.status_code})")
+                return (False, "UNKNOWN (HTTP %s)" % r.status_code)
         except Exception:
             return (False, "UNKNOWN (timeout)")
-
     now_utc = datetime.now(timezone.utc)
     for ev in events or []:
         try:
             if ev.get("country") == "USD" and ev.get("impact") == "High":
-                dt_str = ev.get("date", "")
-                ev_dt = datetime.fromisoformat(dt_str)
+                ev_dt = datetime.fromisoformat(ev.get("date", ""))
                 if ev_dt.tzinfo is None:
                     ev_dt = ev_dt.replace(tzinfo=timezone.utc)
                 diff_min = abs((ev_dt - now_utc).total_seconds()) / 60.0
                 if diff_min <= 45.0:
-                    return (True, f"HIGH USD NEWS: {ev.get('title', 'Event')} ({int(diff_min)}m)")
+                    return (False, "HIGH-IMPACT USD در %d دقيقه: %s" % (diff_min, ev.get("title", "")))
         except Exception:
             continue
-    return (False, "Clear")
-
+    return (True, "Clear")
 
 def normalize_position(sym: str, raw: dict) -> dict:
     side = str(raw.get("side") or raw.get("direction") or "LONG").upper()
