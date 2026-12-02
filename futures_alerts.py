@@ -33,8 +33,7 @@ PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
 TRADE_HIST_FILE = os.path.join(DATA_DIR, "trade_history.json")
 NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 
-SYMBOLS = []
-
+SYMBOLS = ['btc_usdt', 'eth_usdt', 'sol_usdt', 'xrp_usdt', 'doge_usdt', 'bnb_usdt', 'avax_usdt', 'link_usdt', 'arb_usdt', 'op_usdt']
 DEFAULT_EQUITY = 1000.0
 DEFAULT_RISK_PCT = 0.01
 PULSE_INTERVAL_SEC = 3600
