@@ -1,6 +1,7 @@
 name: Weekly Performance Scorecard
 on:
   schedule:
+    # 22:30 Tehran Time Friday (19:00 UTC)
     - cron: '0 19 * * 5'
   workflow_dispatch:
 permissions:
@@ -16,9 +17,9 @@ jobs:
       - name: Install Dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install requests beautifulsoup4 urllib3
+          pip install requests urllib3
       - name: Run Weekly Scorecard
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-        run: python weekly_scorecard.py
+        run: python weekly_scorecard.py --weekly
