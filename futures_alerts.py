@@ -867,44 +867,45 @@ def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> s
     return "\n".join(lines)
 
 
-def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, scan_diagnostics: dict = None) -> str:
-    now_str = tehran_now().strftime("%H:%M")
-    btc_str = fmt_price(btc_price) if btc_price > 0 else "نامشخص"
-
-    if "BULL" in str(btc_trend).upper():
-        trend_badge = "🟢 صعودی (BULLISH)"
-    elif "BEAR" in str(btc_trend).upper():
-        trend_badge = "🔴 نزولی (BEARISH)"
+def format_flat_radar(scans: list, btc_trend: str, now_str: str) -> str:
+    total = len(scans)
+    focus_items = []
+    rest_items = []
+    
+    for s in scans:
+        # If coin has 1H trend or high volume or ATR momentum
+        reason = s.get("reason", "خنثی")
+        sym_clean = s["symbol"].upper().replace("_USDT", "")
+        p_str = fmt_price(s["price"])
+        if s.get("trend") in ["BULLISH", "BEARISH"] or "حجم" in reason or "RSI" in reason:
+            focus_items.append(f"  • <b>{sym_clean}</b> (${p_str}): {reason}")
+        else:
+            rest_items.append(f"<code>{sym_clean}</code>")
+            
+    lines = [
+        "🛰 <b>رادار پایش ساعتی بازار | ۳۲ جفت‌ارز XT</b>",
+        f"⏰ زمان: <code>{now_str}</code> (تهران)",
+        f"👑 روند لیدر (BTC 1H): <b>{btc_trend}</b>",
+        f"📊 وضعیت کلی: <b>{total} جفت‌ارز در حال رصد فعال</b>",
+        "",
+        "━━━━━━━━━━━━━━━━━━",
+        "🎯 <b>ارزهای در کانون توجه (تحرکات نزدیک به ستاپ):</b>"
+    ]
+    
+    if focus_items:
+        lines.extend(focus_items[:10])
     else:
-        trend_badge = "⚪ رنج / خنثی"
-
-    rows = []
-    if scan_diagnostics:
-        for sym, d in scan_diagnostics.items():
-            sym_clean = sym.replace("_usdt", "").upper()
-            p_val = d.get("price", 0.0)
-            p_str = fmt_price(p_val) if p_val > 0 else "---"
-            reason = d.get("reason", "تثبیت در محدوده رنج")
-            rows.append(f"▫️ <code>{sym_clean}/USDT</code> (<code>${p_str}</code>)\n   └ <i>{reason}</i>")
-    symbols_block = "\n".join(rows) if rows else "▫️ تمام نمادهای تحت نظر در وضعیت رنج بدون شکست معتبر هستند."
-
-    return (
-        f"📡 <b>دیدبان ساعتی وضعیت بازار فیوچرز</b>\n"
-        f"⏰ ساعت <code>{now_str}</code> به‌وقت تهران\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🪙 <b>قیمت بیت‌کوین (BTC):</b> <code>${btc_str}</code>\n"
-        f"📊 <b>روند ۱ ساعته لیدر:</b> {trend_badge}\n"
-        f"📰 <b>سپر اخبار اقتصادی:</b> <code>{news_status}</code>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🔍 <b>وضعیت تکنیکال ۱۰ نماد تحت رصد:</b>\n\n"
-        f"{symbols_block}\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🛡 <b>فیلتر تاییدیه ورود:</b>\n"
-        f"<i>سیگنال ورود فقط با هم‌راستایی روند ۱H، شکست معتبر در کندل ۱۵m و تاییدیه حجم (حداقل ۱.۲x) صادر می‌گردد.</i>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🆔 @crypto_digest_ir"
-    )
-
+        lines.append("  <i>تمامی جفت‌ارزها در محدوده تثبیت و رِنج کامل هستند.</i>")
+        
+    lines.extend([
+        "",
+        "💤 <b>سایر ارزها در فاز استراحت و کم‌نوسان:</b>",
+        "  " + " • ".join(rest_items) if rest_items else "  ندارد",
+        "━━━━━━━━━━━━━━━━━━",
+        "💡 <i>به محض تایید حجم و همگرایی اندیکاتورها، سیگنال ورود صادر می‌شود.</i>"
+    ])
+    return "
+".join(lines)
 
 
 def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
