@@ -1,0 +1,31 @@
+name: Weekly Token Unlocks Radar
+
+on:
+  schedule:
+    - cron: '30 5 * * 1' # دوشنبه‌ها ساعت ۰۹:۰۰ صبح تهران
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  token-unlocks:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.11'
+          cache: 'pip'
+
+      - name: Install dependencies
+        run: pip install requests
+
+      - name: Run Token Unlocks Radar
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: python weekly_unlocks_radar.py
