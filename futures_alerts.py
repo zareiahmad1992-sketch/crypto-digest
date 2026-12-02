@@ -904,8 +904,7 @@ def format_flat_radar(scans: list, btc_trend: str, now_str: str) -> str:
         "━━━━━━━━━━━━━━━━━━",
         "💡 <i>به محض تایید حجم و همگرایی اندیکاتورها، سیگنال ورود صادر می‌شود.</i>"
     ])
-    return "
-".join(lines)
+    return "\n".join(lines)
 
 
 def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
