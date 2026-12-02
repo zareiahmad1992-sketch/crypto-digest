@@ -37,7 +37,7 @@ SYMBOLS = [
     'btc_usdt', 'eth_usdt', 'sol_usdt', 'bnb_usdt', 'xrp_usdt',
     'doge_usdt', 'ada_usdt', 'avax_usdt', 'sui_usdt', 'near_usdt',
     'apt_usdt', 'link_usdt', 'arb_usdt', 'op_usdt', 'sei_usdt',
-    'fet_usdt', 'render_usdt', 'tao_usdt', 'pepe_usdt', 'wif_usdt'
+    'fet_usdt', 'render_usdt', 'tao_usdt', '1000pepe_usdt', 'wif_usdt'
 ]
 DEFAULT_EQUITY = 1000.0
 DEFAULT_RISK_PCT = 0.01
