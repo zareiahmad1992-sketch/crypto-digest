@@ -1,155 +1,159 @@
+#!/usr/bin/env python3
 # -*- coding: utf-8 -*-
+"""
+Crypto Futures MTF Engine (15m Trigger + 1H Trend + BTC Filter)
+- Runs every 5 minutes on GitHub Actions for instant live TP/SL checks
+- Strict R-Based sizing (1% risk = 1R, Isolated Margin, Dynamic Leverage <= 30)
+- Multi-stage exits: TP1 (50%, +1.2R + True BE), TP2 (25%, +2.5R + SL@TP1), TP3 (25%, +4.0R)
+- Guaranteed 2-hour non-silent radar pulse (active PnL or flat market)
+- Persistent trade history logging to data/trade_history.json
+"""
+
 import os
 import sys
 import json
 import time
+import math
+import re
 import requests
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone, timedelta
 
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
 CHANNEL_ID = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID", "")
-EQUITY_USD = float(os.getenv("EQUITY_USD", "1000"))
-RISK_PCT = 0.01
 
-EXEC_INTERVAL = "15m"
-MAJOR_INTERVAL = "1h"
+XT_BASE = "https://fapi.xt.com/future/market/v1/public/q"
+FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
-XT_TICKER = "https://fapi.xt.com/future/market/v1/public/q/ticker"
-XT_KLINE = "https://fapi.xt.com/future/market/v1/public/q/kline"
-FF_CAL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+DATA_DIR = "data"
+POSITIONS_FILE = os.path.join(DATA_DIR, "futures_positions.json")
+LEGACY_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
+PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
+TRADE_HIST_FILE = os.path.join(DATA_DIR, "trade_history.json")
+NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 
-SYMBOLS = ["btc_usdt","eth_usdt","sol_usdt","xrp_usdt","doge_usdt","bnb_usdt","avax_usdt","link_usdt","arb_usdt","op_usdt"]
+SYMBOLS = [
+    "btc_usdt", "eth_usdt", "sol_usdt", "xrp_usdt", "doge_usdt",
+    "bnb_usdt", "avax_usdt", "link_usdt", "arb_usdt", "op_usdt"
+]
 
-STATE_FILE = os.path.join("data","futures_positions.json")
-LEGACY_STATE_FILE = os.path.join("data","active_positions.json")
-STATE_FILES = [STATE_FILE, LEGACY_STATE_FILE]
-PULSE_FILE = os.path.join("data","futures_last_pulse.txt")
-HISTORY_FILE = os.path.join("data","trade_history.json")
+DEFAULT_EQUITY = 1000.0
+DEFAULT_RISK_PCT = 0.01
+PULSE_INTERVAL_SEC = 7200
 
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent":"CryptoDigest-FuturesMTF/3.4","Accept":"application/json"})
+SESSION.headers.update({"User-Agent": "Mozilla/5.0 (CryptoDigestBot/2.0)"})
 
-def tehran_now():
-    return datetime.now(timezone.utc).replace(tzinfo=None) + timedelta(hours=3, minutes=30)
 
-def tg_send(text):
-    if not BOT_TOKEN or not CHANNEL_ID:
-        print("[TG-LOCAL] " + text[:160].replace("\n", " "))
-        return True
+def tehran_now() -> datetime:
+    return datetime.now(TEHRAN_TZ)
+
+
+def fmt_price(p: float) -> str:
+    """Format prices with clean separators and proportional decimals."""
     try:
-        r = SESSION.post(f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage", data={"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML"}, timeout=15)
-        return r.status_code == 200
-    except Exception as e:
-        print(f"[!] TG error: {e}")
+        p = float(p)
+    except Exception:
+        return "0"
+    if p <= 0:
+        return "0"
+    if p >= 1000:
+        return f"{p:,.2f}"
+    if p >= 1:
+        return f"{p:.4f}"
+    if p >= 0.01:
+        return f"{p:.5f}"
+    return f"{p:.8f}".rstrip("0").rstrip(".") if p < 0.0001 else f"{p:.7f}"
+
+
+format_price = fmt_price
+
+
+def split_telegram_message(text: str, limit: int = 3900) -> list:
+    if len(text) <= limit:
+        return [text]
+    chunks = []
+    cur = []
+    cur_len = 0
+    for line in text.split("\n"):
+        add_len = len(line) + 1
+        if cur and cur_len + add_len > limit:
+            chunks.append("\n".join(cur))
+            cur = [line]
+            cur_len = add_len
+        else:
+            cur.append(line)
+            cur_len += add_len
+    if cur:
+        chunks.append("\n".join(cur))
+    return chunks
+
+
+def tg_send(text: str, reply_markup=None) -> bool:
+    """Bulletproof Telegram sender with retries, 429 handling, chunking, and HTML->plain fallback."""
+    bot_token = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or BOT_TOKEN
+    channel_id = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID") or CHANNEL_ID
+    if not bot_token or not channel_id:
+        preview = text[:180].replace("\n", " ")
+        print(f"[TG-LOCAL] {preview}...")
         return False
 
-def parse_kline_item(item):
-    try:
-        if isinstance(item, (list, tuple)) and len(item) >= 5:
-            return {"time": item[0], "open": float(item[1]), "high": float(item[2]), "low": float(item[3]), "close": float(item[4]), "vol": float(item[5]) if len(item) > 5 else 0.0}
-        if isinstance(item, dict):
-            t = item.get("time", item.get("t", 0))
-            o = item.get("open", item.get("o"))
-            h = item.get("high", item.get("h"))
-            l = item.get("low", item.get("l"))
-            c = item.get("close", item.get("c"))
-            v = item.get("vol", item.get("v", item.get("volume", item.get("quoteVolume", 0))))
-            return {"time": t, "open": float(o), "high": float(h), "low": float(l), "close": float(c), "vol": float(v)}
-    except Exception:
-        return None
-    return None
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    chunks = split_telegram_message(text, 3900)
+    all_ok = True
 
-def fetch_klines(symbol, interval, limit=100):
-    try:
-        url = f"{XT_KLINE}?symbol={symbol}&interval={interval}&limit={limit}"
-        r = SESSION.get(url, timeout=12)
-        if r.status_code != 200:
-            return []
-        j = r.json()
-        raw = j.get("result", [])
-        if isinstance(raw, dict):
-            for k in ["list","data","klines","records"]:
-                if k in raw and isinstance(raw[k], list):
-                    raw = raw[k]
-                    break
-        out = []
-        if isinstance(raw, list):
-            for it in raw:
-                p = parse_kline_item(it)
-                if p:
-                    out.append(p)
-        return out
-    except Exception as e:
-        print(f"[!] kline {symbol} {interval}: {e}")
-        return []
+    for idx, chunk in enumerate(chunks):
+        payload = {
+            "chat_id": channel_id,
+            "text": chunk,
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        }
+        if reply_markup and idx == len(chunks) - 1:
+            payload["reply_markup"] = json.dumps(reply_markup)
 
-def fetch_ticker_price(symbol):
-    try:
-        r = SESSION.get(f"{XT_TICKER}?symbol={symbol}", timeout=10)
-        if r.status_code == 200:
-            j = r.json().get("result", {})
-            if isinstance(j, list) and j:
-                j = j[0]
-            if isinstance(j, dict):
-                for k in ["lastPrice","price","close","markPrice"]:
-                    if k in j and j[k]:
-                        return float(j[k])
-    except Exception as e:
-        print(f"[!] ticker {symbol}: {e}")
-    return 0.0
+        sent = False
+        for attempt in range(1, 4):
+            try:
+                r = SESSION.post(url, json=payload, timeout=15)
+                if r.status_code == 200:
+                    data = r.json()
+                    if data.get("ok"):
+                        print(f"[TG-OK] chunk {idx + 1}/{len(chunks)} delivered.")
+                        sent = True
+                        break
+                if r.status_code == 429:
+                    retry_after = 3
+                    try:
+                        retry_after = min(15, int(r.json().get("parameters", {}).get("retry_after", 3)))
+                    except Exception:
+                        pass
+                    print(f"[TG-429] rate limited, waiting {retry_after}s...")
+                    time.sleep(retry_after)
+                    continue
+                if r.status_code == 400 and ("parse" in r.text.lower() or "entities" in r.text.lower()):
+                    plain_payload = dict(payload)
+                    plain_payload.pop("parse_mode", None)
+                    plain_payload["text"] = re.sub(r"<[^>]+>", "", chunk)
+                    r_fb = SESSION.post(url, json=plain_payload, timeout=15)
+                    if r_fb.status_code == 200 and r_fb.json().get("ok"):
+                        print(f"[TG-OK-PLAIN] chunk {idx + 1}/{len(chunks)} delivered via plain fallback.")
+                        sent = True
+                        break
+                time.sleep(1.5 * attempt)
+            except Exception as e:
+                print(f"[TG-EXC] attempt={attempt} err={e}")
+                time.sleep(1.5 * attempt)
+        if not sent:
+            all_ok = False
+    return all_ok
 
-def ema(values, period):
-    if not values or len(values) < period:
-        return 0.0
-    k = 2.0 / (period + 1)
-    e = values[0]
-    for v in values[1:]:
-        e = v * k + e * (1 - k)
-    return float(e)
 
-def rsi_calc(closes, period=14):
-    if not closes or len(closes) < period + 1:
-        return 50.0
-    gains = []
-    losses = []
-    for i in range(1, len(closes)):
-        d = closes[i] - closes[i-1]
-        gains.append(max(d, 0))
-        losses.append(max(-d, 0))
-    if len(gains) < period:
-        return 50.0
-    ag = sum(gains[-period:]) / period
-    al = sum(losses[-period:]) / period
-    if al == 0:
-        return 100.0 if ag > 0 else 50.0
-    rs = ag / al
-    return 100.0 - (100.0 / (1 + rs))
+send_telegram = tg_send
 
-def atr_calc(candles, period=14):
-    if len(candles) < period + 1:
-        return 0.0
-    trs = []
-    for i in range(1, len(candles)):
-        h = candles[i]["high"]
-        l = candles[i]["low"]
-        pc = candles[i-1]["close"]
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
-    return sum(trs[-period:]) / period if trs else 0.0
-
-def get_trend(closes):
-    if len(closes) < 55:
-        return "UNKNOWN"
-    e20 = ema(closes[-25:], 20)
-    e50 = ema(closes[-55:], 50)
-    c = closes[-1]
-    if c > e20 and e20 > e50:
-        return "BULLISH"
-    if c < e20 and e20 < e50:
-        return "BEARISH"
-    return "NEUTRAL"
 
 class RobustSizingDict(dict):
-    """Dictionary that gracefully handles any leverage, margin or sizing key alias."""
+    """Dictionary that gracefully resolves leverage/margin/sizing key aliases."""
     def __getitem__(self, key):
         if key in self:
             return super().__getitem__(key)
@@ -166,48 +170,55 @@ class RobustSizingDict(dict):
             return super().get("sl_dist_pct", 1.5)
         return super().get(key, 0.0)
 
-def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 1000.0, risk_pct: float = 0.01, entry_price: float = None, sl_price: float = None, **kwargs) -> dict:
-    """Calculate R-based risk sizing (1% risk = 1R) with isolated margin and dynamic leverage cap."""
-    ep = entry if entry is not None else entry_price
-    sp = sl if sl is not None else sl_price
-    if not ep or not sp or ep == sp:
+
+def calc_r_risk_sizing(
+    entry: float = None,
+    sl: float = None,
+    equity: float = DEFAULT_EQUITY,
+    risk_pct: float = DEFAULT_RISK_PCT,
+    entry_price: float = None,
+    sl_price: float = None,
+    **kwargs,
+) -> RobustSizingDict:
+    """Strict 1R isolated-margin sizing with dynamic leverage cap <= 30."""
+    ep = float(entry if entry is not None else (entry_price or 0.0))
+    sp = float(sl if sl is not None else (sl_price or 0.0))
+    eq = max(1.0, float(equity))
+    rp = max(0.001, min(0.05, float(risk_pct)))
+    risk_usd = round(eq * rp, 2)
+
+    if ep <= 0 or sp <= 0 or abs(ep - sp) < 1e-12:
         return RobustSizingDict({
-            "risk_usd": equity * risk_pct,
-            "risk_amount": equity * risk_pct,
-            "position_size_usd": equity,
-            "pos_size_usd": equity,
-            "position_size": equity,
-            "notional_usd": equity,
+            "risk_usd": risk_usd,
+            "risk_amount": risk_usd,
+            "position_size_usd": round(eq, 2),
+            "pos_size_usd": round(eq, 2),
+            "position_size": round(eq, 2),
+            "notional_usd": round(eq, 2),
             "leverage": 1,
             "safe_leverage": 1,
             "suggested_leverage": 1,
             "max_leverage": 1,
-            "safe_lev": 1,
-            "margin_isolated": equity,
-            "required_margin": equity,
-            "margin_usd": equity,
-            "margin": equity,
+            "margin_isolated": round(eq, 2),
+            "required_margin": round(eq, 2),
+            "margin_usd": round(eq, 2),
+            "margin": round(eq, 2),
             "sl_dist_pct": 1.0,
-            "sl_dist": 1.0
+            "sl_dist": 0.0,
         })
-    
-    risk_usd = equity * risk_pct  # 1R = 1% equity
+
     sl_dist = abs(ep - sp)
-    sl_dist_pct = (sl_dist / ep) * 100.0
-    
-    # Position Notional Size ($) = Risk Budget / (Price Distance % + 0.1% roundtrip fee)
+    sl_ratio = sl_dist / ep
+    sl_dist_pct = sl_ratio * 100.0
     fee_buffer = 0.001
-    denom = (sl_dist / ep) + fee_buffer
-    pos_size_usd = risk_usd / denom if denom > 0 else risk_usd
-    
-    # Dynamic leverage cap <= 30
-    safe_lev = int(1.0 / ((sl_dist / ep) * 1.5)) if sl_dist > 0 else 5
+    pos_size_usd = risk_usd / (sl_ratio + fee_buffer)
+    safe_lev = int(1.0 / (sl_ratio * 1.5)) if sl_ratio > 0 else 5
     leverage = max(1, min(30, safe_lev))
     margin_isolated = round(pos_size_usd / leverage, 2)
-    
+
     return RobustSizingDict({
-        "risk_usd": round(risk_usd, 2),
-        "risk_amount": round(risk_usd, 2),
+        "risk_usd": risk_usd,
+        "risk_amount": risk_usd,
         "position_size_usd": round(pos_size_usd, 2),
         "pos_size_usd": round(pos_size_usd, 2),
         "position_size": round(pos_size_usd, 2),
@@ -216,417 +227,691 @@ def calc_r_risk_sizing(entry: float = None, sl: float = None, equity: float = 10
         "safe_leverage": leverage,
         "suggested_leverage": leverage,
         "max_leverage": leverage,
-        "safe_lev": leverage,
         "margin_isolated": margin_isolated,
         "required_margin": margin_isolated,
         "margin_usd": margin_isolated,
         "margin": margin_isolated,
         "sl_dist_pct": round(sl_dist_pct, 2),
-        "sl_dist": round(sl_dist, 6)
+        "sl_dist": sl_dist,
     })
 
+
 def calc_tp_targets(entry: float, sl: float, side: str = "LONG") -> dict:
-    """Calculate multi-stage TP targets: TP1 (1.2R), TP2 (2.5R), TP3 (4.0R/trailing)."""
-    r_dist = abs(entry - sl)
-    is_long = side.upper() == "LONG"
+    ep = float(entry)
+    sp = float(sl)
+    r_dist = abs(ep - sp)
+    is_long = str(side).upper() == "LONG"
+    prec = 7 if ep < 0.01 else (5 if ep < 1 else (4 if ep < 1000 else 2))
     if is_long:
-        tp1 = entry + (r_dist * 1.2)
-        tp2 = entry + (r_dist * 2.5)
-        tp3 = entry + (r_dist * 4.0)
+        tp1 = ep + r_dist * 1.2
+        tp2 = ep + r_dist * 2.5
+        tp3 = ep + r_dist * 4.0
     else:
-        tp1 = entry - (r_dist * 1.2)
-        tp2 = entry - (r_dist * 2.5)
-        tp3 = entry - (r_dist * 4.0)
+        tp1 = max(1e-9, ep - r_dist * 1.2)
+        tp2 = max(1e-9, ep - r_dist * 2.5)
+        tp3 = max(1e-9, ep - r_dist * 4.0)
     return {
-        "tp1": round(tp1, 6 if entry < 1 else 4),
-        "tp2": round(tp2, 6 if entry < 1 else 4),
-        "tp3": round(tp3, 6 if entry < 1 else 4),
-        "r_dist": round(r_dist, 6 if entry < 1 else 4)
+        "tp1": round(tp1, prec),
+        "tp2": round(tp2, prec),
+        "tp3": round(tp3, prec),
+        "r_dist": round(r_dist, prec),
     }
 
+
 def calc_true_be_sl(entry: float, side: str = "LONG") -> float:
-    """Calculate true Breakeven SL with fee buffer (+-0.15%)."""
-    if side.upper() == "LONG":
-        return round(entry * 1.0015, 6 if entry < 1 else 4)
-    else:
-        return round(entry * 0.9985, 6 if entry < 1 else 4)
+    ep = float(entry)
+    prec = 7 if ep < 0.01 else (5 if ep < 1 else (4 if ep < 1000 else 2))
+    if str(side).upper() == "LONG":
+        return round(ep * 1.0015, prec)
+    return round(ep * 0.9985, prec)
 
 
-def build_levels(entry, sl, side):
-    d = abs(entry - sl)
-    if side == "LONG":
-        return (entry + d*1.2, entry + d*2.5, entry + d*3.5)
-    else:
-        return (entry - d*1.2, entry - d*2.5, entry - d*3.5)
+def calc_ema(values: list, period: int) -> float:
+    if not values:
+        return 0.0
+    vals = [float(v) for v in values]
+    if len(vals) < period:
+        return sum(vals) / len(vals)
+    k = 2.0 / (period + 1)
+    ema = sum(vals[:period]) / period
+    for v in vals[period:]:
+        ema = (v * k) + (ema * (1.0 - k))
+    return ema
 
-def is_valid_long(rsi, vol_ratio, trend1h, btc_trend):
-    if rsi is None or vol_ratio is None:
-        return False, "UNKNOWN data - suppress"
-    if rsi < 52 or rsi > 78:
-        return False, f"RSI {rsi:.1f} not in [52-78]"
-    if vol_ratio < 1.2:
-        return False, f"Vol {vol_ratio:.2f}x < 1.2x"
-    if trend1h == "UNKNOWN" or btc_trend == "UNKNOWN":
-        return False, "UNKNOWN trend - suppress"
-    if trend1h == "BEARISH":
-        return False, "1H HTF bearish guard"
-    if btc_trend == "BEARISH":
-        return False, "BTC leader bearish guard"
-    return True, "OK"
 
-def is_valid_short(rsi, vol_ratio, trend1h, btc_trend):
-    if rsi is None or vol_ratio is None:
-        return False, "UNKNOWN data - suppress"
-    if rsi > 48 or rsi < 22:
-        return False, f"RSI {rsi:.1f} not in [22-48]"
-    if vol_ratio < 1.2:
-        return False, f"Vol {vol_ratio:.2f}x < 1.2x"
-    if trend1h == "UNKNOWN" or btc_trend == "UNKNOWN":
-        return False, "UNKNOWN trend - suppress"
-    if trend1h == "BULLISH":
-        return False, "1H HTF bullish guard"
-    if btc_trend == "BULLISH":
-        return False, "BTC leader bullish guard"
-    return True, "OK"
+def calc_rsi(closes: list, period: int = 14) -> float:
+    if not closes or len(closes) < period + 1:
+        return 50.0
+    vals = [float(c) for c in closes]
+    gains = []
+    losses = []
+    for i in range(1, len(vals)):
+        diff = vals[i] - vals[i - 1]
+        gains.append(max(diff, 0.0))
+        losses.append(max(-diff, 0.0))
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(gains)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+    if avg_loss == 0:
+        return 100.0 if avg_gain > 0 else 50.0
+    rs = avg_gain / avg_loss
+    return 100.0 - (100.0 / (1.0 + rs))
 
-def check_news_guard():
+
+def calc_atr(klines: list, period: int = 14) -> float:
+    if not klines or len(klines) < period + 1:
+        return 0.0
+    trs = []
+    for i in range(1, len(klines)):
+        h = float(klines[i]["high"])
+        l = float(klines[i]["low"])
+        pc = float(klines[i - 1]["close"])
+        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
+    if len(trs) < period:
+        return sum(trs) / len(trs) if trs else 0.0
+    atr = sum(trs[:period]) / period
+    for tr in trs[period:]:
+        atr = (atr * (period - 1) + tr) / period
+    return atr
+
+
+def get_klines(sym: str, interval: str = "15m", limit: int = 80) -> list:
+    base = sym.replace("_usdt", "").lower()
+    url = f"{XT_BASE}/kline?symbol={base}_usdt&interval={interval}&limit={limit}"
     try:
-        r = SESSION.get(FF_CAL, timeout=8)
+        r = SESSION.get(url, timeout=10)
         if r.status_code != 200:
-            return False, "UNKNOWN feed timeout - allow"
+            return []
         data = r.json()
-        now = datetime.now(timezone.utc).replace(tzinfo=None)
-        for ev in data:
-            try:
-                if ev.get("country") != "USD" or ev.get("impact") != "High":
-                    continue
-                ds = ev.get("date","")
-                et = datetime.strptime(ds[:19], "%Y-%m-%dT%H:%M:%S")
-                diff = abs((et - now).total_seconds()) / 60.0
-                if diff <= 45:
-                    return True, ev.get("title","High USD event")
-            except Exception:
-                continue
-        return False, "Clear"
+        raw = data.get("result") or []
+        out = []
+        for row in raw:
+            if isinstance(row, dict):
+                out.append({
+                    "time": int(row.get("t", 0)),
+                    "open": float(row.get("o", 0)),
+                    "high": float(row.get("h", 0)),
+                    "low": float(row.get("l", 0)),
+                    "close": float(row.get("c", 0)),
+                    "volume": float(row.get("v", 0) or row.get("a", 0)),
+                })
+        out.sort(key=lambda x: x["time"])
+        return out
     except Exception:
-        return False, "UNKNOWN feed error - allow"
+        return []
 
-def normalize_position(k, v):
-    if not isinstance(v, dict):
-        return None, None
-    raw_sym = str(v.get("symbol", k)).lower().replace("-", "_")
-    sym = f"{raw_sym}_usdt" if not raw_sym.endswith("_usdt") else raw_sym
-    side = str(v.get("side", v.get("direction", "LONG"))).upper()
-    if side not in ("LONG", "SHORT"):
-        return None, None
+
+def get_ticker_price(sym: str) -> float:
+    base = sym.replace("_usdt", "").lower()
+    url = f"{XT_BASE}/ticker?symbol={base}_usdt"
     try:
-        entry = float(v.get("entry", 0))
-        sl = float(v.get("sl", 0))
-        tp1 = float(v.get("tp1", 0))
-        tp2 = float(v.get("tp2", 0))
-        tp3 = float(v.get("tp3", 0))
-        if entry <= 0 or sl <= 0:
-            return None, None
+        r = SESSION.get(url, timeout=8)
+        if r.status_code == 200:
+            d = r.json()
+            res = d.get("result")
+            if isinstance(res, dict):
+                for key in ("c", "p", "last", "price"):
+                    val = res.get(key)
+                    if val is not None:
+                        fval = float(val)
+                        if fval > 0:
+                            return fval
     except Exception:
-        return None, None
-    tp1_done = bool(v.get("tp1_done", v.get("tp1_hit", False)))
-    tp2_done = bool(v.get("tp2_done", v.get("tp2_hit", False)))
-    tp3_done = bool(v.get("tp3_done", v.get("tp3_hit", False)))
-    norm = {
+        pass
+    klines = get_klines(sym, "15m", 3)
+    if klines:
+        c = float(klines[-1].get("close", 0.0))
+        if c > 0:
+            return c
+    return 0.0
+
+
+get_live_price = get_ticker_price
+
+
+def check_news_guard() -> tuple:
+    events = None
+    now_ts = time.time()
+    try:
+        if os.path.exists(NEWS_CACHE_FILE):
+            with open(NEWS_CACHE_FILE, "r", encoding="utf-8") as f:
+                cache = json.load(f)
+            if isinstance(cache, dict) and now_ts - float(cache.get("ts", 0)) < 21600:
+                events = cache.get("events", [])
+    except Exception:
+        events = None
+
+    if events is None:
+        try:
+            r = SESSION.get(FF_CALENDAR_URL, timeout=10)
+            if r.status_code == 200:
+                events = r.json()
+                os.makedirs(DATA_DIR, exist_ok=True)
+                with open(NEWS_CACHE_FILE, "w", encoding="utf-8") as f:
+                    json.dump({"ts": now_ts, "events": events}, f)
+            else:
+                return (False, f"UNKNOWN (HTTP {r.status_code})")
+        except Exception:
+            return (False, "UNKNOWN (timeout)")
+
+    now_utc = datetime.now(timezone.utc)
+    for ev in events or []:
+        try:
+            if ev.get("country") == "USD" and ev.get("impact") == "High":
+                dt_str = ev.get("date", "")
+                ev_dt = datetime.fromisoformat(dt_str)
+                if ev_dt.tzinfo is None:
+                    ev_dt = ev_dt.replace(tzinfo=timezone.utc)
+                diff_min = abs((ev_dt - now_utc).total_seconds()) / 60.0
+                if diff_min <= 45.0:
+                    return (True, f"HIGH USD NEWS: {ev.get('title', 'Event')} ({int(diff_min)}m)")
+        except Exception:
+            continue
+    return (False, "Clear")
+
+
+def normalize_position(sym: str, raw: dict) -> dict:
+    side = str(raw.get("side") or raw.get("direction") or "LONG").upper()
+    if side not in ("LONG", "SHORT"):
+        side = "LONG" if "UP" in side or "BUY" in side else "SHORT"
+    entry = float(raw.get("entry") or raw.get("entry_price") or 0.0)
+    sl = float(raw.get("sl") or raw.get("sl_price") or 0.0)
+    init_sl = float(raw.get("initial_sl") or sl)
+    if entry <= 0 or sl <= 0:
+        return {}
+    targets = calc_tp_targets(entry, init_sl, side)
+    return {
+        "symbol": sym if sym.endswith("_usdt") else f"{sym.lower()}_usdt",
         "side": side,
         "entry": entry,
         "sl": sl,
-        "tp1": tp1,
-        "tp2": tp2,
-        "tp3": tp3,
-        "risk_usd": float(v.get("risk_usd", 10.0)),
-        "margin": float(v.get("margin", 38.2)),
-        "leverage": int(v.get("leverage", 30)),
-        "open_time": v.get("open_time", v.get("opened_at", tehran_now().isoformat())),
-        "tp1_done": tp1_done,
-        "tp2_done": tp2_done,
-        "tp3_done": tp3_done
+        "initial_sl": init_sl,
+        "tp1": float(raw.get("tp1") or targets["tp1"]),
+        "tp2": float(raw.get("tp2") or targets["tp2"]),
+        "tp3": float(raw.get("tp3") or targets["tp3"]),
+        "risk_usd": float(raw.get("risk_usd") or 10.0),
+        "margin": float(raw.get("margin") or raw.get("margin_isolated") or 20.0),
+        "leverage": int(raw.get("leverage") or raw.get("safe_leverage") or 5),
+        "open_time": str(raw.get("open_time") or raw.get("opened_at") or tehran_now().strftime("%Y-%m-%d %H:%M")),
+        "tp1_done": bool(raw.get("tp1_done") or raw.get("tp1_hit") or False),
+        "tp2_done": bool(raw.get("tp2_done") or raw.get("tp2_hit") or False),
+        "tp3_done": bool(raw.get("tp3_done") or raw.get("tp3_hit") or False),
+        "be_active": bool(raw.get("be_active") or raw.get("tp1_done") or raw.get("tp1_hit") or False),
+        "last_price": float(raw.get("last_price") or 0.0),
     }
-    return sym, norm
 
-def load_positions():
+
+def load_positions(pos_file: str = POSITIONS_FILE, legacy_file: str = LEGACY_POSITIONS_FILE) -> dict:
     merged = {}
-    for f in STATE_FILES:
+    for path in (legacy_file, pos_file):
+        if not path or not os.path.exists(path):
+            continue
         try:
-            if os.path.exists(f):
-                d = json.load(open(f, encoding="utf-8"))
-                if isinstance(d, dict):
-                    for k, v in d.items():
-                        norm_sym, norm_pos = normalize_position(k, v)
-                        if norm_sym and norm_sym not in merged:
-                            merged[norm_sym] = norm_pos
-        except Exception as e:
-            print(f"[!] load {f} error: {e}")
+            with open(path, "r", encoding="utf-8") as f:
+                d = json.load(f)
+            if isinstance(d, dict):
+                for k, v in d.items():
+                    if k.startswith("_") or not isinstance(v, dict):
+                        continue
+                    norm_sym = k.lower() if k.lower().endswith("_usdt") else f"{k.lower()}_usdt"
+                    norm = normalize_position(norm_sym, v)
+                    if norm:
+                        merged[norm_sym] = norm
+        except Exception:
+            continue
     return merged
 
-def save_positions(pos):
-    os.makedirs("data", exist_ok=True)
-    for f in STATE_FILES:
-        try:
-            json.dump(pos, open(f, "w", encoding="utf-8"), indent=2)
-        except Exception as e:
-            print(f"[!] save {f} error: {e}")
 
-def record_trade_history(sym, side, entry, exit_price, outcome, r_multiple):
-    os.makedirs("data", exist_ok=True)
-    history = []
-    if os.path.exists(HISTORY_FILE):
-        try:
-            history = json.load(open(HISTORY_FILE, encoding="utf-8"))
-            if not isinstance(history, list):
-                history = []
-        except Exception:
-            history = []
+def save_positions(positions: dict, pos_file: str = POSITIONS_FILE, legacy_file: str = LEGACY_POSITIONS_FILE):
+    os.makedirs(os.path.dirname(pos_file) or ".", exist_ok=True)
+    with open(pos_file, "w", encoding="utf-8") as f:
+        json.dump(positions, f, indent=2, ensure_ascii=False)
+    if legacy_file:
+        os.makedirs(os.path.dirname(legacy_file) or ".", exist_ok=True)
+        with open(legacy_file, "w", encoding="utf-8") as f:
+            json.dump(positions, f, indent=2, ensure_ascii=False)
+
+
+def log_closed_trade(
+    sym: str,
+    pos: dict,
+    exit_price: float,
+    r_multiple: float,
+    exit_type: str,
+    hist_file: str = TRADE_HIST_FILE,
+) -> dict:
+    now_ir = tehran_now()
+    entry = float(pos["entry"])
+    side = str(pos["side"]).upper()
+    lev = int(pos.get("leverage", 5))
+    raw_pct = ((exit_price - entry) / entry * 100.0) if side == "LONG" else ((entry - exit_price) / entry * 100.0)
+    pnl_pct = round(raw_pct * lev, 2)
+    clean_sym = sym.replace("_usdt", "").upper() + "USDT"
+
     record = {
+        "symbol": clean_sym,
+        "side": side,
+        "direction": side,
+        "entry": entry,
+        "exit_price": float(exit_price),
+        "r_multiple": round(float(r_multiple), 2),
+        "exit_type": exit_type,
+        "result": exit_type,
+        "pnl_pct": pnl_pct,
+        "leverage": lev,
+        "opened_at": pos.get("open_time", now_ir.strftime("%Y-%m-%d %H:%M")),
+        "closed_at": now_ir.strftime("%Y-%m-%d %H:%M:%S"),
+        "date": now_ir.strftime("%Y-%m-%d"),
+    }
+
+    hist = []
+    if os.path.exists(hist_file):
+        try:
+            with open(hist_file, "r", encoding="utf-8") as f:
+                loaded = json.load(f)
+                if isinstance(loaded, list):
+                    hist = loaded
+        except Exception:
+            hist = []
+
+    hist.append(record)
+    os.makedirs(os.path.dirname(hist_file) or ".", exist_ok=True)
+    with open(hist_file, "w", encoding="utf-8") as f:
+        json.dump(hist[-500:], f, indent=2, ensure_ascii=False)
+    return record
+
+
+def calc_floating_r(pos: dict, cur_price: float) -> float:
+    entry = float(pos["entry"])
+    init_sl = float(pos.get("initial_sl") or pos["sl"])
+    r_dist = abs(entry - init_sl)
+    if r_dist <= 1e-12 or cur_price <= 0:
+        return 0.0
+    if str(pos["side"]).upper() == "LONG":
+        return (cur_price - entry) / r_dist
+    return (entry - cur_price) / r_dist
+
+
+def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
+    if cur_price <= 0:
+        return ("HOLD", pos, 0.0, "")
+
+    pos = dict(pos)
+    pos["last_price"] = cur_price
+    side = str(pos["side"]).upper()
+    is_long = side == "LONG"
+    entry = float(pos["entry"])
+    sl = float(pos["sl"])
+    init_sl = float(pos.get("initial_sl") or sl)
+    tp1 = float(pos["tp1"])
+    tp2 = float(pos["tp2"])
+    tp3 = float(pos["tp3"])
+    coin = sym.replace("_usdt", "").upper()
+    side_fa = "🟢 #LONG" if is_long else "🔴 #SHORT"
+
+    sl_hit = (cur_price <= sl) if is_long else (cur_price >= sl)
+    tp1_hit = (cur_price >= tp1) if is_long else (cur_price <= tp1)
+    tp2_hit = (cur_price >= tp2) if is_long else (cur_price <= tp2)
+    tp3_hit = (cur_price >= tp3) if is_long else (cur_price <= tp3)
+
+    if not pos["tp1_done"]:
+        if sl_hit:
+            msg = (
+                f"🛑 <b>فعال شدن حد ضرر (SL)</b>\n"
+                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+                f"🔹 ورود: <code>{fmt_price(entry)}</code> | خروج: <code>{fmt_price(cur_price)}</code>\n"
+                f"📉 نتیجه ثبت‌شده: <code>-1.00R</code>\n"
+                f"🛡 مدیریت سرمایه دقیق از سرمایه محافظت کرد.\n"
+                f"🆔 @crypto_digest_ir"
+            )
+            return ("CLOSED_SL", None, -1.0, msg)
+
+        if tp1_hit:
+            be_sl = calc_true_be_sl(entry, side)
+            pos["tp1_done"] = True
+            pos["be_active"] = True
+            pos["sl"] = be_sl
+            msg = (
+                f"🎯 <b>تارگت اول (TP1) تاچ شد! (+1.2R)</b>\n"
+                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+                f"🔹 قیمت فعلی: <code>{fmt_price(cur_price)}</code>\n"
+                f"✅ اقدام: <b>۵۰٪ حجم</b> سیو سود شد.\n"
+                f"🛡 حد ضرر به نقطه ورود امن (Breakeven) منتقل شد: <code>{fmt_price(be_sl)}</code>\n"
+                f"🆔 @crypto_digest_ir"
+            )
+            return ("TP1", pos, 0.60, msg)
+
+        return ("HOLD", pos, 0.0, "")
+
+    if not pos["tp2_done"]:
+        if sl_hit:
+            msg = (
+                f"🛡 <b>خروج باقیمانده روی نقطه ریسک‌فری (BE)</b>\n"
+                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+                f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
+                f"✅ برآیند نهایی معامله (با ۵۰٪ سیو سود TP1): <code>+0.60R</code>\n"
+                f"🆔 @crypto_digest_ir"
+            )
+            return ("CLOSED_BE", None, 0.60, msg)
+
+        if tp2_hit:
+            pos["tp2_done"] = True
+            pos["sl"] = tp1
+            msg = (
+                f"🎯🎯 <b>تارگت دوم (TP2) تاچ شد! (+2.5R)</b>\n"
+                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+                f"🔹 قیمت فعلی: <code>{fmt_price(cur_price)}</code>\n"
+                f"✅ اقدام: <b>۲۵٪ دیگر</b> سیو سود شد.\n"
+                f"🔒 حد ضرر روی TP1 قفل شد: <code>{fmt_price(tp1)}</code> (۲۵٪ نهایی برای TP3)\n"
+                f"🆔 @crypto_digest_ir"
+            )
+            return ("TP2", pos, 1.23, msg)
+
+        return ("HOLD", pos, 0.0, "")
+
+    if sl_hit:
+        rem_r = calc_floating_r(pos, cur_price)
+        total_r = round(0.5 * 1.2 + 0.25 * 2.5 + 0.25 * max(1.2, rem_r), 2)
+        msg = (
+            f"🔒 <b>بسته شدن ۲۵٪ نهایی روی سود قفل‌شده</b>\n"
+            f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+            f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
+            f"🏆 برآیند نهایی کل پوزیشن: <code>+{total_r:.2f}R</code>\n"
+            f"🆔 @crypto_digest_ir"
+        )
+        return ("CLOSED_TRAIL", None, total_r, msg)
+
+    if tp3_hit:
+        total_r = round(0.5 * 1.2 + 0.25 * 2.5 + 0.25 * 4.0, 2)
+        msg = (
+            f"🏆🔥 <b>فول تارگت! تارگت سوم (TP3) تاچ شد! (+4.0R)</b>\n"
+            f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+            f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
+            f"💰 برآیند نهایی کل پوزیشن: <code>+{total_r:.2f}R</code>\n"
+            f"🆔 @crypto_digest_ir"
+        )
+        return ("CLOSED_TP3", None, total_r, msg)
+
+    return ("HOLD", pos, 0.0, "")
+
+
+def get_1h_trend(sym: str) -> str:
+    kl = get_klines(sym, "1h", 70)
+    if len(kl) < 55:
+        return "UNKNOWN"
+    closed = [k["close"] for k in kl[:-1]]
+    ema20 = calc_ema(closed, 20)
+    ema50 = calc_ema(closed, 50)
+    if ema20 > ema50 * 1.0005:
+        return "BULLISH"
+    if ema20 < ema50 * 0.9995:
+        return "BEARISH"
+    return "NEUTRAL"
+
+
+def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
+    if btc_trend not in ("BULLISH", "BEARISH"):
+        return {}
+    h1_trend = get_1h_trend(sym)
+    if h1_trend != btc_trend:
+        return {}
+
+    kl = get_klines(sym, "15m", 60)
+    if len(kl) < 35:
+        return {}
+
+    closed_kl = kl[:-1]
+    candle = closed_kl[-1]
+    closes = [k["close"] for k in closed_kl]
+    vols = [k["volume"] for k in closed_kl]
+
+    entry = float(candle["close"])
+    open_p = float(candle["open"])
+    if entry <= 0:
+        return {}
+
+    ema20 = calc_ema(closes, 20)
+    rsi = calc_rsi(closes, 14)
+    atr = calc_atr(closed_kl, 14)
+    avg_vol = sum(vols[-21:-1]) / 20.0 if len(vols) >= 21 else 0.0
+    cur_vol = float(candle["volume"])
+
+    if avg_vol <= 0 or cur_vol < avg_vol * 1.2 or atr <= 0:
+        return {}
+
+    side = ""
+    if h1_trend == "BULLISH" and entry > open_p and entry > ema20 and 52.0 <= rsi <= 78.0:
+        side = "LONG"
+    elif h1_trend == "BEARISH" and entry < open_p and entry < ema20 and 22.0 <= rsi <= 48.0:
+        side = "SHORT"
+    else:
+        return {}
+
+    sl_dist = max(entry * 0.006, min(entry * 0.045, atr * 1.5))
+    prec = 7 if entry < 0.01 else (5 if entry < 1 else (4 if entry < 1000 else 2))
+    sl = round(entry - sl_dist, prec) if side == "LONG" else round(entry + sl_dist, prec)
+    targets = calc_tp_targets(entry, sl, side)
+    sizing = calc_r_risk_sizing(entry=entry, sl=sl, equity=DEFAULT_EQUITY, risk_pct=DEFAULT_RISK_PCT)
+
+    return {
         "symbol": sym,
         "side": side,
         "entry": entry,
-        "exit": exit_price,
-        "outcome": outcome,
-        "r_multiple": r_multiple,
-        "close_time": tehran_now().strftime("%Y-%m-%d %H:%M")
+        "sl": sl,
+        "initial_sl": sl,
+        "tp1": targets["tp1"],
+        "tp2": targets["tp2"],
+        "tp3": targets["tp3"],
+        "rsi": round(rsi, 1),
+        "vol_ratio": round(cur_vol / avg_vol, 2),
+        "sizing": sizing,
     }
-    history.append(record)
-    try:
-        json.dump(history[-200:], open(HISTORY_FILE, "w", encoding="utf-8"), indent=2)
-    except Exception as e:
-        print(f"[!] history save err: {e}")
 
-def check_exits(current_price, pos):
-    side = pos.get("side")
-    entry = float(pos.get("entry", 0))
-    sl = float(pos.get("sl", 0))
-    tp1 = float(pos.get("tp1", 0))
-    tp2 = float(pos.get("tp2", 0))
-    tp3 = float(pos.get("tp3", 0))
-    if side == "LONG":
-        if current_price <= sl:
-            return ("SL_BE", sl) if pos.get("tp1_done") else ("SL", sl)
-        if not pos.get("tp1_done") and current_price >= tp1:
-            pos["tp1_done"] = True
-            pos["sl"] = entry * 1.0015
-            return ("TP1", tp1)
-        if pos.get("tp1_done") and not pos.get("tp2_done") and current_price >= tp2:
-            pos["tp2_done"] = True
-            pos["sl"] = tp1
-            return ("TP2", tp2)
-        if pos.get("tp2_done") and current_price >= tp3:
-            return ("TP3", tp3)
-    else:
-        if current_price >= sl:
-            return ("SL_BE", sl) if pos.get("tp1_done") else ("SL", sl)
-        if not pos.get("tp1_done") and current_price <= tp1:
-            pos["tp1_done"] = True
-            pos["sl"] = entry * 0.9985
-            return ("TP1", tp1)
-        if pos.get("tp1_done") and not pos.get("tp2_done") and current_price <= tp2:
-            pos["tp2_done"] = True
-            pos["sl"] = tp1
-            return ("TP2", tp2)
-        if pos.get("tp2_done") and current_price <= tp3:
-            return ("TP3", tp3)
-    return (None, 0)
 
-def build_entry_message(sym, side, entry, tp1, tp2, tp3, sl, rsi, vol_ratio, t1h, btc, risk):
-    symU = sym.replace("_usdt","").upper() + "USDT"
-    emoji = "🟢" if side == "LONG" else "🔴"
-    d = abs(entry - sl)
-    tp1_r = "+1.2R"
-    tp2_r = "+2.5R"
-    sl_pct = (d / entry * 100) if entry else 0
-    tp1_pct = (abs(tp1-entry)/entry*100) if entry else 0
-    tp2_pct = (abs(tp2-entry)/entry*100) if entry else 0
-    lev = risk.get("safe_leverage", 10)
-    margin = risk.get("required_margin", 0)
+def format_entry_signal(setup: dict) -> str:
+    coin = setup["symbol"].replace("_usdt", "").upper()
+    side = setup["side"]
+    side_fa = "🟢 #LONG" if side == "LONG" else "🔴 #SHORT"
+    s = setup["sizing"]
+    return (
+        f"⚡ <b>سیگنال الگوریتمی فیوچرز [MTF 15m/1H]</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
+        f"🔹 قیمت ورود: <code>{fmt_price(setup['entry'])}</code> <i>(کندل بسته‌شده ۱۵دقیقه)</i>\n"
+        f"🎯 تارگت اول (۵۰٪ - TP1): <code>{fmt_price(setup['tp1'])}</code> (+1.2R | انتقال SL به ورود)\n"
+        f"🎯 تارگت دوم (۲۵٪ - TP2): <code>{fmt_price(setup['tp2'])}</code> (+2.5R | قفل SL روی TP1)\n"
+        f"🏆 تارگت سوم (۲۵٪ - TP3): <code>{fmt_price(setup['tp3'])}</code> (+4.0R)\n"
+        f"🛑 حد ضرر (SL): <code>{fmt_price(setup['sl'])}</code> ({s['sl_dist_pct']}%)\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"⚖️ <b>مدیریت سرمایه (ایزوله | ریسک ۱R):</b>\n"
+        f"• اهرم ایمن پیشنهادی: <code>{s['safe_leverage']}x</code> (Isolated)\n"
+        f"• مارجین به ازای هر ۱۰۰۰$: <code>${s['required_margin']}</code> | ریسک ثابت: <code>${s['risk_usd']}</code>\n"
+        f"• تایید تکنیکال: RSI={setup['rsi']} | حجم={setup['vol_ratio']}x میانگین\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🆔 @crypto_digest_ir"
+    )
+
+
+def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> str:
+    now_str = tehran_now().strftime("%H:%M")
     lines = [
-        "⚡ سیگنال الگوریتمی فیوچرز [PAPER / شبیه‌سازی]",
-        f"💎 نماد: {emoji} #{side} ( #{symU} )",
-        f"🔹 قیمت ورود: {entry:.4f} (کندل بسته‌شده ۱۵دقیقه)",
-        f"🎯 تارگت اول (۵۰٪ - TP1): {tp1:.4f} ({tp1_r} | {tp1_pct:.2f}%)",
-        f"🎯 تارگت دوم (۲۵٪ - TP2): {tp2:.4f} ({tp2_r} | {tp2_pct:.2f}%)",
-        f"🎯 تارگت روند (۲۵٪ - TP3): {tp3:.4f} (تریلینگ با ATR)",
-        f"🛑 حد ضرر محافظتی (SL): {sl:.4f} (-1.0R- | {sl_pct:.2f}%)",
-        "",
-        "📊 تاییدیه اندیکاتورها و مومنتوم:",
-        f"◾ نسبت حجم: {vol_ratio:.2f}x | کندل بسته RSI: {rsi:.1f}",
-        f"◾ روند ماژور ۱ساعته: {t1h} | BTC لیدر: {btc}",
-        "",
-        "🛡 مدیریت ریسک R-Based (مارجین ایزوله):",
-        "◾ سقف ریسک معامله: فقط ۱٪ کل حساب (1R)",
-        f"◾ اهرم پیشنهادی: {lev}x Isolated | مارجین تقریبی: ~{margin:.1f} USDT",
-        "💡 در TP1 نیمی از پوزیشن سیو سود و استاپ باقی‌مانده به نقطه ورود + کارمزد (Breakeven) منتقل می‌شود.",
-        "",
-        "📋 کپی سریع سفارش (Quick Copy):",
-        f"#{symU.replace('USDT','')}/USDT",
-        f"Side: {side}",
-        f"Entry: {entry:.4f}",
-        f"TP1 (50%): {tp1:.4f}",
-        f"TP2 (25%): {tp2:.4f}",
-        f"SL: {sl:.4f}",
-        f"Mode: Isolated {lev}x | Risk: 1R",
-        "",
-        "@crypto_digest_ir | #XT_Futures #R_Based_Risk"
+        f"📡 <b>دیده‌بان وضعیت پوزیشن‌های فعال فیوچرز</b>",
+        f"⏰ ساعت <code>{now_str}</code> تهران | روند ۱ ساعته BTC: <code>{btc_trend}</code>",
+        "━━━━━━━━━━━━━━━━━━━━━",
     ]
+    total_float_r = 0.0
+    valid_count = 0
+    for sym, pos in positions.items():
+        coin = sym.replace("_usdt", "").upper()
+        side = str(pos["side"]).upper()
+        icon = "🟢" if side == "LONG" else "🔴"
+        ep = float(pos["entry"])
+        cp = float(live_prices.get(sym) or pos.get("last_price") or 0.0)
+        if cp > 0:
+            r_now = calc_floating_r(pos, cp)
+            total_float_r += r_now
+            valid_count += 1
+            price_str = fmt_price(cp)
+            r_str = f"{r_now:+.2f}R"
+        else:
+            price_str = "در حال استعلام"
+            r_str = "N/A"
+
+        if pos.get("tp2_done"):
+            st = "TP2 خورده - سود روی TP1 قفل"
+        elif pos.get("tp1_done"):
+            st = "TP1 خورده - ریسک‌فری (BE)"
+        else:
+            st = "در انتظار TP1"
+
+        lines.append(
+            f"◾ {icon} <b>#{coin}</b> ({side})\n"
+            f"   ورود: <code>{fmt_price(ep)}</code> | فعلی: <code>{price_str}</code> | شناور: <code>{r_str}</code>\n"
+            f"   وضعیت: <i>{st}</i>"
+        )
+
+    lines.append("━━━━━━━━━━━━━━━━━━━━━")
+    if valid_count > 0:
+        lines.append(f"📊 مجموع سود/زیان شناور کل: <code>{total_float_r:+.2f}R</code>")
+    lines.append("🛡 رصد لحظه‌ای TP/SL هر ۵ دقیقه فعال است.")
+    lines.append("🆔 @crypto_digest_ir")
     return "\n".join(lines)
 
-def build_exit_message(sym, side, event, price, pos):
-    symU = sym.replace("_usdt","").upper() + "USDT"
-    entry = float(pos.get("entry", 0))
-    if event == "TP1":
-        return f"✅ [{symU} {side}] تارگت اول تاچ شد!\n💰 قیمت: {price:.4f}\n📌 ۵۰٪ سیو سود شد. استاپ به نقطه ورود منتقل شد (ریسک‌فری).\nورود: {entry:.4f}\n@crypto_digest_ir | #XT_Futures"
-    if event == "TP2":
-        return f"✅✅ [{symU} {side}] تارگت دوم تاچ شد!\n💰 قیمت: {price:.4f}\n📌 ۲۵٪ دیگر سیو سود شد. استاپ به TP1 منتقل شد (سود قفل شد).\nورود: {entry:.4f}\n@crypto_digest_ir | #XT_Futures"
-    if event == "TP3":
-        return f"🏆 [{symU} {side}] تارگت سوم / پایان روند!\n💰 قیمت: {price:.4f}\n📌 ۲۵٪ پایانی بسته شد. مجموع: +2.1R تقریبی.\nورود: {entry:.4f}\n@crypto_digest_ir | #XT_Futures"
-    if event == "SL":
-        return f"🛑 [{symU} {side}] حد ضرر فعال شد.\n💔 قیمت: {price:.4f}\n📌 زیان کنترل‌شده: -1.0R (۱٪ حساب). پایبندی به مدیریت ریسک.\nورود: {entry:.4f}\n@crypto_digest_ir | #XT_Futures"
-    if event == "SL_BE":
-        return f"🔒 [{symU} {side}] استاپ ریسک‌فری فعال شد.\n⚖️ قیمت: {price:.4f}\n📌 بعد از سیو سود TP1، باقی بدون ضرر بسته شد (Breakeven).\nورود: {entry:.4f}\n@crypto_digest_ir | #XT_Futures"
-    return f"[{symU}] {event} @ {price}"
 
-def scan_symbol(symbol, btc_trend, news_blocked):
-    if news_blocked:
-        return None, "news blocked"
-    kl15 = fetch_klines(symbol, EXEC_INTERVAL, 100)
-    if len(kl15) < 60:
-        return None, "no 15m data"
-    closed = kl15[-2]
-    closes15 = [c["close"] for c in kl15[:-1]]
-    vols15 = [c["vol"] for c in kl15[:-1]]
-    entry = float(closed["close"])
-    rsi = rsi_calc(closes15, 14)
-    atr = atr_calc(kl15[:-1], 14)
-    avg_vol = sum(vols15[-20:]) / 20 if len(vols15) >= 20 else 1
-    vol_ratio = (closed["vol"] / avg_vol) if avg_vol > 0 else 0
-    e20 = ema(closes15[-25:], 20)
-    e50 = ema(closes15[-55:], 50) if len(closes15) >= 55 else e20
-    kl1h = fetch_klines(symbol, MAJOR_INTERVAL, 60)
-    if len(kl1h) < 50:
-        return None, "no 1h trend data"
-    t1h = get_trend([c["close"] for c in kl1h[:-1]])
-    long_ok, _ = is_valid_long(rsi, vol_ratio, t1h, btc_trend)
-    short_ok, _ = is_valid_short(rsi, vol_ratio, t1h, btc_trend)
-    side = None
-    if entry > e20 and e20 > e50 and long_ok:
-        side = "LONG"
-    elif entry < e20 and e20 < e50 and short_ok:
-        side = "SHORT"
-    else:
-        return None, "no setup"
-    if atr <= 0:
-        atr = entry * 0.005
-    sl_dist = atr * 1.5
-    sl = entry - sl_dist if side == "LONG" else entry + sl_dist
-    risk = calc_r_risk_sizing(entry_price=entry, sl_price=sl, equity_usd=EQUITY_USD, risk_pct=RISK_PCT)
-    tp1, tp2, tp3 = build_levels(entry, sl, side)
-    sig = {"symbol": symbol, "side": side, "entry": entry, "sl": sl, "tp1": tp1, "tp2": tp2, "tp3": tp3, "rsi": rsi, "vol_ratio": vol_ratio, "t1h": t1h, "btc": btc_trend, "risk": risk}
-    return sig, "OK"
+def format_flat_radar(btc_price: float, btc_trend: str, news_status: str) -> str:
+    now_str = tehran_now().strftime("%H:%M")
+    btc_str = fmt_price(btc_price) if btc_price > 0 else "نامشخص"
+    return (
+        f"📡 <b>رادار ۲ ساعته بازار فیوچرز (بدون پوزیشن باز)</b>\n"
+        f"⏰ ساعت <code>{now_str}</code> تهران\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"₿ قیمت لحظه‌ای BTC: <code>${btc_str}</code>\n"
+        f"📈 روند ۱ ساعته BTC: <code>{btc_trend}</code>\n"
+        f"📰 سپر اخبار اقتصادی: <code>{news_status}</code>\n"
+        f"🔎 ۱۰ جفت‌ارز اصلی با فیلتر MTF (۱۵ دقیقه + ۱ ساعت) در حال رصد هستند.\n"
+        f"<i>هیچ ورود هیجانی بدون تایید حجم و روند صادر نمی‌شود.</i>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🆔 @crypto_digest_ir"
+    )
+
+
+def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
+    try:
+        if os.path.exists(pulse_file):
+            with open(pulse_file, "r", encoding="utf-8") as f:
+                return float(f.read().strip() or 0)
+    except Exception:
+        pass
+    return 0.0
+
+
+def write_last_pulse(ts: float, pulse_file: str = PULSE_FILE):
+    os.makedirs(os.path.dirname(pulse_file) or ".", exist_ok=True)
+    with open(pulse_file, "w", encoding="utf-8") as f:
+        f.write(str(int(ts)))
+
 
 def main():
     print("[*] MTF 15m/1h futures engine start...")
-    os.makedirs("data", exist_ok=True)
+    has_tg = bool(os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")) and bool(
+        os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID")
+    )
+    can_persist = has_tg or os.getenv("ALLOW_LOCAL_STATE_WRITE") == "1"
+
     positions = load_positions()
     print(f"[*] Loaded active positions: {list(positions.keys())}")
-    btc_kl = fetch_klines("btc_usdt", MAJOR_INTERVAL, 60)
-    btc_trend = get_trend([c["close"] for c in btc_kl[:-1]]) if len(btc_kl) >= 50 else "UNKNOWN"
-    news_blocked, news_msg = check_news_guard()
-    print(f"[*] BTC 1H Trend={btc_trend} | NEWS_GUARD={news_blocked} ({news_msg})")
-    
-    # 1. Check live exits on active positions
-    to_close = []
-    for sym, pos in list(positions.items()):
-        px = fetch_ticker_price(sym)
-        if px <= 0:
-            continue
-        ev, lvl = check_exits(px, pos)
-        if ev:
-            msg = build_exit_message(sym, pos.get("side"), ev, px, pos)
-            print(f"[EXIT-HIT] {sym} {ev} @ {px}")
+
+    btc_trend = get_1h_trend("btc_usdt")
+    news_blocked, news_status = check_news_guard()
+    print(f"[*] BTC 1H Trend={btc_trend} | NEWS_GUARD={news_blocked} ({news_status})")
+
+    live_prices = {}
+    state_changed = False
+
+    for sym in list(positions.keys()):
+        cur_p = get_live_price(sym)
+        if cur_p > 0:
+            live_prices[sym] = cur_p
+        action, updated, realized_r, msg = evaluate_position_lifecycle(sym, positions[sym], cur_p)
+        if action != "HOLD":
+            print(f"[LIFECYCLE] {sym} -> {action} @ {cur_p} ({realized_r:+.2f}R)")
             tg_send(msg)
-            if ev == "TP3":
-                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "TP3_WIN", 2.1)
-                to_close.append(sym)
-            elif ev == "SL":
-                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "SL_LOSS", -1.0)
-                to_close.append(sym)
-            elif ev == "SL_BE":
-                record_trade_history(sym, pos.get("side"), pos.get("entry"), px, "BREAKEVEN", 0.6)
-                to_close.append(sym)
-    for s in to_close:
-        positions.pop(s, None)
-    save_positions(positions)
-
-    # 2. Scan 15m setups
-    for sym in SYMBOLS:
-        if sym in positions:
-            continue
-        try:
-            sig, reason = scan_symbol(sym, btc_trend, news_blocked)
-            if sig:
-                positions[sym] = {
-                    "side": sig["side"],
-                    "entry": sig["entry"],
-                    "sl": sig["sl"],
-                    "tp1": sig["tp1"],
-                    "tp2": sig["tp2"],
-                    "tp3": sig["tp3"],
-                    "risk_usd": sig["risk"]["risk_usd"],
-                    "margin": sig["risk"]["required_margin"],
-                    "leverage": sig["risk"]["safe_leverage"],
-                    "open_time": tehran_now().isoformat(),
-                    "tp1_done": False,
-                    "tp2_done": False
+            state_changed = True
+            if updated is None:
+                exit_map = {
+                    "CLOSED_SL": "SL",
+                    "CLOSED_BE": "TP1_BE",
+                    "CLOSED_TRAIL": "TP2_TRAIL",
+                    "CLOSED_TP3": "TP3",
                 }
-                save_positions(positions)
-                msg = build_entry_message(sym, sig["side"], sig["entry"], sig["tp1"], sig["tp2"], sig["tp3"], sig["sl"], sig["rsi"], sig["vol_ratio"], sig["t1h"], sig["btc"], sig["risk"])
-                print(f"[ENTRY-FOUND] {sym} {sig['side']} @ {sig['entry']}")
-                tg_send(msg)
+                if can_persist:
+                    log_closed_trade(sym, positions[sym], cur_p, realized_r, exit_map.get(action, action))
+                positions.pop(sym, None)
             else:
-                print(f"[-] {sym}: {reason}")
-        except Exception as e:
-            print(f"[!] scan {sym}: {e}")
-    save_positions(positions)
+                positions[sym] = updated
+        elif cur_p > 0:
+            positions[sym]["last_price"] = cur_p
 
-    # 3. Guaranteed 2-Hour Smart Radar Pulse
-    try:
-        now = tehran_now()
-        last = 0
-        if os.path.exists(PULSE_FILE):
-            last = float(open(PULSE_FILE).read().strip() or 0)
-            
-        if time.time() - last > 7200:
-            if positions:
-                # Active positions pulse
-                pos_lines = []
-                for sym, p in positions.items():
-                    px = fetch_ticker_price(sym)
-                    side_emoji = "🟢" if p["side"]=="LONG" else "🔴"
-                    pnl_r = "+0.0R"
-                    if px > 0 and p["entry"] > 0:
-                        diff = (px - p["entry"]) if p["side"]=="LONG" else (p["entry"] - px)
-                        r_est = diff / abs(p["entry"] - p["sl"]) if abs(p["entry"] - p["sl"]) > 0 else 0
-                        pnl_r = f"{r_est:+.2f}R"
-                    tp_status = "در انتظار TP1" if not p["tp1_done"] else ("سیو سود ۵۰٪ + ریسک‌فری" if not p["tp2_done"] else "سیو سود ۷۵٪")
-                    pos_lines.append(f"◾ {side_emoji} #{sym.replace('_usdt','').upper()}: ورود {p['entry']} | فعلی {px} | وضعیت: {tp_status} ({pnl_r})")
-                
-                msg = f"📡 دیده‌بان وضعیت پوزیشن‌های فعال فیوچرز\n⏰ {now.strftime('%H:%M')} تهران\n" + "\n".join(pos_lines) + f"\n\n◾ روند ماژور BTC: {btc_trend}\n◾ استراتژی: R-Based پایدار | پایش بعدی: ۵ دقیقه بعد\n@crypto_digest_ir | #XT_Futures"
-                tg_send(msg)
-                open(PULSE_FILE,"w").write(str(time.time()))
-            else:
-                # Flat radar pulse
-                msg = f"📡 رادار دیده‌بان فیوچرز MTF (15m + 1H)\n⏰ {now.strftime('%H:%M')} تهران\n◾ بازار در کندل‌های ۱۵دقیقه ستاپ جدیدی با تایید حجم و مومنتوم نداشت.\n◾ روند ماژور BTC: {btc_trend} | تقویم خبر: {news_msg}\n◾ ۱۰ نماد برتر زیر پایش مداوم قرار دارند.\n@crypto_digest_ir | #XT_Futures"
-                tg_send(msg)
-                open(PULSE_FILE,"w").write(str(time.time()))
-    except Exception as e:
-        print(f"[!] pulse error: {e}")
-        
+    if not news_blocked and btc_trend in ("BULLISH", "BEARISH"):
+        for sym in SYMBOLS:
+            if sym in positions:
+                continue
+            try:
+                setup = scan_symbol_setup(sym, btc_trend)
+                if not setup:
+                    print(f"[-] {sym}: no setup")
+                    continue
+                print(f"[ENTRY-FOUND] {sym} {setup['side']} @ {setup['entry']}")
+                msg = format_entry_signal(setup)
+                delivered = tg_send(msg)
+                if delivered or can_persist:
+                    s = setup["sizing"]
+                    positions[sym] = normalize_position(sym, {
+                        "symbol": sym,
+                        "side": setup["side"],
+                        "entry": setup["entry"],
+                        "sl": setup["sl"],
+                        "initial_sl": setup["sl"],
+                        "tp1": setup["tp1"],
+                        "tp2": setup["tp2"],
+                        "tp3": setup["tp3"],
+                        "risk_usd": s["risk_usd"],
+                        "margin": s["required_margin"],
+                        "leverage": s["safe_leverage"],
+                        "open_time": tehran_now().strftime("%Y-%m-%d %H:%M"),
+                        "last_price": setup["entry"],
+                    })
+                    live_prices[sym] = setup["entry"]
+                    state_changed = True
+            except Exception as e:
+                print(f"[!] scan {sym}: {e}")
+    else:
+        print(f"[*] New entries paused: BTC={btc_trend}, News={news_status}")
+
+    now_ts = time.time()
+    last_pulse = read_last_pulse()
+    if last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC:
+        if positions:
+            for sym in positions:
+                if sym not in live_prices or live_prices[sym] <= 0:
+                    p = get_live_price(sym)
+                    if p > 0:
+                        live_prices[sym] = p
+            radar_msg = format_active_radar(positions, live_prices, btc_trend)
+        else:
+            btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
+            radar_msg = format_flat_radar(btc_p, btc_trend, news_status)
+        if tg_send(radar_msg) and can_persist:
+            write_last_pulse(now_ts)
+            print("[+] 2-hour radar pulse delivered & timestamp saved.")
+
+    if can_persist and (state_changed or positions):
+        save_positions(positions)
+
     print("[+] MTF engine run completed.")
-    return 0
+
 
 if __name__ == "__main__":
-    sys.exit(main())
+    main()
