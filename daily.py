@@ -57,6 +57,7 @@ def send_telegram_msg(text: str, pin: bool = True) -> bool:
                     json={"chat_id": CHANNEL_ID, "message_id": msg_id, "disable_notification": True},
                     timeout=10
                 )
+            print(f"[+] پالس بامدادی بازار با موفقیت در کانال {CHANNEL_ID} منتشر و پین شد (Message ID: {msg_id})")
             return True
     except Exception as e:
         print(f"❌ Error sending daily pulse: {e}")
@@ -143,12 +144,12 @@ def build_morning_pulse() -> str:
     
     # داده‌های طلا و ارز از موتور آربیتراژ
     import iran_arbitrage_engine as iae
-    metrics = iae.calculate_market_metrics() or {}
+    metrics = iae.fetch_all_market_data() or {}
     
     paxg_usd = metrics.get("paxg_usd", 0.0)
     usdt_toman = metrics.get("usdt_toman", 0.0)
-    gold18k = metrics.get("market_18k", 0.0)
-    emami = metrics.get("market_emami", 0.0)
+    gold18k = metrics.get("gold18_toman", 0.0)
+    emami = metrics.get("emami_toman", 0.0)
     bubble_pct = metrics.get("emami_bubble_pct", 0.0)
     
     # نوار بصری شاخص ترس و طمع
@@ -165,7 +166,7 @@ def build_morning_pulse() -> str:
         f"▫️ هر گرم طلای ۱۸ عیار: <code>{gold18k:,.0f}</code> تومان\n"
         f"▫️ سکه تمام امامی: <code>{emami:,.0f}</code> تومان (<b>{bubble_pct:.1f}%</b> حباب)\n\n"
         f"😱 <b>شاخص ترس و طمع کریپتو (Fear & Greed):</b>\n"
-        f"{format_fng_bar(fg_val)} <b>{fng_val}/100</b> — {fng_text}\n\n"
+        f"{format_fng_bar(fng_val)} <b>{fng_val}/100</b> — {fng_text}\n\n"
     )
     
     # تقویم اقتصادی امروز
