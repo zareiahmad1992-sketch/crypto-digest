@@ -5,7 +5,7 @@ Scans perpetual futures for extreme funding rate anomalies and posts actionable 
 import os, json, time, requests
 from datetime import datetime, timezone, timedelta
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9156762955:AAHXLK1__cJO3RXfK-loGLB5cyIu3X7kH1w")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585")
 DATA_DIR = os.path.join(os.path.dirname(__file__), "data")
 STATE_FILE = os.path.join(DATA_DIR, "derivatives_state.json")

@@ -172,73 +172,25 @@ class RobustSizingDict(dict):
         return super().get(key, 0.0)
 
 
-def calc_r_risk_sizing(entry_price: float, sl_price: float, equity: float = 1000.0, risk_pct: float = 1.0, **kwargs):
-    if "equity_usd" in kwargs:
-        equity = float(kwargs["equity_usd"])
-    if "risk_percent" in kwargs:
-        risk_pct = float(kwargs["risk_percent"])
-    
-    ep = float(entry_price or 0.0)
-    sp = float(sl_price or 0.0)
-    eq = float(equity or 1000.0)
-    rp = float(risk_pct or 1.0)
-    
-    if ep <= 0 or sp <= 0 or abs(ep - sp) < 1e-12:
-        return RobustSizingDict({
-            "risk_usd": 0.0,
-            "risk_amount": 0.0,
-            "risk_pct": rp,
-            "equity": eq,
-            "position_size_usd": 0.0,
-            "pos_size_usd": 0.0,
-            "position_size": 0.0,
-            "notional_usd": 0.0,
-            "position_value": 0.0,
-            "leverage": 1,
-            "safe_leverage": 1,
-            "suggested_leverage": 1,
-            "max_leverage": 1,
-            "margin_isolated": 0.0,
-            "required_margin": 0.0,
-            "margin_usd": 0.0,
-            "margin": 0.0,
-            "sl_dist_pct": 0.0,
-            "sl_dist": 0.0,
-        })
-    
-    risk_usd = round(eq * (rp / 100.0), 2)
-    sl_dist_pct = abs(ep - sp) / ep
-    sl_dist = abs(ep - sp)
-    
-    pos_notional = risk_usd / max(sl_dist_pct, 1e-6)
-    pos_coin = pos_notional / ep
-    
-    raw_leverage = math.ceil(pos_notional / eq)
-    safe_leverage = max(1, min(int(raw_leverage), 30))
-    margin_isolated = round(pos_notional / safe_leverage, 2)
-    
-    return RobustSizingDict({
-        "risk_usd": risk_usd,
-        "risk_amount": risk_usd,
-        "risk_pct": rp,
-        "equity": eq,
-        "position_size_usd": round(pos_notional, 2),
-        "pos_size_usd": round(pos_notional, 2),
-        "position_size": round(pos_coin, 4),
-        "notional_usd": round(pos_notional, 2),
-        "position_value": round(pos_notional, 2),
-        "leverage": safe_leverage,
-        "safe_leverage": safe_leverage,
-        "suggested_leverage": safe_leverage,
-        "max_leverage": 30,
-        "margin_isolated": margin_isolated,
-        "required_margin": margin_isolated,
-        "margin_usd": margin_isolated,
-        "margin": margin_isolated,
-        "sl_dist_pct": round(sl_dist_pct * 100.0, 2),
-        "sl_dist": round(sl_dist, 4),
-    })
-
+def calc_r_risk_sizing(equity: float, risk_pct: float, entry: float, sl: float, max_lev: int = 30) -> dict:
+    if entry <= 0 or sl <= 0 or entry == sl or equity <= 0:
+        return {"pos_size_usd": 0.0, "leverage": 1, "margin_required": 0.0, "risk_usd": 0.0}
+    risk_usd = equity * (risk_pct / 100.0)
+    price_dist = abs(entry - sl) / entry
+    fee_rate_roundtrip = 0.0008 # 0.04% taker entry + 0.04% exit
+    total_loss_pct_per_unit = price_dist + fee_rate_roundtrip
+    if total_loss_pct_per_unit <= 0:
+        return {"pos_size_usd": 0.0, "leverage": 1, "margin_required": 0.0, "risk_usd": 0.0}
+    pos_size_usd = risk_usd / total_loss_pct_per_unit
+    raw_lev = pos_size_usd / equity
+    leverage = max(1, min(int(raw_lev), max_lev))
+    margin_required = pos_size_usd / leverage
+    return {
+        "pos_size_usd": round(pos_size_usd, 2),
+        "leverage": leverage,
+        "margin_required": round(margin_required, 2),
+        "risk_usd": round(risk_usd, 2)
+    }
 
 def calc_tp_targets(entry: float, sl: float, side: str = "LONG") -> dict:
     ep = float(entry)

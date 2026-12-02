@@ -5,7 +5,7 @@ Broadcasts upcoming major token unlocks every Monday.
 import os, requests
 from datetime import datetime, timezone, timedelta
 
-BOT_TOKEN = os.getenv("BOT_TOKEN", "9156762955:AAHXLK1__cJO3RXfK-loGLB5cyIu3X7kH1w")
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585")
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 
