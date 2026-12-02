@@ -1,3 +1,4 @@
+import html
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
@@ -720,7 +721,7 @@ def scan_symbol_setup(sym: str, btc_trend: str, diag: dict = None) -> dict:
 
     if avg_vol <= 0 or cur_vol < avg_vol * 1.2 or atr <= 0:
         if diag is not None:
-            diag["reason"] = f"حجم ناکافی ({vol_ratio:.2f}x < ۱.۲x میانگین ۲۰ کندل)"
+            diag["reason"] = f"حجم ناکافی ({vol_ratio:.2f}x کمتر از ۱.۲x میانگین ۲۰ کندل)"
         return {}
 
     side = ""
