@@ -549,7 +549,8 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
     tp2 = float(pos["tp2"])
     tp3 = float(pos["tp3"])
     coin = sym.replace("_usdt", "").upper()
-    side_fa = "🟢 #LONG" if is_long else "🔴 #SHORT"
+    side_icon = "🟢" if is_long else "🔴"
+    side_fa = f"{side_icon} <b>{side}</b>"
 
     sl_hit = (cur_price <= sl) if is_long else (cur_price >= sl)
     tp1_hit = (cur_price >= tp1) if is_long else (cur_price <= tp1)
@@ -559,11 +560,14 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
     if not pos["tp1_done"]:
         if sl_hit:
             msg = (
-                f"🛑 <b>فعال شدن حد ضرر (SL)</b>\n"
-                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-                f"🔹 ورود: <code>{fmt_price(entry)}</code> | خروج: <code>{fmt_price(cur_price)}</code>\n"
-                f"📉 نتیجه ثبت‌شده: <code>-1.00R</code>\n"
-                f"🛡 مدیریت سرمایه دقیق از سرمایه محافظت کرد.\n"
+                f"🛑 <b>گزارش فعال شدن حد ضرر (Stop Loss)</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+                f"🔹 <b>نقطه ورود:</b> <code>${fmt_price(entry)}</code>\n"
+                f"🔻 <b>نقطه خروج:</b> <code>${fmt_price(cur_price)}</code>\n"
+                f"📉 <b>نتیجه ثبت‌شده:</b> <code>-1.00R</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"🛡 <i>پایبندی سخت‌گیرانه به حد ضرر مانع از افت بیشتر سرمایه شد.</i>\n"
                 f"🆔 @crypto_digest_ir"
             )
             return ("CLOSED_SL", None, -1.0, msg)
@@ -574,11 +578,13 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
             pos["be_active"] = True
             pos["sl"] = be_sl
             msg = (
-                f"🎯 <b>تارگت اول (TP1) تاچ شد! (+1.2R)</b>\n"
-                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-                f"🔹 قیمت فعلی: <code>{fmt_price(cur_price)}</code>\n"
-                f"✅ اقدام: <b>۵۰٪ حجم</b> سیو سود شد.\n"
-                f"🛡 حد ضرر به نقطه ورود امن (Breakeven) منتقل شد: <code>{fmt_price(be_sl)}</code>\n"
+                f"🎯 <b>تارگت اول (TP1) با موفقیت تاچ شد!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+                f"🔹 <b>قیمت خروج پله‌ای:</b> <code>${fmt_price(cur_price)}</code> (<code>+1.20R</code>)\n"
+                f"✅ <b>اقدام معاملاتی:</b> <b>۵۰٪ حجم پوزیشن</b> سیو سود شد.\n"
+                f"🛡 <b>ریسک‌فری:</b> حد ضرر به نقطه ورود امن (BE) منتقل شد: <code>${fmt_price(be_sl)}</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"🆔 @crypto_digest_ir"
             )
             return ("TP1", pos, 0.60, msg)
@@ -588,10 +594,12 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
     if not pos["tp2_done"]:
         if sl_hit:
             msg = (
-                f"🛡 <b>خروج باقیمانده روی نقطه ریسک‌فری (BE)</b>\n"
-                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-                f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
-                f"✅ برآیند نهایی معامله (با ۵۰٪ سیو سود TP1): <code>+0.60R</code>\n"
+                f"🛡 <b>خروج باقیمانده پوزیشن در نقطه ریسک‌فری (BE)</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+                f"🔹 <b>قیمت خروج:</b> <code>${fmt_price(cur_price)}</code>\n"
+                f"✅ <b>برآیند نهایی کل معامله:</b> <code>+0.60R</code> <i>(با احتساب ۵۰٪ سود TP1)</i>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"🆔 @crypto_digest_ir"
             )
             return ("CLOSED_BE", None, 0.60, msg)
@@ -600,11 +608,13 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
             pos["tp2_done"] = True
             pos["sl"] = tp1
             msg = (
-                f"🎯🎯 <b>تارگت دوم (TP2) تاچ شد! (+2.5R)</b>\n"
-                f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-                f"🔹 قیمت فعلی: <code>{fmt_price(cur_price)}</code>\n"
-                f"✅ اقدام: <b>۲۵٪ دیگر</b> سیو سود شد.\n"
-                f"🔒 حد ضرر روی TP1 قفل شد: <code>{fmt_price(tp1)}</code> (۲۵٪ نهایی برای TP3)\n"
+                f"🎯🎯 <b>تارگت دوم (TP2) با موفقیت تاچ شد!</b>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
+                f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+                f"🔹 <b>قیمت خروج پله‌ای:</b> <code>${fmt_price(cur_price)}</code> (<code>+2.50R</code>)\n"
+                f"✅ <b>اقدام معاملاتی:</b> <b>۲۵٪ دیگر</b> سیو سود شد (مجموعاً ۷۵٪ خروج).\n"
+                f"🔒 <b>قفل سود:</b> حد ضرر ۲۵٪ باقیمانده روی TP1 قفل شد: <code>${fmt_price(tp1)}</code>\n"
+                f"━━━━━━━━━━━━━━━━━━━━━\n"
                 f"🆔 @crypto_digest_ir"
             )
             return ("TP2", pos, 1.23, msg)
@@ -615,10 +625,12 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
         rem_r = calc_floating_r(pos, cur_price)
         total_r = round(0.5 * 1.2 + 0.25 * 2.5 + 0.25 * max(1.2, rem_r), 2)
         msg = (
-            f"🔒 <b>بسته شدن ۲۵٪ نهایی روی سود قفل‌شده</b>\n"
-            f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-            f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
-            f"🏆 برآیند نهایی کل پوزیشن: <code>+{total_r:.2f}R</code>\n"
+            f"🔒 <b>بسته شدن ۲۵٪ نهایی پوزیشن روی سود قفل‌شده</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+            f"🔹 <b>قیمت خروج:</b> <code>${fmt_price(cur_price)}</code>\n"
+            f"🏆 <b>برآیند نهایی کل پوزیشن:</b> <code>+{total_r:.2f}R</code>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"🆔 @crypto_digest_ir"
         )
         return ("CLOSED_TRAIL", None, total_r, msg)
@@ -626,10 +638,13 @@ def evaluate_position_lifecycle(sym: str, pos: dict, cur_price: float) -> tuple:
     if tp3_hit:
         total_r = round(0.5 * 1.2 + 0.25 * 2.5 + 0.25 * 4.0, 2)
         msg = (
-            f"🏆🔥 <b>فول تارگت! تارگت سوم (TP3) تاچ شد! (+4.0R)</b>\n"
-            f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-            f"🔹 قیمت خروج: <code>{fmt_price(cur_price)}</code>\n"
-            f"💰 برآیند نهایی کل پوزیشن: <code>+{total_r:.2f}R</code>\n"
+            f"🏆🔥 <b>تارگت نهایی (TP3) تاچ شد! (فول تارگت)</b>\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
+            f"💎 <b>نماد:</b> <code>#{coin}USDT</code> ({side_fa})\n"
+            f"🔹 <b>قیمت خروج:</b> <code>${fmt_price(cur_price)}</code> (<code>+4.00R</code>)\n"
+            f"💰 <b>برآیند نهایی کل پوزیشن:</b> <code>+{total_r:.2f}R</code>\n"
+            f"🏆 معامله با حداکثر بازدهی طبق تارگت‌های تحلیلی بسته شد.\n"
+            f"━━━━━━━━━━━━━━━━━━━━━\n"
             f"🆔 @crypto_digest_ir"
         )
         return ("CLOSED_TP3", None, total_r, msg)
@@ -713,22 +728,25 @@ def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
 def format_entry_signal(setup: dict) -> str:
     coin = setup["symbol"].replace("_usdt", "").upper()
     side = setup["side"]
-    side_fa = "🟢 #LONG" if side == "LONG" else "🔴 #SHORT"
+    side_icon = "🟢" if side == "LONG" else "🔴"
+    side_fa = "خرید (LONG)" if side == "LONG" else "فروش (SHORT)"
     s = setup["sizing"]
     return (
-        f"⚡ <b>سیگنال الگوریتمی فیوچرز [MTF 15m/1H]</b>\n"
+        f"⚡ <b>سیگنال جدید فیوچرز [MTF 15m/1H]</b>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💎 نماد: {side_fa} ( #{coin}USDT )\n"
-        f"🔹 قیمت ورود: <code>{fmt_price(setup['entry'])}</code> <i>(کندل بسته‌شده ۱۵دقیقه)</i>\n"
-        f"🎯 تارگت اول (۵۰٪ - TP1): <code>{fmt_price(setup['tp1'])}</code> (+1.2R | انتقال SL به ورود)\n"
-        f"🎯 تارگت دوم (۲۵٪ - TP2): <code>{fmt_price(setup['tp2'])}</code> (+2.5R | قفل SL روی TP1)\n"
-        f"🏆 تارگت سوم (۲۵٪ - TP3): <code>{fmt_price(setup['tp3'])}</code> (+4.0R)\n"
-        f"🛑 حد ضرر (SL): <code>{fmt_price(setup['sl'])}</code> ({s['sl_dist_pct']}%)\n"
+        f"💎 <b>جفت‌ارز:</b> <code>#{coin}USDT</code>\n"
+        f"🧭 <b>جهت معامله:</b> {side_icon} <b>{side_fa}</b>\n"
+        f"🔹 <b>نقطه ورود:</b> <code>${fmt_price(setup['entry'])}</code> <i>(کندل تایید ۱۵دقیقه)</i>\n"
+        f"🎯 <b>تارگت اول (۵۰٪):</b> <code>${fmt_price(setup['tp1'])}</code> (+1.2R | انتقال SL به ورود)\n"
+        f"🎯 <b>تارگت دوم (۲۵٪):</b> <code>${fmt_price(setup['tp2'])}</code> (+2.5R | قفل SL روی TP1)\n"
+        f"🏆 <b>تارگت سوم (۲۵٪):</b> <code>${fmt_price(setup['tp3'])}</code> (+4.0R)\n"
+        f"🛑 <b>حد ضرر (SL):</b> <code>${fmt_price(setup['sl'])}</code> ({s['sl_dist_pct']}%)\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⚖️ <b>مدیریت سرمایه (ایزوله | ریسک ۱R):</b>\n"
-        f"• اهرم ایمن پیشنهادی: <code>{s['safe_leverage']}x</code> (Isolated)\n"
-        f"• مارجین به ازای هر ۱۰۰۰$: <code>${s['required_margin']}</code> | ریسک ثابت: <code>${s['risk_usd']}</code>\n"
-        f"• تایید تکنیکال: RSI={setup['rsi']} | حجم={setup['vol_ratio']}x میانگین\n"
+        f"⚖️ <b>تنظیمات مدیریت ریسک (ایزوله | ۱R):</b>\n"
+        f"• اهرم پیشنهادی: <code>{s['safe_leverage']}x</code> (Isolated)\n"
+        f"• مارجین تخصیصی: <code>${s['required_margin']}</code> (به‌ازای ۱۰۰۰$ سرمایه)\n"
+        f"• ریسک مجاز: <code>${s['risk_usd']}</code> (۱٪ بالانس)\n"
+        f"• شاخص‌ها: RSI: <code>{setup['rsi']}</code> | حجم: <code>{setup['vol_ratio']}x</code>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🆔 @crypto_digest_ir"
     )
@@ -737,8 +755,8 @@ def format_entry_signal(setup: dict) -> str:
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> str:
     now_str = tehran_now().strftime("%H:%M")
     lines = [
-        f"📡 <b>دیده‌بان وضعیت پوزیشن‌های فعال فیوچرز</b>",
-        f"⏰ ساعت <code>{now_str}</code> تهران | روند ۱ ساعته BTC: <code>{btc_trend}</code>",
+        f"📡 <b>دیده‌بان لحظه‌ای پوزیشن‌های فعال فیوچرز</b>",
+        f"⏰ ساعت <code>{now_str}</code> به‌وقت تهران | روند ۱ ساعته بیت‌کوین: <code>{btc_trend}</code>",
         "━━━━━━━━━━━━━━━━━━━━━",
     ]
     total_float_r = 0.0
@@ -753,29 +771,29 @@ def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> s
             r_now = calc_floating_r(pos, cp)
             total_float_r += r_now
             valid_count += 1
-            price_str = fmt_price(cp)
+            price_str = f"${fmt_price(cp)}"
             r_str = f"{r_now:+.2f}R"
         else:
             price_str = "در حال استعلام"
             r_str = "N/A"
 
         if pos.get("tp2_done"):
-            st = "TP2 خورده - سود روی TP1 قفل"
+            st = "TP2 تاچ شد - سود روی TP1 قفل"
         elif pos.get("tp1_done"):
-            st = "TP1 خورده - ریسک‌فری (BE)"
+            st = "TP1 تاچ شد - ریسک‌فری (BE)"
         else:
-            st = "در انتظار TP1"
+            st = "در جریان (در انتظار TP1)"
 
         lines.append(
-            f"◾ {icon} <b>#{coin}</b> ({side})\n"
-            f"   ورود: <code>{fmt_price(ep)}</code> | فعلی: <code>{price_str}</code> | شناور: <code>{r_str}</code>\n"
+            f"◾ {icon} <b>#{coin}USDT</b> ({side})\n"
+            f"   ورود: <code>${fmt_price(ep)}</code> | فعلی: <code>{price_str}</code> | شناور: <code>{r_str}</code>\n"
             f"   وضعیت: <i>{st}</i>"
         )
 
     lines.append("━━━━━━━━━━━━━━━━━━━━━")
     if valid_count > 0:
-        lines.append(f"📊 مجموع سود/زیان شناور کل: <code>{total_float_r:+.2f}R</code>")
-    lines.append("🛡 رصد لحظه‌ای TP/SL هر ۵ دقیقه فعال است.")
+        lines.append(f"📊 <b>مجموع برآیند شناور کل:</b> <code>{total_float_r:+.2f}R</code>")
+    lines.append("🛡 رصد آنی حد سود و ضرر هر ۵ دقیقه فعال است.")
     lines.append("🆔 @crypto_digest_ir")
     return "\n".join(lines)
 
@@ -784,14 +802,14 @@ def format_flat_radar(btc_price: float, btc_trend: str, news_status: str) -> str
     now_str = tehran_now().strftime("%H:%M")
     btc_str = fmt_price(btc_price) if btc_price > 0 else "نامشخص"
     return (
-        f"📡 <b>رادار ۲ ساعته بازار فیوچرز (بدون پوزیشن باز)</b>\n"
-        f"⏰ ساعت <code>{now_str}</code> تهران\n"
+        f"📡 <b>رادار لحظه‌ای بازار فیوچرز (بدون پوزیشن باز)</b>\n"
+        f"⏰ ساعت <code>{now_str}</code> به‌وقت تهران\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"₿ قیمت لحظه‌ای BTC: <code>${btc_str}</code>\n"
-        f"📈 روند ۱ ساعته BTC: <code>{btc_trend}</code>\n"
-        f"📰 سپر اخبار اقتصادی: <code>{news_status}</code>\n"
-        f"🔎 ۱۰ جفت‌ارز اصلی با فیلتر MTF (۱۵ دقیقه + ۱ ساعت) در حال رصد هستند.\n"
-        f"<i>هیچ ورود هیجانی بدون تایید حجم و روند صادر نمی‌شود.</i>\n"
+        f"🪙 <b>قیمت بیت‌کوین (BTC):</b> <code>${btc_str}</code>\n"
+        f"📈 <b>روند ۱ ساعته بیت‌کوین:</b> <code>{btc_trend}</code>\n"
+        f"📰 <b>سپر اخبار اقتصادی:</b> <code>{news_status}</code>\n"
+        f"🔎 <b>وضعیت اسکنر:</b> ۱۰ جفت‌ارز اصلی با فیلتر چندزمانه (۱۵دقیقه + ۱ساعت) زیر رصد هستند.\n"
+        f"💡 <i>سیگنال ورود فقط با تایید شکست معتبر، حجم سنگین و مومنتوم صادر می‌شود.</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🆔 @crypto_digest_ir"
     )
