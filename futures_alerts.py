@@ -820,90 +820,58 @@ def format_entry_signal(setup: dict) -> str:
         f"🆔 @crypto_digest_ir"
     )
 
-
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> str:
-    now_str = tehran_now().strftime("%H:%M")
+    trend_emoji = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
     lines = [
-        f"📡 <b>دیده‌بان لحظه‌ای پوزیشن‌های فعال فیوچرز</b>",
-        f"⏰ ساعت <code>{now_str}</code> به‌وقت تهران | روند ۱ ساعته بیت‌کوین: <code>{btc_trend}</code>",
-        "━━━━━━━━━━━━━━━━━━━━━",
+        "📡 <b>رادار لحظه‌ای موقعیت‌های فعال | XT Futures</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📊 <b>روند ماکرو بیت‌کوین (1H):</b> {trend_emoji}",
+        f"📌 <b>تعداد پوزیشن‌های باز:</b> {len(positions)} موقعیت",
+        ""
     ]
-    total_float_r = 0.0
-    valid_count = 0
     for sym, pos in positions.items():
-        coin = sym.replace("_usdt", "").upper()
-        side = str(pos["side"]).upper()
-        icon = "🟢" if side == "LONG" else "🔴"
-        ep = float(pos["entry"])
-        cp = float(live_prices.get(sym) or pos.get("last_price") or 0.0)
-        if cp > 0:
-            r_now = calc_floating_r(pos, cp)
-            total_float_r += r_now
-            valid_count += 1
-            price_str = f"${fmt_price(cp)}"
-            r_str = f"{r_now:+.2f}R"
-        else:
-            price_str = "در حال استعلام"
-            r_str = "N/A"
+        side = pos.get("side", "LONG")
+        side_icon = "🟢 LONG" if side == "LONG" else "🔴 SHORT"
+        entry = float(pos.get("entry", 0.0))
+        cur_price = float(live_prices.get(sym, entry))
+        stage = pos.get("stage", "OPEN")
+        display_sym = sym.upper().replace("_", "/")
+        
+        pnl_pct = 0.0
+        if entry > 0 and cur_price > 0:
+            pnl_pct = ((cur_price - entry) / entry * 100.0) if side == "LONG" else ((entry - cur_price) / entry * 100.0)
+        pnl_icon = "🟢" if pnl_pct >= 0 else "🔴"
+        
+        lines.append(f"▫️ <b>{display_sym}</b> | {side_icon}")
+        lines.append(f"  • ورود: {entry} | فعلی: {cur_price}")
+        lines.append(f"  • وضعیت: <b>{stage}</b> | سود/ضرر: {pnl_icon} <b>{pnl_pct:+.2f}%</b>")
+        lines.append("")
 
-        if pos.get("tp2_done"):
-            st = "TP2 تاچ شد - سود روی TP1 قفل"
-        elif pos.get("tp1_done"):
-            st = "TP1 تاچ شد - ریسک‌فری (BE)"
-        else:
-            st = "در جریان (در انتظار TP1)"
-
-        lines.append(
-            f"◾ {icon} <b>#{coin}USDT</b> ({side})\n"
-            f"   ورود: <code>${fmt_price(ep)}</code> | فعلی: <code>{price_str}</code> | شناور: <code>{r_str}</code>\n"
-            f"   وضعیت: <i>{st}</i>"
-        )
-
-    lines.append("━━━━━━━━━━━━━━━━━━━━━")
-    if valid_count > 0:
-        lines.append(f"📊 <b>مجموع برآیند شناور کل:</b> <code>{total_float_r:+.2f}R</code>")
+    lines.append("━━━━━━━━━━━━━━━━━━")
     lines.append("🛡 رصد آنی حد سود و ضرر هر ۵ دقیقه فعال است.")
     lines.append("🆔 @crypto_digest_ir")
     return "\n".join(lines)
 
 
-def format_flat_radar(scans: list, btc_trend: str, now_str: str) -> str:
-    total = len(scans)
-    focus_items = []
-    rest_items = []
-    
-    for s in scans:
-        # If coin has 1H trend or high volume or ATR momentum
-        reason = s.get("reason", "خنثی")
-        sym_clean = s["symbol"].upper().replace("_USDT", "")
-        p_str = fmt_price(s["price"])
-        if s.get("trend") in ["BULLISH", "BEARISH"] or "حجم" in reason or "RSI" in reason:
-            focus_items.append(f"  • <b>{sym_clean}</b> (${p_str}): {reason}")
-        else:
-            rest_items.append(f"<code>{sym_clean}</code>")
-            
+def format_flat_radar(btc_price: float, btc_trend: str, news_guard_status: str, scan_diagnostics: dict = None) -> str:
+    trend_emoji = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ رِنج/خنثی")
+    news_emoji = "🟢 عادی (بدون رویداد مهم)" if "Clear" in str(news_guard_status) else f"🔴 فعال ({news_guard_status})"
+
     lines = [
-        "🛰 <b>رادار پایش ساعتی بازار | ۳۲ جفت‌ارز XT</b>",
-        f"⏰ زمان: <code>{now_str}</code> (تهران)",
-        f"👑 روند لیدر (BTC 1H): <b>{btc_trend}</b>",
-        f"📊 وضعیت کلی: <b>{total} جفت‌ارز در حال رصد فعال</b>",
-        "",
+        "📡 <b>رادار دیده‌بان کریپتو | XT Futures (15m/1H)</b>",
         "━━━━━━━━━━━━━━━━━━",
-        "🎯 <b>ارزهای در کانون توجه (تحرکات نزدیک به ستاپ):</b>"
+        "⏳ <b>وضعیت موتور:</b> پایش پیوسته ۳۲ جفت‌ارز",
+        f"📊 <b>روند ماکرو بیت‌کوین (1H):</b> {trend_emoji}",
+        f"💵 <b>قیمت بیت‌کوین:</b> ${btc_price:,.1f}" if btc_price > 0 else "💵 <b>قیمت بیت‌کوین:</b> در حال دریافت...",
+        f"🛡 <b>سپر اخبار اقتصادی:</b> {news_emoji}",
+        "",
+        "🔎 <b>وضعیت بازار و ستاپ‌ها:</b>",
+        "• ستاپ فعال در این کندل ثبت نشد (حفظ سرمایه اولویت اول است).",
+        "• به محض همگرایی حجم، EMA و تاییدیه شکست، سیگنال صادر می‌شود.",
+        "━━━━━━━━━━━━━━━━━━",
+        "🛡 <i>رصد آنی حد سود و ضرر هر ۵ دقیقه فعال است.</i>",
+        "🆔 @crypto_digest_ir"
     ]
-    
-    if focus_items:
-        lines.extend(focus_items[:10])
-    else:
-        lines.append("  <i>تمامی جفت‌ارزها در محدوده تثبیت و رِنج کامل هستند.</i>")
-        
-    lines.extend([
-        "",
-        "💤 <b>سایر ارزها در فاز استراحت و کم‌نوسان:</b>",
-        "  " + " • ".join(rest_items) if rest_items else "  ندارد",
-        "━━━━━━━━━━━━━━━━━━",
-        "💡 <i>به محض تایید حجم و همگرایی اندیکاتورها، سیگنال ورود صادر می‌شود.</i>"
-    ])
     return "\n".join(lines)
 
 
