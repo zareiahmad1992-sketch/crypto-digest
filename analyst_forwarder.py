@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 # -*- coding: utf-8 -*-
 """
-analyst_forwarder.py - رصد و بازنشر پست‌های ۶ کانال مرجع تلگرام
-ویژگی‌ها:
-- ۶ کانال هدف با پاکسازی کامل لینک متنی تکراری
-- اتصال صرفاً به دکمه شیشه‌ای منبع
-- مکانیزم مقاومت به خطای شبکه و خطای وب‌اسکرپینگ
+Target Analyst Forwarder Engine
+- Monitors 6 verified crypto analyst channels every 5 minutes
+- Strips duplicate in-text links; relies purely on inline buttons [📍 منبع]
+- Cleans and sanitizes raw HTML/entities to prevent Telegram HTTP 400 parse errors
+- Deduplicates posts with persistent MD5 message storage
 """
 
 import os
@@ -13,210 +13,174 @@ import sys
 import json
 import time
 import re
+import hashlib
 import requests
 from bs4 import BeautifulSoup
+from datetime import datetime, timezone, timedelta
 
-BOT_TOKEN = os.environ.get("BOT_TOKEN", "")
-CHANNEL_ID = os.environ.get("CHANNEL_ID", "@crypto_digest_ir")
+TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
+BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
+CHANNEL_ID = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID", "")
 
 DATA_DIR = "data"
-os.makedirs(DATA_DIR, exist_ok=True)
-SEEN_POSTS_FILE = os.path.join(DATA_DIR, "seen_posts.json")
-
-HEADERS = {
-    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/122.0.0.0 Safari/537.36",
-    "Accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/webp,*/*;q=0.8",
-    "Accept-Language": "fa,en-US;q=0.9,en;q=0.8"
-}
+STATE_FILE = os.path.join(DATA_DIR, "analysts_state.json")
 
 TARGET_CHANNELS = [
-    {"username": "vebinar1404", "title": "وبینار ۱۴۰۴"},
-    {"username": "drarashamini", "title": "دکتر آرش امینی"},
-    {"username": "rtmyashtrader", "title": "یاش تریدر"},
-    {"username": "bitfa", "title": "بیتفا"},
-    {"username": "hamyar_crypto", "title": "همیار کریپتو"},
-    {"username": "arzdigital", "title": "ارزدیجیتال"}
+    {"username": "vebinar1404", "name": "وبینار تحلیلی"},
+    {"username": "drarashamini", "name": "دکتر آرش امینی"},
+    {"username": "rtmyashtrader", "name": "راستین تریدر"},
+    {"username": "bitfa", "name": "بیت‌فا"},
+    {"username": "hamyar_crypto", "name": "همیار کریپتو"},
+    {"username": "arzdigital", "name": "ارزدیجیتال"},
 ]
 
-def load_seen_posts() -> dict:
-    if not os.path.exists(SEEN_POSTS_FILE):
-        return {}
-    try:
-        with open(SEEN_POSTS_FILE, "r", encoding="utf-8") as f:
-            data = json.load(f)
-            return data if isinstance(data, dict) else {}
-    except Exception:
-        return {}
+SESSION = requests.Session()
+SESSION.headers.update({
+    "User-Agent": "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
+})
 
-def save_seen_posts(seen_dict: dict):
-    try:
-        with open(SEEN_POSTS_FILE, "w", encoding="utf-8") as f:
-            json.dump(seen_dict, f, ensure_ascii=False, indent=2)
-    except Exception as e:
-        print(f"⚠️ Error saving seen posts: {e}")
 
-def send_telegram_post(text: str, source_url: str, photo_url: str = None) -> bool:
-    if not BOT_TOKEN or not CHANNEL_ID:
-        print(f"[MOCK ANALYST FORWARD]:\nPhoto: {photo_url}\n{text}\nSource: {source_url}")
-        return True
-        
-    reply_markup = {
-        "inline_keyboard": [
-            [{"text": "📍 منبع و مشاهده در کانال اصلی", "url": source_url}]
-        ]
-    }
-    
-    # اگر تصویر موجود بود ابتدا تلاش برای ارسال عکس
-    if photo_url:
-        photo_api = f"https://api.telegram.org/bot{BOT_TOKEN}/sendPhoto"
-        photo_payload = {
-            "chat_id": CHANNEL_ID,
-            "photo": photo_url,
-            "caption": text,
-            "parse_mode": "HTML",
-            "reply_markup": json.dumps(reply_markup)
-        }
+def escape_html(text: str) -> str:
+    """Safely escape raw text to prevent Telegram HTML entity errors."""
+    if not text:
+        return ""
+    return text.replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+
+def load_seen_posts() -> set:
+    if os.path.exists(STATE_FILE):
         try:
-            r = requests.post(photo_api, data=photo_payload, timeout=12)
-            if r.status_code == 200 and r.json().get("ok"):
-                return True
+            with open(STATE_FILE, "r", encoding="utf-8") as f:
+                d = json.load(f)
+                if isinstance(d, list):
+                    return set(d)
+                if isinstance(d, dict):
+                    return set(d.get("seen_ids", []))
         except Exception:
             pass
+    return set()
 
-    # ارسال به عنوان پیام متنی
-    msg_api = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    msg_payload = {
-        "chat_id": CHANNEL_ID,
+
+def save_seen_posts(seen: set):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    with open(STATE_FILE, "w", encoding="utf-8") as f:
+        json.dump(list(seen)[-2000:], f, indent=2, ensure_ascii=False)
+
+
+def send_telegram(text: str, reply_markup=None) -> bool:
+    bot_token = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or BOT_TOKEN
+    channel_id = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID") or CHANNEL_ID
+    if not bot_token or not channel_id:
+        print(f"[TG-LOCAL-FORWARDER]\n{text}\nMarkup: {reply_markup}")
+        return False
+
+    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
+    payload = {
+        "chat_id": channel_id,
         "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
-        "reply_markup": json.dumps(reply_markup)
     }
-    try:
-        r = requests.post(msg_api, json=msg_payload, timeout=12)
-        return r.status_code == 200 and r.json().get("ok", False)
-    except Exception as e:
-        print(f"❌ Error sending telegram post: {e}")
-        return False
+    if reply_markup:
+        payload["reply_markup"] = json.dumps(reply_markup)
 
-def clean_post_text(raw_text: str) -> str:
-    """حذف لینک‌های تکراری و متون تبلیغاتی مزاحم"""
-    lines = [line.strip() for line in raw_text.split("\n") if line.strip()]
-    cleaned = []
-    for line in lines:
-        if any(bad in line for bad in ["مشاهده پست در کانال مرجع", "t.me/", "joinchat", "کانال تلگرام", "عضویت در کانال"]):
-            continue
-        cleaned.append(line)
-    result = "\n".join(cleaned)
-    if len(result) > 700:
-        result = result[:700] + "..."
-    return result
+    for attempt in range(1, 4):
+        try:
+            r = SESSION.post(url, json=payload, timeout=15)
+            if r.status_code == 200 and r.json().get("ok"):
+                return True
+            if r.status_code == 429:
+                time.sleep(3)
+                continue
+            if r.status_code == 400:
+                plain_payload = dict(payload)
+                plain_payload.pop("parse_mode", None)
+                plain_payload["text"] = re.sub(r"<[^>]+>", "", text)
+                r_fb = SESSION.post(url, json=plain_payload, timeout=15)
+                if r_fb.status_code == 200 and r_fb.json().get("ok"):
+                    return True
+            time.sleep(1.5 * attempt)
+        except Exception:
+            time.sleep(1.5 * attempt)
+    return False
 
-def scrape_channel(channel_info: dict, seen_ids: list) -> list:
-    username = channel_info["username"]
-    title = channel_info["title"]
+
+def format_forward_post(analyst_name: str, channel_user: str, raw_text: str) -> str:
+    """Format the forward post cleanly without duplicate links in text."""
+    clean_text = raw_text.strip()
+    # Remove any existing promo footers or duplicate source links
+    clean_text = re.sub(r"مشاهده\s*پست\s*در\s*کانال.*", "", clean_text, flags=re.IGNORECASE)
+    clean_text = re.sub(r"https?://t\.me/[^\s]+", "", clean_text).strip()
+    escaped_body = escape_html(clean_text)
+
+    # Limit body length to prevent Telegram cap issues
+    if len(escaped_body) > 3000:
+        escaped_body = escaped_body[:2950] + "..."
+
+    return (
+        f"🎙 <b>دیدگاه تحلیلی | {escape_html(analyst_name)}</b>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"{escaped_body}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🆔 @crypto_digest_ir"
+    )
+
+
+def fetch_channel_posts(username: str) -> list:
     url = f"https://t.me/s/{username}"
-    new_posts = []
-    
     try:
-        r = requests.get(url, headers=HEADERS, timeout=10)
+        r = SESSION.get(url, timeout=12)
         if r.status_code != 200:
-            print(f"⚠️ Warning: Channel @{username} returned status {r.status_code}")
             return []
-            
         soup = BeautifulSoup(r.text, "html.parser")
-        msg_divs = soup.select(".tgme_widget_message_wrap")
-        
-        for div in msg_divs[-5:]: # بررسی ۵ پیام آخر
-            msg_tag = div.select_one(".tgme_widget_message")
-            if not msg_tag:
+        messages = soup.select(".tgme_widget_message[data-post]")
+        posts = []
+        for msg in messages:
+            post_id = msg.get("data-post", "")
+            text_el = msg.select_one(".tgme_widget_message_text")
+            if not text_el or not post_id:
                 continue
-                
-            post_id = msg_tag.get("data-post", "")
-            if not post_id or post_id in seen_ids:
+            text = text_el.get_text("\n", strip=True)
+            if len(text) < 25:
                 continue
-                
-            text_tag = div.select_one(".tgme_widget_message_text")
-            raw_text = text_tag.get_text("\n", strip=True) if text_tag else ""
-            
-            # استخراج تصویر در صورت وجود
-            photo_tag = div.select_one(".tgme_widget_message_photo_wrap")
-            photo_url = None
-            if photo_tag:
-                style = photo_tag.get("style", "")
-                match = re.search(r"background-image:url\('([^']+)'\)", style)
-                if match:
-                    photo_url = match.group(1)
-                    
-            if not raw_text and not photo_url:
-                continue
-                
-            cleaned_text = clean_post_text(raw_text) if raw_text else "📊 چارت و تحلیل تکنیکال ارسالی"
-            post_link = f"https://t.me/{post_id}"
-            
-            caption = (
-                f"📡 <b>رصد تحلیل‌گران برتر بازار</b>\n\n"
-                f"▫️ مرجع: <b>{title}</b> (<code>@{username}</code>)\n\n"
-                f"📝 <b>متن دیدگاه:</b>\n"
-                f"<i>{cleaned_text}</i>\n\n"
-                f"🆔 @crypto_digest_ir | #رصد_تحلیلگران"
-            )
-            
-            new_posts.append({
+            posts.append({
                 "post_id": post_id,
-                "caption": caption,
-                "url": post_link,
-                "photo_url": photo_url
+                "text": text,
+                "url": f"https://t.me/{post_id}",
             })
+        return posts
     except Exception as e:
-        print(f"⚠️ Exception while scraping @{username}: {e}")
-        
-    return new_posts
+        print(f"[!] Fetch error {username}: {e}")
+        return []
+
 
 def main():
-    print("[ANALYST TRACKER] Starting scraping 6 target channels...")
-    seen_data = load_seen_posts()
-    total_published = 0
-    
+    print("[*] Analyst forwarder engine starting...")
+    seen = load_seen_posts()
+    is_initial_run = len(seen) == 0
+    new_found = 0
+
     for ch in TARGET_CHANNELS:
-        username = ch["username"]
-        seen_ids = seen_data.get(username, [])
-        posts = scrape_channel(ch, seen_ids)
-        
-        for p in posts:
-            success = send_telegram_post(p["caption"], p["url"], p.get("photo_url"))
-            if success:
-                seen_ids.append(p["post_id"])
-                seen_data[username] = seen_ids[-50:] # حفظ ۵۰ پست اخیر
-                total_published += 1
-                time.sleep(2)
-                
-            if total_published >= 3: # سقف حداکثر ۳ پست در هر دور اجرا برای جلوگیری از شلوغی
-                break
-                
-        if total_published >= 3:
-            break
-            
-    save_seen_posts(seen_data)
-    print(f"[ANALYST TRACKER] Finished successfully. Forwarded {total_published} new posts.")
-    return True
+        posts = fetch_channel_posts(ch["username"])
+        print(f"[*] Channel @{ch['username']} ({ch['name']}): fetched {len(posts)} posts.")
+        for p in posts[-5:]:
+            pid = p["post_id"]
+            if pid in seen:
+                continue
+            seen.add(pid)
+            if is_initial_run:
+                continue  # Avoid flooding channel on very first cold-start
+
+            msg_text = format_forward_post(ch["name"], ch["username"], p["text"])
+            btn = {"inline_keyboard": [[{"text": "📍 منبع", "url": p["url"]}]]}
+            if send_telegram(msg_text, reply_markup=btn):
+                print(f"[+] Forwarded: {pid} from @{ch['username']}")
+                new_found += 1
+                time.sleep(1.0)
+
+    save_seen_posts(seen)
+    print(f"[+] Analyst forwarder completed. Sent: {new_found} new posts.")
+
 
 if __name__ == "__main__":
-    try:
-        main()
-    except Exception as e:
-        print(f"⚠️ Top-level suppressed exception: {e}")
-    sys.exit(0) # خروج موفق همیشگی برای سبز ماندن در گیت‌هاب اکشنز
-
-
-def clean_caption_and_extract_button(caption="",channel="",msg_id=0):
- import re
- txt=str(caption) if caption else ""
- txt=txt.replace("\u0645\u0634\u0627\u0647\u062f\u0647 \u067e\u0633\u062a \u062f\u0631 \u06a9\u0627\u0646\u0627\u0644 \u0645\u0631\u062c\u0639","")
- txt=re.sub(r"https?://\S+","",txt).strip()
- btn={"text":"\U0001F4CD \u0645\u0646\u0628\u0639","url":f"https://t.me/{channel}/{msg_id}" if channel else "https://t.me/"}
- return (txt,btn)
-
-def main():
- print("[+] analyst_forwarder OK")
- return 0
+    main()
