@@ -1,10 +1,16 @@
 name: Iran Arbitrage & Bubble Engine
+
 on:
   schedule:
-    - cron: '0 6,9,12,15,18 * * *'
+    # 09:30, 12:30, 15:30, 18:30 Tehran Time (UTC+03:30)
+    - cron: '0 6,9,12,15 * * *'
+    # 22:00 Tehran Time (Evening Retrospective - Pinned)
+    - cron: '30 18 * * *'
   workflow_dispatch:
+
 permissions:
   contents: write
+
 jobs:
   arbitrage:
     runs-on: ubuntu-latest
@@ -22,3 +28,13 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: python iran_arbitrage_engine.py
+      - name: Persist Arbitrage State
+        run: |
+          git config --global user.name "github-actions[bot]"
+          git config --global user.email "github-actions[bot]@users.noreply.github.com"
+          git add data/arbitrage_state.json data/rotation_state.json || true
+          if ! git diff --staged --quiet; then
+            git commit -m "chore(state): persist iran arbitrage snapshots [skip ci]"
+            git pull --rebase -X ours origin main || true
+            git push origin main || true
+          fi

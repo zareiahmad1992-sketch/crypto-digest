@@ -25,6 +25,13 @@ HEADERS = {
     "Accept": "application/json, text/plain, */*"
 }
 
+def format_fng_bar(val: int) -> str:
+    """Color-coded 5-block Fear & Greed bar that never renders all empty squares."""
+    v = max(0, min(100, int(val)))
+    filled = max(1, min(5, round(v / 20.0))) if v > 0 else 1
+    color = "🟥" if v < 40 else ("🟨" if v <= 60 else "🟩")
+    return (color * filled) + ("⬜️" * (5 - filled))
+
 def get_tehran_now() -> datetime:
     return datetime.now(TEHRAN_TZ)
 
@@ -158,7 +165,7 @@ def build_morning_pulse() -> str:
         f"▫️ هر گرم طلای ۱۸ عیار: <code>{gold18k:,.0f}</code> تومان\n"
         f"▫️ سکه تمام امامی: <code>{emami:,.0f}</code> تومان (<b>{bubble_pct:.1f}%</b> حباب)\n\n"
         f"😱 <b>شاخص ترس و طمع کریپتو (Fear & Greed):</b>\n"
-        f"[{fng_bar}] <b>{fng_val}/100</b> — {fng_text}\n\n"
+        f"{format_fng_bar(fg_val)} <b>{fng_val}/100</b> — {fng_text}\n\n"
     )
     
     # تقویم اقتصادی امروز
