@@ -27,6 +27,18 @@ XT_BASE = "https://fapi.xt.com/future/market/v1/public/q"
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
 
 DATA_DIR = "data"
+
+def has_write_permission() -> bool:
+    try:
+        test_file = os.path.join(DATA_DIR, ".write_test")
+        with open(test_file, "w") as f:
+            f.write("ok")
+        if os.path.exists(test_file):
+            os.remove(test_file)
+        return True
+    except Exception:
+        return False
+
 POSITIONS_FILE = os.path.join(DATA_DIR, "futures_positions.json")
 LEGACY_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
 PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
