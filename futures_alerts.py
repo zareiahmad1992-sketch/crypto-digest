@@ -39,7 +39,7 @@ SYMBOLS = [
 
 DEFAULT_EQUITY = 1000.0
 DEFAULT_RISK_PCT = 0.01
-PULSE_INTERVAL_SEC = 7200
+PULSE_INTERVAL_SEC = 3600
 
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (CryptoDigestBot/2.0)"})
@@ -666,42 +666,92 @@ def get_1h_trend(sym: str) -> str:
     return "NEUTRAL"
 
 
-def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
+def scan_symbol_setup(sym: str, btc_trend: str, diag: dict = None) -> dict:
+    if diag is not None:
+        diag["symbol"] = sym
+        diag["price"] = 0.0
+        diag["trend"] = "UNKNOWN"
+        diag["reason"] = "نامشخص"
+
     if btc_trend not in ("BULLISH", "BEARISH"):
+        if diag is not None:
+            diag["reason"] = f"روند ۱ساعته بیت‌کوین خنثی است ({btc_trend})"
         return {}
+
     h1_trend = get_1h_trend(sym)
+    if diag is not None:
+        diag["trend"] = h1_trend
+
     if h1_trend != btc_trend:
+        if diag is not None:
+            diag["reason"] = f"روند ۱ساعته ({h1_trend}) همگام با روند بیت‌کوین ({btc_trend}) نیست"
         return {}
 
     kl = get_klines(sym, "15m", 60)
     if len(kl) < 35:
+        if diag is not None:
+            diag["reason"] = "داده‌های کندل ۱۵m ناکافی است"
         return {}
 
     closed_kl = kl[:-1]
     candle = closed_kl[-1]
     closes = [k["close"] for k in closed_kl]
     vols = [k["volume"] for k in closed_kl]
-
     entry = float(candle["close"])
     open_p = float(candle["open"])
+
+    if diag is not None:
+        diag["price"] = entry
+
     if entry <= 0:
+        if diag is not None:
+            diag["reason"] = "قیمت نامعتبر"
         return {}
 
     ema20 = calc_ema(closes, 20)
     rsi = calc_rsi(closes, 14)
     atr = calc_atr(closed_kl, 14)
-    avg_vol = sum(vols[-21:-1]) / 20.0 if len(vols) >= 21 else 0.0
+    avg_vol = sum(vols[-21:-1]) / 20.0 if len(vols) >= 21 else (sum(vols) / len(vols) if vols else 0.0)
     cur_vol = float(candle["volume"])
+    vol_ratio = (cur_vol / avg_vol) if avg_vol > 0 else 0.0
 
     if avg_vol <= 0 or cur_vol < avg_vol * 1.2 or atr <= 0:
+        if diag is not None:
+            diag["reason"] = f"حجم ناکافی ({vol_ratio:.2f}x < ۱.۲x میانگین ۲۰ کندل)"
         return {}
 
     side = ""
-    if h1_trend == "BULLISH" and entry > open_p and entry > ema20 and 52.0 <= rsi <= 78.0:
+    if h1_trend == "BULLISH":
+        if entry <= open_p:
+            if diag is not None:
+                diag["reason"] = f"کندل ۱۵m صعودی بسته نشد (حجم: {vol_ratio:.2f}x)"
+            return {}
+        if entry <= ema20:
+            if diag is not None:
+                diag["reason"] = f"قیمت زیر میانگین EMA20 تایم ۱۵m است (حجم: {vol_ratio:.2f}x)"
+            return {}
+        if not (52.0 <= rsi <= 78.0):
+            if diag is not None:
+                diag["reason"] = f"شاخص RSI در بازه ورود نیست ({rsi:.1f})"
+            return {}
         side = "LONG"
-    elif h1_trend == "BEARISH" and entry < open_p and entry < ema20 and 22.0 <= rsi <= 48.0:
+    elif h1_trend == "BEARISH":
+        if entry >= open_p:
+            if diag is not None:
+                diag["reason"] = f"کندل ۱۵m نزولی بسته نشد (حجم: {vol_ratio:.2f}x)"
+            return {}
+        if entry >= ema20:
+            if diag is not None:
+                diag["reason"] = f"قیمت بالای میانگین EMA20 تایم ۱۵m است (حجم: {vol_ratio:.2f}x)"
+            return {}
+        if not (22.0 <= rsi <= 48.0):
+            if diag is not None:
+                diag["reason"] = f"شاخص RSI در بازه ورود نیست ({rsi:.1f})"
+            return {}
         side = "SHORT"
     else:
+        if diag is not None:
+            diag["reason"] = "عدم تطابق شروط ورود"
         return {}
 
     sl_dist = max(entry * 0.006, min(entry * 0.045, atr * 1.5))
@@ -709,6 +759,10 @@ def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
     sl = round(entry - sl_dist, prec) if side == "LONG" else round(entry + sl_dist, prec)
     targets = calc_tp_targets(entry, sl, side)
     sizing = calc_r_risk_sizing(entry=entry, sl=sl, equity=DEFAULT_EQUITY, risk_pct=DEFAULT_RISK_PCT)
+
+    if diag is not None:
+        diag["reason"] = f"سیگنال {side} تایید شد"
+        diag["side"] = side
 
     return {
         "symbol": sym,
@@ -723,6 +777,7 @@ def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
         "vol_ratio": round(cur_vol / avg_vol, 2),
         "sizing": sizing,
     }
+
 
 
 
@@ -815,21 +870,44 @@ def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> s
     return "\n".join(lines)
 
 
-def format_flat_radar(btc_price: float, btc_trend: str, news_status: str) -> str:
+def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, scan_diagnostics: dict = None) -> str:
     now_str = tehran_now().strftime("%H:%M")
     btc_str = fmt_price(btc_price) if btc_price > 0 else "نامشخص"
+
+    if "BULL" in str(btc_trend).upper():
+        trend_badge = "🟢 صعودی (BULLISH)"
+    elif "BEAR" in str(btc_trend).upper():
+        trend_badge = "🔴 نزولی (BEARISH)"
+    else:
+        trend_badge = "⚪ رنج / خنثی"
+
+    rows = []
+    if scan_diagnostics:
+        for sym, d in scan_diagnostics.items():
+            sym_clean = sym.replace("_usdt", "").upper()
+            p_val = d.get("price", 0.0)
+            p_str = fmt_price(p_val) if p_val > 0 else "---"
+            reason = d.get("reason", "تثبیت در محدوده رنج")
+            rows.append(f"▫️ <code>{sym_clean}/USDT</code> (<code>${p_str}</code>)\n   └ <i>{reason}</i>")
+    symbols_block = "\n".join(rows) if rows else "▫️ تمام نمادهای تحت نظر در وضعیت رنج بدون شکست معتبر هستند."
+
     return (
-        f"📡 <b>رادار لحظه‌ای بازار فیوچرز (بدون پوزیشن باز)</b>\n"
+        f"📡 <b>دیدبان ساعتی وضعیت بازار فیوچرز</b>\n"
         f"⏰ ساعت <code>{now_str}</code> به‌وقت تهران\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🪙 <b>قیمت بیت‌کوین (BTC):</b> <code>${btc_str}</code>\n"
-        f"📈 <b>روند ۱ ساعته بیت‌کوین:</b> <code>{btc_trend}</code>\n"
+        f"📊 <b>روند ۱ ساعته لیدر:</b> {trend_badge}\n"
         f"📰 <b>سپر اخبار اقتصادی:</b> <code>{news_status}</code>\n"
-        f"🔎 <b>وضعیت اسکنر:</b> ۱۰ جفت‌ارز اصلی با فیلتر چندزمانه (۱۵دقیقه + ۱ساعت) زیر رصد هستند.\n"
-        f"💡 <i>سیگنال ورود فقط با تایید شکست معتبر، حجم سنگین و مومنتوم صادر می‌شود.</i>\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🔍 <b>وضعیت تکنیکال ۱۰ نماد تحت رصد:</b>\n\n"
+        f"{symbols_block}\n"
+        f"━━━━━━━━━━━━━━━━━━━━━\n"
+        f"🛡 <b>فیلتر تاییدیه ورود:</b>\n"
+        f"<i>سیگنال ورود فقط با هم‌راستایی روند ۱H، شکست معتبر در کندل ۱۵m و تاییدیه حجم (حداقل ۱.۲x) صادر می‌گردد.</i>\n"
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🆔 @crypto_digest_ir"
     )
+
 
 
 def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
@@ -849,54 +927,93 @@ def write_last_pulse(ts: float, pulse_file: str = PULSE_FILE):
 
 
 def main():
-    print("[*] MTF 15m/1h futures engine start...")
-    has_tg = bool(os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN")) and bool(
-        os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID")
-    )
-    can_persist = has_tg or os.getenv("ALLOW_LOCAL_STATE_WRITE") == "1"
-
+    can_persist = has_write_permission()
     positions = load_positions()
-    print(f"[*] Loaded active positions: {list(positions.keys())}")
+    state_changed = False
+    live_prices = {}
+
+    print(f"[*] Loaded {len(positions)} active positions.")
+    to_close = []
+    for sym, pos in list(positions.items()):
+        cur_price = get_live_price(sym)
+        if cur_price <= 0:
+            continue
+        live_prices[sym] = cur_price
+        side = pos.get("side", "LONG")
+        entry = float(pos.get("entry", cur_price))
+        sl = float(pos.get("sl", 0.0))
+        tp1 = float(pos.get("tp1", 0.0))
+        tp2 = float(pos.get("tp2", 0.0))
+        tp3 = float(pos.get("tp3", 0.0))
+        stage = pos.get("stage", "OPEN")
+        be_applied = pos.get("be_applied", False)
+
+        is_sl = (cur_price <= sl) if side == "LONG" else (cur_price >= sl)
+        if is_sl:
+            r_mult = -1.0 if not be_applied else 0.0
+            pnl_usd = pos.get("risk_usd", DEFAULT_RISK_USD) * r_mult * (0.5 if stage == "TP1_HIT" else (0.25 if stage == "TP2_HIT" else 1.0))
+            msg = format_exit_signal(pos, "STOP_LOSS", cur_price, r_mult, pnl_usd)
+            tg_send(msg)
+            to_close.append(sym)
+            state_changed = True
+            continue
+
+        if stage == "OPEN":
+            hit_tp1 = (cur_price >= tp1) if side == "LONG" else (cur_price <= tp1)
+            if hit_tp1:
+                pos["stage"] = "TP1_HIT"
+                pos["be_applied"] = True
+                new_sl = round(entry * 1.0015, 6) if side == "LONG" else round(entry * 0.9985, 6)
+                pos["sl"] = new_sl
+                r_mult = 1.2
+                pnl_usd = pos.get("risk_usd", DEFAULT_RISK_USD) * 0.5 * 1.2
+                msg = format_tp_update(pos, "TP1", cur_price, r_mult, pnl_usd, new_sl)
+                tg_send(msg)
+                state_changed = True
+
+        elif stage == "TP1_HIT":
+            hit_tp2 = (cur_price >= tp2) if side == "LONG" else (cur_price <= tp2)
+            if hit_tp2:
+                pos["stage"] = "TP2_HIT"
+                pos["sl"] = tp1
+                r_mult = 2.5
+                pnl_usd = pos.get("risk_usd", DEFAULT_RISK_USD) * 0.25 * 2.5
+                msg = format_tp_update(pos, "TP2", cur_price, r_mult, pnl_usd, tp1)
+                tg_send(msg)
+                state_changed = True
+
+        elif stage == "TP2_HIT":
+            hit_tp3 = (cur_price >= tp3) if side == "LONG" else (cur_price <= tp3)
+            if hit_tp3:
+                r_mult = 4.0
+                pnl_usd = pos.get("risk_usd", DEFAULT_RISK_USD) * 0.25 * 4.0
+                msg = format_exit_signal(pos, "TP3_FULL", cur_price, r_mult, pnl_usd)
+                tg_send(msg)
+                to_close.append(sym)
+                state_changed = True
+
+    for sym in to_close:
+        if sym in positions:
+            del positions[sym]
 
     btc_trend = get_1h_trend("btc_usdt")
-    news_blocked, news_status = check_news_guard()
-    print(f"[*] BTC 1H Trend={btc_trend} | NEWS_GUARD={news_blocked} ({news_status})")
+    news_ok, news_status = check_news_guard()
+    print(f"[*] BTC 1H Trend: {btc_trend} | News Guard: {news_status}")
 
-    live_prices = {}
-    state_changed = False
-
-    for sym in list(positions.keys()):
-        cur_p = get_live_price(sym)
-        if cur_p > 0:
-            live_prices[sym] = cur_p
-        action, updated, realized_r, msg = evaluate_position_lifecycle(sym, positions[sym], cur_p)
-        if action != "HOLD":
-            print(f"[LIFECYCLE] {sym} -> {action} @ {cur_p} ({realized_r:+.2f}R)")
-            tg_send(msg)
-            state_changed = True
-            if updated is None:
-                exit_map = {
-                    "CLOSED_SL": "SL",
-                    "CLOSED_BE": "TP1_BE",
-                    "CLOSED_TRAIL": "TP2_TRAIL",
-                    "CLOSED_TP3": "TP3",
-                }
-                if can_persist:
-                    log_closed_trade(sym, positions[sym], cur_p, realized_r, exit_map.get(action, action))
-                positions.pop(sym, None)
-            else:
-                positions[sym] = updated
-        elif cur_p > 0:
-            positions[sym]["last_price"] = cur_p
-
-    if not news_blocked and btc_trend in ("BULLISH", "BEARISH"):
+    scan_diagnostics = {}
+    if btc_trend in ("BULLISH", "BEARISH") and news_ok:
         for sym in SYMBOLS:
             if sym in positions:
                 continue
             try:
-                setup = scan_symbol_setup(sym, btc_trend)
+                diag = {}
+                setup = scan_symbol_setup(sym, btc_trend, diag=diag)
+                cur_p = diag.get("price", 0.0)
+                if cur_p > 0:
+                    live_prices[sym] = cur_p
+                scan_diagnostics[sym] = diag
                 if not setup:
-                    print(f"[-] {sym}: no setup")
+                    print(f"[-] {sym}: {diag.get('reason', 'no setup')}")
                     continue
                 print(f"[ENTRY-FOUND] {sym} {setup['side']} @ {setup['entry']}")
                 msg = format_entry_signal(setup)
@@ -922,9 +1039,16 @@ def main():
                     live_prices[sym] = setup["entry"]
                     state_changed = True
             except Exception as e:
-                print(f"[!] scan {sym}: {e}")
+                print(f"[ERROR] scan {sym}: {e}")
     else:
         print(f"[*] New entries paused: BTC={btc_trend}, News={news_status}")
+        for sym in SYMBOLS:
+            if sym not in positions:
+                p = get_live_price(sym)
+                if p > 0:
+                    live_prices[sym] = p
+                reason = "سپر اخبار اقتصادی فعال است" if not news_ok else f"روند بیت‌کوین خنثی است ({btc_trend})"
+                scan_diagnostics[sym] = {"symbol": sym, "price": p, "reason": reason}
 
     now_ts = time.time()
     last_pulse = read_last_pulse()
@@ -938,15 +1062,16 @@ def main():
             radar_msg = format_active_radar(positions, live_prices, btc_trend)
         else:
             btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
-            radar_msg = format_flat_radar(btc_p, btc_trend, news_status)
+            radar_msg = format_flat_radar(btc_p, btc_trend, news_status, scan_diagnostics)
         if tg_send(radar_msg) and can_persist:
             write_last_pulse(now_ts)
-            print("[+] 2-hour radar pulse delivered & timestamp saved.")
+            print("[+] Hourly radar pulse delivered & timestamp saved.")
 
     if can_persist and (state_changed or positions):
         save_positions(positions)
 
     print("[+] MTF engine run completed.")
+
 
 
 if __name__ == "__main__":
