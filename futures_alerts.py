@@ -725,6 +725,23 @@ def scan_symbol_setup(sym: str, btc_trend: str) -> dict:
     }
 
 
+
+def get_xt_trade_button(sym: str) -> dict:
+    """Generates a 1-click deep link inline button to the specific USDT-M perpetual contract on XT.com."""
+    clean_sym = sym.lower().strip()
+    pair_display = sym.upper().replace("_", "")
+    xt_url = f"https://www.xt.com/en/futures/trade/{clean_sym}"
+    return {
+        "inline_keyboard": [
+            [
+                {
+                    "text": f"🚀 معامله سریع {pair_display} در صرافی XT (یک کلیک)",
+                    "url": xt_url
+                }
+            ]
+        ]
+    }
+
 def format_entry_signal(setup: dict) -> str:
     coin = setup["symbol"].replace("_usdt", "").upper()
     side = setup["side"]
@@ -883,7 +900,8 @@ def main():
                     continue
                 print(f"[ENTRY-FOUND] {sym} {setup['side']} @ {setup['entry']}")
                 msg = format_entry_signal(setup)
-                delivered = tg_send(msg)
+                btn = get_xt_trade_button(sym)
+                delivered = tg_send(msg, reply_markup=btn)
                 if delivered or can_persist:
                     s = setup["sizing"]
                     positions[sym] = normalize_position(sym, {
