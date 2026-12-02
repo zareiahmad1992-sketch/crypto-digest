@@ -41,12 +41,15 @@ def fmt_price(p: float) -> str:
     if p <= 0:
         return "0"
     if p >= 1000:
-        return f"{p:.2f}"
+        return f"{p:,.2f}"
     if p >= 1:
         return f"{p:.4f}"
     if p >= 0.01:
         return f"{p:.5f}"
-    return f"{p:.7f}"
+    return f"{p:.8f}".rstrip("0").rstrip(".") if p < 0.0001 else f"{p:.7f}"
+
+
+format_price = fmt_price
 
 
 def load_trade_history(hist_file: str = TRADE_HIST_FILE) -> list:
@@ -78,7 +81,6 @@ def load_active_positions(pos_file: str = POSITIONS_FILE, legacy_file: str = LEG
 
 
 def normalize_trade(t: dict) -> dict:
-    """Normalize legacy (direction/result/pnl_pct) and new trades accurately without classifying losses as BE."""
     if not isinstance(t, dict):
         return {}
     raw_sym = str(t.get("symbol") or "UNKNOWN").upper().replace("_USDT", "").replace("USDT", "")
@@ -106,7 +108,6 @@ def normalize_trade(t: dict) -> dict:
         except Exception:
             r_mult = 0.0
     else:
-        # Fallback for legacy trade records
         if "SL" in exit_type and "BE" not in exit_type:
             r_mult = -1.0
         elif "LOSS" in exit_type:
@@ -332,8 +333,8 @@ def generate_daily_report(
         for t in st["trades"][:12]:
             side_tag = "🟢 LONG" if t["side"] == "LONG" else "🔴 SHORT"
             rv = t["r_multiple"]
-            res_tag = f"✅ +{rv:.2f}R" if rv > 0 else (f"❌ {rv:.2f}R" if rv < 0 else "⚪️ BE")
-            lines.append(f"◾ #{t['symbol']} ({side_tag}) ➔ <b>{res_tag}</b> | <code>{t['exit_type']}</code>")
+            res_tag = f"✅ <code>+{rv:.2f}R</code>" if rv > 0 else (f"❌ <code>{rv:.2f}R</code>" if rv < 0 else "⚪️ <code>0.00R (BE)</code>")
+            lines.append(f"◾ #{t['symbol']} ({side_tag}) ➔ {res_tag} | <code>{t['exit_type']}</code>")
         if len(st["trades"]) > 12:
             lines.append(f"<i>... و {len(st['trades']) - 12} معامله دیگر ثبت شده در آرشیو.</i>")
     else:
