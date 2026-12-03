@@ -152,23 +152,6 @@
     "open_time": "2026-12-03 20:31",
     "last_price": 1.109
   },
-  "kas_usdt": {
-    "symbol": "kas_usdt",
-    "side": "SHORT",
-    "entry": 0.02484,
-    "sl": 0.024803,
-    "initial_sl": 0.025268,
-    "tp1": 0.024326,
-    "tp2": 0.02377,
-    "tp3": 0.023128,
-    "risk_usd": 50.0,
-    "margin": 99.04,
-    "leverage": 28,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 20:31",
-    "last_price": 0.02484
-  },
   "stx_usdt": {
     "symbol": "stx_usdt",
     "side": "SHORT",
@@ -202,23 +185,6 @@
     "be_applied": true,
     "open_time": "2026-12-03 20:31",
     "last_price": 0.1367
-  },
-  "tao_usdt": {
-    "symbol": "tao_usdt",
-    "side": "SHORT",
-    "entry": 174.07,
-    "sl": 173.808895,
-    "initial_sl": 177.513484,
-    "tp1": 169.937819,
-    "tp2": 165.46129,
-    "tp3": 160.296064,
-    "risk_usd": 50.0,
-    "margin": 97.17,
-    "leverage": 25,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 20:46",
-    "last_price": 174.07
   },
   "uni_usdt": {
     "symbol": "uni_usdt",
@@ -389,23 +355,6 @@
     "be_applied": false,
     "open_time": "2026-12-03 21:46",
     "last_price": 89.77
-  },
-  "sand_usdt": {
-    "symbol": "sand_usdt",
-    "side": "SHORT",
-    "entry": 0.03182,
-    "sl": 0.032362,
-    "initial_sl": 0.032362,
-    "tp1": 0.03117,
-    "tp2": 0.030465,
-    "tp3": 0.029652,
-    "risk_usd": 50.0,
-    "margin": 96.68,
-    "leverage": 29,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-03 23:31",
-    "last_price": 0.03182
   },
   "chz_usdt": {
     "symbol": "chz_usdt",
