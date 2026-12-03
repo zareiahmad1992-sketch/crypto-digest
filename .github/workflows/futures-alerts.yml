@@ -10,6 +10,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
@@ -23,10 +25,22 @@ jobs:
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: python futures_alerts.py
       - name: Persist futures state
+        if: always()
         run: |
           git config user.name "futures-bot"
           git config user.email "futures-bot@users.noreply.github.com"
-          git pull --rebase || true
-          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt || true
-          git diff --staged --quiet || git commit -m "auto: persist futures state [skip ci]" || true
-          git push || true
+          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt data/news_calendar_cache.json 2>/dev/null || true
+          if ! git diff --staged --quiet; then
+            for i in {1..5}; do
+              git pull --rebase origin main || true
+              git commit -m "auto: persist futures state [skip ci]" || true
+              if git push origin main; then
+                echo "Successfully pushed state changes."
+                break
+              fi
+              echo "Push failed, retrying in 3 seconds..."
+              sleep 3
+            done
+          else
+            echo "No state changes to commit."
+          fi
