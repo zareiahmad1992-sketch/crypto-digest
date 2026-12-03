@@ -219,5 +219,39 @@
     "be_applied": false,
     "open_time": "2026-12-03 20:31",
     "last_price": 0.0528
+  },
+  "tao_usdt": {
+    "symbol": "tao_usdt",
+    "side": "SHORT",
+    "entry": 174.07,
+    "sl": 177.513484,
+    "initial_sl": 177.513484,
+    "tp1": 169.937819,
+    "tp2": 165.46129,
+    "tp3": 160.296064,
+    "risk_usd": 50.0,
+    "margin": 97.17,
+    "leverage": 25,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-03 20:46",
+    "last_price": 174.07
+  },
+  "uni_usdt": {
+    "symbol": "uni_usdt",
+    "side": "SHORT",
+    "entry": 4.52,
+    "sl": 4.613528,
+    "initial_sl": 4.613528,
+    "tp1": 4.407766,
+    "tp2": 4.28618,
+    "tp3": 4.145888,
+    "risk_usd": 50.0,
+    "margin": 96.94,
+    "leverage": 24,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-03 20:46",
+    "last_price": 4.52
   }
 }
