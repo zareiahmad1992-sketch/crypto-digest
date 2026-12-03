@@ -423,5 +423,22 @@
     "be_applied": false,
     "open_time": "2026-12-03 23:31",
     "last_price": 0.00824
+  },
+  "mana_usdt": {
+    "symbol": "mana_usdt",
+    "side": "SHORT",
+    "entry": 0.05239,
+    "sl": 0.053273,
+    "initial_sl": 0.053273,
+    "tp1": 0.05133,
+    "tp2": 0.050182,
+    "tp3": 0.048858,
+    "risk_usd": 50.0,
+    "margin": 97.66,
+    "leverage": 29,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 00:01",
+    "last_price": 0.05239
   }
 }
