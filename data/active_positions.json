@@ -203,23 +203,6 @@
     "open_time": "2026-12-03 20:31",
     "last_price": 0.1367
   },
-  "mana_usdt": {
-    "symbol": "mana_usdt",
-    "side": "SHORT",
-    "entry": 0.0528,
-    "sl": 0.052721,
-    "initial_sl": 0.053752,
-    "tp1": 0.051658,
-    "tp2": 0.05042,
-    "tp3": 0.048992,
-    "risk_usd": 50.0,
-    "margin": 98.34,
-    "leverage": 27,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 20:31",
-    "last_price": 0.0528
-  },
   "tao_usdt": {
     "symbol": "tao_usdt",
     "side": "SHORT",
@@ -339,23 +322,6 @@
     "open_time": "2026-12-03 21:16",
     "last_price": 0.2255
   },
-  "doge_usdt": {
-    "symbol": "doge_usdt",
-    "side": "SHORT",
-    "entry": 0.05568,
-    "sl": 0.055596,
-    "initial_sl": 0.056496,
-    "tp1": 0.054701,
-    "tp2": 0.05364,
-    "tp3": 0.052416,
-    "risk_usd": 50.0,
-    "margin": 107.84,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 21:31",
-    "last_price": 0.05568
-  },
   "fil_usdt": {
     "symbol": "fil_usdt",
     "side": "SHORT",
@@ -423,23 +389,6 @@
     "be_applied": false,
     "open_time": "2026-12-03 21:46",
     "last_price": 89.77
-  },
-  "1000floki_usdt": {
-    "symbol": "1000floki_usdt",
-    "side": "SHORT",
-    "entry": 0.01506,
-    "sl": 0.015307,
-    "initial_sl": 0.015307,
-    "tp1": 0.014764,
-    "tp2": 0.014443,
-    "tp3": 0.014072,
-    "risk_usd": 50.0,
-    "margin": 96.89,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-03 22:01",
-    "last_price": 0.01506
   },
   "sand_usdt": {
     "symbol": "sand_usdt",
