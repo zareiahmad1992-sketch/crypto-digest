@@ -304,5 +304,39 @@
     "be_applied": false,
     "open_time": "2026-12-03 21:01",
     "last_price": 0.1621
+  },
+  "axs_usdt": {
+    "symbol": "axs_usdt",
+    "side": "SHORT",
+    "entry": 0.5989,
+    "sl": 0.610534,
+    "initial_sl": 0.610534,
+    "tp1": 0.584939,
+    "tp2": 0.569815,
+    "tp3": 0.552364,
+    "risk_usd": 50.0,
+    "margin": 98.88,
+    "leverage": 25,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-03 21:16",
+    "last_price": 0.5989
+  },
+  "ldo_usdt": {
+    "symbol": "ldo_usdt",
+    "side": "SHORT",
+    "entry": 0.2255,
+    "sl": 0.229621,
+    "initial_sl": 0.229621,
+    "tp1": 0.220555,
+    "tp2": 0.215198,
+    "tp3": 0.209016,
+    "risk_usd": 50.0,
+    "margin": 97.08,
+    "leverage": 27,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-03 21:16",
+    "last_price": 0.2255
   }
 }
