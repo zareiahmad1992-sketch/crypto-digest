@@ -1,38 +1,18 @@
 {
-  "date": "2026-12-02",
+  "date": "2026-12-03",
   "snapshots": [
     {
-      "time": "08:48",
-      "slot": "SNAP_MANUAL",
-      "coin_bubble_pct": 3.78,
-      "coin_market": 261415000.0,
-      "usdt": 296603.0,
-      "gold_18k": 25809600.0,
-      "paxg_usd": 3603.49
-    },
-    {
-      "time": "10:35",
+      "time": "10:24",
       "slot": "SNAP_0930",
-      "coin_bubble_pct": 3.81,
-      "coin_market": 261415000.0,
-      "usdt": 296603.0,
-      "gold_18k": 25809600.0,
-      "paxg_usd": 3602.45
-    },
-    {
-      "time": "14:37",
-      "slot": "SNAP_1230",
-      "coin_bubble_pct": 3.65,
-      "coin_market": 265260000.0,
-      "usdt": 299874.0,
-      "gold_18k": 26139000.0,
-      "paxg_usd": 3621.55
+      "coin_bubble_pct": 2.48,
+      "coin_market": 265530000.0,
+      "usdt": 299200.0,
+      "gold_18k": 26350500.0,
+      "paxg_usd": 3677.61
     }
   ],
   "sent_slots": [
-    "SNAP_MANUAL",
-    "SNAP_0930",
-    "SNAP_1230"
+    "SNAP_0930"
   ],
   "retro_sent": false
 }
