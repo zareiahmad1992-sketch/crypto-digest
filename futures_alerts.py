@@ -1,13 +1,12 @@
-import html
 #!/usr/bin/env python3
-# -*- coding: utf-8 -*-
 """
-Crypto Futures MTF Engine (15m Trigger + 1H Trend + BTC Filter)
-- Runs every 5 minutes on GitHub Actions for instant live TP/SL checks
-- Strict R-Based sizing (1% risk = 1R, Isolated Margin, Dynamic Leverage <= 30)
-- Multi-stage exits: TP1 (50%, +1.2R + True BE), TP2 (25%, +2.5R + SL@TP1), TP3 (25%, +4.0R)
-- Guaranteed 2-hour non-silent radar pulse (active PnL or flat market)
-- Persistent trade history logging to data/trade_history.json
+Crypto Futures Engine (XT.com Multi-Timeframe)
+- Multi-Timeframe Strategy: 15m entry trigger (closed candle) + 1H EMA20/50 Macro Trend + BTC Trend Guard
+- 32 Verified High-Volume Perpetual Contracts on XT.com
+- Isolated Margin, 1% Equity Risk Budget (1R), Fee-Aware Position Sizing
+- 3-Stage Lifecycle: TP1 (+1.2R, 50% exit, True BE SL), TP2 (+2.5R, 25% exit, SL@TP1), TP3 (+4.0R, 25% exit)
+- Real-time News Guard (ForexFactory USD High-Impact News)
+- Hourly Smart Radar Broadcast when market is flat
 """
 
 import os
@@ -15,361 +14,261 @@ import sys
 import json
 import time
 import math
-import re
 import requests
 from datetime import datetime, timezone, timedelta
 
-TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
-BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
-CHANNEL_ID = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID", "")
-
-XT_BASE = "https://fapi.xt.com/future/market/v1/public/q"
-FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+# ==================== تنظیمات پایه و متغیرهای محیطی ====================
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
+CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
 
 DATA_DIR = "data"
+POSITIONS_FILE = os.path.join(DATA_DIR, "futures_positions.json")
+LEGACY_POS_FILE = os.path.join(DATA_DIR, "active_positions.json")
+PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
+NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 
+DEFAULT_CAPITAL_USD = 5000.0
+RISK_PERCENT = 0.01  # 1% ریسک معادل 1R = 50$
+DEFAULT_RISK_USD = DEFAULT_CAPITAL_USD * RISK_PERCENT
+MAX_LEVERAGE = 30
+MAKER_FEE = 0.0002
+TAKER_FEE = 0.0006
+ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE  # 0.0008
+
+PULSE_INTERVAL_SEC = 3600  # هر ۱ ساعت رادار بازار خنثی
+
+SYMBOLS = [
+    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt",
+    "doge_usdt", "ada_usdt", "avax_usdt", "sui_usdt", "near_usdt",
+    "apt_usdt", "link_usdt", "arb_usdt", "op_usdt", "sei_usdt",
+    "fet_usdt", "render_usdt", "tao_usdt", "1000pepe_usdt", "wif_usdt",
+    "dot_usdt", "inj_usdt", "tia_usdt", "wld_usdt", "arkm_usdt",
+    "io_usdt", "ondo_usdt", "bome_usdt", "1000bonk_usdt", "1000shib_usdt",
+    "1000floki_usdt", "pendle_usdt"
+]
+
+XT_API_BASE = "https://fapi.xt.com"
+FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
+
+SESSION = requests.Session()
+SESSION.headers.update({
+    "User-Agent": "Mozilla/5.0 (XT-Futures-Engine/3.0; Linux x86_64)"
+})
+
+
+# ==================== توابع زمان و تلگرام ====================
+def tehran_now() -> datetime:
+    return datetime.now(timezone(timedelta(hours=3, minutes=30)))
+
+
+def tg_send(text: str, reply_markup: dict = None) -> bool:
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print(f"[TG-LOCAL] {text[:140]}...")
+        return True
+    url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
+    payload = {
+        "chat_id": CHANNEL_ID,
+        "text": text,
+        "parse_mode": "HTML",
+        "disable_web_page_preview": True
+    }
+    if reply_markup:
+        payload["reply_markup"] = reply_markup
+    try:
+        r = SESSION.post(url, json=payload, timeout=12)
+        if r.status_code == 200:
+            return True
+        print(f"[TG-ERROR] {r.status_code}: {r.text}")
+    except Exception as e:
+        print(f"[TG-EXCEPTION] {e}")
+    return False
+
+
+def get_xt_trade_button(sym: str) -> dict:
+    clean_sym = sym.lower().replace("_usdt", "_usdt")
+    trade_url = f"https://www.xt.com/en/futures/trade/{clean_sym}"
+    return {
+        "inline_keyboard": [
+            [{"text": "⚡️ معامله مستقیم در فیوچرز XT", "url": trade_url}]
+        ]
+    }
+
+
+# ==================== مدیریت وضعیت پوزیشن‌ها و فایل ====================
 def has_write_permission() -> bool:
     try:
-        test_file = os.path.join(DATA_DIR, ".write_test")
-        with open(test_file, "w") as f:
+        os.makedirs(DATA_DIR, exist_ok=True)
+        test_path = os.path.join(DATA_DIR, ".write_test")
+        with open(test_path, "w", encoding="utf-8") as f:
             f.write("ok")
-        if os.path.exists(test_file):
-            os.remove(test_file)
+        if os.path.exists(test_path):
+            os.remove(test_path)
         return True
     except Exception:
         return False
 
-POSITIONS_FILE = os.path.join(DATA_DIR, "futures_positions.json")
-LEGACY_POSITIONS_FILE = os.path.join(DATA_DIR, "active_positions.json")
-PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
-TRADE_HIST_FILE = os.path.join(DATA_DIR, "trade_history.json")
-NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 
-SYMBOLS = [
-    "btc_usdt",
-    "eth_usdt",
-    "sol_usdt",
-    "bnb_usdt",
-    "xrp_usdt",
-    "doge_usdt",
-    "ada_usdt",
-    "avax_usdt",
-    "sui_usdt",
-    "near_usdt",
-    "apt_usdt",
-    "link_usdt",
-    "arb_usdt",
-    "op_usdt",
-    "sei_usdt",
-    "fet_usdt",
-    "render_usdt",
-    "tao_usdt",
-    "1000pepe_usdt",
-    "wif_usdt",
-    "dot_usdt",
-    "inj_usdt",
-    "tia_usdt",
-    "wld_usdt",
-    "arkm_usdt",
-    "io_usdt",
-    "ondo_usdt",
-    "bome_usdt",
-    "1000bonk_usdt",
-    "1000shib_usdt",
-    "1000floki_usdt",
-    "pendle_usdt"
-]
-DEFAULT_EQUITY = 1000.0
-DEFAULT_RISK_PCT = 0.01
-PULSE_INTERVAL_SEC = 3600
-
-SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "Mozilla/5.0 (CryptoDigestBot/2.0)"})
+def normalize_position(sym: str, raw: dict) -> dict:
+    return {
+        "symbol": sym,
+        "side": raw.get("side", "LONG").upper(),
+        "entry": float(raw.get("entry", 0.0)),
+        "sl": float(raw.get("sl", 0.0)),
+        "initial_sl": float(raw.get("initial_sl", raw.get("sl", 0.0))),
+        "tp1": float(raw.get("tp1", 0.0)),
+        "tp2": float(raw.get("tp2", 0.0)),
+        "tp3": float(raw.get("tp3", 0.0)),
+        "risk_usd": float(raw.get("risk_usd", DEFAULT_RISK_USD)),
+        "margin": float(raw.get("margin", 0.0)),
+        "leverage": int(raw.get("leverage", 10)),
+        "stage": raw.get("stage", "OPEN"),
+        "be_applied": bool(raw.get("be_applied", False)),
+        "open_time": raw.get("open_time", tehran_now().strftime("%Y-%m-%d %H:%M")),
+        "last_price": float(raw.get("last_price", raw.get("entry", 0.0)))
+    }
 
 
-def tehran_now() -> datetime:
-    return datetime.now(TEHRAN_TZ)
-
-
-def fmt_price(p: float) -> str:
-    """Format prices with clean separators and proportional decimals."""
-    try:
-        p = float(p)
-    except Exception:
-        return "0"
-    if p <= 0:
-        return "0"
-    if p >= 1000:
-        return f"{p:,.2f}"
-    if p >= 1:
-        return f"{p:.4f}"
-    if p >= 0.01:
-        return f"{p:.5f}"
-    return f"{p:.8f}".rstrip("0").rstrip(".") if p < 0.0001 else f"{p:.7f}"
-
-
-format_price = fmt_price
-
-
-def split_telegram_message(text: str, limit: int = 3900) -> list:
-    if len(text) <= limit:
-        return [text]
-    chunks = []
-    cur = []
-    cur_len = 0
-    for line in text.split("\n"):
-        add_len = len(line) + 1
-        if cur and cur_len + add_len > limit:
-            chunks.append("\n".join(cur))
-            cur = [line]
-            cur_len = add_len
-        else:
-            cur.append(line)
-            cur_len += add_len
-    if cur:
-        chunks.append("\n".join(cur))
-    return chunks
-
-
-def tg_send(text: str, reply_markup=None) -> bool:
-    """Bulletproof Telegram sender with retries, 429 handling, chunking, and HTML->plain fallback."""
-    bot_token = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN") or BOT_TOKEN
-    channel_id = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID") or CHANNEL_ID
-    if not bot_token or not channel_id:
-        preview = text[:180].replace("\n", " ")
-        print(f"[TG-LOCAL] {preview}...")
-        return False
-
-    url = f"https://api.telegram.org/bot{bot_token}/sendMessage"
-    chunks = split_telegram_message(text, 3900)
-    all_ok = True
-
-    for idx, chunk in enumerate(chunks):
-        payload = {
-            "chat_id": channel_id,
-            "text": chunk,
-            "parse_mode": "HTML",
-            "disable_web_page_preview": True,
-        }
-        if reply_markup and idx == len(chunks) - 1:
-            payload["reply_markup"] = json.dumps(reply_markup)
-
-        sent = False
-        for attempt in range(1, 4):
+def load_positions() -> dict:
+    pos = {}
+    for p_file in [POSITIONS_FILE, LEGACY_POS_FILE]:
+        if os.path.exists(p_file):
             try:
-                r = SESSION.post(url, json=payload, timeout=15)
-                if r.status_code == 200:
-                    data = r.json()
-                    if data.get("ok"):
-                        print(f"[TG-OK] chunk {idx + 1}/{len(chunks)} delivered.")
-                        sent = True
+                with open(p_file, "r", encoding="utf-8") as f:
+                    data = json.load(f)
+                if isinstance(data, dict):
+                    for k, v in data.items():
+                        if isinstance(v, dict):
+                            pos[k] = normalize_position(k, v)
+                    if pos:
                         break
-                if r.status_code == 429:
-                    retry_after = 3
-                    try:
-                        retry_after = min(15, int(r.json().get("parameters", {}).get("retry_after", 3)))
-                    except Exception:
-                        pass
-                    print(f"[TG-429] rate limited, waiting {retry_after}s...")
-                    time.sleep(retry_after)
-                    continue
-                if r.status_code == 400 and ("parse" in r.text.lower() or "entities" in r.text.lower()):
-                    plain_payload = dict(payload)
-                    plain_payload.pop("parse_mode", None)
-                    plain_payload["text"] = re.sub(r"<[^>]+>", "", chunk)
-                    r_fb = SESSION.post(url, json=plain_payload, timeout=15)
-                    if r_fb.status_code == 200 and r_fb.json().get("ok"):
-                        print(f"[TG-OK-PLAIN] chunk {idx + 1}/{len(chunks)} delivered via plain fallback.")
-                        sent = True
-                        break
-                time.sleep(1.5 * attempt)
             except Exception as e:
-                print(f"[TG-EXC] attempt={attempt} err={e}")
-                time.sleep(1.5 * attempt)
-        if not sent:
-            all_ok = False
-    return all_ok
+                print(f"[WARN] Failed to load {p_file}: {e}")
+    return pos
 
 
-send_telegram = tg_send
+def save_positions(positions: dict):
+    os.makedirs(DATA_DIR, exist_ok=True)
+    clean_data = {k: v for k, v in positions.items()}
+    for p_file in [POSITIONS_FILE, LEGACY_POS_FILE]:
+        try:
+            with open(p_file, "w", encoding="utf-8") as f:
+                json.dump(clean_data, f, indent=2, ensure_ascii=False)
+        except Exception as e:
+            print(f"[WARN] Failed to save {p_file}: {e}")
 
 
-class RobustSizingDict(dict):
-    """Dictionary that gracefully resolves leverage/margin/sizing key aliases."""
-    def __getitem__(self, key):
-        if key in self:
-            return super().__getitem__(key)
-        k = str(key).lower()
-        if "lev" in k:
-            return super().get("leverage", 5)
-        if "margin" in k:
-            return super().get("margin_isolated", 20.0)
-        if "pos" in k or "size" in k or "notional" in k:
-            return super().get("position_size_usd", 100.0)
-        if "risk" in k:
-            return super().get("risk_usd", 10.0)
-        if "dist" in k or "sl" in k:
-            return super().get("sl_dist_pct", 1.5)
-        return super().get(key, 0.0)
+def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
+    try:
+        if os.path.exists(pulse_file):
+            with open(pulse_file, "r", encoding="utf-8") as f:
+                return float(f.read().strip() or 0)
+    except Exception:
+        pass
+    return 0.0
 
 
-def calc_r_risk_sizing(equity: float, risk_pct: float, entry: float, sl: float, max_lev: int = 30) -> dict:
-    if entry <= 0 or sl <= 0 or entry == sl or equity <= 0:
-        return {"pos_size_usd": 0.0, "leverage": 1, "margin_required": 0.0, "risk_usd": 0.0}
-    risk_usd = equity * (risk_pct / 100.0)
-    price_dist = abs(entry - sl) / entry
-    fee_rate_roundtrip = 0.0008 # 0.04% taker entry + 0.04% exit
-    total_loss_pct_per_unit = price_dist + fee_rate_roundtrip
-    if total_loss_pct_per_unit <= 0:
-        return {"pos_size_usd": 0.0, "leverage": 1, "margin_required": 0.0, "risk_usd": 0.0}
-    pos_size_usd = risk_usd / total_loss_pct_per_unit
-    raw_lev = pos_size_usd / equity
-    leverage = max(1, min(int(raw_lev), max_lev))
-    margin_required = pos_size_usd / leverage
-    return {
-        "pos_size_usd": round(pos_size_usd, 2),
-        "leverage": leverage,
-        "margin_required": round(margin_required, 2),
-        "risk_usd": round(risk_usd, 2)
-    }
-
-def calc_tp_targets(entry: float, sl: float, side: str = "LONG") -> dict:
-    ep = float(entry)
-    sp = float(sl)
-    r_dist = abs(ep - sp)
-    is_long = str(side).upper() == "LONG"
-    prec = 7 if ep < 0.01 else (5 if ep < 1 else (4 if ep < 1000 else 2))
-    if is_long:
-        tp1 = ep + r_dist * 1.2
-        tp2 = ep + r_dist * 2.5
-        tp3 = ep + r_dist * 4.0
-    else:
-        tp1 = max(1e-9, ep - r_dist * 1.2)
-        tp2 = max(1e-9, ep - r_dist * 2.5)
-        tp3 = max(1e-9, ep - r_dist * 4.0)
-    return {
-        "tp1": round(tp1, prec),
-        "tp2": round(tp2, prec),
-        "tp3": round(tp3, prec),
-        "r_dist": round(r_dist, prec),
-    }
+def write_last_pulse(ts: float, pulse_file: str = PULSE_FILE):
+    try:
+        os.makedirs(os.path.dirname(pulse_file) or ".", exist_ok=True)
+        with open(pulse_file, "w", encoding="utf-8") as f:
+            f.write(str(int(ts)))
+    except Exception:
+        pass
 
 
-def calc_true_be_sl(entry: float, side: str = "LONG") -> float:
-    ep = float(entry)
-    prec = 7 if ep < 0.01 else (5 if ep < 1 else (4 if ep < 1000 else 2))
-    if str(side).upper() == "LONG":
-        return round(ep * 1.0015, prec)
-    return round(ep * 0.9985, prec)
+# ==================== دریافت داده‌های صرافی XT ====================
+def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
+    url = f"{XT_API_BASE}/future/market/v1/public/q/kline"
+    params = {"symbol": sym.lower(), "interval": interval, "limit": limit}
+    try:
+        r = SESSION.get(url, params=params, timeout=10)
+        if r.status_code == 200:
+            res = r.json()
+            if res.get("returnCode") == 0 and "result" in res:
+                items = res["result"]
+                klines = []
+                for k in items:
+                    klines.append({
+                        "time": int(k.get("t", 0)),
+                        "open": float(k.get("o", 0.0)),
+                        "high": float(k.get("h", 0.0)),
+                        "low": float(k.get("l", 0.0)),
+                        "close": float(k.get("c", 0.0)),
+                        "volume": float(k.get("v", 0.0))
+                    })
+                klines.sort(key=lambda x: x["time"])
+                return klines
+    except Exception as e:
+        print(f"[ERR] get_klines {sym} {interval}: {e}")
+    return []
 
 
+def get_live_price(sym: str) -> float:
+    url = f"{XT_API_BASE}/future/market/v1/public/q/ticker"
+    try:
+        r = SESSION.get(url, params={"symbol": sym.lower()}, timeout=8)
+        if r.status_code == 200:
+            res = r.json()
+            if res.get("returnCode") == 0 and "result" in res:
+                return float(res["result"].get("p", 0.0) or res["result"].get("c", 0.0))
+    except Exception:
+        pass
+    kl = get_klines(sym, "15m", 2)
+    return kl[-1]["close"] if kl else 0.0
+
+
+# ==================== محاسبات اندیکاتورها ====================
 def calc_ema(values: list, period: int) -> float:
-    if not values:
-        return 0.0
-    vals = [float(v) for v in values]
-    if len(vals) < period:
-        return sum(vals) / len(vals)
-    k = 2.0 / (period + 1)
-    ema = sum(vals[:period]) / period
-    for v in vals[period:]:
-        ema = (v * k) + (ema * (1.0 - k))
+    if len(values) < period:
+        return values[-1] if values else 0.0
+    multiplier = 2.0 / (period + 1)
+    ema = sum(values[:period]) / period
+    for val in values[period:]:
+        ema = (val - ema) * multiplier + ema
     return ema
 
 
-def calc_rsi(closes: list, period: int = 14) -> float:
-    if not closes or len(closes) < period + 1:
+def calc_atr(klines: list, period: int = 14) -> float:
+    if len(klines) < period + 1:
+        return 0.0
+    tr_list = []
+    for i in range(1, len(klines)):
+        h = klines[i]["high"]
+        l = klines[i]["low"]
+        pc = klines[i-1]["close"]
+        tr = max(h - l, abs(h - pc), abs(l - pc))
+        tr_list.append(tr)
+    if len(tr_list) < period:
+        return 0.0
+    atr = sum(tr_list[:period]) / period
+    for tr in tr_list[period:]:
+        atr = (atr * (period - 1) + tr) / period
+    return atr
+
+
+def calc_rsi(klines: list, period: int = 14) -> float:
+    if len(klines) < period + 1:
         return 50.0
-    vals = [float(c) for c in closes]
-    gains = []
-    losses = []
-    for i in range(1, len(vals)):
-        diff = vals[i] - vals[i - 1]
-        gains.append(max(diff, 0.0))
-        losses.append(max(-diff, 0.0))
+    gains, losses = [], []
+    for i in range(1, len(klines)):
+        diff = klines[i]["close"] - klines[i-1]["close"]
+        gains.append(max(0.0, diff))
+        losses.append(max(0.0, -diff))
+    if len(gains) < period:
+        return 50.0
     avg_gain = sum(gains[:period]) / period
     avg_loss = sum(losses[:period]) / period
     for i in range(period, len(gains)):
         avg_gain = (avg_gain * (period - 1) + gains[i]) / period
         avg_loss = (avg_loss * (period - 1) + losses[i]) / period
-    if avg_loss == 0:
-        return 100.0 if avg_gain > 0 else 50.0
+    if avg_loss == 0.0:
+        return 100.0
     rs = avg_gain / avg_loss
     return 100.0 - (100.0 / (1.0 + rs))
 
 
-def calc_atr(klines: list, period: int = 14) -> float:
-    if not klines or len(klines) < period + 1:
-        return 0.0
-    trs = []
-    for i in range(1, len(klines)):
-        h = float(klines[i]["high"])
-        l = float(klines[i]["low"])
-        pc = float(klines[i - 1]["close"])
-        trs.append(max(h - l, abs(h - pc), abs(l - pc)))
-    if len(trs) < period:
-        return sum(trs) / len(trs) if trs else 0.0
-    atr = sum(trs[:period]) / period
-    for tr in trs[period:]:
-        atr = (atr * (period - 1) + tr) / period
-    return atr
-
-
-def get_klines(sym: str, interval: str = "15m", limit: int = 80) -> list:
-    base = sym.replace("_usdt", "").lower()
-    url = f"{XT_BASE}/kline?symbol={base}_usdt&interval={interval}&limit={limit}"
-    try:
-        r = SESSION.get(url, timeout=10)
-        if r.status_code != 200:
-            return []
-        data = r.json()
-        raw = data.get("result") or []
-        out = []
-        for row in raw:
-            if isinstance(row, dict):
-                out.append({
-                    "time": int(row.get("t", 0)),
-                    "open": float(row.get("o", 0)),
-                    "high": float(row.get("h", 0)),
-                    "low": float(row.get("l", 0)),
-                    "close": float(row.get("c", 0)),
-                    "volume": float(row.get("v", 0) or row.get("a", 0)),
-                })
-        out.sort(key=lambda x: x["time"])
-        return out
-    except Exception:
-        return []
-
-
-def get_ticker_price(sym: str) -> float:
-    base = sym.replace("_usdt", "").lower()
-    url = f"{XT_BASE}/ticker?symbol={base}_usdt"
-    try:
-        r = SESSION.get(url, timeout=8)
-        if r.status_code == 200:
-            d = r.json()
-            res = d.get("result")
-            if isinstance(res, dict):
-                for key in ("c", "p", "last", "price"):
-                    val = res.get(key)
-                    if val is not None:
-                        fval = float(val)
-                        if fval > 0:
-                            return fval
-    except Exception:
-        pass
-    klines = get_klines(sym, "15m", 3)
-    if klines:
-        c = float(klines[-1].get("close", 0.0))
-        if c > 0:
-            return c
-    return 0.0
-
-
-get_live_price = get_ticker_price
-
-
+# ==================== بررسی روند و فیلتر اخبار ====================
 def check_news_guard() -> tuple:
-    """بررسی تقویم رویدادهای سنگین اقتصادی USD (ForexFactory)"""
     events = None
     now_ts = time.time()
     try:
@@ -424,162 +323,188 @@ def get_1h_trend(sym: str) -> str:
     return "NEUTRAL"
 
 
+# ==================== اسکن و سایزینگ پوزیشن ====================
+def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = DEFAULT_RISK_USD) -> dict:
+    dist = abs(entry - sl)
+    if dist <= 0 or entry <= 0:
+        return None
+    stop_pct = dist / entry
+    fee_pct = ROUNDTRIP_FEE
+    total_risk_pct = stop_pct + fee_pct
+
+    notional = risk_usd / total_risk_pct
+    raw_leverage = math.ceil(notional / (risk_usd * 2.0))
+    leverage = max(3, min(MAX_LEVERAGE, raw_leverage))
+    required_margin = notional / leverage
+
+    return {
+        "risk_usd": round(risk_usd, 2),
+        "notional": round(notional, 2),
+        "required_margin": round(required_margin, 2),
+        "safe_leverage": leverage,
+        "stop_pct": round(stop_pct * 100, 2)
+    }
+
+
 def scan_symbol_setup(sym: str, btc_trend: str, diag: dict = None) -> dict:
-    if diag is not None:
-        diag["symbol"] = sym
-        diag["price"] = 0.0
-        diag["trend"] = "UNKNOWN"
-        diag["reason"] = "نامشخص"
+    if diag is None:
+        diag = {}
+    kl_15m = get_klines(sym, "15m", 60)
+    if len(kl_15m) < 40:
+        diag["reason"] = "کندل ۱۵ دقیقه کافی نیست"
+        return None
 
-    if btc_trend not in ("BULLISH", "BEARISH"):
-        if diag is not None:
-            diag["reason"] = f"روند ۱ساعته بیت‌کوین خنثی است ({btc_trend})"
-        return {}
+    cur_p = kl_15m[-1]["close"]
+    diag["price"] = cur_p
+    diag["symbol"] = sym
 
-    h1_trend = get_1h_trend(sym)
-    if diag is not None:
-        diag["trend"] = h1_trend
+    sym_trend = get_1h_trend(sym)
+    diag["sym_trend"] = sym_trend
+    if sym_trend != btc_trend:
+        diag["reason"] = f"روند ۱ساعته ({sym_trend}) همگام با روند بیت‌کوین ({btc_trend}) نیست"
+        return None
 
-    if h1_trend != btc_trend:
-        if diag is not None:
-            diag["reason"] = f"روند ۱ساعته ({h1_trend}) همگام با روند بیت‌کوین ({btc_trend}) نیست"
-        return {}
+    trigger_candle = kl_15m[-2]
+    closed_prices = [k["close"] for k in kl_15m[:-1]]
+    ema20 = calc_ema(closed_prices, 20)
+    ema50 = calc_ema(closed_prices, 50)
+    atr = calc_atr(kl_15m[:-1], 14)
+    rsi = calc_rsi(kl_15m[:-1], 14)
 
-    kl = get_klines(sym, "15m", 60)
-    if len(kl) < 35:
-        if diag is not None:
-            diag["reason"] = "داده‌های کندل ۱۵m ناکافی است"
-        return {}
+    if atr <= 0:
+        diag["reason"] = "ATR نامعتبر است"
+        return None
 
-    closed_kl = kl[:-1]
-    candle = closed_kl[-1]
-    closes = [k["close"] for k in closed_kl]
-    vols = [k["volume"] for k in closed_kl]
-    entry = float(candle["close"])
-    open_p = float(candle["open"])
+    entry_price = kl_15m[-1]["open"]
+    if btc_trend == "BULLISH":
+        if trigger_candle["close"] > ema20 > ema50 and trigger_candle["close"] > trigger_candle["open"] and 45 <= rsi <= 68:
+            sl = round(min(trigger_candle["low"], entry_price - (1.5 * atr)), 6)
+            r_dist = entry_price - sl
+            if r_dist <= 0:
+                diag["reason"] = "فاصله حد ضرر نامعتبر"
+                return None
+            tp1 = round(entry_price + (1.2 * r_dist), 6)
+            tp2 = round(entry_price + (2.5 * r_dist), 6)
+            tp3 = round(entry_price + (4.0 * r_dist), 6)
+            sizing = compute_position_size(entry_price, sl, "LONG")
+            if not sizing:
+                diag["reason"] = "محاسبه مارجین ناموفق"
+                return None
+            return {
+                "symbol": sym,
+                "side": "LONG",
+                "entry": entry_price,
+                "sl": sl,
+                "tp1": tp1,
+                "tp2": tp2,
+                "tp3": tp3,
+                "rsi": round(rsi, 1),
+                "atr": round(atr, 4),
+                "sizing": sizing
+            }
+        else:
+            diag["reason"] = f"الگوی ورود صعودی تایید نشد (RSI={rsi:.1f})"
+            return None
 
-    if diag is not None:
-        diag["price"] = entry
+    elif btc_trend == "BEARISH":
+        if trigger_candle["close"] < ema20 < ema50 and trigger_candle["close"] < trigger_candle["open"] and 32 <= rsi <= 55:
+            sl = round(max(trigger_candle["high"], entry_price + (1.5 * atr)), 6)
+            r_dist = sl - entry_price
+            if r_dist <= 0:
+                diag["reason"] = "فاصله حد ضرر نامعتبر"
+                return None
+            tp1 = round(entry_price - (1.2 * r_dist), 6)
+            tp2 = round(entry_price - (2.5 * r_dist), 6)
+            tp3 = round(entry_price - (4.0 * r_dist), 6)
+            sizing = compute_position_size(entry_price, sl, "SHORT")
+            if not sizing:
+                diag["reason"] = "محاسبه مارجین ناموفق"
+                return None
+            return {
+                "symbol": sym,
+                "side": "SHORT",
+                "entry": entry_price,
+                "sl": sl,
+                "tp1": tp1,
+                "tp2": tp2,
+                "tp3": tp3,
+                "rsi": round(rsi, 1),
+                "atr": round(atr, 4),
+                "sizing": sizing
+            }
+        else:
+            diag["reason"] = f"الگوی ورود نزولی تایید نشد (RSI={rsi:.1f})"
+            return None
 
-    if entry <= 0:
-        if diag is not None:
-            diag["reason"] = "قیمت نامعتبر"
-        return {}
-
-    ema20 = calc_ema(closes, 20)
-    rsi = calc_rsi(closes, 14)
-    atr = calc_atr(closed_kl, 14)
-    avg_vol = sum(vols[-21:-1]) / 20.0 if len(vols) >= 21 else (sum(vols) / len(vols) if vols else 0.0)
-    cur_vol = float(candle["volume"])
-    vol_ratio = (cur_vol / avg_vol) if avg_vol > 0 else 0.0
-
-    if avg_vol <= 0 or cur_vol < avg_vol * 1.2 or atr <= 0:
-        if diag is not None:
-            diag["reason"] = f"حجم ناکافی ({vol_ratio:.2f}x کمتر از ۱.۲x میانگین ۲۰ کندل)"
-        return {}
-
-    side = ""
-    if h1_trend == "BULLISH":
-        if entry <= open_p:
-            if diag is not None:
-                diag["reason"] = f"کندل ۱۵m صعودی بسته نشد (حجم: {vol_ratio:.2f}x)"
-            return {}
-        if entry <= ema20:
-            if diag is not None:
-                diag["reason"] = f"قیمت زیر میانگین EMA20 تایم ۱۵m است (حجم: {vol_ratio:.2f}x)"
-            return {}
-        if not (52.0 <= rsi <= 78.0):
-            if diag is not None:
-                diag["reason"] = f"شاخص RSI در بازه ورود نیست ({rsi:.1f})"
-            return {}
-        side = "LONG"
-    elif h1_trend == "BEARISH":
-        if entry >= open_p:
-            if diag is not None:
-                diag["reason"] = f"کندل ۱۵m نزولی بسته نشد (حجم: {vol_ratio:.2f}x)"
-            return {}
-        if entry >= ema20:
-            if diag is not None:
-                diag["reason"] = f"قیمت بالای میانگین EMA20 تایم ۱۵m است (حجم: {vol_ratio:.2f}x)"
-            return {}
-        if not (22.0 <= rsi <= 48.0):
-            if diag is not None:
-                diag["reason"] = f"شاخص RSI در بازه ورود نیست ({rsi:.1f})"
-            return {}
-        side = "SHORT"
-    else:
-        if diag is not None:
-            diag["reason"] = "عدم تطابق شروط ورود"
-        return {}
-
-    sl_dist = max(entry * 0.006, min(entry * 0.045, atr * 1.5))
-    prec = 7 if entry < 0.01 else (5 if entry < 1 else (4 if entry < 1000 else 2))
-    sl = round(entry - sl_dist, prec) if side == "LONG" else round(entry + sl_dist, prec)
-    targets = calc_tp_targets(entry, sl, side)
-    sizing = calc_r_risk_sizing(entry=entry, sl=sl, equity=DEFAULT_EQUITY, risk_pct=DEFAULT_RISK_PCT)
-
-    if diag is not None:
-        diag["reason"] = f"سیگنال {side} تایید شد"
-        diag["side"] = side
-
-    return {
-        "symbol": sym,
-        "side": side,
-        "entry": entry,
-        "sl": sl,
-        "initial_sl": sl,
-        "tp1": targets["tp1"],
-        "tp2": targets["tp2"],
-        "tp3": targets["tp3"],
-        "rsi": round(rsi, 1),
-        "vol_ratio": round(cur_vol / avg_vol, 2),
-        "sizing": sizing,
-    }
+    diag["reason"] = "روند خنثی"
+    return None
 
 
-
-
-def get_xt_trade_button(sym: str) -> dict:
-    """Generates a 1-click deep link inline button to the specific USDT-M perpetual contract on XT.com."""
-    clean_sym = sym.lower().strip()
-    pair_display = sym.upper().replace("_", "")
-    xt_url = f"https://www.xt.com/en/futures/trade/{clean_sym}"
-    return {
-        "inline_keyboard": [
-            [
-                {
-                    "text": f"🚀 معامله سریع {pair_display} در صرافی XT (یک کلیک)",
-                    "url": xt_url
-                }
-            ]
-        ]
-    }
-
+# ==================== تولید پیام‌های خروجی تلگرام ====================
 def format_entry_signal(setup: dict) -> str:
-    coin = setup["symbol"].replace("_usdt", "").upper()
+    sym = setup["symbol"].upper().replace("_", "/")
     side = setup["side"]
-    side_icon = "🟢" if side == "LONG" else "🔴"
-    side_fa = "خرید (LONG)" if side == "LONG" else "فروش (SHORT)"
+    side_icon = "🟢 #LONG" if side == "LONG" else "🔴 #SHORT"
     s = setup["sizing"]
-    return (
-        f"⚡ <b>سیگنال جدید فیوچرز [MTF 15m/1H]</b>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"💎 <b>جفت‌ارز:</b> <code>#{coin}USDT</code>\n"
-        f"🧭 <b>جهت معامله:</b> {side_icon} <b>{side_fa}</b>\n"
-        f"🔹 <b>نقطه ورود:</b> <code>${fmt_price(setup['entry'])}</code> <i>(کندل تایید ۱۵دقیقه)</i>\n"
-        f"🎯 <b>تارگت اول (۵۰٪):</b> <code>${fmt_price(setup['tp1'])}</code> (+1.2R | انتقال SL به ورود)\n"
-        f"🎯 <b>تارگت دوم (۲۵٪):</b> <code>${fmt_price(setup['tp2'])}</code> (+2.5R | قفل SL روی TP1)\n"
-        f"🏆 <b>تارگت سوم (۲۵٪):</b> <code>${fmt_price(setup['tp3'])}</code> (+4.0R)\n"
-        f"🛑 <b>حد ضرر (SL):</b> <code>${fmt_price(setup['sl'])}</code> ({s['sl_dist_pct']}%)\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"⚖️ <b>تنظیمات مدیریت ریسک (ایزوله | ۱R):</b>\n"
-        f"• اهرم پیشنهادی: <code>{s['safe_leverage']}x</code> (Isolated)\n"
-        f"• مارجین تخصیصی: <code>${s['required_margin']}</code> (به‌ازای ۱۰۰۰$ سرمایه)\n"
-        f"• ریسک مجاز: <code>${s['risk_usd']}</code> (۱٪ بالانس)\n"
-        f"• شاخص‌ها: RSI: <code>{setup['rsi']}</code> | حجم: <code>{setup['vol_ratio']}x</code>\n"
-        f"━━━━━━━━━━━━━━━━━━━━━\n"
-        f"🆔 @crypto_digest_ir"
-    )
+
+    lines = [
+        f"⚡️ <b>سیگنال ورود فیوچرز | {side_icon}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        f"🪙 <b>جفت‌ارز:</b> #{setup['symbol'].upper()}",
+        f"📍 <b>نقطه ورود:</b> <code>{setup['entry']}</code>",
+        f"🛑 <b>حد ضرر (SL):</b> <code>{setup['sl']}</code> ({s['stop_pct']}%)",
+        "",
+        "🎯 <b>اهداف سود (3-Stage TP):</b>",
+        f"  • <b>TP1 (50%):</b> <code>{setup['tp1']}</code> (+1.2R ➔ ریسک‌فری)",
+        f"  • <b>TP2 (25%):</b> <code>{setup['tp2']}</code> (+2.5R ➔ SL@TP1)",
+        f"  • <b>TP3 (25%):</b> <code>{setup['tp3']}</code> (+4.0R ➔ خروج کامل)",
+        "",
+        "📐 <b>مدیریت سرمایه ایزوله (1% Risk):</b>",
+        f"  • مارجین پیشنهادی: <b>${s['required_margin']}</b> (اهرم: <b>{s['safe_leverage']}x</b>)",
+        f"  • حداکثر ریسک معامله: <b>${s['risk_usd']} (1R)</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🛡 <i>سیستم خودکار مدیریت پوزیشن هر ۵ دقیقه فعال است.</i>",
+        "🆔 @crypto_digest_ir"
+    ]
+    return "\n".join(lines)
+
+
+def format_tp_update(pos: dict, tp_name: str, cur_p: float, r_mult: float, pnl_usd: float, new_sl: float) -> str:
+    sym = pos["symbol"].upper().replace("_", "/")
+    side = pos["side"]
+    side_icon = "🟢 LONG" if side == "LONG" else "🔴 SHORT"
+
+    lines = [
+        f"🎯 <b>تارگت {tp_name} محقق شد! | {sym}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📊 <b>جهت معامله:</b> {side_icon}",
+        f"📍 <b>قیمت ورود:</b> <code>{pos['entry']}</code> | <b>قیمت فعلی:</b> <code>{cur_p}</code>",
+        f"💰 <b>سود ذخیره‌شده این مرحله:</b> <b>+${pnl_usd:.2f} (+{r_mult}R)</b>",
+        "",
+        "🛡 <b>اقدام خودکار مدیریت ریسک:</b>",
+        f"  • حد ضرر به <code>{new_sl}</code> منتقل شد (قفل سود/ریسک‌فری).",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir"
+    ]
+    return "\n".join(lines)
+
+
+def format_exit_signal(pos: dict, reason: str, cur_p: float, r_mult: float, pnl_usd: float) -> str:
+    sym = pos["symbol"].upper().replace("_", "/")
+    is_profit = pnl_usd >= 0
+    icon = "✅ #TP_FULL" if is_profit else "🛑 #STOP_LOSS"
+    title = "بسته شدن معامله با حد سود کامل" if reason == "TP3_FULL" else "بسته شدن معامله با حد ضرر"
+
+    lines = [
+        f"{icon} <b>{title} | {sym}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 <b>ورود:</b> <code>{pos['entry']}</code> | <b>خروج:</b> <code>{cur_p}</code>",
+        f"💵 <b>نتیجه نهایی:</b> <b>{pnl_usd:+.2f}$ ({r_mult:+.1f}R)</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir"
+    ]
+    return "\n".join(lines)
+
 
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> str:
     trend_emoji = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
@@ -597,12 +522,12 @@ def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> s
         cur_price = float(live_prices.get(sym, entry))
         stage = pos.get("stage", "OPEN")
         display_sym = sym.upper().replace("_", "/")
-        
+
         pnl_pct = 0.0
         if entry > 0 and cur_price > 0:
             pnl_pct = ((cur_price - entry) / entry * 100.0) if side == "LONG" else ((entry - cur_price) / entry * 100.0)
         pnl_icon = "🟢" if pnl_pct >= 0 else "🔴"
-        
+
         lines.append(f"▫️ <b>{display_sym}</b> | {side_icon}")
         lines.append(f"  • ورود: {entry} | فعلی: {cur_price}")
         lines.append(f"  • وضعیت: <b>{stage}</b> | سود/ضرر: {pnl_icon} <b>{pnl_pct:+.2f}%</b>")
@@ -636,22 +561,7 @@ def format_flat_radar(btc_price: float, btc_trend: str, news_guard_status: str, 
     return "\n".join(lines)
 
 
-def read_last_pulse(pulse_file: str = PULSE_FILE) -> float:
-    try:
-        if os.path.exists(pulse_file):
-            with open(pulse_file, "r", encoding="utf-8") as f:
-                return float(f.read().strip() or 0)
-    except Exception:
-        pass
-    return 0.0
-
-
-def write_last_pulse(ts: float, pulse_file: str = PULSE_FILE):
-    os.makedirs(os.path.dirname(pulse_file) or ".", exist_ok=True)
-    with open(pulse_file, "w", encoding="utf-8") as f:
-        f.write(str(int(ts)))
-
-
+# ==================== تابع اصلی اجرا ====================
 def main():
     can_persist = has_write_permission()
     positions = load_positions()
@@ -797,7 +707,6 @@ def main():
         save_positions(positions)
 
     print("[+] MTF engine run completed.")
-
 
 
 if __name__ == "__main__":
