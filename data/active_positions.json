@@ -33,23 +33,6 @@
     "open_time": "2026-12-03 20:31",
     "last_price": 0.8767
   },
-  "ada_usdt": {
-    "symbol": "ada_usdt",
-    "side": "SHORT",
-    "entry": 0.14,
-    "sl": 0.13979,
-    "initial_sl": 0.142545,
-    "tp1": 0.136946,
-    "tp2": 0.133638,
-    "tp3": 0.12982,
-    "risk_usd": 50.0,
-    "margin": 97.58,
-    "leverage": 27,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 20:31",
-    "last_price": 0.14
-  },
   "sei_usdt": {
     "symbol": "sei_usdt",
     "side": "SHORT",
@@ -117,23 +100,6 @@
     "be_applied": true,
     "open_time": "2026-12-03 20:31",
     "last_price": 0.002056
-  },
-  "1000shib_usdt": {
-    "symbol": "1000shib_usdt",
-    "side": "SHORT",
-    "entry": 0.0035,
-    "sl": 0.003495,
-    "initial_sl": 0.003555,
-    "tp1": 0.003434,
-    "tp2": 0.003363,
-    "tp3": 0.00328,
-    "risk_usd": 50.0,
-    "margin": 100.92,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 20:31",
-    "last_price": 0.0035
   },
   "atom_usdt": {
     "symbol": "atom_usdt",
@@ -288,23 +254,6 @@
     "open_time": "2026-12-03 21:16",
     "last_price": 0.2255
   },
-  "fil_usdt": {
-    "symbol": "fil_usdt",
-    "side": "SHORT",
-    "entry": 0.4886,
-    "sl": 0.487867,
-    "initial_sl": 0.498396,
-    "tp1": 0.476845,
-    "tp2": 0.46411,
-    "tp3": 0.449416,
-    "risk_usd": 50.0,
-    "margin": 99.92,
-    "leverage": 24,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-03 21:31",
-    "last_price": 0.4886
-  },
   "ondo_usdt": {
     "symbol": "ondo_usdt",
     "side": "SHORT",
@@ -321,40 +270,6 @@
     "be_applied": false,
     "open_time": "2026-12-03 21:46",
     "last_price": 0.2624
-  },
-  "etc_usdt": {
-    "symbol": "etc_usdt",
-    "side": "SHORT",
-    "entry": 5.271,
-    "sl": 5.348452,
-    "initial_sl": 5.348452,
-    "tp1": 5.178058,
-    "tp2": 5.07737,
-    "tp3": 4.961192,
-    "risk_usd": 50.0,
-    "margin": 107.57,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-03 21:46",
-    "last_price": 5.271
-  },
-  "aave_usdt": {
-    "symbol": "aave_usdt",
-    "side": "SHORT",
-    "entry": 89.77,
-    "sl": 91.282754,
-    "initial_sl": 91.282754,
-    "tp1": 87.954695,
-    "tp2": 85.988115,
-    "tp3": 83.718984,
-    "risk_usd": 50.0,
-    "margin": 97.68,
-    "leverage": 29,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-03 21:46",
-    "last_price": 89.77
   },
   "chz_usdt": {
     "symbol": "chz_usdt",
