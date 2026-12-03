@@ -594,7 +594,7 @@ def format_flat_radar(btc_price: float, btc_trend: str, news_guard_status: str, 
     lines = [
         "📡 <b>رادار دیده‌بان کریپتو | XT Futures (15m/1H)</b>",
         "━━━━━━━━━━━━━━━━━━",
-        "⏳ <b>وضعیت موتور:</b> پایش پیوسته ۳۲ جفت‌ارز",
+        f"⏳ <b>وضعیت موتور:</b> پایش پیوسته {len(SYMBOLS)} جفت‌ارز",
         f"📊 <b>روند ماکرو بیت‌کوین (1H):</b> {trend_emoji}",
         f"💵 <b>قیمت بیت‌کوین:</b> ${btc_price:,.1f}" if btc_price > 0 else "💵 <b>قیمت بیت‌کوین:</b> در حال دریافت...",
         f"🛡 <b>سپر اخبار اقتصادی:</b> {news_emoji}",
