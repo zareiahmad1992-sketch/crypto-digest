@@ -1,1 +1,19 @@
-{}
+{
+  "trx_usdt": {
+    "symbol": "trx_usdt",
+    "side": "SHORT",
+    "entry": 0.28435,
+    "sl": 0.285941,
+    "initial_sl": 0.285941,
+    "tp1": 0.282441,
+    "tp2": 0.280372,
+    "tp3": 0.277986,
+    "risk_usd": 50.0,
+    "margin": 260.61,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-03 19:31",
+    "last_price": 0.28435
+  }
+}
