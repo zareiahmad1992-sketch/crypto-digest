@@ -1,10 +1,17 @@
 name: Futures Alerts FAST 5m
+
 on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+
+concurrency:
+  group: futures-state
+  cancel-in-progress: false
+
 permissions:
   contents: write
+
 jobs:
   alerts:
     runs-on: ubuntu-latest
@@ -29,7 +36,7 @@ jobs:
         run: |
           git config user.name "futures-bot"
           git config user.email "futures-bot@users.noreply.github.com"
-          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt data/news_calendar_cache.json 2>/dev/null || true
+          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt data/news_calendar_cache.json data/trade_history.json data/futures_state.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
             for i in {1..5}; do
               git pull --rebase origin main || true
