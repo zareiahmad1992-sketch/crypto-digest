@@ -662,23 +662,6 @@
     "open_time": "2026-12-04 10:45",
     "last_price": 0.1395
   },
-  "op_usdt": {
-    "symbol": "op_usdt",
-    "side": "SHORT",
-    "entry": 0.07239,
-    "sl": 0.072281,
-    "initial_sl": 0.073413,
-    "tp1": 0.071162,
-    "tp2": 0.069832,
-    "tp3": 0.068298,
-    "risk_usd": 50.0,
-    "margin": 111.62,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 10:45",
-    "last_price": 0.07239
-  },
   "fet_usdt": {
     "symbol": "fet_usdt",
     "side": "SHORT",
@@ -848,5 +831,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 11:46",
     "last_price": 0.2291
+  },
+  "op_usdt": {
+    "symbol": "op_usdt",
+    "side": "SHORT",
+    "entry": 0.0708,
+    "sl": 0.071853,
+    "initial_sl": 0.071853,
+    "tp1": 0.069536,
+    "tp2": 0.068168,
+    "tp3": 0.066588,
+    "risk_usd": 50.0,
+    "margin": 106.34,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 12:05",
+    "last_price": 0.0708
   }
 }
