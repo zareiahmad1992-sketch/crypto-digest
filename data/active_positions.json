@@ -186,23 +186,6 @@
     "open_time": "2026-12-04 07:16",
     "last_price": 0.11542
   },
-  "stx_usdt": {
-    "symbol": "stx_usdt",
-    "side": "SHORT",
-    "entry": 0.2343,
-    "sl": 0.233949,
-    "initial_sl": 0.238245,
-    "tp1": 0.229566,
-    "tp2": 0.224438,
-    "tp3": 0.21852,
-    "risk_usd": 50.0,
-    "margin": 97.75,
-    "leverage": 29,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 07:16",
-    "last_price": 0.2343
-  },
   "uni_usdt": {
     "symbol": "uni_usdt",
     "side": "SHORT",
@@ -288,23 +271,6 @@
     "open_time": "2026-12-04 07:31",
     "last_price": 5.277
   },
-  "bnb_usdt": {
-    "symbol": "bnb_usdt",
-    "side": "SHORT",
-    "entry": 510.59,
-    "sl": 503.765541,
-    "initial_sl": 516.277049,
-    "tp1": 503.765541,
-    "tp2": 496.372377,
-    "tp3": 487.841804,
-    "risk_usd": 50.0,
-    "margin": 139.61,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 07:45",
-    "last_price": 510.59
-  },
   "bch_usdt": {
     "symbol": "bch_usdt",
     "side": "SHORT",
@@ -372,40 +338,6 @@
     "be_applied": true,
     "open_time": "2026-12-04 08:31",
     "last_price": 0.099
-  },
-  "aave_usdt": {
-    "symbol": "aave_usdt",
-    "side": "SHORT",
-    "entry": 89.75,
-    "sl": 89.615375,
-    "initial_sl": 90.872363,
-    "tp1": 88.403164,
-    "tp2": 86.944092,
-    "tp3": 85.260548,
-    "risk_usd": 50.0,
-    "margin": 125.26,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 08:46",
-    "last_price": 89.75
-  },
-  "avax_usdt": {
-    "symbol": "avax_usdt",
-    "side": "SHORT",
-    "entry": 6.137,
-    "sl": 6.127795,
-    "initial_sl": 6.214349,
-    "tp1": 6.044181,
-    "tp2": 5.943627,
-    "tp3": 5.827604,
-    "risk_usd": 50.0,
-    "margin": 124.34,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 10:31",
-    "last_price": 6.137
   },
   "sui_usdt": {
     "symbol": "sui_usdt",
@@ -509,23 +441,6 @@
     "open_time": "2026-12-04 10:31",
     "last_price": 0.2211
   },
-  "ada_usdt": {
-    "symbol": "ada_usdt",
-    "side": "SHORT",
-    "entry": 0.1395,
-    "sl": 0.139291,
-    "initial_sl": 0.141311,
-    "tp1": 0.137327,
-    "tp2": 0.134973,
-    "tp3": 0.132256,
-    "risk_usd": 50.0,
-    "margin": 120.93,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 10:45",
-    "last_price": 0.1395
-  },
   "fet_usdt": {
     "symbol": "fet_usdt",
     "side": "SHORT",
@@ -559,23 +474,6 @@
     "be_applied": true,
     "open_time": "2026-12-04 10:45",
     "last_price": 0.0032704
-  },
-  "1000bonk_usdt": {
-    "symbol": "1000bonk_usdt",
-    "side": "SHORT",
-    "entry": 0.002012,
-    "sl": 0.002009,
-    "initial_sl": 0.002039,
-    "tp1": 0.00198,
-    "tp2": 0.001944,
-    "tp3": 0.001904,
-    "risk_usd": 50.0,
-    "margin": 117.21,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 10:45",
-    "last_price": 0.002012
   },
   "1000floki_usdt": {
     "symbol": "1000floki_usdt",
@@ -763,23 +661,6 @@
     "be_applied": false,
     "open_time": "2026-12-04 14:31",
     "last_price": 0.03201
-  },
-  "apt_usdt": {
-    "symbol": "apt_usdt",
-    "side": "SHORT",
-    "entry": 0.3712,
-    "sl": 0.376734,
-    "initial_sl": 0.376734,
-    "tp1": 0.364559,
-    "tp2": 0.357365,
-    "tp3": 0.349064,
-    "risk_usd": 50.0,
-    "margin": 106.1,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-04 15:01",
-    "last_price": 0.3712
   },
   "io_usdt": {
     "symbol": "io_usdt",
