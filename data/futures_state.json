@@ -3,9 +3,6 @@
   "TON": "up",
   "counter": 0,
   "cooldowns": {
-    "wld_usdt": 1796418653597,
-    "io_usdt": 1796418653597,
-    "fet_usdt": 1796418653597,
     "pendle_usdt": 1796419529396,
     "sui_usdt": 1796419529396,
     "atom_usdt": 1796419529396,
