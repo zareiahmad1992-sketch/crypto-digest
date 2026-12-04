@@ -729,5 +729,39 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:31",
     "last_price": 38.43
+  },
+  "ondo_usdt": {
+    "symbol": "ondo_usdt",
+    "side": "SHORT",
+    "entry": 0.2477,
+    "sl": 0.25174,
+    "initial_sl": 0.25174,
+    "tp1": 0.242852,
+    "tp2": 0.2376,
+    "tp3": 0.23154,
+    "risk_usd": 50.0,
+    "margin": 97.41,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 21:45",
+    "last_price": 0.2477
+  },
+  "snx_usdt": {
+    "symbol": "snx_usdt",
+    "side": "SHORT",
+    "entry": 0.1265,
+    "sl": 0.128454,
+    "initial_sl": 0.128454,
+    "tp1": 0.124155,
+    "tp2": 0.121615,
+    "tp3": 0.118684,
+    "risk_usd": 50.0,
+    "margin": 102.59,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 21:46",
+    "last_price": 0.1265
   }
 }
