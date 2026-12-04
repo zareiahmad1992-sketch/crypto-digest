@@ -780,5 +780,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 18:16",
     "last_price": 0.0966
+  },
+  "doge_usdt": {
+    "symbol": "doge_usdt",
+    "side": "SHORT",
+    "entry": 0.05568,
+    "sl": 0.056395,
+    "initial_sl": 0.056395,
+    "tp1": 0.054822,
+    "tp2": 0.053892,
+    "tp3": 0.05282,
+    "risk_usd": 50.0,
+    "margin": 122.18,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 18:31",
+    "last_price": 0.05568
   }
 }
