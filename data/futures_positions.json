@@ -1,5 +1,6 @@
 {
   "pendle_usdt": {
+    "id": "L1796415053",
     "symbol": "pendle_usdt",
     "side": "SHORT",
     "entry": 1.137,
@@ -11,12 +12,36 @@
     "risk_usd": 50.0,
     "margin": 101.56,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 06:15",
-    "last_price": 1.137
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 1.0718,
+    "remaining": 0.25,
+    "realized_r": 1.22501267677052,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 1.115701,
+        "frac": 0.5,
+        "r": 0.6000056341202304
+      },
+      {
+        "name": "TP2",
+        "price": 1.092627,
+        "frac": 0.25,
+        "r": 0.6250070426502896
+      }
+    ],
+    "mfe_r": 3.673446391345984,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "jup_usdt": {
+    "id": "L1796415053",
     "symbol": "jup_usdt",
     "side": "SHORT",
     "entry": 0.2291,
@@ -28,12 +53,36 @@
     "risk_usd": 50.0,
     "margin": 98.47,
     "leverage": 29,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 11:46",
-    "last_price": 0.2291
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.2154,
+    "remaining": 0.25,
+    "realized_r": 1.2250522466039695,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.224506,
+        "frac": 0.5,
+        "r": 0.6000522466039694
+      },
+      {
+        "name": "TP2",
+        "price": 0.21953,
+        "frac": 0.25,
+        "r": 0.625
+      }
+    ],
+    "mfe_r": 3.5788923719958197,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "op_usdt": {
+    "id": "L1796415053",
     "symbol": "op_usdt",
     "side": "SHORT",
     "entry": 0.07207,
@@ -45,12 +94,36 @@
     "risk_usd": 50.0,
     "margin": 102.08,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 14:31",
-    "last_price": 0.07207
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.06915,
+    "remaining": 0.25,
+    "realized_r": 1.2252010723860467,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.070727,
+        "frac": 0.5,
+        "r": 0.600089365504909
+      },
+      {
+        "name": "TP2",
+        "price": 0.069272,
+        "frac": 0.25,
+        "r": 0.6251117068811378
+      }
+    ],
+    "mfe_r": 2.609472743520973,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "bch_usdt": {
+    "id": "L1796415053",
     "symbol": "bch_usdt",
     "side": "SHORT",
     "entry": 199.12,
@@ -62,12 +135,36 @@
     "risk_usd": 50.0,
     "margin": 127.96,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 17:46",
-    "last_price": 199.12
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 191.98,
+    "remaining": 0.25,
+    "realized_r": 1.2249999486485397,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 196.198954,
+        "frac": 0.5,
+        "r": 0.6000000000000059
+      },
+      {
+        "name": "TP2",
+        "price": 193.034488,
+        "frac": 0.25,
+        "r": 0.6249999486485337
+      }
+    ],
+    "mfe_r": 2.933195848336537,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "hbar_usdt": {
+    "id": "L1796415053",
     "symbol": "hbar_usdt",
     "side": "SHORT",
     "entry": 0.04822,
@@ -79,12 +176,36 @@
     "risk_usd": 50.0,
     "margin": 120.03,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 17:46",
-    "last_price": 0.04822
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.0464,
+    "remaining": 0.25,
+    "realized_r": 1.2246434231378784,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.047463,
+        "frac": 0.5,
+        "r": 0.5998415213946127
+      },
+      {
+        "name": "TP2",
+        "price": 0.046643,
+        "frac": 0.25,
+        "r": 0.6248019017432659
+      }
+    ],
+    "mfe_r": 2.884310618066566,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "sui_usdt": {
+    "id": "L1796415053",
     "symbol": "sui_usdt",
     "side": "SHORT",
     "entry": 0.6367,
@@ -96,12 +217,36 @@
     "risk_usd": 50.0,
     "margin": 111.84,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
-    "last_price": 0.6367
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.6024,
+    "remaining": 0.25,
+    "realized_r": 1.2249972157255922,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.625925,
+        "frac": 0.5,
+        "r": 0.6000111370976801
+      },
+      {
+        "name": "TP2",
+        "price": 0.614253,
+        "frac": 0.25,
+        "r": 0.6249860786279122
+      }
+    ],
+    "mfe_r": 3.8200245016148964,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "sei_usdt": {
+    "id": "L1796415053",
     "symbol": "sei_usdt",
     "side": "SHORT",
     "entry": 0.03348,
@@ -113,46 +258,36 @@
     "risk_usd": 50.0,
     "margin": 115.34,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
-    "last_price": 0.03348
-  },
-  "wld_usdt": {
-    "symbol": "wld_usdt",
-    "side": "SHORT",
-    "entry": 0.2277,
-    "sl": 0.223602,
-    "initial_sl": 0.231115,
-    "tp1": 0.223602,
-    "tp2": 0.219163,
-    "tp3": 0.21404,
-    "risk_usd": 50.0,
-    "margin": 105.5,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:01",
-    "last_price": 0.2277
-  },
-  "io_usdt": {
-    "symbol": "io_usdt",
-    "side": "SHORT",
-    "entry": 0.0836,
-    "sl": 0.082226,
-    "initial_sl": 0.084745,
-    "tp1": 0.082226,
-    "tp2": 0.080737,
-    "tp3": 0.07902,
-    "risk_usd": 50.0,
-    "margin": 114.97,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:01",
-    "last_price": 0.0836
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.03207,
+    "remaining": 0.25,
+    "realized_r": 1.2242888402625867,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.032932,
+        "frac": 0.5,
+        "r": 0.5995623632385131
+      },
+      {
+        "name": "TP2",
+        "price": 0.032338,
+        "frac": 0.25,
+        "r": 0.6247264770240736
+      }
+    ],
+    "mfe_r": 3.085339168490163,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "atom_usdt": {
+    "id": "L1796415053",
     "symbol": "atom_usdt",
     "side": "SHORT",
     "entry": 1.088,
@@ -164,12 +299,36 @@
     "risk_usd": 50.0,
     "margin": 124.72,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
-    "last_price": 1.088
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 1.039,
+    "remaining": 0.25,
+    "realized_r": 1.224998171043982,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 1.071597,
+        "frac": 0.5,
+        "r": 0.6000073158241367
+      },
+      {
+        "name": "TP2",
+        "price": 1.053828,
+        "frac": 0.25,
+        "r": 0.6249908552198453
+      }
+    ],
+    "mfe_r": 3.584753822518136,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "btc_usdt": {
+    "id": "L1796415053",
     "symbol": "btc_usdt",
     "side": "SHORT",
     "entry": 51307.0,
@@ -181,12 +340,36 @@
     "risk_usd": 50.0,
     "margin": 99.4,
     "leverage": 29,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
-    "last_price": 51307.0
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 48240.3,
+    "remaining": 0.25,
+    "realized_r": 1.2249999999999979,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 50288.32,
+        "frac": 0.5,
+        "r": 0.5999999999999991
+      },
+      {
+        "name": "TP2",
+        "price": 49184.75,
+        "frac": 0.25,
+        "r": 0.6249999999999989
+      }
+    ],
+    "mfe_r": 3.6125574272587957,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "eth_usdt": {
+    "id": "L1796415053",
     "symbol": "eth_usdt",
     "side": "SHORT",
     "entry": 1566.66,
@@ -198,12 +381,23 @@
     "risk_usd": 50.0,
     "margin": 96.93,
     "leverage": 26,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 18:15",
-    "last_price": 1566.66
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 1536.0,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 1.0278243379148562,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "bnb_usdt": {
+    "id": "L1796415053",
     "symbol": "bnb_usdt",
     "side": "SHORT",
     "entry": 503.53,
@@ -215,16 +409,40 @@
     "risk_usd": 50.0,
     "margin": 110.67,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
-    "last_price": 503.53
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 479.0,
+    "remaining": 0.25,
+    "realized_r": 1.2249999999999974,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 494.914,
+        "frac": 0.5,
+        "r": 0.5999999999999984
+      },
+      {
+        "name": "TP2",
+        "price": 485.58,
+        "frac": 0.25,
+        "r": 0.624999999999999
+      }
+    ],
+    "mfe_r": 3.416434540389965,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "ada_usdt": {
+    "id": "L1796415053",
     "symbol": "ada_usdt",
     "side": "SHORT",
     "entry": 0.1383,
-    "sl": 0.138093,
+    "sl": 0.136082,
     "initial_sl": 0.140148,
     "tp1": 0.136082,
     "tp2": 0.13368,
@@ -232,12 +450,36 @@
     "risk_usd": 50.0,
     "margin": 117.68,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "notional": 0.0,
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
-    "last_price": 0.1383
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.1336,
+    "remaining": 0.25,
+    "realized_r": 1.225108225108234,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.136082,
+        "frac": 0.5,
+        "r": 0.6001082251082283
+      },
+      {
+        "name": "TP2",
+        "price": 0.13368,
+        "frac": 0.25,
+        "r": 0.6250000000000057
+      }
+    ],
+    "mfe_r": 2.5432900432900643,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "avax_usdt": {
+    "id": "L1796415053",
     "symbol": "avax_usdt",
     "side": "SHORT",
     "entry": 6.047,
@@ -249,16 +491,34 @@
     "risk_usd": 50.0,
     "margin": 103.01,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 6.047
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 5.88,
+    "remaining": 0.5,
+    "realized_r": 0.600000000000001,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 5.9354,
+        "frac": 0.5,
+        "r": 0.600000000000001
+      }
+    ],
+    "mfe_r": 1.7956989247311814,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "link_usdt": {
+    "id": "L1796415053",
     "symbol": "link_usdt",
     "side": "SHORT",
     "entry": 8.437,
-    "sl": 8.424345,
+    "sl": 8.2978,
     "initial_sl": 8.553,
     "tp1": 8.2978,
     "tp2": 8.147,
@@ -266,33 +526,40 @@
     "risk_usd": 50.0,
     "margin": 114.56,
     "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:16",
-    "last_price": 8.437
-  },
-  "fet_usdt": {
-    "symbol": "fet_usdt",
-    "side": "SHORT",
-    "entry": 0.1177,
-    "sl": 0.11547,
-    "initial_sl": 0.119558,
-    "tp1": 0.11547,
-    "tp2": 0.113055,
-    "tp3": 0.110268,
-    "risk_usd": 50.0,
-    "margin": 100.49,
-    "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.1177
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 8.147,
+    "remaining": 0.25,
+    "realized_r": 1.2249999999999783,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 8.2978,
+        "frac": 0.5,
+        "r": 0.5999999999999878
+      },
+      {
+        "name": "TP2",
+        "price": 8.147,
+        "frac": 0.25,
+        "r": 0.6249999999999905
+      }
+    ],
+    "mfe_r": 2.499999999999962,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "tao_usdt": {
+    "id": "L1796415053",
     "symbol": "tao_usdt",
     "side": "SHORT",
     "entry": 166.92,
-    "sl": 166.66962,
+    "sl": 163.452,
     "initial_sl": 169.81,
     "tp1": 163.452,
     "tp2": 159.695,
@@ -300,12 +567,36 @@
     "risk_usd": 50.0,
     "margin": 98.58,
     "leverage": 28,
-    "stage": "TP1_HIT",
+    "notional": 0.0,
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 166.92
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 159.35,
+    "remaining": 0.25,
+    "realized_r": 1.2249999999999914,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 163.452,
+        "frac": 0.5,
+        "r": 0.5999999999999951
+      },
+      {
+        "name": "TP2",
+        "price": 159.695,
+        "frac": 0.25,
+        "r": 0.6249999999999963
+      }
+    ],
+    "mfe_r": 2.619377162629742,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "1000pepe_usdt": {
+    "id": "L1796415053",
     "symbol": "1000pepe_usdt",
     "side": "SHORT",
     "entry": 0.0032179,
@@ -317,12 +608,30 @@
     "risk_usd": 50.0,
     "margin": 97.89,
     "leverage": 29,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.0032179
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.0031115,
+    "remaining": 0.5,
+    "realized_r": 0.5998151571164513,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.003153,
+        "frac": 0.5,
+        "r": 0.5998151571164513
+      }
+    ],
+    "mfe_r": 1.9667282809611801,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "bome_usdt": {
+    "id": "L1796415053",
     "symbol": "bome_usdt",
     "side": "SHORT",
     "entry": 0.0004802,
@@ -334,12 +643,36 @@
     "risk_usd": 50.0,
     "margin": 96.83,
     "leverage": 27,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.0004802
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.0004531,
+    "remaining": 0.25,
+    "realized_r": 1.2102272727272823,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.00047,
+        "frac": 0.5,
+        "r": 0.57954545454546
+      },
+      {
+        "name": "TP2",
+        "price": 0.000458,
+        "frac": 0.25,
+        "r": 0.6306818181818222
+      }
+    ],
+    "mfe_r": 3.0795454545454755,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "1000bonk_usdt": {
+    "id": "L1796415053",
     "symbol": "1000bonk_usdt",
     "side": "SHORT",
     "entry": 0.001991,
@@ -351,16 +684,34 @@
     "risk_usd": 50.0,
     "margin": 101.81,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.001991
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.001927,
+    "remaining": 0.5,
+    "realized_r": 0.5967741935483937,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.001954,
+        "frac": 0.5,
+        "r": 0.5967741935483937
+      }
+    ],
+    "mfe_r": 2.064516129032281,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "1000floki_usdt": {
+    "id": "L1796415053",
     "symbol": "1000floki_usdt",
     "side": "SHORT",
     "entry": 0.01508,
-    "sl": 0.015057,
+    "sl": 0.014828,
     "initial_sl": 0.01529,
     "tp1": 0.014828,
     "tp2": 0.014555,
@@ -368,12 +719,36 @@
     "risk_usd": 50.0,
     "margin": 113.18,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "notional": 0.0,
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.01508
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.0144,
+    "remaining": 0.25,
+    "realized_r": 1.2249999999999999,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.014828,
+        "frac": 0.5,
+        "r": 0.6000000000000009
+      },
+      {
+        "name": "TP2",
+        "price": 0.014555,
+        "frac": 0.25,
+        "r": 0.624999999999999
+      }
+    ],
+    "mfe_r": 3.2380952380952364,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "xlm_usdt": {
+    "id": "L1796415053",
     "symbol": "xlm_usdt",
     "side": "SHORT",
     "entry": 0.11191,
@@ -385,12 +760,23 @@
     "risk_usd": 50.0,
     "margin": 101.95,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.11191
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.1099,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 1.1551724137930985,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "sand_usdt": {
+    "id": "L1796415053",
     "symbol": "sand_usdt",
     "side": "SHORT",
     "entry": 0.03203,
@@ -402,12 +788,36 @@
     "risk_usd": 50.0,
     "margin": 109.93,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.03203
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.03044,
+    "remaining": 0.25,
+    "realized_r": 1.225000000000018,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.031478,
+        "frac": 0.5,
+        "r": 0.6000000000000105
+      },
+      {
+        "name": "TP2",
+        "price": 0.03088,
+        "frac": 0.25,
+        "r": 0.6250000000000075
+      }
+    ],
+    "mfe_r": 3.456521739130481,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "mana_usdt": {
+    "id": "L1796415053",
     "symbol": "mana_usdt",
     "side": "SHORT",
     "entry": 0.05254,
@@ -419,12 +829,30 @@
     "risk_usd": 50.0,
     "margin": 109.18,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.05254
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.05091,
+    "remaining": 0.5,
+    "realized_r": 0.6000000000000045,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.051628,
+        "frac": 0.5,
+        "r": 0.6000000000000045
+      }
+    ],
+    "mfe_r": 2.1447368421052806,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "ldo_usdt": {
+    "id": "L1796415053",
     "symbol": "ldo_usdt",
     "side": "SHORT",
     "entry": 0.2168,
@@ -436,12 +864,30 @@
     "risk_usd": 50.0,
     "margin": 99.06,
     "leverage": 29,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.2168
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.2095,
+    "remaining": 0.5,
+    "realized_r": 0.5999999999999954,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.21248,
+        "frac": 0.5,
+        "r": 0.5999999999999954
+      }
+    ],
+    "mfe_r": 2.027777777777767,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "ena_usdt": {
+    "id": "L1796415053",
     "symbol": "ena_usdt",
     "side": "SHORT",
     "entry": 0.0966,
@@ -453,16 +899,34 @@
     "risk_usd": 50.0,
     "margin": 98.64,
     "leverage": 19,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
-    "last_price": 0.0966
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.0942,
+    "remaining": 0.5,
+    "realized_r": 0.6000000000000033,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.0936,
+        "frac": 0.5,
+        "r": 0.6000000000000033
+      }
+    ],
+    "mfe_r": 0.9600000000000042,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "doge_usdt": {
+    "id": "L1796415053",
     "symbol": "doge_usdt",
     "side": "SHORT",
     "entry": 0.05568,
-    "sl": 0.055596,
+    "sl": 0.054822,
     "initial_sl": 0.056395,
     "tp1": 0.054822,
     "tp2": 0.053892,
@@ -470,12 +934,36 @@
     "risk_usd": 50.0,
     "margin": 122.18,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "notional": 0.0,
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:31",
-    "last_price": 0.05568
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.05343,
+    "remaining": 0.25,
+    "realized_r": 1.2251748251748222,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.054822,
+        "frac": 0.5,
+        "r": 0.5999999999999981
+      },
+      {
+        "name": "TP2",
+        "price": 0.053892,
+        "frac": 0.25,
+        "r": 0.6251748251748241
+      }
+    ],
+    "mfe_r": 3.146853146853148,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "dot_usdt": {
+    "id": "L1796415053",
     "symbol": "dot_usdt",
     "side": "SHORT",
     "entry": 0.5903,
@@ -487,16 +975,34 @@
     "risk_usd": 50.0,
     "margin": 98.58,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:46",
-    "last_price": 0.5903
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.5694,
+    "remaining": 0.5,
+    "realized_r": 0.6000210349179679,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.57889,
+        "frac": 0.5,
+        "r": 0.6000210349179679
+      }
+    ],
+    "mfe_r": 2.198148927219196,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "gala_usdt": {
+    "id": "L1796415053",
     "symbol": "gala_usdt",
     "side": "SHORT",
     "entry": 0.001311,
-    "sl": 0.001309,
+    "sl": 0.001288,
     "initial_sl": 0.00133,
     "tp1": 0.001288,
     "tp2": 0.001264,
@@ -504,12 +1010,36 @@
     "risk_usd": 50.0,
     "margin": 108.98,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "notional": 0.0,
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:46",
-    "last_price": 0.001311
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.00126,
+    "remaining": 0.25,
+    "realized_r": 1.2236842105263235,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.001288,
+        "frac": 0.5,
+        "r": 0.6052631578947398
+      },
+      {
+        "name": "TP2",
+        "price": 0.001264,
+        "frac": 0.25,
+        "r": 0.6184210526315838
+      }
+    ],
+    "mfe_r": 2.736842105263179,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "xrp_usdt": {
+    "id": "L1796415053",
     "symbol": "xrp_usdt",
     "side": "SHORT",
     "entry": 0.8113,
@@ -521,12 +1051,36 @@
     "risk_usd": 50.0,
     "margin": 107.08,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
-    "last_price": 0.8113
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.7693,
+    "remaining": 0.25,
+    "realized_r": 1.2249979130144482,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.796925,
+        "frac": 0.5,
+        "r": 0.6000083479422352
+      },
+      {
+        "name": "TP2",
+        "price": 0.781353,
+        "frac": 0.25,
+        "r": 0.6249895650722129
+      }
+    ],
+    "mfe_r": 3.5228316220051883,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "etc_usdt": {
+    "id": "L1796415053",
     "symbol": "etc_usdt",
     "side": "SHORT",
     "entry": 5.089,
@@ -538,12 +1092,30 @@
     "risk_usd": 50.0,
     "margin": 136.82,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
-    "last_price": 5.089
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 4.949,
+    "remaining": 0.5,
+    "realized_r": 0.6000017265491556,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 5.019497,
+        "frac": 0.5,
+        "r": 0.6000017265491556
+      }
+    ],
+    "mfe_r": 2.417168804710071,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "uni_usdt": {
+    "id": "L1796415053",
     "symbol": "uni_usdt",
     "side": "SHORT",
     "entry": 4.185,
@@ -555,12 +1127,30 @@
     "risk_usd": 50.0,
     "margin": 97.81,
     "leverage": 27,
+    "notional": 0.0,
     "stage": "TP1_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
-    "last_price": 4.185
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 4.059,
+    "remaining": 0.5,
+    "realized_r": 0.5999986822338675,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 4.093937,
+        "frac": 0.5,
+        "r": 0.5999986822338675
+      }
+    ],
+    "mfe_r": 1.6735629760429966,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "wif_usdt": {
+    "id": "L1796415053",
     "symbol": "wif_usdt",
     "side": "SHORT",
     "entry": 0.1361,
@@ -572,16 +1162,27 @@
     "risk_usd": 50.0,
     "margin": 103.68,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 21:01",
-    "last_price": 0.1361
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.1349,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.577200577200581,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "ltc_usdt": {
+    "id": "L1796415053",
     "symbol": "ltc_usdt",
     "side": "SHORT",
     "entry": 38.43,
-    "sl": 38.877509,
+    "sl": 38.372355,
     "initial_sl": 38.877509,
     "tp1": 37.892989,
     "tp2": 37.311227,
@@ -589,12 +1190,30 @@
     "risk_usd": 50.0,
     "margin": 133.92,
     "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
+    "notional": 0.0,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-04 21:31",
-    "last_price": 38.43
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 37.55,
+    "remaining": 0.5,
+    "realized_r": 0.6000002234591877,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 37.892989,
+        "frac": 0.5,
+        "r": 0.6000002234591877
+      }
+    ],
+    "mfe_r": 1.966440898395329,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "ondo_usdt": {
+    "id": "L1796415053",
     "symbol": "ondo_usdt",
     "side": "SHORT",
     "entry": 0.2477,
@@ -606,16 +1225,27 @@
     "risk_usd": 50.0,
     "margin": 97.41,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 21:45",
-    "last_price": 0.2477
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.2442,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.8663366336633637,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "snx_usdt": {
+    "id": "L1796415053",
     "symbol": "snx_usdt",
     "side": "SHORT",
     "entry": 0.1265,
-    "sl": 0.128454,
+    "sl": 0.12631025,
     "initial_sl": 0.128454,
     "tp1": 0.124155,
     "tp2": 0.121615,
@@ -623,12 +1253,30 @@
     "risk_usd": 50.0,
     "margin": 102.59,
     "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
+    "notional": 0.0,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-04 21:46",
-    "last_price": 0.1265
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.1239,
+    "remaining": 0.5,
+    "realized_r": 0.600051177072668,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.124155,
+        "frac": 0.5,
+        "r": 0.600051177072668
+      }
+    ],
+    "mfe_r": 1.3306038894575178,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "apt_usdt": {
+    "id": "L1796415053",
     "symbol": "apt_usdt",
     "side": "SHORT",
     "entry": 0.3648,
@@ -640,12 +1288,23 @@
     "risk_usd": 50.0,
     "margin": 98.75,
     "leverage": 28,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
-    "last_price": 0.3648
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.3603,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.7137192704203014,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "crv_usdt": {
+    "id": "L1796415053",
     "symbol": "crv_usdt",
     "side": "SHORT",
     "entry": 0.1466,
@@ -657,12 +1316,23 @@
     "risk_usd": 50.0,
     "margin": 99.93,
     "leverage": 24,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
-    "last_price": 0.1466
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.1472,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.0,
+    "mae_r": -0.2041510717931235,
+    "warned_flip": false,
+    "features": {}
   },
   "chz_usdt": {
+    "id": "L1796415053",
     "symbol": "chz_usdt",
     "side": "SHORT",
     "entry": 0.00803,
@@ -674,12 +1344,23 @@
     "risk_usd": 50.0,
     "margin": 110.22,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
-    "last_price": 0.00803
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.00791,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 1.043478260869579,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "render_usdt": {
+    "id": "L1796415053",
     "symbol": "render_usdt",
     "side": "SHORT",
     "entry": 1.153,
@@ -691,12 +1372,23 @@
     "risk_usd": 50.0,
     "margin": 101.41,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 22:15",
-    "last_price": 1.153
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 1.136,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.9430298995950581,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "axs_usdt": {
+    "id": "L1796415053",
     "symbol": "axs_usdt",
     "side": "SHORT",
     "entry": 0.5642,
@@ -708,12 +1400,23 @@
     "risk_usd": 50.0,
     "margin": 101.58,
     "leverage": 30,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 22:16",
-    "last_price": 0.5642
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 0.5573,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.8062684533272781,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   },
   "aave_usdt": {
+    "id": "L1796415053",
     "symbol": "aave_usdt",
     "side": "SHORT",
     "entry": 86.47,
@@ -725,9 +1428,19 @@
     "risk_usd": 50.0,
     "margin": 98.06,
     "leverage": 29,
+    "notional": 0.0,
     "stage": "OPEN",
     "be_applied": false,
     "open_time": "2026-12-04 22:31",
-    "last_price": 86.47
+    "open_ms": 1796415053328,
+    "last_check_ms": 1796415053597,
+    "last_price": 85.55,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.6339441247161025,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {}
   }
 }

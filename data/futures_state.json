@@ -1,4 +1,12 @@
 {
   "BTC": "up",
-  "TON": "up"
+  "TON": "up",
+  "counter": 0,
+  "cooldowns": {
+    "wld_usdt": 1796418653597,
+    "io_usdt": 1796418653597,
+    "fet_usdt": 1796418653597
+  },
+  "last_signal": {},
+  "outbox": []
 }
