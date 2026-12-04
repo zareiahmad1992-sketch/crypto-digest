@@ -797,5 +797,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 10:46",
     "last_price": 0.05277
+  },
+  "sei_usdt": {
+    "symbol": "sei_usdt",
+    "side": "SHORT",
+    "entry": 0.03344,
+    "sl": 0.033933,
+    "initial_sl": 0.033933,
+    "tp1": 0.032848,
+    "tp2": 0.032208,
+    "tp3": 0.031468,
+    "risk_usd": 50.0,
+    "margin": 107.23,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 11:31",
+    "last_price": 0.03344
   }
 }
