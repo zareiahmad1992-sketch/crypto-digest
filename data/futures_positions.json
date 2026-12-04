@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 06:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 1.0728,
+    "last_check_ms": 1796415640338,
+    "last_price": 1.0733,
     "remaining": 0.25,
     "realized_r": 1.22501267677052,
     "legs": [
@@ -35,7 +35,7 @@
         "r": 0.6250070426502896
       }
     ],
-    "mfe_r": 3.695982872274497,
+    "mfe_r": 3.791762916220624,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -58,8 +58,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 11:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.21573,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.2164,
     "remaining": 0.25,
     "realized_r": 1.2250522466039695,
     "legs": [
@@ -99,8 +99,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 14:31",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.06921,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.06935,
     "remaining": 0.25,
     "realized_r": 1.2252010723860467,
     "legs": [
@@ -117,7 +117,7 @@
         "r": 0.6251117068811378
       }
     ],
-    "mfe_r": 2.672028596961545,
+    "mfe_r": 2.7167113494191035,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -140,8 +140,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 17:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 192.06,
+    "last_check_ms": 1796415640338,
+    "last_price": 192.28,
     "remaining": 0.25,
     "realized_r": 1.2249999486485397,
     "legs": [
@@ -158,7 +158,7 @@
         "r": 0.6249999486485337
       }
     ],
-    "mfe_r": 3.0030338447254965,
+    "mfe_r": 3.0153581970294323,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -181,8 +181,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 17:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.04651,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.04647,
     "remaining": 0.25,
     "realized_r": 1.2246434231378784,
     "legs": [
@@ -222,8 +222,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.6027,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.6029,
     "remaining": 0.25,
     "realized_r": 1.2249972157255922,
     "legs": [
@@ -240,7 +240,7 @@
         "r": 0.6249860786279122
       }
     ],
-    "mfe_r": 3.8757099899766354,
+    "mfe_r": 3.9313954783383624,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -263,8 +263,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.03207,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.03212,
     "remaining": 0.25,
     "realized_r": 1.2242888402625867,
     "legs": [
@@ -281,7 +281,7 @@
         "r": 0.6247264770240736
       }
     ],
-    "mfe_r": 3.1291028446389575,
+    "mfe_r": 3.2166301969365625,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -304,8 +304,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 1.041,
+    "last_check_ms": 1796415640338,
+    "last_price": 1.043,
     "remaining": 0.25,
     "realized_r": 1.224998171043982,
     "legs": [
@@ -345,8 +345,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 48260.3,
+    "last_check_ms": 1796415640338,
+    "last_price": 48343.9,
     "remaining": 0.25,
     "realized_r": 1.2249999999999979,
     "legs": [
@@ -363,7 +363,7 @@
         "r": 0.6249999999999989
       }
     ],
-    "mfe_r": 3.6648604075862803,
+    "mfe_r": 3.77135116032512,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -373,7 +373,7 @@
     "symbol": "eth_usdt",
     "side": "SHORT",
     "entry": 1566.66,
-    "sl": 1596.49,
+    "sl": 1564.31001,
     "initial_sl": 1596.49,
     "tp1": 1530.864,
     "tp2": 1492.085,
@@ -382,16 +382,23 @@
     "margin": 96.93,
     "leverage": 26,
     "notional": 0.0,
-    "stage": "OPEN",
-    "be_applied": false,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-04 18:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 1531.23,
-    "remaining": 1.0,
-    "realized_r": 0.0,
-    "legs": [],
-    "mfe_r": 1.1877304726785165,
+    "last_check_ms": 1796415640338,
+    "last_price": 1536.11,
+    "remaining": 0.5,
+    "realized_r": 0.6000000000000023,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 1530.864,
+        "frac": 0.5,
+        "r": 0.6000000000000023
+      }
+    ],
+    "mfe_r": 1.25913509889374,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -414,8 +421,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 478.26,
+    "last_check_ms": 1796415640338,
+    "last_price": 479.58,
     "remaining": 0.25,
     "realized_r": 1.2249999999999974,
     "legs": [
@@ -432,7 +439,7 @@
         "r": 0.624999999999999
       }
     ],
-    "mfe_r": 3.5236768802228315,
+    "mfe_r": 3.655988857938715,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -455,7 +462,7 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
+    "last_check_ms": 1796415640338,
     "last_price": 0.1338,
     "remaining": 0.25,
     "realized_r": 1.225108225108234,
@@ -473,7 +480,7 @@
         "r": 0.6250000000000057
       }
     ],
-    "mfe_r": 2.597402597402613,
+    "mfe_r": 2.6515151515151762,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -496,8 +503,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 5.881,
+    "last_check_ms": 1796415640338,
+    "last_price": 5.887,
     "remaining": 0.5,
     "realized_r": 0.600000000000001,
     "legs": [
@@ -531,8 +538,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 8.142,
+    "last_check_ms": 1796415640338,
+    "last_price": 8.139,
     "remaining": 0.25,
     "realized_r": 1.2249999999999783,
     "legs": [
@@ -549,7 +556,7 @@
         "r": 0.6249999999999905
       }
     ],
-    "mfe_r": 2.5948275862068657,
+    "mfe_r": 2.793103448275826,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -572,8 +579,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 159.8,
+    "last_check_ms": 1796415640338,
+    "last_price": 160.12,
     "remaining": 0.25,
     "realized_r": 1.2249999999999914,
     "legs": [
@@ -613,8 +620,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.0031228,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.0031217,
     "remaining": 0.5,
     "realized_r": 0.5998151571164513,
     "legs": [
@@ -648,8 +655,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.0004524,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.000453,
     "remaining": 0.25,
     "realized_r": 1.2102272727272823,
     "legs": [
@@ -666,7 +673,7 @@
         "r": 0.6306818181818222
       }
     ],
-    "mfe_r": 3.1590909090909323,
+    "mfe_r": 3.227272727272753,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -689,8 +696,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.001928,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.00193,
     "remaining": 0.5,
     "realized_r": 0.5967741935483937,
     "legs": [
@@ -701,7 +708,7 @@
         "r": 0.5967741935483937
       }
     ],
-    "mfe_r": 2.0967741935484074,
+    "mfe_r": 2.1935483870967944,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -724,7 +731,7 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
+    "last_check_ms": 1796415640338,
     "last_price": 0.01442,
     "remaining": 0.25,
     "realized_r": 1.2249999999999999,
@@ -742,7 +749,7 @@
         "r": 0.624999999999999
       }
     ],
-    "mfe_r": 3.2380952380952364,
+    "mfe_r": 3.285714285714282,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -752,7 +759,7 @@
     "symbol": "xlm_usdt",
     "side": "SHORT",
     "entry": 0.11191,
-    "sl": 0.11365,
+    "sl": 0.11174214,
     "initial_sl": 0.11365,
     "tp1": 0.109822,
     "tp2": 0.10756,
@@ -761,16 +768,23 @@
     "margin": 101.95,
     "leverage": 30,
     "notional": 0.0,
-    "stage": "OPEN",
-    "be_applied": false,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.10999,
-    "remaining": 1.0,
-    "realized_r": 0.0,
-    "legs": [],
-    "mfe_r": 1.160919540229878,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.11004,
+    "remaining": 0.5,
+    "realized_r": 0.599999999999996,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.109822,
+        "frac": 0.5,
+        "r": 0.599999999999996
+      }
+    ],
+    "mfe_r": 1.2873563218390718,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -793,8 +807,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.03045,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.0305,
     "remaining": 0.25,
     "realized_r": 1.225000000000018,
     "legs": [
@@ -811,7 +825,7 @@
         "r": 0.6250000000000075
       }
     ],
-    "mfe_r": 3.5000000000000453,
+    "mfe_r": 3.565217391304391,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -834,8 +848,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.05101,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.05114,
     "remaining": 0.5,
     "realized_r": 0.6000000000000045,
     "legs": [
@@ -869,8 +883,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.2096,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.2097,
     "remaining": 0.5,
     "realized_r": 0.5999999999999954,
     "legs": [
@@ -881,7 +895,7 @@
         "r": 0.5999999999999954
       }
     ],
-    "mfe_r": 2.0555555555555416,
+    "mfe_r": 2.166666666666655,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -904,8 +918,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.0943,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.0944,
     "remaining": 0.5,
     "realized_r": 0.6000000000000033,
     "legs": [
@@ -916,7 +930,7 @@
         "r": 0.6000000000000033
       }
     ],
-    "mfe_r": 1.0000000000000056,
+    "mfe_r": 1.040000000000007,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -939,8 +953,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:31",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.05346,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.05349,
     "remaining": 0.25,
     "realized_r": 1.2251748251748222,
     "legs": [
@@ -957,7 +971,7 @@
         "r": 0.6251748251748241
       }
     ],
-    "mfe_r": 3.2027972027972016,
+    "mfe_r": 3.2307692307692286,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -980,8 +994,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.5698,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.5692,
     "remaining": 0.5,
     "realized_r": 0.6000210349179679,
     "legs": [
@@ -992,7 +1006,7 @@
         "r": 0.6000210349179679
       }
     ],
-    "mfe_r": 2.2612536811106607,
+    "mfe_r": 2.2928060580563874,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1015,8 +1029,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.001257,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.001256,
     "remaining": 0.25,
     "realized_r": 1.2236842105263235,
     "legs": [
@@ -1033,7 +1047,7 @@
         "r": 0.6184210526315838
       }
     ],
-    "mfe_r": 2.894736842105283,
+    "mfe_r": 3.1052631578947514,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1056,8 +1070,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.7682,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.7712,
     "remaining": 0.25,
     "realized_r": 1.2249979130144482,
     "legs": [
@@ -1074,7 +1088,7 @@
         "r": 0.6249895650722129
       }
     ],
-    "mfe_r": 3.5979631020953473,
+    "mfe_r": 3.6313548710243024,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1097,8 +1111,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 4.942,
+    "last_check_ms": 1796415640338,
+    "last_price": 4.952,
     "remaining": 0.25,
     "realized_r": 1.2249995683627342,
     "legs": [
@@ -1115,7 +1129,7 @@
         "r": 0.6249978418135784
       }
     ],
-    "mfe_r": 2.5380272449455683,
+    "mfe_r": 2.676151176643286,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1138,8 +1152,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 4.06,
+    "last_check_ms": 1796415640338,
+    "last_price": 4.055,
     "remaining": 0.5,
     "realized_r": 0.5999986822338675,
     "legs": [
@@ -1150,7 +1164,7 @@
         "r": 0.5999986822338675
       }
     ],
-    "mfe_r": 1.6735629760429966,
+    "mfe_r": 1.85805023324459,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1173,8 +1187,8 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:01",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.1352,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.1353,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
@@ -1201,8 +1215,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 21:31",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 37.62,
+    "last_check_ms": 1796415640338,
+    "last_price": 37.59,
     "remaining": 0.5,
     "realized_r": 0.6000002234591877,
     "legs": [
@@ -1213,7 +1227,7 @@
         "r": 0.6000002234591877
       }
     ],
-    "mfe_r": 1.966440898395329,
+    "mfe_r": 1.9887868176952714,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1236,12 +1250,12 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:45",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.2444,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.2451,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.8663366336633637,
+    "mfe_r": 0.9405940594059363,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1264,8 +1278,8 @@
     "be_applied": true,
     "open_time": "2026-12-04 21:46",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.1243,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.1244,
     "remaining": 0.5,
     "realized_r": 0.600051177072668,
     "legs": [
@@ -1299,12 +1313,12 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.3604,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.3613,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.7295796986518619,
+    "mfe_r": 0.8406026962728029,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1327,7 +1341,7 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
+    "last_check_ms": 1796415640338,
     "last_price": 0.1471,
     "remaining": 1.0,
     "realized_r": 0.0,
@@ -1355,8 +1369,8 @@
     "be_applied": false,
     "open_time": "2026-12-04 21:55",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.00792,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.00795,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
@@ -1383,12 +1397,12 @@
     "be_applied": false,
     "open_time": "2026-12-04 22:15",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 1.137,
+    "last_check_ms": 1796415640338,
+    "last_price": 1.139,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.9430298995950581,
+    "mfe_r": 0.9985022466300549,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
@@ -1411,8 +1425,8 @@
     "be_applied": false,
     "open_time": "2026-12-04 22:16",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 0.5592,
+    "last_check_ms": 1796415640338,
+    "last_price": 0.5605,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
@@ -1439,12 +1453,12 @@
     "be_applied": false,
     "open_time": "2026-12-04 22:31",
     "open_ms": 1796415053328,
-    "last_check_ms": 1796415339581,
-    "last_price": 85.55,
+    "last_check_ms": 1796415640338,
+    "last_price": 85.51,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.6339441247161025,
+    "mfe_r": 0.799320852902908,
     "mae_r": 0.0,
     "warned_flip": false,
     "features": {}
