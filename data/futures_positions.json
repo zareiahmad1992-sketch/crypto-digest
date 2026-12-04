@@ -475,23 +475,6 @@
     "open_time": "2026-12-04 18:16",
     "last_price": 0.05254
   },
-  "axs_usdt": {
-    "symbol": "axs_usdt",
-    "side": "SHORT",
-    "entry": 0.5787,
-    "sl": 0.5685,
-    "initial_sl": 0.5872,
-    "tp1": 0.5685,
-    "tp2": 0.55745,
-    "tp3": 0.5447,
-    "risk_usd": 50.0,
-    "margin": 107.61,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:16",
-    "last_price": 0.5787
-  },
   "ldo_usdt": {
     "symbol": "ldo_usdt",
     "side": "SHORT",
