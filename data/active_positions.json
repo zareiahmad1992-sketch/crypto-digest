@@ -236,5 +236,39 @@
     "be_applied": false,
     "open_time": "2026-12-04 14:31",
     "last_price": 0.07207
+  },
+  "bch_usdt": {
+    "symbol": "bch_usdt",
+    "side": "SHORT",
+    "entry": 199.12,
+    "sl": 201.554205,
+    "initial_sl": 201.554205,
+    "tp1": 196.198954,
+    "tp2": 193.034488,
+    "tp3": 189.38318,
+    "risk_usd": 50.0,
+    "margin": 127.96,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 17:46",
+    "last_price": 199.12
+  },
+  "hbar_usdt": {
+    "symbol": "hbar_usdt",
+    "side": "SHORT",
+    "entry": 0.04822,
+    "sl": 0.048851,
+    "initial_sl": 0.048851,
+    "tp1": 0.047463,
+    "tp2": 0.046643,
+    "tp3": 0.045696,
+    "risk_usd": 50.0,
+    "margin": 120.03,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 17:46",
+    "last_price": 0.04822
   }
 }
