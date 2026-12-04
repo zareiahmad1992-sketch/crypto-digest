@@ -139,7 +139,7 @@
     "symbol": "etc_usdt",
     "side": "SHORT",
     "entry": 5.277,
-    "sl": 5.269085,
+    "sl": 5.210327,
     "initial_sl": 5.332561,
     "tp1": 5.210327,
     "tp2": 5.138098,
@@ -147,7 +147,7 @@
     "risk_usd": 50.0,
     "margin": 147.12,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 07:31",
     "last_price": 5.277
