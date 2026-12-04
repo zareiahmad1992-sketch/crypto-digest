@@ -814,5 +814,22 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "last_price": 4.185
+  },
+  "chz_usdt": {
+    "symbol": "chz_usdt",
+    "side": "SHORT",
+    "entry": 0.00811,
+    "sl": 0.008218,
+    "initial_sl": 0.008218,
+    "tp1": 0.00798,
+    "tp2": 0.00784,
+    "tp3": 0.007678,
+    "risk_usd": 50.0,
+    "margin": 118.06,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 20:16",
+    "last_price": 0.00811
   }
 }
