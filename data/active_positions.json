@@ -564,7 +564,7 @@
     "symbol": "hbar_usdt",
     "side": "SHORT",
     "entry": 0.0497,
-    "sl": 0.049625,
+    "sl": 0.048964,
     "initial_sl": 0.050313,
     "tp1": 0.048964,
     "tp2": 0.048168,
@@ -572,7 +572,7 @@
     "risk_usd": 50.0,
     "margin": 126.9,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 10:31",
     "last_price": 0.0497
