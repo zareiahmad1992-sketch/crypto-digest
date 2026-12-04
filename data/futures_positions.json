@@ -118,23 +118,6 @@
     "open_time": "2026-12-04 07:16",
     "last_price": 4.435
   },
-  "bome_usdt": {
-    "symbol": "bome_usdt",
-    "side": "SHORT",
-    "entry": 0.0004937,
-    "sl": 0.000493,
-    "initial_sl": 0.000501,
-    "tp1": 0.000485,
-    "tp2": 0.000475,
-    "tp3": 0.000464,
-    "risk_usd": 50.0,
-    "margin": 106.93,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 07:31",
-    "last_price": 0.0004937
-  },
   "ltc_usdt": {
     "symbol": "ltc_usdt",
     "side": "SHORT",
