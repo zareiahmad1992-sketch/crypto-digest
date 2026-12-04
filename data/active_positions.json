@@ -751,7 +751,7 @@
     "symbol": "xrp_usdt",
     "side": "SHORT",
     "entry": 0.8113,
-    "sl": 0.810083,
+    "sl": 0.796925,
     "initial_sl": 0.823279,
     "tp1": 0.796925,
     "tp2": 0.781353,
@@ -759,7 +759,7 @@
     "risk_usd": 50.0,
     "margin": 107.08,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "last_price": 0.8113
