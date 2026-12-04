@@ -50,23 +50,6 @@
     "open_time": "2026-12-04 11:46",
     "last_price": 0.2291
   },
-  "sol_usdt": {
-    "symbol": "sol_usdt",
-    "side": "SHORT",
-    "entry": 67.08,
-    "sl": 65.891368,
-    "initial_sl": 68.070527,
-    "tp1": 65.891368,
-    "tp2": 64.603682,
-    "tp3": 63.117892,
-    "risk_usd": 50.0,
-    "margin": 107.07,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 14:31",
-    "last_price": 67.08
-  },
   "op_usdt": {
     "symbol": "op_usdt",
     "side": "SHORT",
