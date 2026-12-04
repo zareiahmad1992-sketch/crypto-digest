@@ -50,23 +50,6 @@
     "open_time": "2026-12-04 06:01",
     "last_price": 0.3031
   },
-  "btc_usdt": {
-    "symbol": "btc_usdt",
-    "side": "SHORT",
-    "entry": 51844.9,
-    "sl": 51767.13265,
-    "initial_sl": 52773.038068,
-    "tp1": 50731.134318,
-    "tp2": 49524.55483,
-    "tp3": 48132.347728,
-    "risk_usd": 50.0,
-    "margin": 99.02,
-    "leverage": 27,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 06:15",
-    "last_price": 51844.9
-  },
   "pendle_usdt": {
     "symbol": "pendle_usdt",
     "side": "SHORT",
@@ -508,23 +491,6 @@
     "be_applied": false,
     "open_time": "2026-12-04 10:46",
     "last_price": 0.05277
-  },
-  "sei_usdt": {
-    "symbol": "sei_usdt",
-    "side": "SHORT",
-    "entry": 0.03344,
-    "sl": 0.033933,
-    "initial_sl": 0.033933,
-    "tp1": 0.032848,
-    "tp2": 0.032208,
-    "tp3": 0.031468,
-    "risk_usd": 50.0,
-    "margin": 107.23,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-04 11:31",
-    "last_price": 0.03344
   },
   "fil_usdt": {
     "symbol": "fil_usdt",
