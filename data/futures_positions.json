@@ -356,23 +356,6 @@
     "open_time": "2026-12-04 18:01",
     "last_price": 0.2321
   },
-  "crv_usdt": {
-    "symbol": "crv_usdt",
-    "side": "SHORT",
-    "entry": 0.1519,
-    "sl": 0.14891,
-    "initial_sl": 0.154392,
-    "tp1": 0.14891,
-    "tp2": 0.14567,
-    "tp3": 0.141932,
-    "risk_usd": 50.0,
-    "margin": 96.87,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:01",
-    "last_price": 0.1519
-  },
   "aave_usdt": {
     "symbol": "aave_usdt",
     "side": "SHORT",
