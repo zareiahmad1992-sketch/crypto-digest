@@ -780,5 +780,39 @@
     "be_applied": false,
     "open_time": "2026-12-04 14:31",
     "last_price": 0.03201
+  },
+  "apt_usdt": {
+    "symbol": "apt_usdt",
+    "side": "SHORT",
+    "entry": 0.3712,
+    "sl": 0.376734,
+    "initial_sl": 0.376734,
+    "tp1": 0.364559,
+    "tp2": 0.357365,
+    "tp3": 0.349064,
+    "risk_usd": 50.0,
+    "margin": 106.1,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 15:01",
+    "last_price": 0.3712
+  },
+  "io_usdt": {
+    "symbol": "io_usdt",
+    "side": "SHORT",
+    "entry": 0.084,
+    "sl": 0.085166,
+    "initial_sl": 0.085166,
+    "tp1": 0.082601,
+    "tp2": 0.081085,
+    "tp3": 0.079336,
+    "risk_usd": 50.0,
+    "margin": 113.53,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 15:01",
+    "last_price": 0.084
   }
 }
