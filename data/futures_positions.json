@@ -203,23 +203,6 @@
     "open_time": "2026-12-04 18:01",
     "last_price": 0.02415
   },
-  "aave_usdt": {
-    "symbol": "aave_usdt",
-    "side": "SHORT",
-    "entry": 89.0,
-    "sl": 87.558139,
-    "initial_sl": 90.201551,
-    "tp1": 87.558139,
-    "tp2": 85.996123,
-    "tp3": 84.193796,
-    "risk_usd": 50.0,
-    "margin": 116.55,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:01",
-    "last_price": 89.0
-  },
   "btc_usdt": {
     "symbol": "btc_usdt",
     "side": "SHORT",
