@@ -2,7 +2,6 @@
 """
 Crypto Futures Engine v4 (XT.com, Multi-Timeframe)
 """
-
 import os
 import json
 import time
@@ -13,7 +12,6 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 
-# ==================== تنظیمات ====================
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
 
@@ -33,7 +31,6 @@ MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
 ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
 
-# --- فیلترهای ورود ---
 RSI_LONG = (50.0, 72.0)
 RSI_SHORT = (28.0, 50.0)
 VOL_MULT = 1.2
@@ -45,7 +42,6 @@ MAX_CHASE_ATR = 0.5
 MIN_TREND_SPREAD = 0.001
 MAX_SIGNAL_AGE_MS = 12 * 60 * 1000
 
-# --- ریسک پرتفوی ---
 MAX_OPEN_POSITIONS = 5
 MAX_NEW_PER_RUN = 2
 DAILY_LOSS_LIMIT_R = -3.0
@@ -53,7 +49,6 @@ COOLDOWN_AFTER_SL_MIN = 180
 COOLDOWN_AFTER_OTHER_MIN = 60
 MAX_HOLD_HOURS = 48
 
-# --- مدیریت پوزیشن ---
 TP_R = (1.2, 2.5, 4.0)
 TP_FRAC = (0.5, 0.25, 0.25)
 BE_OFFSET = 0.0015
@@ -99,24 +94,18 @@ SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "Mozilla/5.0 (XT-Futures-Engine/4.0; Linux x86_64)"})
 SESSION.mount("https://", requests.adapters.HTTPAdapter(pool_connections=16, pool_maxsize=16))
 
-
-# ==================== زمان ====================
 def now_ms() -> int:
     return int(time.time() * 1000)
-
 
 def tehran_now() -> datetime:
     return datetime.fromtimestamp(now_ms() / 1000, timezone(timedelta(hours=3, minutes=30)))
 
-
 def tehran_str(ms: int) -> str:
     return datetime.fromtimestamp(ms / 1000, timezone(timedelta(hours=3, minutes=30))).strftime("%Y-%m-%d %H:%M")
-
 
 def tehran_day_start_ms() -> int:
     t = tehran_now().replace(hour=0, minute=0, second=0, microsecond=0)
     return int(t.timestamp() * 1000)
-
 
 def fmt_price(p: float) -> str:
     p = float(p)
@@ -127,12 +116,9 @@ def fmt_price(p: float) -> str:
         s = s.rstrip("0").rstrip(".")
     return s
 
-
 def esc(x) -> str:
     return html.escape(str(x), quote=False)
 
-
-# ==================== شبکه ====================
 class RateLimiter:
     def __init__(self, per_sec: float):
         self.iv = 1.0 / per_sec
@@ -148,9 +134,7 @@ class RateLimiter:
         if d > 0:
             time.sleep(d)
 
-
 RATE = RateLimiter(API_RATE_PER_SEC)
-
 
 def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int = 10):
     for attempt in range(retries + 1):
@@ -165,7 +149,6 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
             pass
         time.sleep(0.4 * (attempt + 1))
     return None
-
 
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
@@ -198,13 +181,11 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
         time.sleep(1.5 * (attempt + 1))
     return False
 
-
 def notify(text: str, state: dict, reply_markup: dict = None):
     if not tg_send(text, reply_markup):
         ob = state.setdefault("outbox", [])
         ob.append(text)
         del ob[:-20]
-
 
 def flush_outbox(state: dict):
     ob = state.get("outbox") or []
@@ -215,13 +196,10 @@ def flush_outbox(state: dict):
             break
     state["outbox"] = keep
 
-
 def get_xt_trade_button(sym: str) -> dict:
     return {"inline_keyboard": [[{"text": "⚡️ معامله مستقیم در فیوچرز XT",
                                   "url": f"https://www.xt.com/en/futures/trade/{sym.lower()}"}]]}
 
-
-# ==================== فایل و وضعیت ====================
 def has_write_permission() -> bool:
     try:
         os.makedirs(DATA_DIR, exist_ok=True)
@@ -233,7 +211,6 @@ def has_write_permission() -> bool:
     except Exception:
         return False
 
-
 def _load_json(path, default):
     try:
         if os.path.exists(path):
@@ -243,14 +220,12 @@ def _load_json(path, default):
         print(f"[WARN] load {path}: {e}")
     return default
 
-
 def _save_json(path, data):
     os.makedirs(os.path.dirname(path) or ".", exist_ok=True)
     tmp = path + ".tmp"
     with open(tmp, "w", encoding="utf-8") as f:
         json.dump(data, f, indent=2, ensure_ascii=False)
     os.replace(tmp, path)
-
 
 def load_state() -> dict:
     s = _load_json(STATE_FILE, {})
@@ -262,23 +237,19 @@ def load_state() -> dict:
     s.setdefault("outbox", [])
     return s
 
-
 def save_state(state: dict):
     now = now_ms()
     state["cooldowns"] = {k: v for k, v in state["cooldowns"].items() if v > now}
     _save_json(STATE_FILE, state)
 
-
 def load_history() -> list:
     h = _load_json(HISTORY_FILE, [])
     return h if isinstance(h, list) else []
-
 
 def append_history(rec: dict):
     h = load_history()
     h.append(rec)
     _save_json(HISTORY_FILE, h)
-
 
 def r_of(pos: dict, price: float) -> float:
     d = abs(pos["entry"] - pos["initial_sl"])
@@ -286,7 +257,6 @@ def r_of(pos: dict, price: float) -> float:
         return 0.0
     sign = 1 if pos["side"] == "LONG" else -1
     return sign * (price - pos["entry"]) / d
-
 
 def normalize_position(sym: str, raw: dict) -> dict:
     side = str(raw.get("side", "LONG")).upper()
@@ -338,7 +308,6 @@ def normalize_position(sym: str, raw: dict) -> dict:
     pos["legs"] = pos["legs"] or []
     return pos
 
-
 def load_positions() -> dict:
     pos = {}
     for p_file in [POSITIONS_FILE, LEGACY_POS_FILE]:
@@ -351,14 +320,12 @@ def load_positions() -> dict:
                 break
     return pos
 
-
 def save_positions(positions: dict):
     for p_file in [POSITIONS_FILE, LEGACY_POS_FILE]:
         try:
             _save_json(p_file, positions)
         except Exception as e:
             print(f"[WARN] save {p_file}: {e}")
-
 
 def read_last_pulse(pulse_file: str = None) -> float:
     pulse_file = pulse_file or PULSE_FILE
@@ -370,7 +337,6 @@ def read_last_pulse(pulse_file: str = None) -> float:
         pass
     return 0.0
 
-
 def write_last_pulse(ts: float, pulse_file: str = None):
     pulse_file = pulse_file or PULSE_FILE
     try:
@@ -380,8 +346,6 @@ def write_last_pulse(ts: float, pulse_file: str = None):
     except Exception:
         pass
 
-
-# ==================== داده‌ی بازار ====================
 def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/kline",
                         {"symbol": sym.lower(), "interval": interval, "limit": limit})
@@ -401,12 +365,10 @@ def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
         return []
     return out
 
-
 def closed_only(kl: list, interval: str, now: int = None) -> list:
     now = now or now_ms()
     iv = INTERVAL_MS[interval]
     return [k for k in kl if k["time"] + iv <= now]
-
 
 def get_live_price(sym: str) -> float:
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/ticker", {"symbol": sym.lower()}, retries=1, timeout=8)
@@ -421,8 +383,6 @@ def get_live_price(sym: str) -> float:
     kl = get_klines(sym, "1m", 2)
     return kl[-1]["close"] if kl else 0.0
 
-
-# ==================== اندیکاتورها ====================
 def calc_ema(values: list, period: int) -> float:
     if len(values) < period:
         return values[-1] if values else 0.0
@@ -431,7 +391,6 @@ def calc_ema(values: list, period: int) -> float:
     for v in values[period:]:
         ema = (v - ema) * mult + ema
     return ema
-
 
 def calc_atr(klines: list, period: int = 14) -> float:
     if len(klines) < period + 1:
@@ -444,7 +403,6 @@ def calc_atr(klines: list, period: int = 14) -> float:
     for tr in trs[period:]:
         atr = (atr * (period - 1) + tr) / period
     return atr
-
 
 def calc_rsi(klines: list, period: int = 14) -> float:
     if len(klines) < period + 1:
@@ -463,7 +421,6 @@ def calc_rsi(klines: list, period: int = 14) -> float:
         return 100.0
     return 100.0 - 100.0 / (1.0 + ag / al)
 
-
 def trend_from_closed_1h(kl_closed: list) -> str:
     if len(kl_closed) < 55:
         return "UNKNOWN"
@@ -475,13 +432,10 @@ def trend_from_closed_1h(kl_closed: list) -> str:
         return "BEARISH"
     return "NEUTRAL"
 
-
 def get_1h_trend(sym: str) -> str:
     kl = closed_only(get_klines(sym, "1h", 80), "1h")
     return trend_from_closed_1h(kl)
 
-
-# ==================== اخبار ====================
 def check_news_guard() -> tuple:
     events = None
     now_ts = time.time()
@@ -511,8 +465,6 @@ def check_news_guard() -> tuple:
             continue
     return (True, "Clear")
 
-
-# ==================== سایزینگ و تشخیص ستاپ ====================
 def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None) -> dict:
     risk_usd = DEFAULT_RISK_USD if risk_usd is None else risk_usd
     dist = abs(entry - sl)
@@ -528,7 +480,6 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
         "safe_leverage": leverage,
         "stop_pct": round(stop_pct * 100, 2),
     }
-
 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
                    now: int = None, diag: dict = None):
@@ -615,8 +566,6 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     }
     return setup, "ok"
 
-
-# ==================== چرخه‌ی عمر پوزیشن ====================
 def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     sign = 1 if pos["side"] == "LONG" else -1
     d = abs(pos["entry"] - pos["initial_sl"])
@@ -632,7 +581,6 @@ def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     pos["fee_r"] = ROUNDTRIP_FEE * pos["entry"] / d
     pos["r_net"] = pos["realized_r"] - pos["fee_r"]
     pos["pnl_usd"] = pos["r_net"] * pos["risk_usd"]
-
 
 def advance_position(pos: dict, candles: list) -> list:
     events = []
@@ -689,11 +637,9 @@ def advance_position(pos: dict, candles: list) -> list:
                            "remaining": pos["remaining"], "new_sl": pos["sl"]})
     return events
 
-
 def force_close(pos: dict, price: float, reason: str, t_ms: int) -> dict:
     _close_remaining(pos, price, reason, t_ms)
     return {"type": "EXIT", "reason": reason, "price": price}
-
 
 def build_trade_record(pos: dict) -> dict:
     return {
@@ -718,7 +664,6 @@ def build_trade_record(pos: dict) -> dict:
         "features": pos.get("features", {}),
     }
 
-
 def fetch_position_candles(pos: dict, now: int) -> list:
     start = max(pos["last_check_ms"], pos["open_ms"])
     gap = now - start
@@ -729,26 +674,20 @@ def fetch_position_candles(pos: dict, now: int) -> list:
     entry_floor = -(-pos["open_ms"] // iv) * iv
     return [k for k in kl if k["time"] + iv > pos["last_check_ms"] and k["time"] >= entry_floor]
 
-
 def L(s) -> str:
     return f"⁦{s}⁩"
-
 
 def sr(x: float) -> str:
     return L(f"{x:+.2f}R")
 
-
 def sd(x: float) -> str:
     return L(f"{'+' if x >= 0 else '-'}${abs(x):,.2f}")
-
 
 def side_icon(side):
     return "🟢 لانگ (LONG)" if side == "LONG" else "🔴 شورت (SHORT)"
 
-
 def disp(sym: str) -> str:
     return L(sym.upper().replace("_", "/"))
-
 
 def format_entry_signal(setup: dict, tid: str) -> str:
     s, f = setup["sizing"], setup["features"]
@@ -776,7 +715,6 @@ def format_entry_signal(setup: dict, tid: str) -> str:
     ]
     return "\n".join(lines)
 
-
 def format_tp_update(pos: dict, ev: dict) -> str:
     pnl = ev["leg_r"] * pos["risk_usd"]
     nm = ev["name"]
@@ -801,7 +739,6 @@ def format_tp_update(pos: dict, ev: dict) -> str:
     ]
     return "\n".join(lines)
 
-
 EXIT_TITLES = {
     "TP3": ("🏆", "هدف ۳ رسید؛ معامله کامل بسته شد"),
     "SL": ("🛑", "حد ضرر فعال شد"),
@@ -811,7 +748,6 @@ EXIT_TITLES = {
 }
 LEG_FA = {"TP1": "هدف ۱", "TP2": "هدف ۲", "TP3": "هدف ۳", "SL": "حد ضرر", "BE_STOP": "خروج ورود",
           "TP1_STOP": "خروج روی هدف ۱", "TIME_EXIT": "خروج زمانی"}
-
 
 def format_exit_signal(pos: dict) -> str:
     icon, title = EXIT_TITLES.get(pos["exit_reason"], ("ℹ️", "معامله بسته شد"))
@@ -840,7 +776,6 @@ def format_exit_signal(pos: dict) -> str:
     ]
     return "\n".join(lines)
 
-
 def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
     fa_t = "صعودی" if btc_trend == "BULLISH" else "نزولی"
     return "\n".join([
@@ -850,7 +785,6 @@ def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
         "تصمیم با توست: طبق برنامه نگه دار یا ریسک را دستی کم کن. (ربات خودکار نمی‌بندد.)",
         "🆔 @crypto_digest_ir",
     ])
-
 
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> list:
     te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
@@ -880,7 +814,6 @@ def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> l
         messages.append("\n".join(lines))
     return messages
 
-
 def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, diag_counts: dict,
                       paused: str = "") -> str:
     te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ رِنج/خنثی")
@@ -897,7 +830,6 @@ def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, diag_c
             lines.append(f"• {REASONS_FA.get(k, k)}: {L(v)}")
     lines += ["━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
     return "\n".join(lines)
-
 
 def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: dict) -> bool:
     changed = False
@@ -941,7 +873,6 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
     for sym in [s for s, p in positions.items() if p.get("closed")]:
         del positions[sym]
     return changed
-
 
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
     now = now_ms()
@@ -1006,7 +937,6 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         changed = True
     return changed
 
-
 def main():
     can_persist = has_write_permission()
     state = load_state()
@@ -1062,9 +992,10 @@ def main():
 
     if can_persist:
         save_positions(positions)
+        state = load_state()
+        state["cooldowns"] = {k: v for k, v in state["cooldowns"].items() if v > time.time() * 1000}
         save_state(state)
     print("[+] run completed.")
-
 
 if __name__ == "__main__":
     main()
