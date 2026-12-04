@@ -563,5 +563,287 @@
     "mfe_r": 4.575,
     "mae_r": 0.0,
     "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "pendle_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415720000,
+    "open_time": "2026-12-04 06:15",
+    "close_time": "2026-12-04 23:52",
+    "entry": 1.137,
+    "initial_sl": 1.154749,
+    "tp1": 1.115701,
+    "tp2": 1.092627,
+    "tp3": 1.066004,
+    "exit_price": 1.066004,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 1.115701,
+        "frac": 0.5,
+        "r": 0.6000056341202304
+      },
+      {
+        "name": "TP2",
+        "price": 1.092627,
+        "frac": 0.25,
+        "r": 0.6250070426502896
+      },
+      {
+        "name": "TP3",
+        "price": 1.066004,
+        "frac": 0.25,
+        "r": 1.0
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0512,
+    "r_net": 2.1738,
+    "pnl_usd": 108.69,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 101.56,
+    "hold_min": 11.1,
+    "mfe_r": 4.102,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "sui_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415720000,
+    "open_time": "2026-12-04 18:01",
+    "close_time": "2026-12-04 23:52",
+    "entry": 0.6367,
+    "initial_sl": 0.645679,
+    "tp1": 0.625925,
+    "tp2": 0.614253,
+    "tp3": 0.600784,
+    "exit_price": 0.600784,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.625925,
+        "frac": 0.5,
+        "r": 0.6000111370976801
+      },
+      {
+        "name": "TP2",
+        "price": 0.614253,
+        "frac": 0.25,
+        "r": 0.6249860786279122
+      },
+      {
+        "name": "TP3",
+        "price": 0.600784,
+        "frac": 0.25,
+        "r": 1.0000000000000062
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0567,
+    "r_net": 2.1683,
+    "pnl_usd": 108.41,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 111.84,
+    "hold_min": 11.1,
+    "mfe_r": 4.098,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "atom_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415840000,
+    "open_time": "2026-12-04 18:01",
+    "close_time": "2026-12-04 23:54",
+    "entry": 1.088,
+    "initial_sl": 1.101669,
+    "tp1": 1.071597,
+    "tp2": 1.053828,
+    "tp3": 1.033324,
+    "exit_price": 1.033324,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 1.071597,
+        "frac": 0.5,
+        "r": 0.6000073158241367
+      },
+      {
+        "name": "TP2",
+        "price": 1.053828,
+        "frac": 0.25,
+        "r": 0.6249908552198453
+      },
+      {
+        "name": "TP3",
+        "price": 1.033324,
+        "frac": 0.25,
+        "r": 1.0000000000000082
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0637,
+    "r_net": 2.1613,
+    "pnl_usd": 108.07,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 124.72,
+    "hold_min": 13.1,
+    "mfe_r": 4.097,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "bnb_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415840000,
+    "open_time": "2026-12-04 18:15",
+    "close_time": "2026-12-04 23:54",
+    "entry": 503.53,
+    "initial_sl": 510.71,
+    "tp1": 494.914,
+    "tp2": 485.58,
+    "tp3": 474.81,
+    "exit_price": 474.81,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 494.914,
+        "frac": 0.5,
+        "r": 0.5999999999999984
+      },
+      {
+        "name": "TP2",
+        "price": 485.58,
+        "frac": 0.25,
+        "r": 0.624999999999999
+      },
+      {
+        "name": "TP3",
+        "price": 474.81,
+        "frac": 0.25,
+        "r": 0.999999999999998
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0561,
+    "r_net": 2.1689,
+    "pnl_usd": 108.44,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 110.67,
+    "hold_min": 13.1,
+    "mfe_r": 4.008,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "1000floki_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415840000,
+    "open_time": "2026-12-04 18:16",
+    "close_time": "2026-12-04 23:54",
+    "entry": 0.01508,
+    "initial_sl": 0.01529,
+    "tp1": 0.014828,
+    "tp2": 0.014555,
+    "tp3": 0.01424,
+    "exit_price": 0.01424,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.014828,
+        "frac": 0.5,
+        "r": 0.6000000000000009
+      },
+      {
+        "name": "TP2",
+        "price": 0.014555,
+        "frac": 0.25,
+        "r": 0.624999999999999
+      },
+      {
+        "name": "TP3",
+        "price": 0.01424,
+        "frac": 0.25,
+        "r": 1.0
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0574,
+    "r_net": 2.1676,
+    "pnl_usd": 108.38,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 113.18,
+    "hold_min": 13.1,
+    "mfe_r": 4.143,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "sand_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796415840000,
+    "open_time": "2026-12-04 18:16",
+    "close_time": "2026-12-04 23:54",
+    "entry": 0.03203,
+    "initial_sl": 0.03249,
+    "tp1": 0.031478,
+    "tp2": 0.03088,
+    "tp3": 0.03019,
+    "exit_price": 0.03019,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.031478,
+        "frac": 0.5,
+        "r": 0.6000000000000105
+      },
+      {
+        "name": "TP2",
+        "price": 0.03088,
+        "frac": 0.25,
+        "r": 0.6250000000000075
+      },
+      {
+        "name": "TP3",
+        "price": 0.03019,
+        "frac": 0.25,
+        "r": 1.0000000000000113
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0557,
+    "r_net": 2.1693,
+    "pnl_usd": 108.46,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 109.93,
+    "hold_min": 13.1,
+    "mfe_r": 4.239,
+    "mae_r": 0.0,
+    "features": {}
   }
 ]
