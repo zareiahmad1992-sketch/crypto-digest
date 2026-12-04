@@ -660,8 +660,7 @@ def build_trade_record(pos: dict) -> dict:
         "margin": pos["margin"],
         "hold_min": round((pos["close_ms"] - pos["open_ms"]) / 60000.0, 1),
         "mfe_r": round(pos["mfe_r"], 3),
-        "mae_r": round(pos["mae_r"], 
-                               "mae_r": round(pos["mae_r"], 3),
+        "mae_r": round(pos["mae_r"], 3),
         "features": pos.get("features", {}),
     }
 
