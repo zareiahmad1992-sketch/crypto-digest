@@ -547,7 +547,7 @@
     "symbol": "arkm_usdt",
     "side": "SHORT",
     "entry": 0.06764,
-    "sl": 0.067539,
+    "sl": 0.066488,
     "initial_sl": 0.0686,
     "tp1": 0.066488,
     "tp2": 0.06524,
@@ -555,7 +555,7 @@
     "risk_usd": 50.0,
     "margin": 111.16,
     "leverage": 30,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-04 18:16",
     "last_price": 0.06764
@@ -802,7 +802,7 @@
     "symbol": "uni_usdt",
     "side": "SHORT",
     "entry": 4.185,
-    "sl": 4.260886,
+    "sl": 4.178723,
     "initial_sl": 4.260886,
     "tp1": 4.093937,
     "tp2": 3.995285,
@@ -810,8 +810,8 @@
     "risk_usd": 50.0,
     "margin": 97.81,
     "leverage": 27,
-    "stage": "OPEN",
-    "be_applied": false,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-04 18:55",
     "last_price": 4.185
   }
