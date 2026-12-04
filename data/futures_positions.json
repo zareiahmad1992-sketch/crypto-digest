@@ -49,5 +49,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 05:01",
     "last_price": 0.00828
+  },
+  "io_usdt": {
+    "symbol": "io_usdt",
+    "side": "SHORT",
+    "entry": 0.0863,
+    "sl": 0.087593,
+    "initial_sl": 0.087593,
+    "tp1": 0.084748,
+    "tp2": 0.083067,
+    "tp3": 0.081128,
+    "risk_usd": 50.0,
+    "margin": 105.6,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 05:31",
+    "last_price": 0.0863
   }
 }
