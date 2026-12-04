@@ -1778,5 +1778,52 @@
     "mfe_r": 4.114,
     "mae_r": 0.0,
     "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "link_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796423220000,
+    "open_time": "2026-12-04 18:16",
+    "close_time": "2026-12-05 01:57",
+    "entry": 8.437,
+    "initial_sl": 8.553,
+    "tp1": 8.2978,
+    "tp2": 8.147,
+    "tp3": 7.973,
+    "exit_price": 7.973,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 8.2978,
+        "frac": 0.5,
+        "r": 0.5999999999999878
+      },
+      {
+        "name": "TP2",
+        "price": 8.147,
+        "frac": 0.25,
+        "r": 0.6249999999999905
+      },
+      {
+        "name": "TP3",
+        "price": 7.973,
+        "frac": 0.25,
+        "r": 0.9999999999999866
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0582,
+    "r_net": 2.1668,
+    "pnl_usd": 108.34,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 114.56,
+    "hold_min": 136.1,
+    "mfe_r": 4.034,
+    "mae_r": 0.0,
+    "features": {}
   }
 ]
