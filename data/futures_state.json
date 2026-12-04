@@ -2,15 +2,7 @@
   "BTC": "up",
   "TON": "up",
   "counter": 0,
-  "cooldowns": {
-    "jup_usdt": 1796420104065,
-    "btc_usdt": 1796420104065,
-    "doge_usdt": 1796420104065,
-    "gala_usdt": 1796420104065,
-    "xrp_usdt": 1796420104065,
-    "wif_usdt": 1796420104065,
-    "ondo_usdt": 1796420104065
-  },
+  "cooldowns": {},
   "last_signal": {},
   "outbox": []
 }
