@@ -84,23 +84,6 @@
     "open_time": "2026-12-04 06:16",
     "last_price": 0.1337
   },
-  "kas_usdt": {
-    "symbol": "kas_usdt",
-    "side": "SHORT",
-    "entry": 0.02456,
-    "sl": 0.024523,
-    "initial_sl": 0.02485,
-    "tp1": 0.024212,
-    "tp2": 0.023835,
-    "tp3": 0.0234,
-    "risk_usd": 50.0,
-    "margin": 132.19,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 06:31",
-    "last_price": 0.02456
-  },
   "render_usdt": {
     "symbol": "render_usdt",
     "side": "SHORT",
