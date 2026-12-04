@@ -66,5 +66,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 05:31",
     "last_price": 0.0863
+  },
+  "tia_usdt": {
+    "symbol": "tia_usdt",
+    "side": "SHORT",
+    "entry": 0.3031,
+    "sl": 0.308986,
+    "initial_sl": 0.308986,
+    "tp1": 0.296037,
+    "tp2": 0.288385,
+    "tp3": 0.279556,
+    "risk_usd": 50.0,
+    "margin": 98.92,
+    "leverage": 25,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 06:01",
+    "last_price": 0.3031
   }
 }
