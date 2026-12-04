@@ -845,5 +845,322 @@
     "mfe_r": 4.239,
     "mae_r": 0.0,
     "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "jup_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416140000,
+    "open_time": "2026-12-04 11:46",
+    "close_time": "2026-12-04 23:59",
+    "entry": 0.2291,
+    "initial_sl": 0.232928,
+    "tp1": 0.224506,
+    "tp2": 0.21953,
+    "tp3": 0.213788,
+    "exit_price": 0.213788,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.224506,
+        "frac": 0.5,
+        "r": 0.6000522466039694
+      },
+      {
+        "name": "TP2",
+        "price": 0.21953,
+        "frac": 0.25,
+        "r": 0.625
+      },
+      {
+        "name": "TP3",
+        "price": 0.213788,
+        "frac": 0.25,
+        "r": 1.0
+      }
+    ],
+    "r_gross": 2.2251,
+    "fee_r": 0.0479,
+    "r_net": 2.1772,
+    "pnl_usd": 108.86,
+    "risk_usd": 50.0,
+    "leverage": 29,
+    "margin": 98.47,
+    "hold_min": 18.1,
+    "mfe_r": 4.389,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "btc_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416140000,
+    "open_time": "2026-12-04 18:15",
+    "close_time": "2026-12-04 23:59",
+    "entry": 51307.0,
+    "initial_sl": 52155.9,
+    "tp1": 50288.32,
+    "tp2": 49184.75,
+    "tp3": 47911.4,
+    "exit_price": 47911.4,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 50288.32,
+        "frac": 0.5,
+        "r": 0.5999999999999991
+      },
+      {
+        "name": "TP2",
+        "price": 49184.75,
+        "frac": 0.25,
+        "r": 0.6249999999999989
+      },
+      {
+        "name": "TP3",
+        "price": 47911.4,
+        "frac": 0.25,
+        "r": 0.9999999999999979
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0484,
+    "r_net": 2.1766,
+    "pnl_usd": 108.83,
+    "risk_usd": 50.0,
+    "leverage": 29,
+    "margin": 99.4,
+    "hold_min": 18.1,
+    "mfe_r": 4.314,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "doge_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416140000,
+    "open_time": "2026-12-04 18:31",
+    "close_time": "2026-12-04 23:59",
+    "entry": 0.05568,
+    "initial_sl": 0.056395,
+    "tp1": 0.054822,
+    "tp2": 0.053892,
+    "tp3": 0.05282,
+    "exit_price": 0.05282,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.054822,
+        "frac": 0.5,
+        "r": 0.5999999999999981
+      },
+      {
+        "name": "TP2",
+        "price": 0.053892,
+        "frac": 0.25,
+        "r": 0.6251748251748241
+      },
+      {
+        "name": "TP3",
+        "price": 0.05282,
+        "frac": 0.25,
+        "r": 1.0
+      }
+    ],
+    "r_gross": 2.2252,
+    "fee_r": 0.0623,
+    "r_net": 2.1629,
+    "pnl_usd": 108.14,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 122.18,
+    "hold_min": 18.1,
+    "mfe_r": 4.056,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "gala_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416260000,
+    "open_time": "2026-12-04 18:46",
+    "close_time": "2026-12-05 00:01",
+    "entry": 0.001311,
+    "initial_sl": 0.00133,
+    "tp1": 0.001288,
+    "tp2": 0.001264,
+    "tp3": 0.001235,
+    "exit_price": 0.001235,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.001288,
+        "frac": 0.5,
+        "r": 0.6052631578947398
+      },
+      {
+        "name": "TP2",
+        "price": 0.001264,
+        "frac": 0.25,
+        "r": 0.6184210526315838
+      },
+      {
+        "name": "TP3",
+        "price": 0.001235,
+        "frac": 0.25,
+        "r": 1.0000000000000058
+      }
+    ],
+    "r_gross": 2.2237,
+    "fee_r": 0.0552,
+    "r_net": 2.1685,
+    "pnl_usd": 108.42,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 108.98,
+    "hold_min": 20.1,
+    "mfe_r": 4.053,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "xrp_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416140000,
+    "open_time": "2026-12-04 18:55",
+    "close_time": "2026-12-04 23:59",
+    "entry": 0.8113,
+    "initial_sl": 0.823279,
+    "tp1": 0.796925,
+    "tp2": 0.781353,
+    "tp3": 0.763384,
+    "exit_price": 0.763384,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.796925,
+        "frac": 0.5,
+        "r": 0.6000083479422352
+      },
+      {
+        "name": "TP2",
+        "price": 0.781353,
+        "frac": 0.25,
+        "r": 0.6249895650722129
+      },
+      {
+        "name": "TP3",
+        "price": 0.763384,
+        "frac": 0.25,
+        "r": 1.0000000000000047
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0542,
+    "r_net": 2.1708,
+    "pnl_usd": 108.54,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 107.08,
+    "hold_min": 18.1,
+    "mfe_r": 4.149,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "wif_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416440000,
+    "open_time": "2026-12-04 21:01",
+    "close_time": "2026-12-05 00:04",
+    "entry": 0.1361,
+    "initial_sl": 0.138179,
+    "tp1": 0.133605,
+    "tp2": 0.130903,
+    "tp3": 0.127784,
+    "exit_price": 0.13589585,
+    "exit_reason": "BE_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.133605,
+        "frac": 0.5,
+        "r": 0.6000481000481
+      },
+      {
+        "name": "BE_STOP",
+        "price": 0.13589585,
+        "frac": 0.5,
+        "r": 0.04909812409812086
+      }
+    ],
+    "r_gross": 0.6491,
+    "fee_r": 0.0524,
+    "r_net": 0.5968,
+    "pnl_usd": 29.84,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 103.68,
+    "hold_min": 23.1,
+    "mfe_r": 1.347,
+    "mae_r": 0.0,
+    "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "ondo_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796416440000,
+    "open_time": "2026-12-04 21:45",
+    "close_time": "2026-12-05 00:04",
+    "entry": 0.2477,
+    "initial_sl": 0.25174,
+    "tp1": 0.242852,
+    "tp2": 0.2376,
+    "tp3": 0.23154,
+    "exit_price": 0.24732845,
+    "exit_reason": "BE_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.242852,
+        "frac": 0.5,
+        "r": 0.5999999999999965
+      },
+      {
+        "name": "BE_STOP",
+        "price": 0.24732845,
+        "frac": 0.5,
+        "r": 0.04598391089108871
+      }
+    ],
+    "r_gross": 0.646,
+    "fee_r": 0.049,
+    "r_net": 0.5969,
+    "pnl_usd": 29.85,
+    "risk_usd": 50.0,
+    "leverage": 30,
+    "margin": 97.41,
+    "hold_min": 23.1,
+    "mfe_r": 1.337,
+    "mae_r": 0.0,
+    "features": {}
   }
 ]
