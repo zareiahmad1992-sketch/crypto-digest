@@ -1,21 +1,4 @@
 {
-  "tia_usdt": {
-    "symbol": "tia_usdt",
-    "side": "SHORT",
-    "entry": 0.3031,
-    "sl": 0.296037,
-    "initial_sl": 0.308986,
-    "tp1": 0.296037,
-    "tp2": 0.288385,
-    "tp3": 0.279556,
-    "risk_usd": 50.0,
-    "margin": 98.92,
-    "leverage": 25,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 06:01",
-    "last_price": 0.3031
-  },
   "pendle_usdt": {
     "symbol": "pendle_usdt",
     "side": "SHORT",
@@ -185,23 +168,6 @@
     "be_applied": true,
     "open_time": "2026-12-04 18:01",
     "last_price": 1.088
-  },
-  "kas_usdt": {
-    "symbol": "kas_usdt",
-    "side": "SHORT",
-    "entry": 0.02415,
-    "sl": 0.023812,
-    "initial_sl": 0.024432,
-    "tp1": 0.023812,
-    "tp2": 0.023445,
-    "tp3": 0.023022,
-    "risk_usd": 50.0,
-    "margin": 133.58,
-    "leverage": 30,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 18:01",
-    "last_price": 0.02415
   },
   "btc_usdt": {
     "symbol": "btc_usdt",
@@ -746,5 +712,22 @@
     "be_applied": false,
     "open_time": "2026-12-04 22:16",
     "last_price": 0.5642
+  },
+  "aave_usdt": {
+    "symbol": "aave_usdt",
+    "side": "SHORT",
+    "entry": 86.47,
+    "sl": 87.921232,
+    "initial_sl": 87.921232,
+    "tp1": 84.728522,
+    "tp2": 82.84192,
+    "tp3": 80.665072,
+    "risk_usd": 50.0,
+    "margin": 98.06,
+    "leverage": 29,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 22:31",
+    "last_price": 86.47
   }
 }
