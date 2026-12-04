@@ -679,23 +679,6 @@
     "open_time": "2026-12-04 11:46",
     "last_price": 0.2291
   },
-  "apt_usdt": {
-    "symbol": "apt_usdt",
-    "side": "SHORT",
-    "entry": 0.3702,
-    "sl": 0.375573,
-    "initial_sl": 0.375573,
-    "tp1": 0.363752,
-    "tp2": 0.356767,
-    "tp3": 0.348708,
-    "risk_usd": 50.0,
-    "margin": 108.83,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-04 13:31",
-    "last_price": 0.3702
-  },
   "trx_usdt": {
     "symbol": "trx_usdt",
     "side": "SHORT",
