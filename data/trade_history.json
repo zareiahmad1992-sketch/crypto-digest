@@ -1338,5 +1338,46 @@
     "mfe_r": 1.509,
     "mae_r": 0.0,
     "features": {}
+  },
+  {
+    "id": "L1796415053",
+    "symbol": "apt_usdt",
+    "side": "SHORT",
+    "open_ms": 1796415053328,
+    "close_ms": 1796417400000,
+    "open_time": "2026-12-04 21:55",
+    "close_time": "2026-12-05 00:20",
+    "entry": 0.3648,
+    "initial_sl": 0.371105,
+    "tp1": 0.357234,
+    "tp2": 0.349038,
+    "tp3": 0.33958,
+    "exit_price": 0.3642528,
+    "exit_reason": "BE_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.357234,
+        "frac": 0.5,
+        "r": 0.6000000000000009
+      },
+      {
+        "name": "BE_STOP",
+        "price": 0.3642528,
+        "frac": 0.5,
+        "r": 0.043394131641556304
+      }
+    ],
+    "r_gross": 0.6434,
+    "fee_r": 0.0463,
+    "r_net": 0.5971,
+    "pnl_usd": 29.86,
+    "risk_usd": 50.0,
+    "leverage": 28,
+    "margin": 98.75,
+    "hold_min": 39.1,
+    "mfe_r": 1.618,
+    "mae_r": 0.0,
+    "features": {}
   }
 ]
