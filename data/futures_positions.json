@@ -186,23 +186,6 @@
     "open_time": "2026-12-04 07:31",
     "last_price": 5.277
   },
-  "bch_usdt": {
-    "symbol": "bch_usdt",
-    "side": "SHORT",
-    "entry": 202.35,
-    "sl": 202.046475,
-    "initial_sl": 204.80351,
-    "tp1": 199.405788,
-    "tp2": 196.216225,
-    "tp3": 192.53596,
-    "risk_usd": 50.0,
-    "margin": 128.95,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 07:46",
-    "last_price": 202.35
-  },
   "1000shib_usdt": {
     "symbol": "1000shib_usdt",
     "side": "SHORT",
@@ -236,23 +219,6 @@
     "be_applied": true,
     "open_time": "2026-12-04 08:31",
     "last_price": 0.099
-  },
-  "wld_usdt": {
-    "symbol": "wld_usdt",
-    "side": "SHORT",
-    "entry": 0.2304,
-    "sl": 0.230054,
-    "initial_sl": 0.23409,
-    "tp1": 0.225972,
-    "tp2": 0.221175,
-    "tp3": 0.21564,
-    "risk_usd": 50.0,
-    "margin": 99.11,
-    "leverage": 30,
-    "stage": "TP1_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-04 10:31",
-    "last_price": 0.2304
   },
   "ondo_usdt": {
     "symbol": "ondo_usdt",
@@ -390,23 +356,6 @@
     "open_time": "2026-12-04 14:31",
     "last_price": 67.08
   },
-  "doge_usdt": {
-    "symbol": "doge_usdt",
-    "side": "SHORT",
-    "entry": 0.05526,
-    "sl": 0.056016,
-    "initial_sl": 0.056016,
-    "tp1": 0.054353,
-    "tp2": 0.05337,
-    "tp3": 0.052236,
-    "risk_usd": 50.0,
-    "margin": 115.1,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-04 14:31",
-    "last_price": 0.05526
-  },
   "op_usdt": {
     "symbol": "op_usdt",
     "side": "SHORT",
@@ -423,23 +372,6 @@
     "be_applied": false,
     "open_time": "2026-12-04 14:31",
     "last_price": 0.07207
-  },
-  "gala_usdt": {
-    "symbol": "gala_usdt",
-    "side": "SHORT",
-    "entry": 0.001325,
-    "sl": 0.001344,
-    "initial_sl": 0.001344,
-    "tp1": 0.001302,
-    "tp2": 0.001278,
-    "tp3": 0.001249,
-    "risk_usd": 50.0,
-    "margin": 110.09,
-    "leverage": 30,
-    "stage": "OPEN",
-    "be_applied": false,
-    "open_time": "2026-12-04 14:31",
-    "last_price": 0.001325
   },
   "sand_usdt": {
     "symbol": "sand_usdt",
