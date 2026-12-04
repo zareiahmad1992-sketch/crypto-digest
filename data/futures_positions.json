@@ -151,5 +151,39 @@
     "be_applied": false,
     "open_time": "2026-12-04 06:16",
     "last_price": 0.5855
+  },
+  "kas_usdt": {
+    "symbol": "kas_usdt",
+    "side": "SHORT",
+    "entry": 0.02456,
+    "sl": 0.02485,
+    "initial_sl": 0.02485,
+    "tp1": 0.024212,
+    "tp2": 0.023835,
+    "tp3": 0.0234,
+    "risk_usd": 50.0,
+    "margin": 132.19,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 06:31",
+    "last_price": 0.02456
+  },
+  "gala_usdt": {
+    "symbol": "gala_usdt",
+    "side": "SHORT",
+    "entry": 0.00132,
+    "sl": 0.001339,
+    "initial_sl": 0.001339,
+    "tp1": 0.001297,
+    "tp2": 0.001273,
+    "tp3": 0.001244,
+    "risk_usd": 50.0,
+    "margin": 109.69,
+    "leverage": 30,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-04 06:31",
+    "last_price": 0.00132
   }
 }
