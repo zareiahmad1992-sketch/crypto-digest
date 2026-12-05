@@ -1044,12 +1044,37 @@ def main():
         from market_data_sources import coinglass_futures_snapshot
         cg = coinglass_futures_snapshot()
         if cg.get("available"):
-            COINGLASS_MARKET_MAP = {str(x.get("symbol", "")).upper(): {
-                "open_interest_usd": x.get("open_interest_usd"),
-                "avg_funding_rate_by_oi": x.get("avg_funding_rate_by_oi"),
-                "price_change_percent_5m": x.get("price_change_percent_5m"),
-            } for x in cg.get("data", []) if isinstance(x, dict) and x.get("symbol")}
-            print(f"[*] CoinGlass futures market snapshot loaded: {len(COINGLASS_MARKET_MAP)} assets")
+            rows = [x for x in cg.get("data", []) if isinstance(x, dict)]
+            aggregated = {}
+            for row in rows:
+                raw_symbol = str(row.get("symbol", "")).upper().split("/")[0]
+                if not raw_symbol:
+                    continue
+                slot = aggregated.setdefault(raw_symbol, {"open_interest_usd": 0.0, "funding_weighted": 0.0,
+                    "funding_weight": 0.0, "long_liquidation_usd_24h": 0.0,
+                    "short_liquidation_usd_24h": 0.0, "long_volume_usd": 0.0, "short_volume_usd": 0.0,
+                    "exchanges": 0})
+                oi = float(row.get("open_interest_usd") or 0.0)
+                funding = row.get("funding_rate")
+                if funding is None:
+                    funding = row.get("avg_funding_rate_by_oi")
+                    if funding is not None:
+                        funding = float(funding) * 100.0
+                slot["open_interest_usd"] += oi
+                if funding is not None:
+                    slot["funding_weighted"] += float(funding) * max(oi, 1.0)
+                    slot["funding_weight"] += max(oi, 1.0)
+                for key in ("long_liquidation_usd_24h", "short_liquidation_usd_24h", "long_volume_usd", "short_volume_usd"):
+                    slot[key] += float(row.get(key) or 0.0)
+                slot["exchanges"] += 1
+            COINGLASS_MARKET_MAP = {}
+            for symbol, values in aggregated.items():
+                weight = values.pop("funding_weight")
+                weighted = values.pop("funding_weighted")
+                values["funding_rate_pct_oi_weighted"] = weighted / weight if weight else None
+                values["exchanges"] = int(values["exchanges"])
+                COINGLASS_MARKET_MAP[symbol] = values
+            print(f"[*] CoinGlass futures market snapshot loaded: {len(COINGLASS_MARKET_MAP)} assets ({cg.get('source')})")
         else:
             print(f"[WARN] CoinGlass unavailable: {cg.get('reason', 'unknown')}")
     except Exception as exc:
