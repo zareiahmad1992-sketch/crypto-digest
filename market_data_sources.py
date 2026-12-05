@@ -7,6 +7,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
+from math import isfinite
 from typing import Any
 import time
 import os
@@ -33,7 +34,7 @@ def observation(source: str, symbol: str, value: Any, max_age_seconds: int = 120
     now = datetime.now(timezone.utc)
     try:
         number = float(value)
-        valid = number > 0 and number < float("inf")
+        valid = number > 0 and isfinite(number)
     except (TypeError, ValueError):
         number, valid = None, False
     fetched = now.isoformat()
@@ -41,8 +42,11 @@ def observation(source: str, symbol: str, value: Any, max_age_seconds: int = 120
     if source_timestamp:
         try:
             stamp = datetime.fromisoformat(source_timestamp.replace("Z", "+00:00"))
-            stale = (now - stamp).total_seconds() > max_age_seconds
-        except ValueError:
+            if stamp.tzinfo is None:
+                stamp = stamp.replace(tzinfo=timezone.utc)
+            age_seconds = (now - stamp).total_seconds()
+            stale = age_seconds < -30 or age_seconds > max_age_seconds
+        except (ValueError, TypeError):
             stale = True
     else:
         stale = not valid
