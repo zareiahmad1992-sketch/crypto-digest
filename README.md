@@ -103,9 +103,11 @@ python futures_alerts.py
 - `BOT_TOKEN`
 - `CHANNEL_ID`
 
+متغیر لازم در GitHub Actions Variables:
+- `ACCOUNT_EQUITY_USD` — موجودی Equity فعلی حساب به دلار/تتر؛ بدون این مقدار ورود جدید متوقف می‌شود.
+
 برای اتصال‌های مجاز احتمالی در آینده:
 - `COINGLASS_API_KEY` برای آداپتر CoinGlass V4 (پلن/API اشتراکی لازم است)\n- `XT_API_KEY` و `XT_API_SECRET` فقط پس از پیاده‌سازی و تأیید رسمی
-- کلید CoinGlass فقط در صورت داشتن پلن/API مجاز
 - اطلاعات حساب cTrader/MT5 فقط در سیستم امن و با مجوز صاحب حساب
 
 هیچ Secret را در کد، README، لاگ، پیام Telegram یا فایل JSON ذخیره نکنید. اگر توکن قبلاً در مخزن عمومی قرار گرفته، آن را از BotFather باطل/تعویض کنید؛ حذف از فایل فعلی، نسخه‌های قبلی Git را پاک نمی‌کند.
