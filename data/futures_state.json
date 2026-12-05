@@ -3,7 +3,8 @@
   "TON": "up",
   "counter": 3,
   "cooldowns": {
-    "axs_usdt": 1796515529468
+    "axs_usdt": 1796515529468,
+    "inj_usdt": 1796516733007
   },
   "last_signal": {
     "inj_usdt": 1796495400000,
