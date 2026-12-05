@@ -1,54 +1,4 @@
 {
-  "axs_usdt": {
-    "id": "T1",
-    "symbol": "axs_usdt",
-    "side": "SHORT",
-    "entry": 0.4851,
-    "sl": 0.4732494,
-    "initial_sl": 0.4949755,
-    "tp1": 0.4732494,
-    "tp2": 0.46041125,
-    "tp3": 0.44559801,
-    "risk_usd": 50.0,
-    "margin": 98.47,
-    "leverage": 24,
-    "notional": 2363.21,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-05 14:45",
-    "open_ms": 1796469344822,
-    "last_check_ms": 1796479839178,
-    "last_price": 0.4723,
-    "remaining": 0.25,
-    "realized_r": 1.2249999999999943,
-    "legs": [
-      {
-        "name": "TP1",
-        "price": 0.4732494,
-        "frac": 0.5,
-        "r": 0.5999999999999972
-      },
-      {
-        "name": "TP2",
-        "price": 0.46041125,
-        "frac": 0.25,
-        "r": 0.6249999999999972
-      }
-    ],
-    "mfe_r": 3.716267530757918,
-    "mae_r": -0.2734038782846464,
-    "warned_flip": false,
-    "features": {
-      "rsi": 36.6,
-      "vol_ratio": 1.45,
-      "ext_atr": 1.23,
-      "atr_pct": 1.357,
-      "stop_pct": 2.04,
-      "close_loc": 0.73,
-      "btc_trend": "BEARISH",
-      "sym_trend": "BEARISH"
-    }
-  },
   "trx_usdt": {
     "id": "T1",
     "symbol": "trx_usdt",
@@ -67,13 +17,13 @@
     "be_applied": false,
     "open_time": "2026-12-05 16:31",
     "open_ms": 1796475675104,
-    "last_check_ms": 1796479839178,
-    "last_price": 0.25748,
+    "last_check_ms": 1796480142700,
+    "last_price": 0.25618,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.4413888565203607,
-    "mae_r": -0.1306511015300426,
+    "mfe_r": 0.6108821774241955,
+    "mae_r": -0.1659622100516683,
     "warned_flip": false,
     "features": {
       "rsi": 41.6,
