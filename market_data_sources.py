@@ -90,14 +90,37 @@ def coinglass_futures_snapshot(symbols: list[str] | None = None) -> dict:
         )
         response.raise_for_status()
         body = response.json()
-        if not isinstance(body, dict) or str(body.get("code")) != "0" or not isinstance(body.get("data"), list):
-            return {"available": False, "reason": "CoinGlass returned an unsuccessful or malformed payload"}
-        return {
-            "available": True,
-            "source": "CoinGlass API V4",
-            "fetched_at": datetime.now(timezone.utc).isoformat(),
-            "data": body["data"],
-        }
+        if isinstance(body, dict) and str(body.get("code")) == "0" and isinstance(body.get("data"), list):
+            return {
+                "available": True,
+                "source": "CoinGlass API V4 coin markets",
+                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "data": body["data"],
+            }
+
+        # Coin markets requires Standard+. Pair markets is available on all plans.
+        # Limit fallback calls to a small, liquid watchlist to respect API quotas.
+        fallback_symbols = list(dict.fromkeys(str(x).upper() for x in (symbols or ["BTC", "ETH", "SOL", "BNB", "XRP", "DOGE", "ADA", "AVAX"])[:8]))
+        fallback_rows = []
+        for coin in fallback_symbols:
+            pair_response = requests.get(
+                "https://open-api-v4.coinglass.com/api/futures/pairs-markets",
+                headers={"CG-API-KEY": api_key, "accept": "application/json"},
+                params={"symbol": coin}, timeout=12,
+            )
+            pair_response.raise_for_status()
+            pair_body = pair_response.json()
+            if isinstance(pair_body, dict) and str(pair_body.get("code")) == "0" and isinstance(pair_body.get("data"), list):
+                fallback_rows.extend(pair_body["data"])
+        if fallback_rows:
+            return {
+                "available": True,
+                "source": "CoinGlass API V4 pair markets (multi-exchange)",
+                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "data": fallback_rows,
+            }
+        reason = body.get("msg", "CoinGlass returned an unsuccessful or malformed payload") if isinstance(body, dict) else "Malformed response"
+        return {"available": False, "reason": str(reason)[:200]}
     except requests.RequestException as exc:
         return {"available": False, "reason": f"CoinGlass request failed: {type(exc).__name__}"}
     except (ValueError, TypeError):
