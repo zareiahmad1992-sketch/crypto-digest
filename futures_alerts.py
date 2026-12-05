@@ -267,7 +267,7 @@ def normalize_position(sym: str, raw: dict) -> dict:
     stage = raw.get("stage", "OPEN")
     n = now_ms()
     pos = {
-        "id": raw.get("id", f"L{n // 1000}"),
+        "id": raw.get("id", f"L-{sym.split('_')[0].upper()}-{n // 1000}"),
         "symbol": sym, "side": side, "entry": entry, "sl": sl, "initial_sl": initial_sl,
         "tp1": tp1, "tp2": tp2, "tp3": tp3,
         "risk_usd": float(raw.get("risk_usd", DEFAULT_RISK_USD)),
@@ -992,8 +992,6 @@ def main():
 
     if can_persist:
         save_positions(positions)
-        state = load_state()
-        state["cooldowns"] = {k: v for k, v in state["cooldowns"].items() if v > time.time() * 1000}
         save_state(state)
     print("[+] run completed.")
 
