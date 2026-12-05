@@ -1,12 +1,11 @@
 name: Trend Alerts
 on:
-  schedule:
-    - cron: '0 */2 * * *'
   workflow_dispatch:
 permissions:
   contents: read
 jobs:
   alerts:
+    if: ${{ vars.ENABLE_TREND_ALERTS == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
