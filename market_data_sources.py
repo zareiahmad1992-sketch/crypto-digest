@@ -127,6 +127,53 @@ def coinglass_futures_snapshot(symbols: list[str] | None = None) -> dict:
         return {"available": False, "reason": "CoinGlass returned invalid JSON"}
 
 
+def tabdeal_futures_orderbooks(symbols: list[str] | None = None, limit: int = 20) -> dict:
+    """Public Tabdeal FAPI order-book snapshots; no API key or trading permission.
+
+    Provides cross-venue spread/depth context only. It is not an execution adapter.
+    """
+    watch = list(dict.fromkeys(str(x).upper().replace("/", "").replace("_", "") for x in
+                               (symbols or ["BTCUSDT", "ETHUSDT", "SOLUSDT", "BNBUSDT",
+                                            "XRPUSDT", "DOGEUSDT", "ADAUSDT", "AVAXUSDT"])[:8]))
+    results = {}
+    for symbol in watch:
+        try:
+            response = requests.get(
+                "https://api1.tabdeal.org/r/fapi/v1/depth",
+                params={"symbol": symbol, "limit": max(5, min(int(limit), 100))},
+                timeout=8,
+                headers={"User-Agent": "CryptoDigest/1.0"},
+            )
+            response.raise_for_status()
+            body = response.json()
+            bids = body.get("bids") if isinstance(body, dict) else None
+            asks = body.get("asks") if isinstance(body, dict) else None
+            if not isinstance(bids, list) or not isinstance(asks, list) or not bids or not asks:
+                continue
+            best_bid = float(bids[0][0])
+            best_ask = float(asks[0][0])
+            if best_bid <= 0 or best_ask <= best_bid:
+                continue
+            bid_depth = sum(float(row[0]) * float(row[1]) for row in bids[:10])
+            ask_depth = sum(float(row[0]) * float(row[1]) for row in asks[:10])
+            total_depth = bid_depth + ask_depth
+            results[symbol.replace("USDT", "")] = {
+                "best_bid": best_bid,
+                "best_ask": best_ask,
+                "mid_price": (best_bid + best_ask) / 2,
+                "spread_bps": (best_ask - best_bid) / ((best_ask + best_bid) / 2) * 10000,
+                "depth_imbalance": (bid_depth - ask_depth) / total_depth if total_depth else 0.0,
+                "bid_depth_usdt": bid_depth,
+                "ask_depth_usdt": ask_depth,
+                "fetched_at": datetime.now(timezone.utc).isoformat(),
+                "source": "Tabdeal FAPI public order book",
+            }
+        except (requests.RequestException, ValueError, TypeError, KeyError, IndexError):
+            continue
+    return {"available": bool(results), "source": "Tabdeal FAPI", "data": results,
+            "fetched_at": datetime.now(timezone.utc).isoformat()}
+
+
 def source_health(observations: list[Observation]) -> dict:
     valid = [x for x in observations if x.valid and not x.stale]
     values = [x.value for x in valid if x.value is not None]
