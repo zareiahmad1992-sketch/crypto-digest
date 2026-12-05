@@ -22,6 +22,7 @@ LEGACY_POS_FILE = os.path.join(DATA_DIR, "active_positions.json")
 PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
 NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
+SIGNAL_ARCHIVE_FILE = os.path.join(DATA_DIR, "signal_archive.jsonl")
 STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
 
 CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", os.getenv("CAPITAL_USD", "0")))
@@ -269,6 +270,44 @@ def append_history(rec: dict):
     h = load_history()
     h.append(rec)
     _save_json(HISTORY_FILE, h)
+
+def append_signal_archive(setup: dict):
+    """Append each qualified setup once for research; this is not an executed trade."""
+    symbol = str(setup.get("symbol", "")).lower()
+    trigger_time = int(setup.get("trigger_time", 0) or 0)
+    if not symbol or trigger_time <= 0:
+        return
+    key = f"{symbol}:{trigger_time}"
+    try:
+        if os.path.exists(SIGNAL_ARCHIVE_FILE):
+            with open(SIGNAL_ARCHIVE_FILE, "r", encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        row = json.loads(line)
+                        if row.get("archive_key") == key:
+                            return
+                    except Exception:
+                        continue
+        record = {
+            "archive_key": key,
+            "archived_at_ms": now_ms(),
+            "trigger_time": trigger_time,
+            "symbol": symbol,
+            "side": setup.get("side"),
+            "entry": setup.get("entry"),
+            "sl": setup.get("sl"),
+            "tp1": setup.get("tp1"),
+            "tp2": setup.get("tp2"),
+            "tp3": setup.get("tp3"),
+            "features": setup.get("features", {}),
+            "sizing": setup.get("sizing", {}),
+            "status": "qualified_candidate_not_execution",
+        }
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\\n")
+    except Exception as exc:
+        print(f"[WARN] signal archive write failed: {type(exc).__name__}")
 
 def r_of(pos: dict, price: float) -> float:
     d = abs(pos["entry"] - pos["initial_sl"])
@@ -1049,6 +1088,12 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
     setups.sort(key=lambda s: (s["features"].get("confluence_score", 0), s["features"]["vol_ratio"]), reverse=True)
+
+    # Preserve every qualified candidate, including those not selected for a slot.
+    # Candidate archive is research data and must never be counted as an executed trade.
+    if can_persist:
+        for setup in setups:
+            append_signal_archive(setup)
 
     changed = False
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
