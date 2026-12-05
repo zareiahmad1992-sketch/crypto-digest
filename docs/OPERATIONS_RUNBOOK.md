@@ -1,0 +1,100 @@
+# Operations Runbook: Futures Alerts & Telegram
+
+Last reviewed: 2026-12-06
+Repository: https://github.com/zareiahmad1992-sketch/crypto-digest
+
+## Purpose
+
+Record operational symptoms, evidence, safe diagnostics, and corrective actions for the futures alert pipeline. Update this document whenever an incident is diagnosed or a behavior changes. Never store bot tokens, API keys, chat credentials, or other secrets here.
+
+## Current incident: Telegram messages stopped after approximately 01:50
+
+### Evidence inspected
+
+- The Futures Alerts workflow declares a five-minute cron schedule (`*/5 * * * *`) and also supports manual `workflow_dispatch`.
+- The nine most recent retained runs returned by the workflow-run query were all `workflow_dispatch`; no scheduled run appeared in that returned set. This is evidence that the schedule is not visibly firing in the inspected run history, not proof of the exact cause.
+- The latest inspected manual run (run ID `47578670280`, 2026-12-05 22:45 UTC) completed with workflow conclusion `success`.
+- Its application log contained `New entries paused: سقف ضرر روزانه (-3.1R)` followed by `run completed`.
+- No `[TG-ERROR]` line appeared in the extracted portion of that run's log. The current sender returns success silently for HTTP 200, so absence of an error line does not independently prove that a Telegram message was delivered.
+- The code has a periodic Radar Pulse path. It sends a status message when the pulse interval is due and updates `futures_last_pulse.txt` only after all sends return success.
+- The workflow injects `BOT_TOKEN`, `CHANNEL_ID`, and `COINGLASS_API_KEY` from Actions secrets. Their presence in the workflow environment does not prove that the values are valid or that the bot can post to the target chat.
+- CoinGlass returned an upgrade-plan response in the inspected run. This is a market-data entitlement issue, not a Telegram authentication result.
+- XT live order execution remains disabled. These diagnostics do not place exchange orders.
+
+### Current assessment
+
+There are at least two independent lines to investigate:
+
+1. **Scheduling:** recent inspected runs were manually dispatched rather than scheduled. Check whether Actions schedules are enabled, whether the default branch is active, whether the repository has been inactive long enough for scheduled workflows to be disabled, and whether GitHub is delaying or suppressing cron events.
+2. **Telegram delivery:** a successful Actions job is not equivalent to a successful Telegram send. The existing sender logs non-200 errors but does not log a positive, sanitized delivery confirmation. A dedicated connectivity test should call Telegram `getMe` and then send one harmless test message to the configured chat, recording HTTP status and Telegram's `ok`/description fields without ever logging the token or request URL.
+
+The daily-loss guard explains why new entries are paused; it should not by itself suppress the Radar Pulse status notification.
+
+## Safe diagnostic sequence
+
+1. Open [Futures Alerts Actions](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/workflows/futures-alerts.yml).
+2. Confirm the workflow is enabled and the repository's default branch is `main`.
+3. Inspect run events: scheduled runs should show event `schedule`, not only `workflow_dispatch`.
+4. Run the dedicated Telegram connectivity workflow manually. It must:
+   - fail clearly if either secret is absent;
+   - call `getMe` first;
+   - send one clearly labeled test message to the configured `CHANNEL_ID`;
+   - log only HTTP status, Telegram `ok`, sanitized description, and bot username;
+   - never print the token, token-bearing URL, request headers, or secret values.
+5. If `getMe` fails with 401, rotate the bot token in GitHub Actions Secrets and update it only there.
+6. If `getMe` succeeds but `sendMessage` fails:
+   - 400 / chat not found: verify `CHANNEL_ID` (channel IDs commonly begin with `-100`) and that the bot has joined the target;
+   - 403 / forbidden: grant the bot permission to post, or check whether it was removed or blocked;
+   - 429: honor Telegram's `retry_after`;
+   - network/5xx: retry with bounded exponential backoff.
+7. If the test message succeeds but normal alerts do not, inspect the engine's pulse due-time, persisted `futures_last_pulse.txt`, deduplication/cooldown, candidate filters, and send return values.
+8. Do not weaken the daily loss guard to restore notifications. Notification health and permission to open new trades are separate controls.
+
+## Known symptoms and remedies
+
+| Symptom | Likely area | Safe action |
+|---|---|---|
+| No scheduled runs; manual runs exist | GitHub Actions schedule | Check workflow enabled state, default branch, inactivity/schedule restrictions, and schedule event history |
+| `Telegram credentials missing` | Secret injection | Verify secret names exactly: `BOT_TOKEN`, `CHANNEL_ID`; never paste values into logs |
+| Telegram HTTP 401 | Bot token | Rotate token via BotFather and update GitHub Secret |
+| Telegram HTTP 400 / chat not found | Chat ID / membership | Verify channel ID and bot membership |
+| Telegram HTTP 403 | Permissions | Add bot as channel admin or grant posting rights |
+| Telegram HTTP 429 | Rate limit | Respect `retry_after`, reduce duplicate sends |
+| Workflow success but no visible message | Silent success / pulse / wrong chat | Require explicit sanitized send confirmation and run isolated connectivity test |
+| `New entries paused: daily loss limit` | Risk guard | Keep entries paused; continue operational status notifications |
+| CoinGlass upgrade-plan response | API plan entitlement | Confirm subscription/endpoint availability or use validated fallback; don't treat it as Telegram failure |
+| Tabdeal order book empty | Data source / symbol coverage | Mark source unavailable, don't manufacture confirmation |
+
+## Reliability improvements recommended
+
+- Separate notification health from trade-entry eligibility. A daily risk pause should still produce a concise status/heartbeat message.
+- Add a dedicated manual Telegram connectivity workflow using GitHub Secrets; do not put credentials in code or artifacts.
+- Log structured send outcomes: `telegram_send_attempt`, `telegram_send_success`, `telegram_send_failure`, HTTP status, Telegram error code, retry count, and a correlation/run ID. Never log secret-bearing URLs or headers.
+- Add an alert when the last successful Telegram delivery is older than a defined threshold (for example 15 minutes), using a separate monitoring path where practical.
+- Persist a last-success timestamp only after Telegram confirms `ok=true`; do not infer delivery from the Python process exiting successfully.
+- Add tests for 401, 400, 403, 429, timeout, malformed JSON, and successful `ok=true` responses.
+- Make heartbeat interval configurable and ensure its state is not accidentally advanced on failed sends.
+- Track scheduled-run freshness separately from signal freshness.
+- Keep data-source status visible in heartbeat messages, with stale/unavailable sources clearly marked.
+- Keep all exchange order execution disabled until live account reconciliation, position sizing, liquidation-buffer validation, and an explicit controlled rollout are implemented.
+
+## Incident log template
+
+For each future incident, append:
+
+- Date/time (UTC):
+- Workflow run URL and event:
+- User-visible symptom:
+- Exact sanitized error:
+- Root cause (confirmed / suspected):
+- Corrective change and commit/PR:
+- Verification performed:
+- Follow-up prevention:
+
+## Important operating rules
+
+- Never commit secrets, tokens, account identifiers, or private chat contents.
+- Never ask the user to paste a bot token into chat.
+- A successful CI run proves code/test execution, not Telegram delivery.
+- A tracked/simulated position is not proof of an exchange fill.
+- Do not disable risk guards to make alerts appear.
