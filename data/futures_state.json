@@ -1,8 +1,10 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 0,
+  "counter": 1,
   "cooldowns": {},
-  "last_signal": {},
+  "last_signal": {
+    "inj_usdt": 1796495400000
+  },
   "outbox": []
 }
