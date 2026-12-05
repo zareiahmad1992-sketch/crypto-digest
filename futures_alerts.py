@@ -447,32 +447,46 @@ def get_1h_trend(sym: str) -> str:
     return trend_from_closed_1h(kl)
 
 def check_news_guard() -> tuple:
-    events = None
+    """Fail closed: calendar outages or malformed data block NEW entries."""
     now_ts = time.time()
     cache = _load_json(NEWS_CACHE_FILE, None)
-    if isinstance(cache, dict) and now_ts - float(cache.get("ts", 0)) < 21600:
-        events = cache.get("events", [])
+    events = None
+    if isinstance(cache, dict):
+        try:
+            age = now_ts - float(cache.get("ts", 0))
+            cached_events = cache.get("events")
+            if 0 <= age < 21600 and isinstance(cached_events, list):
+                events = cached_events
+        except (TypeError, ValueError):
+            events = None
+
     if events is None:
         try:
-            r = SESSION.get(FF_CALENDAR_URL, timeout=10)
-            if r.status_code != 200:
-                return (True, f"Clear (HTTP {r.status_code})")
-            events = r.json()
+            response = SESSION.get(FF_CALENDAR_URL, timeout=10)
+            if response.status_code != 200:
+                return (False, f"News calendar unavailable (HTTP {response.status_code}); new entries paused")
+            payload = response.json()
+            if not isinstance(payload, list):
+                return (False, "News calendar returned invalid data; new entries paused")
+            events = payload
             _save_json(NEWS_CACHE_FILE, {"ts": now_ts, "events": events})
-        except Exception:
-            return (True, "Clear (timeout)")
+        except Exception as exc:
+            return (False, f"News calendar unavailable ({type(exc).__name__}); new entries paused")
+
     now_utc = datetime.now(timezone.utc)
-    for ev in events or []:
-        try:
-            if ev.get("country") == "USD" and ev.get("impact") == "High":
-                ev_dt = datetime.fromisoformat(ev.get("date", ""))
+    for ev in events:
+        if not isinstance(ev, dict):
+            continue
+        if ev.get("country") == "USD" and ev.get("impact") == "High":
+            try:
+                ev_dt = datetime.fromisoformat(str(ev.get("date", "")).replace("Z", "+00:00"))
                 if ev_dt.tzinfo is None:
                     ev_dt = ev_dt.replace(tzinfo=timezone.utc)
                 diff = abs((ev_dt - now_utc).total_seconds()) / 60.0
                 if diff <= 45.0:
                     return (False, f"USD High Impact: {ev.get('title', 'News')} in {int(diff)}m")
-        except Exception:
-            continue
+            except (TypeError, ValueError):
+                return (False, "News calendar contains an invalid event; new entries paused")
     return (True, "Clear")
 
 def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None) -> dict:
@@ -682,7 +696,14 @@ def fetch_position_candles(pos: dict, now: int) -> list:
     limit = int(min(1000, gap // iv + 4))
     kl = get_klines(pos["symbol"], interval, limit)
     entry_floor = -(-pos["open_ms"] // iv) * iv
-    return [k for k in kl if k["time"] + iv > pos["last_check_ms"] and k["time"] >= entry_floor]
+    # Only consume completed candles. Keep the cursor behind incomplete/missing candles.
+    return [
+        {**k, "_interval_ms": iv}
+        for k in kl
+        if k["time"] + iv <= now
+        and k["time"] + iv > pos["last_check_ms"]
+        and k["time"] >= entry_floor
+    ]
 
 def L(s) -> str:
     return f"⁦{s}⁩"
@@ -860,8 +881,15 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
             if now > pos["open_ms"]:
                 candles = candles + [{"time": now, "open": live, "high": live, "low": live, "close": live, "volume": 0}]
         events = advance_position(pos, candles)
-        pos["last_check_ms"] = now
-        if candles or events:
+        # Advance only to the end of the latest fully processed exchange candle.
+        # If the API returned no completed candles, leave the cursor untouched so
+        # the next run retries the missing interval instead of silently skipping it.
+        completed = [k for k in candles if k.get("_interval_ms")]
+        if completed:
+            processed_until = max(k["time"] + k["_interval_ms"] for k in completed)
+            pos["last_check_ms"] = max(int(pos.get("last_check_ms", 0)), processed_until)
+            changed = True
+        if events:
             changed = True
         if not pos.get("closed") and live and live > 0 and (now - pos["open_ms"]) > MAX_HOLD_HOURS * 3600_000:
             events.append(force_close(pos, live, "TIME_EXIT", now))
