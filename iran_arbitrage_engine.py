@@ -285,6 +285,13 @@ def format_snapshot_message(m: dict, now_ir: datetime) -> str:
     meter, advice = get_bubble_meter(m["emami_bubble_pct"])
     t_str = now_ir.strftime("%H:%M")
     d_str = now_ir.strftime("%Y/%m/%d")
+    quality = m.get("source_quality", {})
+    paxg_q = quality.get("paxg", {})
+    usdt_q = quality.get("usdt", {})
+    quality_line = (
+        f"🧪 کیفیت داده: PAXG {paxg_q.get('sources_usable', 0)} منبع / اختلاف {paxg_q.get('disagreement_pct')}% | "
+        f"USDT {usdt_q.get('sources_usable', 0)} منبع / اختلاف {usdt_q.get('disagreement_pct')}%\\n"
+    )
     dirham_line = (
         f"🇦🇪 دلار برابری درهم دبی: <code>{m['dirham_usd_toman']:,.0f}</code> تومان "
         f"(اختلاف تتر: <code>{m['usdt_dirham_diff_pct']:+.2f}%</code>)\n"
