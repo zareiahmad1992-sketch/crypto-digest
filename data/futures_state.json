@@ -4,7 +4,8 @@
   "counter": 3,
   "cooldowns": {
     "axs_usdt": 1796515529468,
-    "inj_usdt": 1796516733007
+    "inj_usdt": 1796516733007,
+    "stx_usdt": 1796517326919
   },
   "last_signal": {
     "inj_usdt": 1796495400000,
