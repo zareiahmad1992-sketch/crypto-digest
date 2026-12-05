@@ -15,8 +15,9 @@ import re
 import html
 import requests
 from bs4 import BeautifulSoup
+from analyst_intelligence import record_analyst_post
 
-BOT_TOKEN = os.getenv("BOT_TOKEN") or "9156762955:AAHXLK1__cJO3RXfK-loGLB5cyIu3X7kH1w"
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID") or "-1004304924585"
 
 DATA_DIR = "data"
@@ -67,7 +68,7 @@ def load_seen_posts() -> set:
 def save_seen_posts(seen: set):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(list(seen)[-2000:], f, indent=2, ensure_ascii=False)
+        json.dump(sorted(seen)[-2000:], f, indent=2, ensure_ascii=False)
 
 def format_caption(analyst_name: str, raw_text: str) -> str:
     clean_text = raw_text.strip()
@@ -87,6 +88,9 @@ def format_caption(analyst_name: str, raw_text: str) -> str:
     )
 
 def send_telegram_post(caption: str, photo_url: str = None, source_url: str = "") -> bool:
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("[!] Telegram credentials missing; post remains pending.")
+        return False
     btn = {"inline_keyboard": [[{"text": "📍 منبع", "url": source_url}]]} if source_url else None
     
     if photo_url:
@@ -98,7 +102,7 @@ def send_telegram_post(caption: str, photo_url: str = None, source_url: str = ""
             "parse_mode": "HTML"
         }
         if btn:
-            payload["reply_markup"] = json.dumps(btn)
+            payload["reply_markup"] = btn
         try:
             r = SESSION.post(url, json=payload, timeout=15)
             if r.status_code == 200 and r.json().get("ok"):
@@ -115,7 +119,7 @@ def send_telegram_post(caption: str, photo_url: str = None, source_url: str = ""
         "disable_web_page_preview": False if photo_url else True
     }
     if btn:
-        payload["reply_markup"] = json.dumps(btn)
+        payload["reply_markup"] = btn
     
     try:
         r = SESSION.post(url, json=payload, timeout=15)
@@ -188,17 +192,29 @@ def main():
             pid = p["post_id"]
             if pid in seen:
                 continue
-            seen.add(pid)
-
             if is_spam_or_ad(p["text"]):
+                seen.add(pid)
                 print(f"  🚫 پست تبلیغاتی نادیده گرفته شد: {pid}")
                 continue
 
+            idea = record_analyst_post(ch["username"], pid, p["url"], p["text"])
             caption = format_caption(ch["name"], p["text"])
+            if idea.get("candidate") and idea.get("confidence", 0) >= 50:
+                targets = ", ".join(str(x) for x in idea.get("take_profits", [])) or "نامشخص"
+                parsed = (
+                    f"\n\n🧠 <b>برداشت ماشینی (نیازمند بررسی):</b> "
+                    f"{idea['symbol']} {idea['side']} | ورود: {idea.get('entry') or 'نامشخص'} "
+                    f"| SL: {idea.get('stop_loss') or 'نامشخص'} | TP: {targets} "
+                    f"| اطمینان استخراج: {idea['confidence']}%"
+                )
+                caption += parsed
             if send_telegram_post(caption, photo_url=p["photo_url"], source_url=p["url"]):
                 print(f"  ✅ پست جدید فوروارد شد: {pid} از @{ch['username']}")
+                seen.add(pid)
                 new_forwarded += 1
                 time.sleep(2.0)
+            else:
+                print(f"  ⚠️ ارسال ناموفق؛ پست برای تلاش بعدی نگه داشته شد: {pid}")
 
     save_seen_posts(seen)
     print("=" * 65)

@@ -1,0 +1,121 @@
+"""Pure, dependency-light technical indicators for closed OHLCV candles.
+
+All functions accept chronological numeric sequences. Callers are responsible for
+supplying closed candles and validating source freshness before using signals.
+"""
+from __future__ import annotations
+
+from math import sqrt
+from typing import Iterable, Sequence
+
+
+def sma(values: Sequence[float], period: int) -> float | None:
+    if period <= 0 or len(values) < period:
+        return None
+    return sum(float(x) for x in values[-period:]) / period
+
+
+def ema(values: Sequence[float], period: int) -> float | None:
+    if period <= 0 or len(values) < period:
+        return None
+    alpha = 2.0 / (period + 1)
+    result = sum(float(x) for x in values[:period]) / period
+    for value in values[period:]:
+        result += alpha * (float(value) - result)
+    return result
+
+
+def bollinger_bands(values: Sequence[float], period: int = 20, deviations: float = 2.0):
+    mid = sma(values, period)
+    if mid is None:
+        return None
+    window = [float(x) for x in values[-period:]]
+    variance = sum((x - mid) ** 2 for x in window) / period
+    width = deviations * sqrt(variance)
+    return {"lower": mid - width, "middle": mid, "upper": mid + width, "width": (2 * width / mid if mid else None)}
+
+
+def rsi(values: Sequence[float], period: int = 14) -> float | None:
+    if period <= 0 or len(values) < period + 1:
+        return None
+    changes = [float(values[i]) - float(values[i - 1]) for i in range(1, len(values))]
+    gains = [max(x, 0.0) for x in changes]
+    losses = [max(-x, 0.0) for x in changes]
+    avg_gain = sum(gains[:period]) / period
+    avg_loss = sum(losses[:period]) / period
+    for i in range(period, len(changes)):
+        avg_gain = (avg_gain * (period - 1) + gains[i]) / period
+        avg_loss = (avg_loss * (period - 1) + losses[i]) / period
+    if avg_loss == 0:
+        return 100.0 if avg_gain else 50.0
+    return 100.0 - 100.0 / (1.0 + avg_gain / avg_loss)
+
+
+def macd(values: Sequence[float], fast: int = 12, slow: int = 26, signal: int = 9):
+    if fast >= slow or len(values) < slow + signal:
+        return None
+    line_values = []
+    for end in range(slow, len(values) + 1):
+        f = ema(values[:end], fast)
+        s = ema(values[:end], slow)
+        line_values.append(f - s)
+    signal_value = ema(line_values, signal)
+    if signal_value is None:
+        return None
+    line = line_values[-1]
+    return {"macd": line, "signal": signal_value, "histogram": line - signal_value}
+
+
+def ichimoku(highs: Sequence[float], lows: Sequence[float], closes: Sequence[float],
+             tenkan: int = 9, kijun: int = 26, senkou_b: int = 52):
+    if min(len(highs), len(lows), len(closes)) < senkou_b:
+        return None
+    def midpoint(n):
+        return (max(float(x) for x in highs[-n:]) + min(float(x) for x in lows[-n:])) / 2
+    t = midpoint(tenkan)
+    k = midpoint(kijun)
+    a = (t + k) / 2
+    b = midpoint(senkou_b)
+    return {"tenkan": t, "kijun": k, "senkou_a": a, "senkou_b": b,
+            "cloud_top": max(a, b), "cloud_bottom": min(a, b),
+            "close_vs_cloud": "above" if closes[-1] > max(a, b) else "below" if closes[-1] < min(a, b) else "inside"}
+
+
+def fibonacci_levels(swing_low: float, swing_high: float, direction: str = "up"):
+    low, high = sorted((float(swing_low), float(swing_high)))
+    span = high - low
+    if span <= 0:
+        return {}
+    ratios = (0.236, 0.382, 0.5, 0.618, 0.786)
+    if direction.lower() in ("down", "bearish", "short"):
+        return {str(r): low + span * r for r in ratios}
+    return {str(r): high - span * r for r in ratios}
+
+
+def detect_order_blocks(candles: Sequence[dict], lookback: int = 30, impulse_atr: float = 1.5):
+    """Heuristic OB zones: last opposite candle before a displacement candle.
+
+    This is a candidate-zone detector, not institutional order-flow evidence.
+    """
+    if len(candles) < 3:
+        return []
+    start = max(1, len(candles) - lookback)
+    ranges = [max(0.0, float(c["high"]) - float(c["low"])) for c in candles[start:]]
+    baseline = sum(ranges) / len(ranges) if ranges else 0.0
+    if baseline <= 0:
+        return []
+    zones = []
+    for i in range(start + 1, len(candles)):
+        prev, cur = candles[i - 1], candles[i]
+        po, pc = float(prev["open"]), float(prev["close"])
+        co, cc = float(cur["open"]), float(cur["close"])
+        displacement = abs(cc - co)
+        if displacement < baseline * impulse_atr:
+            continue
+        if cc > co and pc < po:
+            zones.append({"type": "bullish", "low": min(float(prev["open"]), float(prev["close"])),
+                          "high": max(float(prev["open"]), float(prev["close"])), "index": i - 1})
+        elif cc < co and pc > po:
+            zones.append({"type": "bearish", "low": min(float(prev["open"]), float(prev["close"])),
+                          "high": max(float(prev["open"]), float(prev["close"])), "index": i - 1})
+    return zones[-5:]

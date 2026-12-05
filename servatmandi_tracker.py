@@ -54,7 +54,7 @@ def save_seen(seen_list: list):
 def send_telegram_post(text: str, source_url: str) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
         print(f"[MOCK SERVATMANDI SEND]:\n{text}\nSource: {source_url}")
-        return True
+        return False
         
     reply_markup = {
         "inline_keyboard": [
@@ -68,7 +68,7 @@ def send_telegram_post(text: str, source_url: str) -> bool:
         "text": text,
         "parse_mode": "HTML",
         "disable_web_page_preview": True,
-        "reply_markup": json.dumps(reply_markup)
+        "reply_markup": reply_markup
     }
     try:
         r = requests.post(url, json=payload, timeout=15)

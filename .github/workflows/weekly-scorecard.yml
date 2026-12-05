@@ -4,8 +4,12 @@ on:
     # 22:30 Tehran Time Friday (19:00 UTC)
     - cron: '0 19 * * 5'
   workflow_dispatch:
+concurrency:
+  group: shared-data-state
+  cancel-in-progress: false
+
 permissions:
-  contents: write
+  contents: read
 jobs:
   weekly:
     runs-on: ubuntu-latest

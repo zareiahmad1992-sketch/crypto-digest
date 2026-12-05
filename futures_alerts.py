@@ -11,6 +11,7 @@ import threading
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
+from technical_indicators import bollinger_bands, macd as calc_macd, ichimoku, fibonacci_levels, detect_order_blocks
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
@@ -21,12 +22,24 @@ LEGACY_POS_FILE = os.path.join(DATA_DIR, "active_positions.json")
 PULSE_FILE = os.path.join(DATA_DIR, "futures_last_pulse.txt")
 NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
+SIGNAL_ARCHIVE_FILE = os.path.join(DATA_DIR, "signal_archive.jsonl")
 STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
 
-CAPITAL_USD = float(os.getenv("CAPITAL_USD", "5000"))
+CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", os.getenv("CAPITAL_USD", "0")))
 RISK_PERCENT = 0.01
 DEFAULT_RISK_USD = CAPITAL_USD * RISK_PERCENT
-MAX_LEVERAGE = 30
+TARGET_LEVERAGE = int(os.getenv("TARGET_LEVERAGE", "100"))
+MAX_LEVERAGE = max(1, min(100, TARGET_LEVERAGE))
+MARGIN_MODE = "CROSS"
+MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))))
+SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
+FUNDING_RESERVE = float(os.getenv("FUNDING_RESERVE", "0.0005"))
+COINGLASS_MARKET_MAP = {}
+TABDEAL_MARKET_MAP = {}
+TRADING_MODE = os.getenv("TRADING_MODE", "manual").strip().lower()
+if TRADING_MODE not in {"manual", "semi_auto", "auto"}:
+    TRADING_MODE = "manual"
+AUTO_EXECUTION_ENABLED = False
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
 ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
@@ -42,9 +55,9 @@ MAX_CHASE_ATR = 0.5
 MIN_TREND_SPREAD = 0.001
 MAX_SIGNAL_AGE_MS = 12 * 60 * 1000
 
-MAX_OPEN_POSITIONS = 5
-MAX_NEW_PER_RUN = 2
-MAX_FULL_RISK_POSITIONS = 3  # حداکثر پوزیشن‌های بدون TP1 (ریسک کامل)
+MAX_OPEN_POSITIONS = 8  # Total tracked open positions, including positions after TP1
+MAX_NEW_PER_RUN = 1  # Select only the strongest fresh candidate per scan
+MAX_FULL_RISK_POSITIONS = 2  # Keep simultaneous full-risk exposure capped
 DAILY_LOSS_LIMIT_R = -3.0
 COOLDOWN_AFTER_SL_MIN = 180
 COOLDOWN_AFTER_OTHER_MIN = 60
@@ -89,6 +102,7 @@ REASONS_FA = {
     "cooldown": "در کولداون",
     "dup": "سیگنال تکراری",
     "bad_sizing": "سایزینگ نامعتبر",
+    "equity_unconfigured": "موجودی حساب در تنظیمات مشخص نشده",
 }
 
 SESSION = requests.Session()
@@ -153,8 +167,8 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
 
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
-        print(f"[TG-LOCAL] {text[:160]}...")
-        return True
+        print("[!] Telegram credentials missing; notification is not delivered.")
+        return False
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if reply_markup:
@@ -198,7 +212,12 @@ def flush_outbox(state: dict):
     state["outbox"] = keep
 
 def get_xt_trade_button(sym: str) -> dict:
-    return {"inline_keyboard": [[{"text": "⚡️ معامله مستقیم در فیوچرز XT",
+    labels = {
+        "manual": "↗️ بازکردن XT برای ثبت دستی",
+        "semi_auto": "🟡 بررسی و تأیید سفارش در XT",
+        "auto": "⛔ اجرای خودکار غیرفعال — بازکردن XT",
+    }
+    return {"inline_keyboard": [[{"text": labels[TRADING_MODE],
                                   "url": f"https://www.xt.com/en/futures/trade/{sym.lower()}"}]]}
 
 def has_write_permission() -> bool:
@@ -251,6 +270,44 @@ def append_history(rec: dict):
     h = load_history()
     h.append(rec)
     _save_json(HISTORY_FILE, h)
+
+def append_signal_archive(setup: dict):
+    """Append each qualified setup once for research; this is not an executed trade."""
+    symbol = str(setup.get("symbol", "")).lower()
+    trigger_time = int(setup.get("trigger_time", 0) or 0)
+    if not symbol or trigger_time <= 0:
+        return
+    key = f"{symbol}:{trigger_time}"
+    try:
+        if os.path.exists(SIGNAL_ARCHIVE_FILE):
+            with open(SIGNAL_ARCHIVE_FILE, "r", encoding="utf-8") as f:
+                for line in f:
+                    try:
+                        row = json.loads(line)
+                        if row.get("archive_key") == key:
+                            return
+                    except Exception:
+                        continue
+        record = {
+            "archive_key": key,
+            "archived_at_ms": now_ms(),
+            "trigger_time": trigger_time,
+            "symbol": symbol,
+            "side": setup.get("side"),
+            "entry": setup.get("entry"),
+            "sl": setup.get("sl"),
+            "tp1": setup.get("tp1"),
+            "tp2": setup.get("tp2"),
+            "tp3": setup.get("tp3"),
+            "features": setup.get("features", {}),
+            "sizing": setup.get("sizing", {}),
+            "status": "qualified_candidate_not_execution",
+        }
+        os.makedirs(DATA_DIR, exist_ok=True)
+        with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
+            f.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
+    except Exception as exc:
+        print(f"[WARN] signal archive write failed: {type(exc).__name__}")
 
 def r_of(pos: dict, price: float) -> float:
     d = abs(pos["entry"] - pos["initial_sl"])
@@ -447,48 +504,93 @@ def get_1h_trend(sym: str) -> str:
     return trend_from_closed_1h(kl)
 
 def check_news_guard() -> tuple:
-    events = None
+    """Fail closed: calendar outages or malformed data block NEW entries."""
     now_ts = time.time()
     cache = _load_json(NEWS_CACHE_FILE, None)
-    if isinstance(cache, dict) and now_ts - float(cache.get("ts", 0)) < 21600:
-        events = cache.get("events", [])
+    events = None
+    if isinstance(cache, dict):
+        try:
+            age = now_ts - float(cache.get("ts", 0))
+            cached_events = cache.get("events")
+            if 0 <= age < 21600 and isinstance(cached_events, list):
+                events = cached_events
+        except (TypeError, ValueError):
+            events = None
+
     if events is None:
         try:
-            r = SESSION.get(FF_CALENDAR_URL, timeout=10)
-            if r.status_code != 200:
-                return (True, f"Clear (HTTP {r.status_code})")
-            events = r.json()
+            response = SESSION.get(FF_CALENDAR_URL, timeout=10)
+            if response.status_code != 200:
+                return (False, f"News calendar unavailable (HTTP {response.status_code}); new entries paused")
+            payload = response.json()
+            if not isinstance(payload, list):
+                return (False, "News calendar returned invalid data; new entries paused")
+            if not payload:
+                return (False, "News calendar returned an empty event list; new entries paused")
+            if any(not isinstance(ev, dict) for ev in payload):
+                return (False, "News calendar contains malformed events; new entries paused")
+            events = payload
             _save_json(NEWS_CACHE_FILE, {"ts": now_ts, "events": events})
-        except Exception:
-            return (True, "Clear (timeout)")
+        except Exception as exc:
+            return (False, f"News calendar unavailable ({type(exc).__name__}); new entries paused")
+
+    if not isinstance(events, list) or not events or any(not isinstance(ev, dict) for ev in events):
+        return (False, "News calendar cache is empty or malformed; new entries paused")
     now_utc = datetime.now(timezone.utc)
-    for ev in events or []:
+    for ev in events:
+        if not all(key in ev for key in ("country", "impact", "date")):
+            return (False, "News calendar event is missing required fields; new entries paused")
         try:
-            if ev.get("country") == "USD" and ev.get("impact") == "High":
-                ev_dt = datetime.fromisoformat(ev.get("date", ""))
-                if ev_dt.tzinfo is None:
-                    ev_dt = ev_dt.replace(tzinfo=timezone.utc)
-                diff = abs((ev_dt - now_utc).total_seconds()) / 60.0
-                if diff <= 45.0:
-                    return (False, f"USD High Impact: {ev.get('title', 'News')} in {int(diff)}m")
-        except Exception:
-            continue
+            ev_dt = datetime.fromisoformat(str(ev.get("date", "")).replace("Z", "+00:00"))
+            if ev_dt.tzinfo is None:
+                ev_dt = ev_dt.replace(tzinfo=timezone.utc)
+            diff = abs((ev_dt - now_utc).total_seconds()) / 60.0
+        except (TypeError, ValueError):
+            return (False, "News calendar contains an invalid event; new entries paused")
+        if ev.get("country") == "USD" and ev.get("impact") == "High" and diff <= 45.0:
+            return (False, f"USD High Impact: {ev.get('title', 'News')} in {int(diff)}m")
     return (True, "Clear")
 
-def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None) -> dict:
-    risk_usd = DEFAULT_RISK_USD if risk_usd is None else risk_usd
+def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None,
+                         equity_usd: float = None, leverage: int = None) -> dict:
+    """Size a position to <=1% equity loss at stop, including fee/slippage reserve.
+
+    Cross collateral/liquidation cannot be safely modeled without live exchange
+    equity, maintenance-margin tier and all account positions. This is a signal
+    sizing estimate only; it does not authorize live order placement.
+    """
+    equity = CAPITAL_USD if equity_usd is None else float(equity_usd)
+    risk_budget = min(float(risk_usd if risk_usd is not None else equity * RISK_PERCENT),
+                      equity * RISK_PERCENT)
+    lev = max(1, min(100, int(leverage or MAX_LEVERAGE)))
     dist = abs(entry - sl)
-    if dist <= 0 or entry <= 0:
+    if entry <= 0 or sl <= 0 or dist <= 0 or equity <= 0 or risk_budget <= 0:
+        return None
+    if side not in ("LONG", "SHORT") or (side == "LONG" and sl >= entry) or (side == "SHORT" and sl <= entry):
         return None
     stop_pct = dist / entry
-    notional = risk_usd / (stop_pct + ROUNDTRIP_FEE)
-    leverage = max(1, min(MAX_LEVERAGE, int(math.floor(1.0 / (stop_pct * 2.0)))))
+    if stop_pct >= 0.5:
+        return None
+    cost_rate = ROUNDTRIP_FEE + SLIPPAGE_RESERVE + FUNDING_RESERVE
+    notional_by_risk = risk_budget / (stop_pct + cost_rate)
+    max_notional_by_margin = equity * lev * MAX_MARGIN_UTILIZATION
+    notional = min(notional_by_risk, max_notional_by_margin)
+    estimated_loss = notional * (stop_pct + cost_rate)
+    margin = notional / lev
     return {
-        "risk_usd": round(risk_usd, 2),
+        "risk_usd": round(estimated_loss, 2),
+        "risk_budget_usd": round(risk_budget, 2),
+        "risk_pct_equity": round(estimated_loss / equity * 100, 4),
+        "equity_usd": round(equity, 2),
         "notional": round(notional, 2),
-        "required_margin": round(notional / leverage, 2),
-        "safe_leverage": leverage,
-        "stop_pct": round(stop_pct * 100, 2),
+        "required_margin": round(margin, 2),
+        "safe_leverage": lev,
+        "margin_mode": MARGIN_MODE,
+        "stop_pct": round(stop_pct * 100, 3),
+        "estimated_cost_usd": round(notional * cost_rate, 2),
+        "margin_utilization_pct": round(margin / equity * 100, 3),
+        "size_limited_by_margin": notional < notional_by_risk,
+        "live_execution_allowed": False,
     }
 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
@@ -512,6 +614,17 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     vol_ratio = trig["volume"] / avg_vol if avg_vol > 0 else 0.0
     rng = trig["high"] - trig["low"]
     long = direction == "BULLISH"
+    # Supplementary confluence snapshot. These metrics are disclosed in the alert;
+    # they are not standalone entry triggers until independently backtested.
+    bb = bollinger_bands(closes, 20, 2.0)
+    macd_data = calc_macd(closes)
+    ichi = ichimoku([k["high"] for k in kl15_closed], [k["low"] for k in kl15_closed], closes)
+    swing = kl15_closed[-60:]
+    fib = fibonacci_levels(min(k["low"] for k in swing), max(k["high"] for k in swing),
+                           "up" if direction == "BULLISH" else "down")
+    order_blocks = detect_order_blocks(kl15_closed, lookback=30)
+    cg_metrics = COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {})
+    tabdeal_metrics = TABDEAL_MARKET_MAP.get(sym.split("_")[0].upper(), {})
     diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
     c, o = trig["close"], trig["open"]
@@ -536,6 +649,37 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     if loc < CLOSE_LOC_MIN:
         return None, "weak_close"
 
+    # Rank only after trigger direction, RSI, volume and candle-close location are known.
+    confluence_score = 20
+    confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
+    confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
+    if macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0)):
+        confluence_score += 15
+    if ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below")):
+        confluence_score += 15
+    confluence_score += 10 if loc >= 0.75 else 5 if loc >= CLOSE_LOC_MIN else 0
+    confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
+    funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
+    if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
+        confluence_score += 5
+    if float(tabdeal_metrics.get("spread_bps") or 9999) <= 8:
+        confluence_score += 5
+    imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
+    if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
+        confluence_score += 5
+    confirmation_flags = [
+        vol_ratio >= 1.5,
+        abs(rsi - ((rlo + rhi) / 2)) <= 8,
+        bool(macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0))),
+        bool(ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below"))),
+        loc >= 0.75,
+        float(cg_metrics.get("open_interest_usd") or 0) > 0,
+        funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)),
+        float(tabdeal_metrics.get("spread_bps") or 9999) <= 8,
+        (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10),
+    ]
+    confirmation_count = sum(bool(flag) for flag in confirmation_flags)
+
     sym_trend = sym_trend_fn()
     if sym_trend != direction:
         return None, "trend_mismatch"
@@ -559,7 +703,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         return None, "stop_wide"
     sgn = 1 if long else -1
     tps = [entry + sgn * m * r_dist for m in TP_R]
-    sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT")
+    sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT", equity_usd=CAPITAL_USD, leverage=MAX_LEVERAGE)
     if not sizing:
         return None, "bad_sizing"
     setup = {
@@ -572,6 +716,18 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2), "ext_atr": round(ext, 2),
             "atr_pct": round(atr / entry * 100, 3), "stop_pct": sizing["stop_pct"],
             "close_loc": round(loc, 2), "btc_trend": direction, "sym_trend": sym_trend,
+            "bb_upper": round(bb["upper"], 8) if bb else None,
+            "bb_middle": round(bb["middle"], 8) if bb else None,
+            "bb_lower": round(bb["lower"], 8) if bb else None,
+            "macd_histogram": round(macd_data["histogram"], 8) if macd_data else None,
+            "ichimoku_cloud": ichi["close_vs_cloud"] if ichi else "unavailable",
+            "fib_382": round(fib.get("0.382", 0.0), 8) if fib else None,
+            "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
+            "order_blocks": order_blocks[-3:],
+            "coinglass": cg_metrics,
+            "tabdeal": tabdeal_metrics,
+            "confluence_score": min(100, confluence_score),
+            "confirmation_count": confirmation_count,
         },
     }
     return setup, "ok"
@@ -588,7 +744,7 @@ def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     pos["exit_price"] = px
     pos["exit_reason"] = reason
     pos["close_ms"] = t_ms
-    pos["fee_r"] = ROUNDTRIP_FEE * pos["entry"] / d
+    pos["fee_r"] = (ROUNDTRIP_FEE + SLIPPAGE_RESERVE + FUNDING_RESERVE) * pos["entry"] / d
     pos["r_net"] = pos["realized_r"] - pos["fee_r"]
     pos["pnl_usd"] = pos["r_net"] * pos["risk_usd"]
 
@@ -675,14 +831,21 @@ def build_trade_record(pos: dict) -> dict:
     }
 
 def fetch_position_candles(pos: dict, now: int) -> list:
-    start = max(pos["last_check_ms"], pos["open_ms"])
-    gap = now - start
+    cursor = max(int(pos["last_check_ms"]), int(pos["open_ms"]))
+    gap = max(0, now - cursor)
     interval = "1m" if gap <= 4 * 3600_000 else "5m"
     iv = INTERVAL_MS[interval]
-    limit = int(min(1000, gap // iv + 4))
+    # Start at the first full candle strictly after the persisted cursor and entry.
+    expected = max(((cursor // iv) + 1) * iv, ((int(pos["open_ms"]) + iv - 1) // iv) * iv)
+    limit = int(min(1000, max(4, gap // iv + 4)))
     kl = get_klines(pos["symbol"], interval, limit)
-    entry_floor = -(-pos["open_ms"] // iv) * iv
-    return [k for k in kl if k["time"] + iv > pos["last_check_ms"] and k["time"] >= entry_floor]
+    by_time = {int(k["time"]): k for k in kl if int(k["time"]) + iv <= now}
+    contiguous = []
+    # Do not jump the cursor over a missing candle. A later run retries the gap.
+    while expected in by_time:
+        contiguous.append({**by_time[expected], "_interval_ms": iv})
+        expected += iv
+    return contiguous
 
 def L(s) -> str:
     return f"⁦{s}⁩"
@@ -701,6 +864,8 @@ def disp(sym: str) -> str:
 
 def format_entry_signal(setup: dict, tid: str) -> str:
     s, f = setup["sizing"], setup["features"]
+    cg = f.get("coinglass", {})
+    tab = f.get("tabdeal", {})
     long = setup["side"] == "LONG"
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
@@ -715,10 +880,20 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"2️⃣ <code>{fmt_price(setup['tp2'])}</code>  ← {L('+2.5R')} | ۲۵٪ حجم، حد ضرر روی هدف ۱",
         f"3️⃣ <code>{fmt_price(setup['tp3'])}</code>  ← {L('+4.0R')} | ۲۵٪ باقی‌مانده، خروج کامل",
         "",
-        "📐 <b>مدیریت سرمایه (ایزوله)</b>",
-        f"مارجین {L('$' + str(s['required_margin']))} | اهرم {L(str(s['safe_leverage']) + 'x')} | ریسک {L('$' + str(s['risk_usd']))} (۱٪ سرمایه)",
+        "📐 <b>مدیریت سرمایه (Cross)</b>",
+        f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
+        f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
+        "هشدار: اهرم ۱۰۰x هدف محاسباتی است؛ فاصله لیکوییدیشن Cross بدون داده لحظه‌ای حساب و Maintenance Margin قابل تضمین نیست. اجرای زنده قفل است.",
+        f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
+        f"🧩 تأییدیه‌های مستقل: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
+        (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
+        f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
+        f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
+        f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
+        f"🌐 CoinGlass: OI ${float(cg.get('open_interest_usd') or 0):,.0f} | Funding {float(cg.get('funding_rate_pct_oi_weighted') or 0):+.4f}% | صرافی‌ها {cg.get('exchanges', 0)}" if cg else "🌐 CoinGlass: داده تکمیلی در دسترس نیست؛ امتیاز سیگنال بدون آن محاسبه شده است.",
+        f"🇮🇷 Tabdeal: Spread {float(tab.get('spread_bps') or 0):.2f} bps | عمق سفارش imbalance {float(tab.get('depth_imbalance') or 0):+.2f}" if tab else "🇮🇷 Tabdeal: داده اردربوک فعلاً در دسترس نیست.",
         "━━━━━━━━━━━━━━━━━━",
         "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
         "🆔 @crypto_digest_ir",
@@ -860,8 +1035,15 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
             if now > pos["open_ms"]:
                 candles = candles + [{"time": now, "open": live, "high": live, "low": live, "close": live, "volume": 0}]
         events = advance_position(pos, candles)
-        pos["last_check_ms"] = now
-        if candles or events:
+        # Advance only to the end of the latest fully processed exchange candle.
+        # If the API returned no completed candles, leave the cursor untouched so
+        # the next run retries the missing interval instead of silently skipping it.
+        completed = [k for k in candles if k.get("_interval_ms")]
+        if completed:
+            processed_until = max(k["time"] + k["_interval_ms"] for k in completed)
+            pos["last_check_ms"] = max(int(pos.get("last_check_ms", 0)), processed_until)
+            changed = True
+        if events:
             changed = True
         if not pos.get("closed") and live and live > 0 and (now - pos["open_ms"]) > MAX_HOLD_HOURS * 3600_000:
             events.append(force_close(pos, live, "TIME_EXIT", now))
@@ -883,6 +1065,29 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
     for sym in [s for s, p in positions.items() if p.get("closed")]:
         del positions[sym]
     return changed
+
+def rank_setup_candidates(setups: list) -> list:
+    """Order simultaneous candidates by confluence, confirmations and freshness."""
+    ranked = sorted(setups, key=lambda s: (
+        s["features"].get("confluence_score", 0),
+        s["features"].get("confirmation_count", 0),
+        s["features"].get("vol_ratio", 0),
+        -s.get("trigger_age_min", 999),
+        -s["features"].get("stop_pct", 100),
+    ), reverse=True)
+    for rank, setup in enumerate(ranked, start=1):
+        setup["selection_rank"] = rank
+        setup["selection_total"] = len(ranked)
+        setup["plan_b"] = None
+    if len(ranked) > 1:
+        backup = ranked[1]
+        ranked[0]["plan_b"] = {
+            "symbol": backup["symbol"], "side": backup["side"],
+            "score": backup["features"].get("confluence_score", 0),
+            "confirmations": backup["features"].get("confirmation_count", 0),
+            "age_min": backup.get("trigger_age_min", 0),
+        }
+    return ranked
 
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
     now = now_ms()
@@ -922,7 +1127,13 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups.sort(key=lambda s: s["features"]["vol_ratio"], reverse=True)
+    setups = rank_setup_candidates(setups)
+
+    # Preserve every qualified candidate, including those not selected for a slot.
+    # Candidate archive is research data and must never be counted as an executed trade.
+    if can_persist:
+        for setup in setups:
+            append_signal_archive(setup)
 
     changed = False
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
@@ -956,6 +1167,52 @@ def main():
     print(f"[*] Loaded {len(positions)} active positions.")
     flush_outbox(state)
 
+    global COINGLASS_MARKET_MAP, TABDEAL_MARKET_MAP
+    try:
+        from market_data_sources import coinglass_futures_snapshot, tabdeal_futures_orderbooks
+        cg = coinglass_futures_snapshot()
+        if cg.get("available"):
+            rows = [x for x in cg.get("data", []) if isinstance(x, dict)]
+            aggregated = {}
+            for row in rows:
+                raw_symbol = str(row.get("symbol", "")).upper().split("/")[0]
+                if not raw_symbol:
+                    continue
+                slot = aggregated.setdefault(raw_symbol, {"open_interest_usd": 0.0, "funding_weighted": 0.0,
+                    "funding_weight": 0.0, "long_liquidation_usd_24h": 0.0,
+                    "short_liquidation_usd_24h": 0.0, "long_volume_usd": 0.0, "short_volume_usd": 0.0,
+                    "exchanges": 0})
+                oi = float(row.get("open_interest_usd") or 0.0)
+                funding = row.get("funding_rate")
+                if funding is None:
+                    funding = row.get("avg_funding_rate_by_oi")
+                    if funding is not None:
+                        funding = float(funding)
+                slot["open_interest_usd"] += oi
+                if funding is not None:
+                    slot["funding_weighted"] += float(funding) * max(oi, 1.0)
+                    slot["funding_weight"] += max(oi, 1.0)
+                for key in ("long_liquidation_usd_24h", "short_liquidation_usd_24h", "long_volume_usd", "short_volume_usd"):
+                    slot[key] += float(row.get(key) or 0.0)
+                slot["exchanges"] += 1
+            COINGLASS_MARKET_MAP = {}
+            for symbol, values in aggregated.items():
+                weight = values.pop("funding_weight")
+                weighted = values.pop("funding_weighted")
+                values["funding_rate_pct_oi_weighted"] = weighted / weight if weight else None
+                values["exchanges"] = int(values["exchanges"])
+                COINGLASS_MARKET_MAP[symbol] = values
+            print(f"[*] CoinGlass futures market snapshot loaded: {len(COINGLASS_MARKET_MAP)} assets ({cg.get('source')})")
+        else:
+            print(f"[WARN] CoinGlass unavailable: {cg.get('reason', 'unknown')}")
+    except Exception as exc:
+        print(f"[WARN] CoinGlass integration unavailable: {type(exc).__name__}")
+    try:
+        tab = tabdeal_futures_orderbooks()
+        TABDEAL_MARKET_MAP = tab.get("data", {}) if tab.get("available") else {}
+        print(f"[*] Tabdeal public order books loaded: {len(TABDEAL_MARKET_MAP)} assets")
+    except Exception as exc:
+        print(f"[WARN] Tabdeal order-book integration unavailable: {type(exc).__name__}")
     btc_trend = get_1h_trend("btc_usdt")
     news_ok, news_status = check_news_guard()
     print(f"[*] BTC 1H: {btc_trend} | News: {news_status}")
@@ -977,6 +1234,8 @@ def main():
         paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
 
     diag_counts = {}
+    if CAPITAL_USD <= 0:
+        paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
     if not paused:
         scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
     else:

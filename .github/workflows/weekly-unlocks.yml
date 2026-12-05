@@ -1,15 +1,14 @@
 name: Weekly Token Unlocks Radar
 
 on:
-  schedule:
-    - cron: '30 5 * * 1' # دوشنبه‌ها ساعت ۰۹:۰۰ صبح تهران
   workflow_dispatch:
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   token-unlocks:
+    if: ${{ vars.ENABLE_WEEKLY_UNLOCKS == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
