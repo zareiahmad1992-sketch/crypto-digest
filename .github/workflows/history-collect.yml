@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '0 * * * *'
   workflow_dispatch:
+concurrency:
+  group: shared-data-state
+  cancel-in-progress: false
+
 permissions:
   contents: write
 jobs:
