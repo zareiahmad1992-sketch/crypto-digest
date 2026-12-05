@@ -11,6 +11,7 @@ import threading
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
+from technical_indicators import bollinger_bands, macd as calc_macd, ichimoku, fibonacci_levels, detect_order_blocks
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
@@ -526,6 +527,15 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     vol_ratio = trig["volume"] / avg_vol if avg_vol > 0 else 0.0
     rng = trig["high"] - trig["low"]
     long = direction == "BULLISH"
+    # Supplementary confluence snapshot. These metrics are disclosed in the alert;
+    # they are not standalone entry triggers until independently backtested.
+    bb = bollinger_bands(closes, 20, 2.0)
+    macd_data = calc_macd(closes)
+    ichi = ichimoku([k["high"] for k in kl15_closed], [k["low"] for k in kl15_closed], closes)
+    swing = kl15_closed[-60:]
+    fib = fibonacci_levels(min(k["low"] for k in swing), max(k["high"] for k in swing),
+                           "up" if direction == "BULLISH" else "down")
+    order_blocks = detect_order_blocks(kl15_closed, lookback=30)
     diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
     c, o = trig["close"], trig["open"]
@@ -586,6 +596,14 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2), "ext_atr": round(ext, 2),
             "atr_pct": round(atr / entry * 100, 3), "stop_pct": sizing["stop_pct"],
             "close_loc": round(loc, 2), "btc_trend": direction, "sym_trend": sym_trend,
+            "bb_upper": round(bb["upper"], 8) if bb else None,
+            "bb_middle": round(bb["middle"], 8) if bb else None,
+            "bb_lower": round(bb["lower"], 8) if bb else None,
+            "macd_histogram": round(macd_data["histogram"], 8) if macd_data else None,
+            "ichimoku_cloud": ichi["close_vs_cloud"] if ichi else "unavailable",
+            "fib_382": round(fib.get("0.382", 0.0), 8) if fib else None,
+            "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
+            "order_blocks": order_blocks[-3:],
         },
     }
     return setup, "ok"
@@ -740,6 +758,9 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"مارجین {L('$' + str(s['required_margin']))} | اهرم {L(str(s['safe_leverage']) + 'x')} | ریسک {L('$' + str(s['risk_usd']))} (۱٪ سرمایه)",
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
+        f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
+        f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
+        f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
         "━━━━━━━━━━━━━━━━━━",
         "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
         "🆔 @crypto_digest_ir",
