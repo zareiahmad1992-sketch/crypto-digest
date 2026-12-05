@@ -33,6 +33,7 @@ MARGIN_MODE = "CROSS"
 MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))))
 SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
 COINGLASS_MARKET_MAP = {}
+TABDEAL_MARKET_MAP = {}
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
 ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
@@ -573,6 +574,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
                            "up" if direction == "BULLISH" else "down")
     order_blocks = detect_order_blocks(kl15_closed, lookback=30)
     cg_metrics = COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {})
+    tabdeal_metrics = TABDEAL_MARKET_MAP.get(sym.split("_")[0].upper(), {})
     confluence_score = 20
     confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
     confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
@@ -584,6 +586,11 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
     funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
     if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
+        confluence_score += 5
+    if float(tabdeal_metrics.get("spread_bps") or 9999) <= 8:
+        confluence_score += 5
+    imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
+    if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
         confluence_score += 5
     diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
@@ -654,6 +661,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
             "order_blocks": order_blocks[-3:],
             "coinglass": cg_metrics,
+            "tabdeal": tabdeal_metrics,
             "confluence_score": min(100, confluence_score),
         },
     }
@@ -792,6 +800,7 @@ def disp(sym: str) -> str:
 def format_entry_signal(setup: dict, tid: str) -> str:
     s, f = setup["sizing"], setup["features"]
     cg = f.get("coinglass", {})
+    tab = f.get("tabdeal", {})
     long = setup["side"] == "LONG"
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
@@ -816,6 +825,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
         f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
         f"🌐 CoinGlass: OI ${float(cg.get('open_interest_usd') or 0):,.0f} | Funding {float(cg.get('funding_rate_pct_oi_weighted') or 0):+.4f}% | صرافی‌ها {cg.get('exchanges', 0)}" if cg else "🌐 CoinGlass: داده تکمیلی در دسترس نیست؛ امتیاز سیگنال بدون آن محاسبه شده است.",
+        f"🇮🇷 Tabdeal: Spread {float(tab.get('spread_bps') or 0):.2f} bps | عمق سفارش imbalance {float(tab.get('depth_imbalance') or 0):+.2f}" if tab else "🇮🇷 Tabdeal: داده اردربوک فعلاً در دسترس نیست.",
         "━━━━━━━━━━━━━━━━━━",
         "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
         "🆔 @crypto_digest_ir",
@@ -1060,9 +1070,9 @@ def main():
     print(f"[*] Loaded {len(positions)} active positions.")
     flush_outbox(state)
 
-    global COINGLASS_MARKET_MAP
+    global COINGLASS_MARKET_MAP, TABDEAL_MARKET_MAP
     try:
-        from market_data_sources import coinglass_futures_snapshot
+        from market_data_sources import coinglass_futures_snapshot, tabdeal_futures_orderbooks
         cg = coinglass_futures_snapshot()
         if cg.get("available"):
             rows = [x for x in cg.get("data", []) if isinstance(x, dict)]
@@ -1100,6 +1110,12 @@ def main():
             print(f"[WARN] CoinGlass unavailable: {cg.get('reason', 'unknown')}")
     except Exception as exc:
         print(f"[WARN] CoinGlass integration unavailable: {type(exc).__name__}")
+    try:
+        tab = tabdeal_futures_orderbooks()
+        TABDEAL_MARKET_MAP = tab.get("data", {}) if tab.get("available") else {}
+        print(f"[*] Tabdeal public order books loaded: {len(TABDEAL_MARKET_MAP)} assets")
+    except Exception as exc:
+        print(f"[WARN] Tabdeal order-book integration unavailable: {type(exc).__name__}")
     btc_trend = get_1h_trend("btc_usdt")
     news_ok, news_status = check_news_guard()
     print(f"[*] BTC 1H: {btc_trend} | News: {news_status}")
