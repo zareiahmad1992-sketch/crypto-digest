@@ -3,6 +3,10 @@ on:
   schedule:
     - cron: '*/30 * * * *'
   workflow_dispatch:
+concurrency:
+  group: shared-data-state
+  cancel-in-progress: false
+
 permissions:
   contents: write
 jobs:
@@ -29,7 +33,7 @@ jobs:
         run: |
           git config user.name "pulse-bot"
           git config user.email "pulse-bot@users.noreply.github.com"
-          git add data/pulse_state.json data/radar_cooldown.json 2>/dev/null || true
+          git add data/derivatives_state.json 2>/dev/null || true
           if ! git diff --staged --quiet; then
             for i in {1..5}; do
               git pull --rebase origin main || true
