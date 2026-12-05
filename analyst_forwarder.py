@@ -87,6 +87,9 @@ def format_caption(analyst_name: str, raw_text: str) -> str:
     )
 
 def send_telegram_post(caption: str, photo_url: str = None, source_url: str = "") -> bool:
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("[!] Telegram credentials missing; post remains pending.")
+        return False
     btn = {"inline_keyboard": [[{"text": "📍 منبع", "url": source_url}]]} if source_url else None
     
     if photo_url:
@@ -115,7 +118,7 @@ def send_telegram_post(caption: str, photo_url: str = None, source_url: str = ""
         "disable_web_page_preview": False if photo_url else True
     }
     if btn:
-        payload["reply_markup"] = json.dumps(btn)
+        payload["reply_markup"] = btn
     
     try:
         r = SESSION.post(url, json=payload, timeout=15)
@@ -188,17 +191,19 @@ def main():
             pid = p["post_id"]
             if pid in seen:
                 continue
-            seen.add(pid)
-
             if is_spam_or_ad(p["text"]):
+                seen.add(pid)
                 print(f"  🚫 پست تبلیغاتی نادیده گرفته شد: {pid}")
                 continue
 
             caption = format_caption(ch["name"], p["text"])
             if send_telegram_post(caption, photo_url=p["photo_url"], source_url=p["url"]):
                 print(f"  ✅ پست جدید فوروارد شد: {pid} از @{ch['username']}")
+                seen.add(pid)
                 new_forwarded += 1
                 time.sleep(2.0)
+            else:
+                print(f"  ⚠️ ارسال ناموفق؛ پست برای تلاش بعدی نگه داشته شد: {pid}")
 
     save_seen_posts(seen)
     print("=" * 65)
