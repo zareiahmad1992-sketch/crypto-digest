@@ -498,16 +498,17 @@ def check_news_guard() -> tuple:
         return (False, "News calendar cache is empty or malformed; new entries paused")
     now_utc = datetime.now(timezone.utc)
     for ev in events:
-        if ev.get("country") == "USD" and ev.get("impact") == "High":
-            try:
-                ev_dt = datetime.fromisoformat(str(ev.get("date", "")).replace("Z", "+00:00"))
-                if ev_dt.tzinfo is None:
-                    ev_dt = ev_dt.replace(tzinfo=timezone.utc)
-                diff = abs((ev_dt - now_utc).total_seconds()) / 60.0
-                if diff <= 45.0:
-                    return (False, f"USD High Impact: {ev.get('title', 'News')} in {int(diff)}m")
-            except (TypeError, ValueError):
-                return (False, "News calendar contains an invalid event; new entries paused")
+        if not all(key in ev for key in ("country", "impact", "date")):
+            return (False, "News calendar event is missing required fields; new entries paused")
+        try:
+            ev_dt = datetime.fromisoformat(str(ev.get("date", "")).replace("Z", "+00:00"))
+            if ev_dt.tzinfo is None:
+                ev_dt = ev_dt.replace(tzinfo=timezone.utc)
+            diff = abs((ev_dt - now_utc).total_seconds()) / 60.0
+        except (TypeError, ValueError):
+            return (False, "News calendar contains an invalid event; new entries paused")
+        if ev.get("country") == "USD" and ev.get("impact") == "High" and diff <= 45.0:
+            return (False, f"USD High Impact: {ev.get('title', 'News')} in {int(diff)}m")
     return (True, "Clear")
 
 def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None,
