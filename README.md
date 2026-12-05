@@ -104,7 +104,7 @@ python futures_alerts.py
 - `CHANNEL_ID`
 
 برای اتصال‌های مجاز احتمالی در آینده:
-- `XT_API_KEY` و `XT_API_SECRET` فقط پس از پیاده‌سازی و تأیید رسمی
+- `COINGLASS_API_KEY` برای آداپتر CoinGlass V4 (پلن/API اشتراکی لازم است)\n- `XT_API_KEY` و `XT_API_SECRET` فقط پس از پیاده‌سازی و تأیید رسمی
 - کلید CoinGlass فقط در صورت داشتن پلن/API مجاز
 - اطلاعات حساب cTrader/MT5 فقط در سیستم امن و با مجوز صاحب حساب
 
