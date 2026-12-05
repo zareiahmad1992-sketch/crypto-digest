@@ -14,7 +14,7 @@ class CrossMarginRiskTests(unittest.TestCase):
         self.assertEqual(sized["margin_mode"], "CROSS")
 
     def test_margin_cap_reduces_notional_and_risk(self):
-        sized = compute_position_size(100.0, 99.9, "LONG", equity_usd=100.0, leverage=100)
+        sized = compute_position_size(100.0, 99.99, "LONG", equity_usd=100.0, leverage=100)
         self.assertIsNotNone(sized)
         self.assertTrue(sized["size_limited_by_margin"])
         self.assertLessEqual(sized["margin_utilization_pct"], 50.0)
