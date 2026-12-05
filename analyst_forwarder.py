@@ -15,6 +15,7 @@ import re
 import html
 import requests
 from bs4 import BeautifulSoup
+from analyst_intelligence import record_analyst_post
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID") or "-1004304924585"
@@ -196,7 +197,17 @@ def main():
                 print(f"  🚫 پست تبلیغاتی نادیده گرفته شد: {pid}")
                 continue
 
+            idea = record_analyst_post(ch["username"], pid, p["url"], p["text"])
             caption = format_caption(ch["name"], p["text"])
+            if idea.get("candidate") and idea.get("confidence", 0) >= 50:
+                targets = ", ".join(str(x) for x in idea.get("take_profits", [])) or "نامشخص"
+                parsed = (
+                    f"\n\n🧠 <b>برداشت ماشینی (نیازمند بررسی):</b> "
+                    f"{idea['symbol']} {idea['side']} | ورود: {idea.get('entry') or 'نامشخص'} "
+                    f"| SL: {idea.get('stop_loss') or 'نامشخص'} | TP: {targets} "
+                    f"| اطمینان استخراج: {idea['confidence']}%"
+                )
+                caption += parsed
             if send_telegram_post(caption, photo_url=p["photo_url"], source_url=p["url"]):
                 print(f"  ✅ پست جدید فوروارد شد: {pid} از @{ch['username']}")
                 seen.add(pid)
