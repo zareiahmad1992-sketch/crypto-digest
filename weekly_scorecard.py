@@ -83,7 +83,7 @@ def load_active_positions(pos_file: str = POSITIONS_FILE, legacy_file: str = LEG
 def normalize_trade(t: dict) -> dict:
     if not isinstance(t, dict):
         return {}
-        if "r_net" in t:  # schema موتور فیوچرز v4 (R خالص بعد از کارمزد)
+    if "r_net" in t:  # schema موتور فیوچرز v4 (R خالص بعد از کارمزد)
         ct = str(t.get("close_time") or "")
         return {
             "symbol": str(t.get("symbol") or "UNKNOWN").upper().replace("_USDT", "").replace("USDT", ""),
@@ -94,7 +94,7 @@ def normalize_trade(t: dict) -> dict:
             "exit_type": str(t.get("exit_reason") or "EXIT").upper(),
             "date": ct[:10],
             "closed_at": ct,
-        }    
+        }
     raw_sym = str(t.get("symbol") or "UNKNOWN").upper().replace("_USDT", "").replace("USDT", "")
     side = str(t.get("side") or t.get("direction") or "LONG").upper()
     if side not in ("LONG", "SHORT"):
