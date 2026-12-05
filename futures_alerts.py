@@ -572,6 +572,19 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     fib = fibonacci_levels(min(k["low"] for k in swing), max(k["high"] for k in swing),
                            "up" if direction == "BULLISH" else "down")
     order_blocks = detect_order_blocks(kl15_closed, lookback=30)
+    cg_metrics = COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {})
+    confluence_score = 20
+    confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
+    confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
+    if macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0)):
+        confluence_score += 15
+    if ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below")):
+        confluence_score += 15
+    confluence_score += 10 if loc >= 0.75 else 5 if loc >= CLOSE_LOC_MIN else 0
+    confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
+    funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
+    if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
+        confluence_score += 5
     diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
     c, o = trig["close"], trig["open"]
@@ -640,7 +653,8 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "fib_382": round(fib.get("0.382", 0.0), 8) if fib else None,
             "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
             "order_blocks": order_blocks[-3:],
-            "coinglass": COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {}),
+            "coinglass": cg_metrics,
+            "confluence_score": min(100, confluence_score),
         },
     }
     return setup, "ok"
@@ -1011,7 +1025,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups.sort(key=lambda s: s["features"]["vol_ratio"], reverse=True)
+    setups.sort(key=lambda s: (s["features"].get("confluence_score", 0), s["features"]["vol_ratio"]), reverse=True)
 
     changed = False
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
