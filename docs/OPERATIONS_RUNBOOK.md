@@ -78,6 +78,7 @@ The daily-loss guard explains why new entries are paused; it should not by itsel
 - Changed the Radar Pulse interval from 60 minutes to 15 minutes. This is a status heartbeat cadence, not a market scan cadence; the workflow still scans on its five-minute schedule.
 - Hardened Telegram delivery confirmation: success requires HTTP 200 and Telegram JSON `ok=true`; successful sends log only a message ID; failures log sanitized status/error descriptions; exception strings are suppressed to prevent accidental URL/token leakage.
 - Added unit tests for confirmed success, false `ok` responses, and safe exception logging.
+- Added a path-filtered `push` trigger for changes to `futures_alerts.py` on `main`, so a reviewed engine-code merge starts one production scan. State-only commits do not match this path, preventing a persistence-trigger loop.
 - These changes do not alter risk limits, sizing, position limits, or XT order execution. The branch must pass CI and be merged before they affect the production `main` workflow.
 
 ## Reliability improvements recommended
