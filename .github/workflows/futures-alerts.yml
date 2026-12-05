@@ -32,6 +32,7 @@ jobs:
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
           ACCOUNT_EQUITY_USD: ${{ vars.ACCOUNT_EQUITY_USD }}
+          TRADING_MODE: ${{ vars.TRADING_MODE || 'manual' }}
         run: python futures_alerts.py
       - name: Persist futures state
         if: always()
