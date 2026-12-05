@@ -9,6 +9,7 @@ from dataclasses import dataclass, asdict
 from datetime import datetime, timezone
 from typing import Any
 import time
+import os
 import requests
 
 
@@ -67,6 +68,40 @@ def binance_futures_sentiment(symbol: str = "BTCUSDT") -> dict:
         "open_interest_contracts": float(oi["openInterest"]),
         "observed_at": datetime.now(timezone.utc).isoformat(),
     }
+
+
+def coinglass_futures_snapshot(symbols: list[str] | None = None) -> dict:
+    """Fetch aggregated CoinGlass futures metrics (requires a subscribed API key).
+
+    Endpoint fields are returned as received to avoid silently changing units.
+    Caller must validate each field, timestamp and exchange coverage before scoring.
+    """
+    api_key = os.getenv("COINGLASS_API_KEY", "").strip()
+    if not api_key:
+        return {"available": False, "reason": "COINGLASS_API_KEY is not configured"}
+    params = {"per_page": 100, "page": 1}
+    if symbols:
+        params["symbol_list"] = ",".join(sorted({str(x).upper() for x in symbols}))
+    try:
+        response = requests.get(
+            "https://open-api-v4.coinglass.com/api/futures/coins-markets",
+            headers={"CG-API-KEY": api_key, "accept": "application/json"},
+            params=params, timeout=12,
+        )
+        response.raise_for_status()
+        body = response.json()
+        if not isinstance(body, dict) or str(body.get("code")) != "0" or not isinstance(body.get("data"), list):
+            return {"available": False, "reason": "CoinGlass returned an unsuccessful or malformed payload"}
+        return {
+            "available": True,
+            "source": "CoinGlass API V4",
+            "fetched_at": datetime.now(timezone.utc).isoformat(),
+            "data": body["data"],
+        }
+    except requests.RequestException as exc:
+        return {"available": False, "reason": f"CoinGlass request failed: {type(exc).__name__}"}
+    except (ValueError, TypeError):
+        return {"available": False, "reason": "CoinGlass returned invalid JSON"}
 
 
 def source_health(observations: list[Observation]) -> dict:
