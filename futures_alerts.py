@@ -1102,7 +1102,7 @@ def main():
                 if funding is None:
                     funding = row.get("avg_funding_rate_by_oi")
                     if funding is not None:
-                        funding = float(funding) * 100.0
+                        funding = float(funding)
                 slot["open_interest_usd"] += oi
                 if funding is not None:
                     slot["funding_weighted"] += float(funding) * max(oi, 1.0)
