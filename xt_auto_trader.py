@@ -34,19 +34,10 @@ def _get_headers(params=None, body=""):
     }
 
 def set_leverage(symbol: str, leverage: int = 5):
-    """تنظیم لوریج معامله در فیوچرز XT"""
-    if not API_KEY or not API_SECRET:
-        return False
-    base = symbol.upper().replace("USDT", "").lower()
-    sym_pair = f"{base}_usdt"
-    url = f"{BASE_URL}/future/user/v1/position/adjust-leverage"
-    body = json.dumps({"symbol": sym_pair, "leverage": leverage, "positionType": "CROSSED"})
-    try:
-        r = requests.post(url, data=body, headers=_get_headers(body=body), timeout=7)
-        return r.status_code == 200 and r.json().get("returnCode") == 0
-    except Exception as e:
-        print(f"[XT TRADER LEVERAGE ERROR] {e}")
-        return False
+    """Live leverage changes are blocked until exchange-side risk checks are verified."""
+    print("[XT SAFETY] Live leverage changes are disabled; no request was sent.")
+    return False
+
 
 def execute_auto_trade(symbol: str, direction: str, entry_price: float, tp1: float, tp2: float, sl: float, margin_usdt: float = 20.0, leverage: int = 5):
     """Fail-closed execution stub.
