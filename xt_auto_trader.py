@@ -49,47 +49,19 @@ def set_leverage(symbol: str, leverage: int = 5):
         return False
 
 def execute_auto_trade(symbol: str, direction: str, entry_price: float, tp1: float, tp2: float, sl: float, margin_usdt: float = 20.0, leverage: int = 5):
+    """Fail-closed execution stub.
+
+    The former implementation sent a market order without placing or verifying
+    exchange-side protective SL/TP orders and ignored leverage-adjustment failure.
+    Live execution is therefore deliberately blocked until a tested order
+    lifecycle (fills, partial fills, reduce-only protection, reconciliation,
+    idempotency and emergency close) is implemented.
     """
-    اجرای سفارش خرید/فروش زنده روی XT Futures
-    اگر API_KEY ست نشده باشد، فقط در حالت لاگ/شبیه‌سازی امن کار می‌کند.
-    """
-    base = symbol.upper().replace("USDT", "").lower()
-    sym_pair = f"{base}_usdt"
-    
+    if direction not in ("LONG", "SHORT") or entry_price <= 0 or sl <= 0:
+        return {"status": "REJECTED", "reason": "Invalid direction, entry or stop price."}
     if not API_KEY or not API_SECRET:
-        print(f"[XT AUTO-TRADER] [SIMULATION MODE] Signal: {direction} #{symbol}USDT @ {entry_price:,.4f} | TP1: {tp1:,.4f} | SL: {sl:,.4f}")
-        return {"status": "SIMULATED", "order_id": f"sim_{int(time.time())}"}
-    
-    try:
-        # ۱. تنظیم اهرم
-        set_leverage(symbol, leverage)
-        
-        # ۲. محاسبه حجم (تعداد واحد)
-        quantity = (margin_usdt * leverage) / entry_price
-        
-        # ۳. ارسال سفارش مارکت
-        order_side = "BUY" if direction == "LONG" else "SELL"
-        order_url = f"{BASE_URL}/future/trade/v1/order/create"
-        
-        payload = {
-            "symbol": sym_pair,
-            "orderSide": order_side,
-            "orderType": "MARKET",
-            "origQty": round(quantity, 4),
-            "positionSide": "LONG" if direction == "LONG" else "SHORT"
-        }
-        
-        body_str = json.dumps(payload)
-        res = requests.post(order_url, data=body_str, headers=_get_headers(body=body_str), timeout=10)
-        data = res.json()
-        
-        if data.get("returnCode") == 0:
-            order_id = data.get("result", {}).get("orderId")
-            print(f"[XT AUTO-TRADER] [SUCCESS] Placed {direction} on #{symbol} | OrderID: {order_id}")
-            return {"status": "FILLED", "order_id": order_id}
-        else:
-            print(f"[XT AUTO-TRADER ERROR] Order failed: {data.get('msg')}")
-            return {"status": "FAILED", "reason": data.get("msg")}
-    except Exception as e:
-        print(f"[XT AUTO-TRADER EXCEPTION] {e}")
-        return {"status": "ERROR", "reason": str(e)}
+        return {"status": "SIMULATED", "reason": "No XT credentials configured; no order was sent."}
+    return {
+        "status": "DISABLED",
+        "reason": "Live execution is blocked: exchange-side protective SL/TP and fill reconciliation are not implemented and verified.",
+    }
