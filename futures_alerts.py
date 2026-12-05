@@ -34,6 +34,10 @@ MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZA
 SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
 COINGLASS_MARKET_MAP = {}
 TABDEAL_MARKET_MAP = {}
+TRADING_MODE = os.getenv("TRADING_MODE", "manual").strip().lower()
+if TRADING_MODE not in {"manual", "semi_auto", "auto"}:
+    TRADING_MODE = "manual"
+AUTO_EXECUTION_ENABLED = False
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
 ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
@@ -206,7 +210,12 @@ def flush_outbox(state: dict):
     state["outbox"] = keep
 
 def get_xt_trade_button(sym: str) -> dict:
-    return {"inline_keyboard": [[{"text": "⚡️ معامله مستقیم در فیوچرز XT",
+    labels = {
+        "manual": "↗️ بازکردن XT برای ثبت دستی",
+        "semi_auto": "🟡 بررسی و تأیید سفارش در XT",
+        "auto": "⛔ اجرای خودکار غیرفعال — بازکردن XT",
+    }
+    return {"inline_keyboard": [[{"text": labels[TRADING_MODE],
                                   "url": f"https://www.xt.com/en/futures/trade/{sym.lower()}"}]]}
 
 def has_write_permission() -> bool:
@@ -817,6 +826,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "",
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
+        f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
         "هشدار: اهرم ۱۰۰x هدف محاسباتی است؛ فاصله لیکوییدیشن Cross بدون داده لحظه‌ای حساب و Maintenance Margin قابل تضمین نیست. اجرای زنده قفل است.",
         f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
         "",
