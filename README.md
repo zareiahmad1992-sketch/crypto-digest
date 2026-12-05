@@ -99,6 +99,14 @@ python -m unittest discover -s tests -v
 python futures_alerts.py
 ```
 
+برای ابزارهای مرورگر اختیاری:
+```bash
+python -m pip install -r requirements-browser.txt
+python -m playwright install chromium
+```
+
+دو Workflow ناقصِ Trend Alerts و Token Unlocks به‌صورت پیش‌فرض غیرفعال‌اند. فقط پس از تکمیل منبع داده و منطق، متغیرهای `ENABLE_TREND_ALERTS=true` و `ENABLE_WEEKLY_UNLOCKS=true` را در Actions Variables فعال کنید.
+
 متغیرهای حساس را فقط در GitHub Secrets یا محیط امن قرار دهید:
 - `BOT_TOKEN`
 - `CHANNEL_ID`
