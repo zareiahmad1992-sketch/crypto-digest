@@ -809,6 +809,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         "هشدار: اهرم ۱۰۰x هدف محاسباتی است؛ فاصله لیکوییدیشن Cross بدون داده لحظه‌ای حساب و Maintenance Margin قابل تضمین نیست. اجرای زنده قفل است.",
+        f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
         f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
