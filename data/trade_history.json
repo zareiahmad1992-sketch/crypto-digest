@@ -2707,5 +2707,117 @@
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
+  },
+  {
+    "id": "T1",
+    "symbol": "kas_usdt",
+    "side": "SHORT",
+    "open_ms": 1796434265739,
+    "close_ms": 1796479680000,
+    "open_time": "2026-12-05 05:01",
+    "close_time": "2026-12-05 17:38",
+    "entry": 0.02138,
+    "initial_sl": 0.02208972,
+    "tp1": 0.02052834,
+    "tp2": 0.0196057,
+    "tp3": 0.01854112,
+    "exit_price": 0.02052834,
+    "exit_reason": "TP1_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.02052834,
+        "frac": 0.5,
+        "r": 0.5999971819872626
+      },
+      {
+        "name": "TP2",
+        "price": 0.0196057,
+        "frac": 0.25,
+        "r": 0.6249999999999993
+      },
+      {
+        "name": "TP1_STOP",
+        "price": 0.02052834,
+        "frac": 0.25,
+        "r": 0.2999985909936313
+      }
+    ],
+    "r_gross": 1.525,
+    "fee_r": 0.0241,
+    "r_net": 1.5009,
+    "pnl_usd": 75.04,
+    "risk_usd": 50.0,
+    "leverage": 15,
+    "margin": 98.05,
+    "hold_min": 756.9,
+    "mfe_r": 2.593,
+    "mae_r": -0.831,
+    "features": {
+      "rsi": 35.2,
+      "vol_ratio": 2.82,
+      "ext_atr": 1.45,
+      "atr_pct": 2.213,
+      "stop_pct": 3.32,
+      "close_loc": 0.93,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
+  },
+  {
+    "id": "T1",
+    "symbol": "wif_usdt",
+    "side": "SHORT",
+    "open_ms": 1796468473769,
+    "close_ms": 1796479800000,
+    "open_time": "2026-12-05 14:31",
+    "close_time": "2026-12-05 17:40",
+    "entry": 0.114,
+    "initial_sl": 0.11709213,
+    "tp1": 0.11028945,
+    "tp2": 0.10626968,
+    "tp3": 0.10163148,
+    "exit_price": 0.11028945,
+    "exit_reason": "TP1_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.11028945,
+        "frac": 0.5,
+        "r": 0.5999990297949971
+      },
+      {
+        "name": "TP2",
+        "price": 0.10626968,
+        "frac": 0.25,
+        "r": 0.6249995957479151
+      },
+      {
+        "name": "TP1_STOP",
+        "price": 0.11028945,
+        "frac": 0.25,
+        "r": 0.29999951489749854
+      }
+    ],
+    "r_gross": 1.525,
+    "fee_r": 0.0295,
+    "r_net": 1.4955,
+    "pnl_usd": 74.78,
+    "risk_usd": 50.0,
+    "leverage": 18,
+    "margin": 99.48,
+    "hold_min": 188.8,
+    "mfe_r": 3.654,
+    "mae_r": -0.162,
+    "features": {
+      "rsi": 39.9,
+      "vol_ratio": 2.23,
+      "ext_atr": 1.02,
+      "atr_pct": 1.808,
+      "stop_pct": 2.71,
+      "close_loc": 0.67,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
   }
 ]
