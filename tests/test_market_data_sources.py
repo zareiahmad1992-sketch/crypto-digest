@@ -1,4 +1,5 @@
 import unittest
+from datetime import datetime, timezone
 from unittest.mock import patch
 
 from market_data_sources import observation, source_health, tabdeal_futures_orderbooks
@@ -11,8 +12,9 @@ class MarketDataQualityTests(unittest.TestCase):
         self.assertTrue(item.stale)
 
     def test_source_health_detects_disagreement(self):
-        a = observation("a", "BTC", 100, source_timestamp="2026-12-06T00:00:00+00:00")
-        b = observation("b", "BTC", 103, source_timestamp="2026-12-06T00:00:00+00:00")
+        stamp = datetime.now(timezone.utc).isoformat()
+        a = observation("a", "BTC", 100, source_timestamp=stamp)
+        b = observation("b", "BTC", 103, source_timestamp=stamp)
         health = source_health([a, b])
         self.assertGreater(health["disagreement_pct"], 1.0)
         self.assertFalse(health["safe_to_trade"])
