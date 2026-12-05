@@ -238,7 +238,8 @@ def has_write_permission() -> bool:
             f.write("ok")
         os.remove(p)
         return True
-    except Exception:
+    except Exception as exc:
+        print(f"[WARN] state persistence write-check failed: {type(exc).__name__}")
         return False
 
 def _load_json(path, default):
@@ -1171,6 +1172,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
 
 def main():
     can_persist = has_write_permission()
+    print(f"[*] State persistence writable={can_persist} data_dir={DATA_DIR}")
     state = load_state()
     positions = load_positions()
     live_prices = {}
@@ -1253,7 +1255,9 @@ def main():
 
     now_ts = time.time()
     last_pulse = read_last_pulse()
-    if last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC:
+    pulse_due = last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
+    print(f"[*] Radar heartbeat due={pulse_due} now={int(now_ts)} last={int(last_pulse)} interval={PULSE_INTERVAL_SEC}s")
+    if pulse_due:
         if positions:
             for sym in positions:
                 if not live_prices.get(sym):
@@ -1269,8 +1273,12 @@ def main():
         for msg in msgs:
             if not tg_send(msg):
                 all_sent = False
+        print(f"[*] Radar heartbeat send_all_success={all_sent}")
         if all_sent and can_persist:
             write_last_pulse(now_ts)
+            print(f"[*] Radar heartbeat timestamp persisted={int(now_ts)}")
+        elif all_sent:
+            print("[WARN] Radar heartbeat delivered but timestamp not persisted because state storage is unavailable.")
 
     if can_persist:
         save_positions(positions)
