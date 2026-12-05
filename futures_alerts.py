@@ -406,14 +406,25 @@ def read_last_pulse(pulse_file: str = None) -> float:
         pass
     return 0.0
 
-def write_last_pulse(ts: float, pulse_file: str = None):
+def write_last_pulse(ts: float, pulse_file: str = None) -> bool:
     pulse_file = pulse_file or PULSE_FILE
+    tmp_file = pulse_file + ".tmp"
     try:
         os.makedirs(os.path.dirname(pulse_file) or ".", exist_ok=True)
-        with open(pulse_file, "w", encoding="utf-8") as f:
+        with open(tmp_file, "w", encoding="utf-8") as f:
             f.write(str(int(ts)))
-    except Exception:
-        pass
+            f.flush()
+            os.fsync(f.fileno())
+        os.replace(tmp_file, pulse_file)
+        return True
+    except Exception as exc:
+        print(f"[WARN] pulse timestamp write failed: {type(exc).__name__}")
+        try:
+            if os.path.exists(tmp_file):
+                os.remove(tmp_file)
+        except Exception:
+            pass
+        return False
 
 def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/kline",
@@ -1275,8 +1286,10 @@ def main():
                 all_sent = False
         print(f"[*] Radar heartbeat send_all_success={all_sent}")
         if all_sent and can_persist:
-            write_last_pulse(now_ts)
-            print(f"[*] Radar heartbeat timestamp persisted={int(now_ts)}")
+            if write_last_pulse(now_ts):
+                print(f"[*] Radar heartbeat timestamp persisted={int(now_ts)}")
+            else:
+                print("[WARN] Radar heartbeat delivered but pulse timestamp persistence failed.")
         elif all_sent:
             print("[WARN] Radar heartbeat delivered but timestamp not persisted because state storage is unavailable.")
 
