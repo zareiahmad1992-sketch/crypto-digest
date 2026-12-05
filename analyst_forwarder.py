@@ -16,7 +16,7 @@ import html
 import requests
 from bs4 import BeautifulSoup
 
-BOT_TOKEN = os.getenv("BOT_TOKEN") or "9156762955:AAHXLK1__cJO3RXfK-loGLB5cyIu3X7kH1w"
+BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID") or "-1004304924585"
 
 DATA_DIR = "data"
@@ -67,7 +67,7 @@ def load_seen_posts() -> set:
 def save_seen_posts(seen: set):
     os.makedirs(DATA_DIR, exist_ok=True)
     with open(STATE_FILE, "w", encoding="utf-8") as f:
-        json.dump(list(seen)[-2000:], f, indent=2, ensure_ascii=False)
+        json.dump(sorted(seen)[-2000:], f, indent=2, ensure_ascii=False)
 
 def format_caption(analyst_name: str, raw_text: str) -> str:
     clean_text = raw_text.strip()
@@ -98,7 +98,7 @@ def send_telegram_post(caption: str, photo_url: str = None, source_url: str = ""
             "parse_mode": "HTML"
         }
         if btn:
-            payload["reply_markup"] = json.dumps(btn)
+            payload["reply_markup"] = btn
         try:
             r = SESSION.post(url, json=payload, timeout=15)
             if r.status_code == 200 and r.json().get("ok"):
