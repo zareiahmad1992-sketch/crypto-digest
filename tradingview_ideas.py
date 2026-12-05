@@ -84,7 +84,7 @@ def send_telegram(text: str, reply_markup=None) -> bool:
         "disable_web_page_preview": False,
     }
     if reply_markup:
-        payload["reply_markup"] = json.dumps(reply_markup)
+        payload["reply_markup"] = reply_markup
 
     for attempt in range(1, 4):
         try:
@@ -152,8 +152,8 @@ def main():
             iid = idea["id"]
             if iid in sent:
                 continue
-            sent.add(iid)
             if is_init:
+                sent.add(iid)
                 continue
 
             msg = (
@@ -168,8 +168,11 @@ def main():
             btn = {"inline_keyboard": [[{"text": "📊 مشاهده تحلیل در تریدینگ‌ویو", "url": idea["url"]}]]}
             if send_telegram(msg, reply_markup=btn):
                 print(f"[+] Sent TV Idea: {idea['sym']} - {idea['title']}")
+                sent.add(iid)
                 sent_count += 1
                 time.sleep(1.5)
+            else:
+                print(f"[!] Idea {iid} not delivered; it will be retried.")
 
     save_sent_ideas(sent)
     print(f"[+] TV Ideas completed. Sent {sent_count} new ideas.")
