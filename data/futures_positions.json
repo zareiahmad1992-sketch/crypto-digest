@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 05:01",
     "open_ms": 1796434265739,
-    "last_check_ms": 1796475328912,
-    "last_price": 0.01996,
+    "last_check_ms": 1796475673311,
+    "last_price": 0.01988,
     "remaining": 0.5,
     "realized_r": 0.5999971819872626,
     "legs": [
@@ -29,7 +29,7 @@
         "r": 0.5999971819872626
       }
     ],
-    "mfe_r": 2.057149298314826,
+    "mfe_r": 2.324860508369494,
     "mae_r": -0.8313137575381838,
     "warned_flip": false,
     "features": {
@@ -39,56 +39,6 @@
       "atr_pct": 2.213,
       "stop_pct": 3.32,
       "close_loc": 0.93,
-      "btc_trend": "BEARISH",
-      "sym_trend": "BEARISH"
-    }
-  },
-  "doge_usdt": {
-    "id": "T1",
-    "symbol": "doge_usdt",
-    "side": "SHORT",
-    "entry": 0.04566,
-    "sl": 0.04467479,
-    "initial_sl": 0.04648101,
-    "tp1": 0.04467479,
-    "tp2": 0.04360748,
-    "tp3": 0.04237596,
-    "risk_usd": 50.0,
-    "margin": 98.6,
-    "leverage": 27,
-    "notional": 2662.27,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-05 14:10",
-    "open_ms": 1796467243991,
-    "last_check_ms": 1796475328912,
-    "last_price": 0.0424,
-    "remaining": 0.25,
-    "realized_r": 1.224997259473083,
-    "legs": [
-      {
-        "name": "TP1",
-        "price": 0.04467479,
-        "frac": 0.5,
-        "r": 0.5999987819880364
-      },
-      {
-        "name": "TP2",
-        "price": 0.04360748,
-        "frac": 0.25,
-        "r": 0.6249984774850466
-      }
-    ],
-    "mfe_r": 3.9707189924604855,
-    "mae_r": -0.09744095687020048,
-    "warned_flip": false,
-    "features": {
-      "rsi": 37.7,
-      "vol_ratio": 3.34,
-      "ext_atr": 1.46,
-      "atr_pct": 1.199,
-      "stop_pct": 1.8,
-      "close_loc": 0.99,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
@@ -111,8 +61,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:10",
     "open_ms": 1796467243991,
-    "last_check_ms": 1796475328912,
-    "last_price": 0.1141,
+    "last_check_ms": 1796475673311,
+    "last_price": 0.1146,
     "remaining": 0.25,
     "realized_r": 1.2249973234446823,
     "legs": [
@@ -129,7 +79,7 @@
         "r": 0.6249987833839461
       }
     ],
-    "mfe_r": 3.6985128085338452,
+    "mfe_r": 3.9418360196215914,
     "mae_r": -0.14599392665264904,
     "warned_flip": false,
     "features": {
@@ -161,8 +111,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:31",
     "open_ms": 1796468473769,
-    "last_check_ms": 1796475328912,
-    "last_price": 0.1048,
+    "last_check_ms": 1796475673311,
+    "last_price": 0.1051,
     "remaining": 0.25,
     "realized_r": 1.2249986255429122,
     "legs": [
@@ -179,7 +129,7 @@
         "r": 0.6249995957479151
       }
     ],
-    "mfe_r": 2.975295346573399,
+    "mfe_r": 3.331037181489785,
     "mae_r": -0.16170083405290225,
     "warned_flip": false,
     "features": {
@@ -211,8 +161,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:45",
     "open_ms": 1796469344822,
-    "last_check_ms": 1796475328912,
-    "last_price": 0.4554,
+    "last_check_ms": 1796475673311,
+    "last_price": 0.4563,
     "remaining": 0.25,
     "realized_r": 1.2249999999999943,
     "legs": [
@@ -229,7 +179,7 @@
         "r": 0.6249999999999972
       }
     ],
-    "mfe_r": 3.0074426611310656,
+    "mfe_r": 3.3314768872462013,
     "mae_r": -0.2734038782846464,
     "warned_flip": false,
     "features": {
@@ -239,6 +189,43 @@
       "atr_pct": 1.357,
       "stop_pct": 2.04,
       "close_loc": 0.73,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
+  },
+  "trx_usdt": {
+    "id": "T1",
+    "symbol": "trx_usdt",
+    "side": "SHORT",
+    "entry": 0.2572,
+    "sl": 0.26003197,
+    "initial_sl": 0.26003197,
+    "tp1": 0.25380164,
+    "tp2": 0.25012008,
+    "tp3": 0.24587212,
+    "risk_usd": 50.0,
+    "margin": 141.11,
+    "leverage": 30,
+    "notional": 4233.42,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-05 16:31",
+    "open_ms": 1796475675104,
+    "last_check_ms": 1796475675104,
+    "last_price": 0.2572,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.0,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {
+      "rsi": 41.6,
+      "vol_ratio": 2.01,
+      "ext_atr": 0.84,
+      "atr_pct": 0.734,
+      "stop_pct": 1.1,
+      "close_loc": 0.79,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }

@@ -2595,5 +2595,61 @@
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
+  },
+  {
+    "id": "T1",
+    "symbol": "doge_usdt",
+    "side": "SHORT",
+    "open_ms": 1796467243991,
+    "close_ms": 1796475300000,
+    "open_time": "2026-12-05 14:10",
+    "close_time": "2026-12-05 16:25",
+    "entry": 0.04566,
+    "initial_sl": 0.04648101,
+    "tp1": 0.04467479,
+    "tp2": 0.04360748,
+    "tp3": 0.04237596,
+    "exit_price": 0.04237596,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.04467479,
+        "frac": 0.5,
+        "r": 0.5999987819880364
+      },
+      {
+        "name": "TP2",
+        "price": 0.04360748,
+        "frac": 0.25,
+        "r": 0.6249984774850466
+      },
+      {
+        "name": "TP3",
+        "price": 0.04237596,
+        "frac": 0.25,
+        "r": 0.9999999999999958
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0445,
+    "r_net": 2.1805,
+    "pnl_usd": 109.03,
+    "risk_usd": 50.0,
+    "leverage": 27,
+    "margin": 98.6,
+    "hold_min": 134.3,
+    "mfe_r": 4.093,
+    "mae_r": -0.097,
+    "features": {
+      "rsi": 37.7,
+      "vol_ratio": 3.34,
+      "ext_atr": 1.46,
+      "atr_pct": 1.199,
+      "stop_pct": 1.8,
+      "close_loc": 0.99,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
   }
 ]
