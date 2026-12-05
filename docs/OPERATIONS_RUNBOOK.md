@@ -24,7 +24,7 @@ Record operational symptoms, evidence, safe diagnostics, and corrective actions 
 
 ### Additional timing finding (confirmed)
 
-- The engine's `PULSE_INTERVAL_SEC` is `3600` seconds (one hour), not five minutes. The five-minute cron controls scan frequency; it does not mean a Telegram status message is sent every five minutes.
+- The engine's previous `PULSE_INTERVAL_SEC` was `3600` seconds (one hour), not five minutes. It is now changed to `900` seconds (15 minutes) on the repair branch. The five-minute cron controls scan frequency; the heartbeat is sent on the first scan after its interval is due.
 - The persisted `data/futures_last_pulse.txt` value was `1796507441`, which converts to `2026-12-05 21:50:41 UTC` / `2026-12-06 01:50:41` in Armenia (UTC+4).
 - The latest inspected run started at `2026-12-05 22:45:29 UTC` / `2026-12-06 02:45:29` Armenia time. Only about 55 minutes had elapsed, so the hourly pulse was not yet due in that run. The next pulse became due at approximately `02:50:41` Armenia time, provided a scheduled/manual run occurred and the send succeeded.
 - Therefore the absence of a message shortly after 01:50 is not, by itself, evidence of a Telegram outage. The stronger remaining concerns are missing visible scheduled runs and lack of an isolated Telegram send test / positive delivery logging.
@@ -72,6 +72,13 @@ The daily-loss guard explains why new entries are paused; it should not by itsel
 | `New entries paused: daily loss limit` | Risk guard | Keep entries paused; continue operational status notifications |
 | CoinGlass upgrade-plan response | API plan entitlement | Confirm subscription/endpoint availability or use validated fallback; don't treat it as Telegram failure |
 | Tabdeal order book empty | Data source / symbol coverage | Mark source unavailable, don't manufacture confirmation |
+
+## Repair changes on branch `docs/telegram-ops-runbook`
+
+- Changed the Radar Pulse interval from 60 minutes to 15 minutes. This is a status heartbeat cadence, not a market scan cadence; the workflow still scans on its five-minute schedule.
+- Hardened Telegram delivery confirmation: success requires HTTP 200 and Telegram JSON `ok=true`; successful sends log only a message ID; failures log sanitized status/error descriptions; exception strings are suppressed to prevent accidental URL/token leakage.
+- Added unit tests for confirmed success, false `ok` responses, and safe exception logging.
+- These changes do not alter risk limits, sizing, position limits, or XT order execution. The branch must pass CI and be merged before they affect the production `main` workflow.
 
 ## Reliability improvements recommended
 
