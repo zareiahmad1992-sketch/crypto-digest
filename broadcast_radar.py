@@ -5,8 +5,6 @@ import html
 import urllib.request
 import urllib.error
 
-os.environ["BOT_TOKEN"] = "9156762955:AAHXLK1__cJO3RXfK-loGLB5cyIu3X7kH1w"
-os.environ["CHANNEL_ID"] = "-1004304924585"
 
 import futures_alerts
 futures_alerts.BOT_TOKEN = os.environ["BOT_TOKEN"]
@@ -54,7 +52,7 @@ if found_signals:
         print(f"\n🎉 سیگنال معاملاتی جدید برای {sig['symbol'].upper()} با موفقیت ارسال شد.")
 else:
     radar_msg = futures_alerts.format_flat_radar(live_btc, btc_trend, news_msg, diagnostics)
-    url_send = f"https://api.telegram.org/bot{os.environ['BOT_TOKEN']}/sendMessage"
+    url_send = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {
         "chat_id": os.environ["CHANNEL_ID"],
         "text": radar_msg,
