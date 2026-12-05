@@ -67,7 +67,7 @@ TP_R = (1.2, 2.5, 4.0)
 TP_FRAC = (0.5, 0.25, 0.25)
 BE_OFFSET = 0.0015
 
-PULSE_INTERVAL_SEC = 3600
+PULSE_INTERVAL_SEC = 900  # Send an operational heartbeat at least every 15 minutes when scans run.
 API_RATE_PER_SEC = 8.0
 WORKERS = 4
 
@@ -167,7 +167,7 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
 
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
-        print("[!] Telegram credentials missing; notification is not delivered.")
+        print("[TG-ERROR] credentials_missing")
         return False
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
@@ -176,13 +176,20 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
     for attempt in range(retries):
         try:
             r = SESSION.post(url, json=payload, timeout=12)
-            if r.status_code == 200:
+            try:
+                data = r.json()
+            except Exception:
+                data = {}
+            if r.status_code == 200 and data.get("ok") is True:
+                message_id = data.get("result", {}).get("message_id", "unknown")
+                print(f"[TG-SUCCESS] HTTP=200 message_id={message_id}")
                 return True
             if r.status_code == 429:
                 try:
-                    wait = int(r.json().get("parameters", {}).get("retry_after", 3))
+                    wait = int(data.get("parameters", {}).get("retry_after", 3))
                 except Exception:
                     wait = 3
+                print(f"[TG-RETRY] HTTP=429 retry_after={wait}s")
                 time.sleep(min(wait, 20))
                 continue
             if r.status_code == 400 and payload.get("parse_mode"):
@@ -190,9 +197,12 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
                 payload["text"] = re.sub(r"<[^>]+>", "", html.unescape(text))
                 payload.pop("parse_mode", None)
                 continue
-            print(f"[TG-ERROR] {r.status_code}: {r.text[:200]}")
-        except Exception as e:
-            print(f"[TG-EXCEPTION] {e}")
+            description = str(data.get("description", "non_json_or_unspecified_error"))[:160]
+            error_code = data.get("error_code", r.status_code)
+            print(f"[TG-ERROR] HTTP={r.status_code} error_code={error_code} description={description}")
+        except Exception as exc:
+            # Do not print exception text: some HTTP clients include the secret-bearing URL.
+            print(f"[TG-EXCEPTION] type={type(exc).__name__}")
         time.sleep(1.5 * (attempt + 1))
     return False
 
