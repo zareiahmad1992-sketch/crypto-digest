@@ -55,9 +55,9 @@ MAX_CHASE_ATR = 0.5
 MIN_TREND_SPREAD = 0.001
 MAX_SIGNAL_AGE_MS = 12 * 60 * 1000
 
-MAX_OPEN_POSITIONS = 5
-MAX_NEW_PER_RUN = 2
-MAX_FULL_RISK_POSITIONS = 2  # Cross account: limit simultaneous full-risk positions
+MAX_OPEN_POSITIONS = 8  # Total tracked open positions, including positions after TP1
+MAX_NEW_PER_RUN = 1  # Select only the strongest fresh candidate per scan
+MAX_FULL_RISK_POSITIONS = 2  # Keep simultaneous full-risk exposure capped
 DAILY_LOSS_LIMIT_R = -3.0
 COOLDOWN_AFTER_SL_MIN = 180
 COOLDOWN_AFTER_OTHER_MIN = 60
@@ -625,23 +625,6 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     order_blocks = detect_order_blocks(kl15_closed, lookback=30)
     cg_metrics = COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {})
     tabdeal_metrics = TABDEAL_MARKET_MAP.get(sym.split("_")[0].upper(), {})
-    confluence_score = 20
-    confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
-    confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
-    if macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0)):
-        confluence_score += 15
-    if ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below")):
-        confluence_score += 15
-    confluence_score += 10 if loc >= 0.75 else 5 if loc >= CLOSE_LOC_MIN else 0
-    confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
-    funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
-    if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
-        confluence_score += 5
-    if float(tabdeal_metrics.get("spread_bps") or 9999) <= 8:
-        confluence_score += 5
-    imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
-    if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
-        confluence_score += 5
     diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
     c, o = trig["close"], trig["open"]
@@ -665,6 +648,37 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         return None, "extended"
     if loc < CLOSE_LOC_MIN:
         return None, "weak_close"
+
+    # Rank only after trigger direction, RSI, volume and candle-close location are known.
+    confluence_score = 20
+    confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
+    confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
+    if macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0)):
+        confluence_score += 15
+    if ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below")):
+        confluence_score += 15
+    confluence_score += 10 if loc >= 0.75 else 5 if loc >= CLOSE_LOC_MIN else 0
+    confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
+    funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
+    if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
+        confluence_score += 5
+    if float(tabdeal_metrics.get("spread_bps") or 9999) <= 8:
+        confluence_score += 5
+    imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
+    if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
+        confluence_score += 5
+    confirmation_flags = [
+        vol_ratio >= 1.5,
+        abs(rsi - ((rlo + rhi) / 2)) <= 8,
+        bool(macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0))),
+        bool(ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below"))),
+        loc >= 0.75,
+        float(cg_metrics.get("open_interest_usd") or 0) > 0,
+        funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)),
+        float(tabdeal_metrics.get("spread_bps") or 9999) <= 8,
+        (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10),
+    ]
+    confirmation_count = sum(bool(flag) for flag in confirmation_flags)
 
     sym_trend = sym_trend_fn()
     if sym_trend != direction:
@@ -713,6 +727,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "coinglass": cg_metrics,
             "tabdeal": tabdeal_metrics,
             "confluence_score": min(100, confluence_score),
+            "confirmation_count": confirmation_count,
         },
     }
     return setup, "ok"
@@ -870,6 +885,8 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
         "هشدار: اهرم ۱۰۰x هدف محاسباتی است؛ فاصله لیکوییدیشن Cross بدون داده لحظه‌ای حساب و Maintenance Margin قابل تضمین نیست. اجرای زنده قفل است.",
         f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
+        f"🧩 تأییدیه‌های مستقل: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
+        (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
         f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
@@ -1087,7 +1104,25 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups.sort(key=lambda s: (s["features"].get("confluence_score", 0), s["features"]["vol_ratio"]), reverse=True)
+    setups.sort(key=lambda s: (
+        s["features"].get("confluence_score", 0),
+        s["features"].get("confirmation_count", 0),
+        s["features"].get("vol_ratio", 0),
+        -s.get("trigger_age_min", 999),
+        -s["features"].get("stop_pct", 100),
+    ), reverse=True)
+    for rank, setup in enumerate(setups, start=1):
+        setup["selection_rank"] = rank
+        setup["selection_total"] = len(setups)
+        setup["plan_b"] = None
+    if len(setups) > 1:
+        backup = setups[1]
+        setups[0]["plan_b"] = {
+            "symbol": backup["symbol"], "side": backup["side"],
+            "score": backup["features"].get("confluence_score", 0),
+            "confirmations": backup["features"].get("confirmation_count", 0),
+            "age_min": backup.get("trigger_age_min", 0),
+        }
 
     # Preserve every qualified candidate, including those not selected for a slot.
     # Candidate archive is research data and must never be counted as an executed trade.
