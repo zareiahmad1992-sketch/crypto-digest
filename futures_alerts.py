@@ -1066,6 +1066,29 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
         del positions[sym]
     return changed
 
+def rank_setup_candidates(setups: list) -> list:
+    """Order simultaneous candidates by confluence, confirmations and freshness."""
+    ranked = sorted(setups, key=lambda s: (
+        s["features"].get("confluence_score", 0),
+        s["features"].get("confirmation_count", 0),
+        s["features"].get("vol_ratio", 0),
+        -s.get("trigger_age_min", 999),
+        -s["features"].get("stop_pct", 100),
+    ), reverse=True)
+    for rank, setup in enumerate(ranked, start=1):
+        setup["selection_rank"] = rank
+        setup["selection_total"] = len(ranked)
+        setup["plan_b"] = None
+    if len(ranked) > 1:
+        backup = ranked[1]
+        ranked[0]["plan_b"] = {
+            "symbol": backup["symbol"], "side": backup["side"],
+            "score": backup["features"].get("confluence_score", 0),
+            "confirmations": backup["features"].get("confirmation_count", 0),
+            "age_min": backup.get("trigger_age_min", 0),
+        }
+    return ranked
+
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
     now = now_ms()
     cand = [s for s in SYMBOLS if s not in positions]
@@ -1104,25 +1127,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups.sort(key=lambda s: (
-        s["features"].get("confluence_score", 0),
-        s["features"].get("confirmation_count", 0),
-        s["features"].get("vol_ratio", 0),
-        -s.get("trigger_age_min", 999),
-        -s["features"].get("stop_pct", 100),
-    ), reverse=True)
-    for rank, setup in enumerate(setups, start=1):
-        setup["selection_rank"] = rank
-        setup["selection_total"] = len(setups)
-        setup["plan_b"] = None
-    if len(setups) > 1:
-        backup = setups[1]
-        setups[0]["plan_b"] = {
-            "symbol": backup["symbol"], "side": backup["side"],
-            "score": backup["features"].get("confluence_score", 0),
-            "confirmations": backup["features"].get("confirmation_count", 0),
-            "age_min": backup.get("trigger_age_min", 0),
-        }
+    setups = rank_setup_candidates(setups)
 
     # Preserve every qualified candidate, including those not selected for a slot.
     # Candidate archive is research data and must never be counted as an executed trade.
