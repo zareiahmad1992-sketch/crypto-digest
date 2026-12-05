@@ -2963,5 +2963,49 @@
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
+  },
+  {
+    "id": "T3",
+    "symbol": "axs_usdt",
+    "side": "SHORT",
+    "open_ms": 1796500529639,
+    "close_ms": 1796504580000,
+    "open_time": "2026-12-05 23:25",
+    "close_time": "2026-12-06 00:33",
+    "entry": 0.4682,
+    "initial_sl": 0.47806636,
+    "tp1": 0.45636036,
+    "tp2": 0.44353409,
+    "tp3": 0.42873455,
+    "exit_price": 0.47806636,
+    "exit_reason": "SL",
+    "legs": [
+      {
+        "name": "SL",
+        "price": 0.47806636,
+        "frac": 1.0,
+        "r": -1.0
+      }
+    ],
+    "r_gross": -1.0,
+    "fee_r": 0.038,
+    "r_net": -1.038,
+    "pnl_usd": -51.9,
+    "risk_usd": 50.0,
+    "leverage": 23,
+    "margin": 99.39,
+    "hold_min": 67.5,
+    "mfe_r": 0.0,
+    "mae_r": -1.125,
+    "features": {
+      "rsi": 42.9,
+      "vol_ratio": 1.73,
+      "ext_atr": 0.88,
+      "atr_pct": 1.405,
+      "stop_pct": 2.11,
+      "close_loc": 0.73,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
   }
 ]
