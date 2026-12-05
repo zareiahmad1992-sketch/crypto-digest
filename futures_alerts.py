@@ -305,7 +305,7 @@ def append_signal_archive(setup: dict):
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
-            f.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\\n")
+            f.write(json.dumps(record, ensure_ascii=False, allow_nan=False) + "\n")
     except Exception as exc:
         print(f"[WARN] signal archive write failed: {type(exc).__name__}")
 
