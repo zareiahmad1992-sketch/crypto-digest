@@ -2651,5 +2651,61 @@
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
+  },
+  {
+    "id": "T2",
+    "symbol": "ada_usdt",
+    "side": "SHORT",
+    "open_ms": 1796467243991,
+    "close_ms": 1796476080000,
+    "open_time": "2026-12-05 14:10",
+    "close_time": "2026-12-05 16:38",
+    "entry": 0.1217,
+    "initial_sl": 0.12375488,
+    "tp1": 0.11923415,
+    "tp2": 0.11656281,
+    "tp3": 0.11348049,
+    "exit_price": 0.11348049,
+    "exit_reason": "TP3",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.11923415,
+        "frac": 0.5,
+        "r": 0.5999985400607363
+      },
+      {
+        "name": "TP2",
+        "price": 0.11656281,
+        "frac": 0.25,
+        "r": 0.6249987833839461
+      },
+      {
+        "name": "TP3",
+        "price": 0.11348049,
+        "frac": 0.25,
+        "r": 0.9999987833839469
+      }
+    ],
+    "r_gross": 2.225,
+    "fee_r": 0.0474,
+    "r_net": 2.1776,
+    "pnl_usd": 108.88,
+    "risk_usd": 50.0,
+    "leverage": 29,
+    "margin": 97.49,
+    "hold_min": 147.3,
+    "mfe_r": 4.039,
+    "mae_r": -0.146,
+    "features": {
+      "rsi": 42.2,
+      "vol_ratio": 1.89,
+      "ext_atr": 0.97,
+      "atr_pct": 1.126,
+      "stop_pct": 1.69,
+      "close_loc": 0.95,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
   }
 ]

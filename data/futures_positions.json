@@ -4,7 +4,7 @@
     "symbol": "kas_usdt",
     "side": "SHORT",
     "entry": 0.02138,
-    "sl": 0.02134793,
+    "sl": 0.02052834,
     "initial_sl": 0.02208972,
     "tp1": 0.02052834,
     "tp2": 0.0196057,
@@ -13,23 +13,29 @@
     "margin": 98.05,
     "leverage": 15,
     "notional": 1470.78,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-05 05:01",
     "open_ms": 1796434265739,
-    "last_check_ms": 1796475931133,
-    "last_price": 0.01986,
-    "remaining": 0.5,
-    "realized_r": 0.5999971819872626,
+    "last_check_ms": 1796476239284,
+    "last_price": 0.01972,
+    "remaining": 0.25,
+    "realized_r": 1.2249971819872618,
     "legs": [
       {
         "name": "TP1",
         "price": 0.02052834,
         "frac": 0.5,
         "r": 0.5999971819872626
+      },
+      {
+        "name": "TP2",
+        "price": 0.0196057,
+        "frac": 0.25,
+        "r": 0.6249999999999993
       }
     ],
-    "mfe_r": 2.324860508369494,
+    "mfe_r": 2.5925717184241672,
     "mae_r": -0.8313137575381838,
     "warned_flip": false,
     "features": {
@@ -39,56 +45,6 @@
       "atr_pct": 2.213,
       "stop_pct": 3.32,
       "close_loc": 0.93,
-      "btc_trend": "BEARISH",
-      "sym_trend": "BEARISH"
-    }
-  },
-  "ada_usdt": {
-    "id": "T2",
-    "symbol": "ada_usdt",
-    "side": "SHORT",
-    "entry": 0.1217,
-    "sl": 0.11923415,
-    "initial_sl": 0.12375488,
-    "tp1": 0.11923415,
-    "tp2": 0.11656281,
-    "tp3": 0.11348049,
-    "risk_usd": 50.0,
-    "margin": 97.49,
-    "leverage": 29,
-    "notional": 2827.29,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-05 14:10",
-    "open_ms": 1796467243991,
-    "last_check_ms": 1796475931133,
-    "last_price": 0.1147,
-    "remaining": 0.25,
-    "realized_r": 1.2249973234446823,
-    "legs": [
-      {
-        "name": "TP1",
-        "price": 0.11923415,
-        "frac": 0.5,
-        "r": 0.5999985400607363
-      },
-      {
-        "name": "TP2",
-        "price": 0.11656281,
-        "frac": 0.25,
-        "r": 0.6249987833839461
-      }
-    ],
-    "mfe_r": 3.9418360196215914,
-    "mae_r": -0.14599392665264904,
-    "warned_flip": false,
-    "features": {
-      "rsi": 42.2,
-      "vol_ratio": 1.89,
-      "ext_atr": 0.97,
-      "atr_pct": 1.126,
-      "stop_pct": 1.69,
-      "close_loc": 0.95,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
     }
@@ -111,8 +67,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:31",
     "open_ms": 1796468473769,
-    "last_check_ms": 1796475931133,
-    "last_price": 0.1046,
+    "last_check_ms": 1796476239284,
+    "last_price": 0.1034,
     "remaining": 0.25,
     "realized_r": 1.2249986255429122,
     "legs": [
@@ -129,7 +85,7 @@
         "r": 0.6249995957479151
       }
     ],
-    "mfe_r": 3.331037181489785,
+    "mfe_r": 3.6544388495955893,
     "mae_r": -0.16170083405290225,
     "warned_flip": false,
     "features": {
@@ -161,8 +117,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:45",
     "open_ms": 1796469344822,
-    "last_check_ms": 1796475931133,
-    "last_price": 0.4571,
+    "last_check_ms": 1796476239284,
+    "last_price": 0.4518,
     "remaining": 0.25,
     "realized_r": 1.2249999999999943,
     "legs": [
@@ -179,7 +135,7 @@
         "r": 0.6249999999999972
       }
     ],
-    "mfe_r": 3.3314768872462013,
+    "mfe_r": 3.716267530757918,
     "mae_r": -0.2734038782846464,
     "warned_flip": false,
     "features": {
@@ -211,13 +167,13 @@
     "be_applied": false,
     "open_time": "2026-12-05 16:31",
     "open_ms": 1796475675104,
-    "last_check_ms": 1796475931133,
-    "last_price": 0.25664,
+    "last_check_ms": 1796476239284,
+    "last_price": 0.25678,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.20127331857327443,
-    "mae_r": -0.007062221704332985,
+    "mfe_r": 0.32839330925115057,
+    "mae_r": -0.08121554959975091,
     "warned_flip": false,
     "features": {
       "rsi": 41.6,
