@@ -4,6 +4,11 @@ on:
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
+  # Run once after a reviewed engine-code merge; state-only commits do not match this path.
+  push:
+    branches: [main]
+    paths:
+      - 'futures_alerts.py'
 
 concurrency:
   group: shared-data-state
