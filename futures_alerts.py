@@ -32,6 +32,7 @@ MAX_LEVERAGE = max(1, min(100, TARGET_LEVERAGE))
 MARGIN_MODE = "CROSS"
 MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))))
 SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
+FUNDING_RESERVE = float(os.getenv("FUNDING_RESERVE", "0.0005"))
 COINGLASS_MARKET_MAP = {}
 TABDEAL_MARKET_MAP = {}
 TRADING_MODE = os.getenv("TRADING_MODE", "manual").strip().lower()
@@ -531,7 +532,7 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
     stop_pct = dist / entry
     if stop_pct >= 0.5:
         return None
-    cost_rate = ROUNDTRIP_FEE + SLIPPAGE_RESERVE
+    cost_rate = ROUNDTRIP_FEE + SLIPPAGE_RESERVE + FUNDING_RESERVE
     notional_by_risk = risk_budget / (stop_pct + cost_rate)
     max_notional_by_margin = equity * lev * MAX_MARGIN_UTILIZATION
     notional = min(notional_by_risk, max_notional_by_margin)
@@ -689,7 +690,7 @@ def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     pos["exit_price"] = px
     pos["exit_reason"] = reason
     pos["close_ms"] = t_ms
-    pos["fee_r"] = ROUNDTRIP_FEE * pos["entry"] / d
+    pos["fee_r"] = (ROUNDTRIP_FEE + SLIPPAGE_RESERVE + FUNDING_RESERVE) * pos["entry"] / d
     pos["r_net"] = pos["realized_r"] - pos["fee_r"]
     pos["pnl_usd"] = pos["r_net"] * pos["risk_usd"]
 
