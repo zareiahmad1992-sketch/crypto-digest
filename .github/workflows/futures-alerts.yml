@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 concurrency:
-  group: futures-state
+  group: shared-data-state
   cancel-in-progress: false
 
 permissions:
