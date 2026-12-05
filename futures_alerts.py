@@ -515,6 +515,8 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
     dist = abs(entry - sl)
     if entry <= 0 or sl <= 0 or dist <= 0 or equity <= 0 or risk_budget <= 0:
         return None
+    if side not in ("LONG", "SHORT") or (side == "LONG" and sl >= entry) or (side == "SHORT" and sl <= entry):
+        return None
     stop_pct = dist / entry
     if stop_pct >= 0.5:
         return None
