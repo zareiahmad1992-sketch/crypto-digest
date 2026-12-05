@@ -21,6 +21,14 @@ Record operational symptoms, evidence, safe diagnostics, and corrective actions 
 - CoinGlass returned an upgrade-plan response in the inspected run. This is a market-data entitlement issue, not a Telegram authentication result.
 - XT live order execution remains disabled. These diagnostics do not place exchange orders.
 
+
+### Additional timing finding (confirmed)
+
+- The engine's `PULSE_INTERVAL_SEC` is `3600` seconds (one hour), not five minutes. The five-minute cron controls scan frequency; it does not mean a Telegram status message is sent every five minutes.
+- The persisted `data/futures_last_pulse.txt` value was `1796507441`, which converts to `2026-12-05 21:50:41 UTC` / `2026-12-06 01:50:41` in Armenia (UTC+4).
+- The latest inspected run started at `2026-12-05 22:45:29 UTC` / `2026-12-06 02:45:29` Armenia time. Only about 55 minutes had elapsed, so the hourly pulse was not yet due in that run. The next pulse became due at approximately `02:50:41` Armenia time, provided a scheduled/manual run occurred and the send succeeded.
+- Therefore the absence of a message shortly after 01:50 is not, by itself, evidence of a Telegram outage. The stronger remaining concerns are missing visible scheduled runs and lack of an isolated Telegram send test / positive delivery logging.
+
 ### Current assessment
 
 There are at least two independent lines to investigate:
