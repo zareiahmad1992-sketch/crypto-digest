@@ -15,6 +15,7 @@ import time
 import re
 import requests
 from datetime import datetime, timezone, timedelta
+from statistics import median
 
 TEHRAN_TZ = timezone(timedelta(hours=3, minutes=30))
 BOT_TOKEN = os.getenv("BOT_TOKEN") or os.getenv("TELEGRAM_BOT_TOKEN", "")
@@ -23,6 +24,7 @@ CHANNEL_ID = os.getenv("CHANNEL_ID") or os.getenv("TELEGRAM_CHANNEL_ID", "")
 DATA_DIR = "data"
 ARB_STATE_FILE = os.path.join(DATA_DIR, "arbitrage_state.json")
 ROTATION_STATE_FILE = os.path.join(DATA_DIR, "rotation_state.json")
+LAST_SOURCE_QUALITY = {}
 
 BINANCE_PAXG_URL = "https://data-api.binance.vision/api/v3/ticker/price?symbol=PAXGUSDT"
 COINGECKO_PAXG_URL = "https://api.coingecko.com/api/v3/simple/price?ids=pax-gold&vs_currencies=usd"
@@ -54,7 +56,7 @@ def calc_intrinsic_emami(paxg_usd: float, usdt_toman: float) -> float:
 def calc_bubble_pct(market_price: float, intrinsic_price: float) -> float:
     if market_price <= 0 or intrinsic_price <= 0:
         return 0.0
-    return ((float(market_price) - float(intrinsic_price)) / float(market_price)) * 100.0
+    return ((float(market_price) - float(intrinsic_price)) / float(intrinsic_price)) * 100.0
 
 
 def calc_dirham_usd_parity(aed_toman: float) -> float:
@@ -86,55 +88,76 @@ def _clean_num(val) -> float:
         return 0.0
 
 
+def _consensus(values: list, max_disagreement_pct: float, min_sources: int = 2):
+    valid = [float(x) for x in values if isinstance(x, (int, float)) and 0 < float(x) < float("inf")]
+    if len(valid) < min_sources:
+        return 0.0, {"sources_usable": len(valid), "disagreement_pct": None, "status": "INSUFFICIENT_SOURCES"}
+    mid = median(valid)
+    disagreement = (max(valid) - min(valid)) / mid * 100.0 if mid > 0 else 999.0
+    if disagreement > max_disagreement_pct:
+        return 0.0, {"sources_usable": len(valid), "disagreement_pct": round(disagreement, 3), "status": "SOURCE_DISAGREEMENT"}
+    return mid, {"sources_usable": len(valid), "disagreement_pct": round(disagreement, 3), "status": "CONSENSUS"}
+
+
 def fetch_paxg_usd() -> float:
+    values = []
+    sources = []
     try:
         r = SESSION.get(BINANCE_PAXG_URL, timeout=10)
-        if r.status_code == 200:
-            p = _clean_num(r.json().get("price"))
-            if 1000.0 < p < 15000.0:
-                return p
+        p = _clean_num(r.json().get("price")) if r.status_code == 200 else 0.0
+        if 1000.0 < p < 15000.0:
+            values.append(p)
+            sources.append("Binance")
     except Exception:
         pass
     try:
         r = SESSION.get(COINGECKO_PAXG_URL, timeout=10)
-        if r.status_code == 200:
-            p = _clean_num(r.json().get("pax-gold", {}).get("usd"))
-            if 1000.0 < p < 15000.0:
-                return p
+        p = _clean_num(r.json().get("pax-gold", {}).get("usd")) if r.status_code == 200 else 0.0
+        if 1000.0 < p < 15000.0:
+            values.append(p)
+            sources.append("CoinGecko")
     except Exception:
         pass
     try:
         r = SESSION.get(XT_PAXG_URL, timeout=8)
-        if r.status_code == 200:
-            res = r.json().get("result") or {}
-            p = _clean_num(res.get("c") or res.get("p"))
-            if 1000.0 < p < 15000.0:
-                return p
+        res = (r.json().get("result") or {}) if r.status_code == 200 else {}
+        p = _clean_num(res.get("c") or res.get("p"))
+        if 1000.0 < p < 15000.0:
+            values.append(p)
+            sources.append("XT")
     except Exception:
         pass
-    return 0.0
+    price, quality = _consensus(values, max_disagreement_pct=1.5, min_sources=2)
+    quality["sources"] = sources
+    LAST_SOURCE_QUALITY["paxg"] = quality
+    return price
 
 
 def fetch_usdt_toman() -> float:
+    values = []
+    sources = []
     try:
         r = SESSION.get(WALLEX_URL, timeout=10)
-        if r.status_code == 200:
-            sym = (r.json().get("result", {}).get("symbols") or {}).get("USDTTMN", {})
-            p = _clean_num((sym.get("stats") or {}).get("lastPrice"))
-            if p > 10000:
-                return p
+        sym = (r.json().get("result", {}).get("symbols") or {}).get("USDTTMN", {}) if r.status_code == 200 else {}
+        p = _clean_num((sym.get("stats") or {}).get("lastPrice"))
+        if p > 10000:
+            values.append(p)
+            sources.append("Wallex")
     except Exception:
         pass
     try:
         r = SESSION.get(NOBITEX_URL, params={"srcCurrency": "usdt", "dstCurrency": "rls"}, timeout=10)
-        if r.status_code == 200:
-            st = (r.json().get("stats") or {}).get("usdt-rls", {})
-            p = _clean_num(st.get("latest")) / 10.0
-            if p > 10000:
-                return p
+        st = (r.json().get("stats") or {}).get("usdt-rls", {}) if r.status_code == 200 else {}
+        p = _clean_num(st.get("latest")) / 10.0
+        if p > 10000:
+            values.append(p)
+            sources.append("Nobitex")
     except Exception:
         pass
-    return 0.0
+    price, quality = _consensus(values, max_disagreement_pct=2.0, min_sources=2)
+    quality["sources"] = sources
+    LAST_SOURCE_QUALITY["usdt"] = quality
+    return price
 
 
 def fetch_tgju_market() -> dict:
@@ -164,10 +187,6 @@ def fetch_all_market_data() -> dict:
     usdt = fetch_usdt_toman()
     tgju = fetch_tgju_market()
 
-    if paxg <= 0 and 1000.0 < tgju["ons"] < 15000.0:
-        paxg = tgju["ons"]
-    if usdt <= 0 and tgju["usd_free"] > 10000:
-        usdt = tgju["usd_free"]
 
     emami = tgju["emami"]
     gold18 = tgju["gold18"]
@@ -183,6 +202,7 @@ def fetch_all_market_data() -> dict:
 
     return {
         "status": status,
+        "source_quality": LAST_SOURCE_QUALITY.copy(),
         "paxg_usd": paxg,
         "usdt_toman": usdt,
         "emami_toman": emami,
