@@ -290,7 +290,7 @@ def format_snapshot_message(m: dict, now_ir: datetime) -> str:
     usdt_q = quality.get("usdt", {})
     quality_line = (
         f"🧪 کیفیت داده: PAXG {paxg_q.get('sources_usable', 0)} منبع / اختلاف {paxg_q.get('disagreement_pct')}% | "
-        f"USDT {usdt_q.get('sources_usable', 0)} منبع / اختلاف {usdt_q.get('disagreement_pct')}%\\n"
+        f"USDT {usdt_q.get('sources_usable', 0)} منبع / اختلاف {usdt_q.get('disagreement_pct')}%\n"
     )
     dirham_line = (
         f"🇦🇪 دلار برابری درهم دبی: <code>{m['dirham_usd_toman']:,.0f}</code> تومان "
@@ -303,6 +303,7 @@ def format_snapshot_message(m: dict, now_ir: datetime) -> str:
         f"━━━━━━━━━━━━━━━━━━━━━\n"
         f"🟡 <b>انس جهانی (PAXG):</b> <code>${m['paxg_usd']:,.1f}</code>\n"
         f"💵 <b>تتر آزاد (USDT):</b> <code>{m['usdt_toman']:,.0f}</code> تومان\n"
+        f"{quality_line}"
         f"{dirham_line}"
         f"✨ <b>گرم طلای ۱۸ عیار:</b> <code>{m['gold18_toman']:,.0f}</code> تومان\n"
         f"   ▫️ ارزش ذاتی: <code>{m['intrinsic_18k']:,.0f}</code> | حباب: <code>{m['gold18_bubble_pct']:+.1f}%</code>\n"
