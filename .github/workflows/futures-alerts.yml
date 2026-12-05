@@ -31,8 +31,8 @@ jobs:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
-          ACCOUNT_EQUITY_USD: ${{ vars.ACCOUNT_EQUITY_USD }}
-          TRADING_MODE: ${{ vars.TRADING_MODE || 'manual' }}
+          ACCOUNT_EQUITY_USD: ${{ vars.ACCOUNT_EQUITY_USD || '200' }}
+          TRADING_MODE: ${{ vars.TRADING_MODE || 'semi_auto' }}
         run: python futures_alerts.py
       - name: Persist futures state
         if: always()
@@ -46,7 +46,7 @@ jobs:
           fi
           git commit -m "auto: persist futures state [skip ci]"
           for i in 1 2 3 4 5; do
-            if git pull --rebase origin main && git push origin main; then
+            if git pull --rebase origin "${GITHUB_REF_NAME}" && git push origin "HEAD:${GITHUB_REF_NAME}"; then
               echo "State pushed."
               exit 0
             fi
