@@ -153,8 +153,8 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
 
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
-        print(f"[TG-LOCAL] {text[:160]}...")
-        return True
+        print("[!] Telegram credentials missing; notification is not delivered.")
+        return False
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if reply_markup:
