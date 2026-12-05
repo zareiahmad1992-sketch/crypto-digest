@@ -94,18 +94,28 @@ def format_alert(item: dict, alert_type: str) -> str:
             f"🆔 @crypto_digest_ir | #هشدار_ریسک #LongSqueeze"
         )
 
-def send_telegram(text: str):
+def send_telegram(text: str) -> bool:
     if not BOT_TOKEN or not CHANNEL_ID:
-        print("[MOCK SEND]:\n" + text)
-        return
+        print("[!] Telegram credentials missing; alert remains pending.")
+        return False
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
     payload = {"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
-    try:
-        r = requests.post(url, json=payload, timeout=12)
-        if r.json().get("ok"):
-            print(f"[+] Alert sent successfully.")
-    except Exception as e:
-        print(f"⚠️ Telegram error: {e}")
+    for attempt in range(3):
+        try:
+            response = requests.post(url, json=payload, timeout=12)
+            body = response.json()
+            if response.status_code == 200 and body.get("ok"):
+                print("[+] Alert sent successfully.")
+                return True
+            if response.status_code == 429:
+                retry_after = int(body.get("parameters", {}).get("retry_after", 3))
+                time.sleep(min(max(retry_after, 1), 30))
+                continue
+            print(f"[!] Telegram rejected alert: HTTP {response.status_code}")
+        except Exception as exc:
+            print(f"[!] Telegram error: {type(exc).__name__}")
+        time.sleep(attempt + 1)
+    return False
 
 def main():
     print("[*] Derivatives Pulse engine starting...")
@@ -135,10 +145,12 @@ def main():
 
         if alert_type and sent_count < 2: # حداکثر ۲ هشدار در هر اجرا برای حفظ کیفیت
             msg = format_alert(it, alert_type)
-            send_telegram(msg)
-            state.setdefault("alerts", {})[sym] = now_ts
-            sent_count += 1
-            time.sleep(2)
+            if send_telegram(msg):
+                state.setdefault("alerts", {})[sym] = now_ts
+                sent_count += 1
+                time.sleep(2)
+            else:
+                print(f"[!] Alert for {sym} not delivered; cooldown not started.")
 
     save_state(state)
     print(f"[+] Derivatives Pulse finished. Sent: {sent_count} alerts.")
