@@ -30,6 +30,8 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
+          ACCOUNT_EQUITY_USD: ${{ vars.ACCOUNT_EQUITY_USD }}
         run: python futures_alerts.py
       - name: Persist futures state
         if: always()
