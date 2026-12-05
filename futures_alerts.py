@@ -95,6 +95,7 @@ REASONS_FA = {
     "cooldown": "در کولداون",
     "dup": "سیگنال تکراری",
     "bad_sizing": "سایزینگ نامعتبر",
+    "equity_unconfigured": "موجودی حساب در تنظیمات مشخص نشده",
 }
 
 SESSION = requests.Session()
@@ -774,6 +775,7 @@ def disp(sym: str) -> str:
 
 def format_entry_signal(setup: dict, tid: str) -> str:
     s, f = setup["sizing"], setup["features"]
+    cg = f.get("coinglass", {})
     long = setup["side"] == "LONG"
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
@@ -795,6 +797,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
         f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
         f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
+        f"🌐 CoinGlass: OI ${float(cg.get('open_interest_usd') or 0):,.0f} | Funding {float(cg.get('funding_rate_pct_oi_weighted') or 0):+.4f}% | صرافی‌ها {cg.get('exchanges', 0)}" if cg else "🌐 CoinGlass: داده تکمیلی در دسترس نیست؛ امتیاز سیگنال بدون آن محاسبه شده است.",
         "━━━━━━━━━━━━━━━━━━",
         "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
         "🆔 @crypto_digest_ir",
@@ -1100,6 +1103,8 @@ def main():
         paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
 
     diag_counts = {}
+    if CAPITAL_USD <= 0:
+        paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
     if not paused:
         scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
     else:
