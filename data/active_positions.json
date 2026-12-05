@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 05:01",
     "open_ms": 1796434265739,
-    "last_check_ms": 1796472638982,
-    "last_price": 0.02059,
+    "last_check_ms": 1796472939423,
+    "last_price": 0.02049,
     "remaining": 0.5,
     "realized_r": 0.5999971819872626,
     "legs": [
@@ -61,8 +61,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:10",
     "open_ms": 1796467243991,
-    "last_check_ms": 1796472638982,
-    "last_price": 0.04432,
+    "last_check_ms": 1796472939423,
+    "last_price": 0.04416,
     "remaining": 0.5,
     "realized_r": 0.5999987819880364,
     "legs": [
@@ -73,7 +73,7 @@
         "r": 0.5999987819880364
       }
     ],
-    "mfe_r": 1.8391980609249463,
+    "mfe_r": 1.9366390177951467,
     "mae_r": -0.09744095687020048,
     "warned_flip": false,
     "features": {
@@ -105,8 +105,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:10",
     "open_ms": 1796467243991,
-    "last_check_ms": 1796472638982,
-    "last_price": 0.1189,
+    "last_check_ms": 1796472939423,
+    "last_price": 0.1184,
     "remaining": 0.5,
     "realized_r": 0.5999985400607363,
     "legs": [
@@ -117,7 +117,7 @@
         "r": 0.5999985400607363
       }
     ],
-    "mfe_r": 1.7032624776142702,
+    "mfe_r": 1.800591762049374,
     "mae_r": -0.14599392665264904,
     "warned_flip": false,
     "features": {
@@ -149,8 +149,8 @@
     "be_applied": true,
     "open_time": "2026-12-05 14:31",
     "open_ms": 1796468473769,
-    "last_check_ms": 1796472638982,
-    "last_price": 0.1103,
+    "last_check_ms": 1796472939423,
+    "last_price": 0.1095,
     "remaining": 0.5,
     "realized_r": 0.5999990297949971,
     "legs": [
@@ -193,12 +193,12 @@
     "be_applied": false,
     "open_time": "2026-12-05 14:45",
     "open_ms": 1796469344822,
-    "last_check_ms": 1796472638982,
-    "last_price": 0.4776,
+    "last_check_ms": 1796472939423,
+    "last_price": 0.4748,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 1.0227330261758858,
+    "mfe_r": 1.053111234874176,
     "mae_r": -0.2734038782846464,
     "warned_flip": false,
     "features": {
