@@ -1,0 +1,66 @@
+name: Telegram Connectivity Test
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  telegram-connectivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Verify Telegram bot and send one test message
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: |
+          python - <<'PY'
+          import os
+          import sys
+          import requests
+
+          token = os.getenv("BOT_TOKEN", "").strip()
+          chat_id = os.getenv("CHANNEL_ID", "").strip()
+          if not token or not chat_id:
+              print("FAIL: BOT_TOKEN or CHANNEL_ID secret is missing.")
+              sys.exit(1)
+
+          base = "https://api.telegram.org/bot" + token
+          session = requests.Session()
+
+          try:
+              me = session.get(base + "/getMe", timeout=12)
+              me_data = me.json()
+          except Exception as exc:
+              print(f"FAIL: getMe request error: {type(exc).__name__}")
+              sys.exit(1)
+
+          print(f"getMe HTTP={me.status_code}, ok={me_data.get('ok')}")
+          if me.status_code != 200 or me_data.get("ok") is not True:
+              print(f"Telegram getMe rejected request: {str(me_data.get('description', 'unknown'))[:180]}")
+              sys.exit(1)
+
+          bot = me_data.get("result", {})
+          print(f"Authenticated bot username: @{bot.get('username', 'unknown')}")
+
+          payload = {
+              "chat_id": chat_id,
+              "text": "✅ Telegram connectivity test: crypto-digest bot can send messages. No trading action was taken."
+          }
+          try:
+              sent = session.post(base + "/sendMessage", json=payload, timeout=12)
+              sent_data = sent.json()
+          except Exception as exc:
+              print(f"FAIL: sendMessage request error: {type(exc).__name__}")
+              sys.exit(1)
+
+          print(f"sendMessage HTTP={sent.status_code}, ok={sent_data.get('ok')}")
+          if sent.status_code != 200 or sent_data.get("ok") is not True:
+              print(f"Telegram sendMessage rejected request: {str(sent_data.get('description', 'unknown'))[:180]}")
+              sys.exit(1)
+
+          result = sent_data.get("result", {})
+          print(f"SUCCESS: test message delivered; message_id={result.get('message_id')}")
+          PY
