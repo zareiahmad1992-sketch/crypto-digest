@@ -27,7 +27,12 @@ STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
 CAPITAL_USD = float(os.getenv("CAPITAL_USD", "5000"))
 RISK_PERCENT = 0.01
 DEFAULT_RISK_USD = CAPITAL_USD * RISK_PERCENT
-MAX_LEVERAGE = 30
+TARGET_LEVERAGE = int(os.getenv("TARGET_LEVERAGE", "100"))
+MAX_LEVERAGE = max(1, min(100, TARGET_LEVERAGE))
+MARGIN_MODE = "CROSS"
+MAX_MARGIN_UTILIZATION = float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))
+SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
+COINGLASS_MARKET_MAP = {}
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
 ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
@@ -490,20 +495,44 @@ def check_news_guard() -> tuple:
                 return (False, "News calendar contains an invalid event; new entries paused")
     return (True, "Clear")
 
-def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None) -> dict:
-    risk_usd = DEFAULT_RISK_USD if risk_usd is None else risk_usd
+def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = None,
+                         equity_usd: float = None, leverage: int = None) -> dict:
+    """Size a position to <=1% equity loss at stop, including fee/slippage reserve.
+
+    Cross collateral/liquidation cannot be safely modeled without live exchange
+    equity, maintenance-margin tier and all account positions. This is a signal
+    sizing estimate only; it does not authorize live order placement.
+    """
+    equity = CAPITAL_USD if equity_usd is None else float(equity_usd)
+    risk_budget = min(float(risk_usd if risk_usd is not None else equity * RISK_PERCENT),
+                      equity * RISK_PERCENT)
+    lev = max(1, min(100, int(leverage or MAX_LEVERAGE)))
     dist = abs(entry - sl)
-    if dist <= 0 or entry <= 0:
+    if entry <= 0 or sl <= 0 or dist <= 0 or equity <= 0 or risk_budget <= 0:
         return None
     stop_pct = dist / entry
-    notional = risk_usd / (stop_pct + ROUNDTRIP_FEE)
-    leverage = max(1, min(MAX_LEVERAGE, int(math.floor(1.0 / (stop_pct * 2.0)))))
+    if stop_pct >= 0.5:
+        return None
+    cost_rate = ROUNDTRIP_FEE + SLIPPAGE_RESERVE
+    notional_by_risk = risk_budget / (stop_pct + cost_rate)
+    max_notional_by_margin = equity * lev * MAX_MARGIN_UTILIZATION
+    notional = min(notional_by_risk, max_notional_by_margin)
+    estimated_loss = notional * (stop_pct + cost_rate)
+    margin = notional / lev
     return {
-        "risk_usd": round(risk_usd, 2),
+        "risk_usd": round(estimated_loss, 2),
+        "risk_budget_usd": round(risk_budget, 2),
+        "risk_pct_equity": round(estimated_loss / equity * 100, 4),
+        "equity_usd": round(equity, 2),
         "notional": round(notional, 2),
-        "required_margin": round(notional / leverage, 2),
-        "safe_leverage": leverage,
-        "stop_pct": round(stop_pct * 100, 2),
+        "required_margin": round(margin, 2),
+        "safe_leverage": lev,
+        "margin_mode": MARGIN_MODE,
+        "stop_pct": round(stop_pct * 100, 3),
+        "estimated_cost_usd": round(notional * cost_rate, 2),
+        "margin_utilization_pct": round(margin / equity * 100, 3),
+        "size_limited_by_margin": notional < notional_by_risk,
+        "live_execution_allowed": False,
     }
 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
@@ -583,7 +612,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         return None, "stop_wide"
     sgn = 1 if long else -1
     tps = [entry + sgn * m * r_dist for m in TP_R]
-    sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT")
+    sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT", equity_usd=CAPITAL_USD, leverage=MAX_LEVERAGE)
     if not sizing:
         return None, "bad_sizing"
     setup = {
@@ -604,6 +633,7 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "fib_382": round(fib.get("0.382", 0.0), 8) if fib else None,
             "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
             "order_blocks": order_blocks[-3:],
+            "coinglass": COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {}),
         },
     }
     return setup, "ok"
@@ -707,21 +737,21 @@ def build_trade_record(pos: dict) -> dict:
     }
 
 def fetch_position_candles(pos: dict, now: int) -> list:
-    start = max(pos["last_check_ms"], pos["open_ms"])
-    gap = now - start
+    cursor = max(int(pos["last_check_ms"]), int(pos["open_ms"]))
+    gap = max(0, now - cursor)
     interval = "1m" if gap <= 4 * 3600_000 else "5m"
     iv = INTERVAL_MS[interval]
-    limit = int(min(1000, gap // iv + 4))
+    # Start at the first full candle strictly after the persisted cursor and entry.
+    expected = max(((cursor // iv) + 1) * iv, ((int(pos["open_ms"]) + iv - 1) // iv) * iv)
+    limit = int(min(1000, max(4, gap // iv + 4)))
     kl = get_klines(pos["symbol"], interval, limit)
-    entry_floor = -(-pos["open_ms"] // iv) * iv
-    # Only consume completed candles. Keep the cursor behind incomplete/missing candles.
-    return [
-        {**k, "_interval_ms": iv}
-        for k in kl
-        if k["time"] + iv <= now
-        and k["time"] + iv > pos["last_check_ms"]
-        and k["time"] >= entry_floor
-    ]
+    by_time = {int(k["time"]): k for k in kl if int(k["time"]) + iv <= now}
+    contiguous = []
+    # Do not jump the cursor over a missing candle. A later run retries the gap.
+    while expected in by_time:
+        contiguous.append({**by_time[expected], "_interval_ms": iv})
+        expected += iv
+    return contiguous
 
 def L(s) -> str:
     return f"⁦{s}⁩"
@@ -754,8 +784,631 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"2️⃣ <code>{fmt_price(setup['tp2'])}</code>  ← {L('+2.5R')} | ۲۵٪ حجم، حد ضرر روی هدف ۱",
         f"3️⃣ <code>{fmt_price(setup['tp3'])}</code>  ← {L('+4.0R')} | ۲۵٪ باقی‌مانده، خروج کامل",
         "",
-        "📐 <b>مدیریت سرمایه (ایزوله)</b>",
-        f"مارجین {L('$' + str(s['required_margin']))} | اهرم {L(str(s['safe_leverage']) + 'x')} | ریسک {L('$' + str(s['risk_usd']))} (۱٪ سرمایه)",
+        "📐 <b>مدیریت سرمایه (Cross)</b>",
+        f"مارجین تخمینی {L('
+        "",
+        f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
+        f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
+        f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
+        f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
+        "━━━━━━━━━━━━━━━━━━",
+        "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+def format_tp_update(pos: dict, ev: dict) -> str:
+    pnl = ev["leg_r"] * pos["risk_usd"]
+    nm = ev["name"]
+    num = "1️⃣" if nm == "TP1" else "2️⃣"
+    todo = ["۵۰٪ از حجم را ببند.", "حد ضرر را روی نقطه‌ی ورود بگذار (معامله ریسک‌فری می‌شود)."] if nm == "TP1" else \
+        ["۲۵٪ دیگر را ببند.", "حد ضرر را روی هدف ۱ بگذار (سود قفل می‌شود)."]
+    lines = [
+        f"🎯 <b>هدف {num} رسید</b>  {disp(pos['symbol'])}  🏷 {L(pos['id'])}",
+        f"{side_icon(pos['side'])}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 ورود <code>{fmt_price(pos['entry'])}</code>  ←  هدف <code>{fmt_price(ev['price'])}</code>",
+        f"💰 سود این بخش: <b>{sd(pnl)}</b> ({sr(ev['leg_r'])})",
+        f"🔒 سود قفل‌شده تا الان: <b>{sr(ev['realized_r'])}</b>",
+        f"📦 حجم باقی‌مانده: {L(str(int(round(ev['remaining'] * 100))) + '%')}",
+        "",
+        "✅ <b>کارهای لازم:</b>",
+        f"• {todo[0]}",
+        f"• {todo[1]}",
+        f"• حد ضرر جدید: <code>{fmt_price(ev['new_sl'])}</code>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+EXIT_TITLES = {
+    "TP3": ("🏆", "هدف ۳ رسید؛ معامله کامل بسته شد"),
+    "SL": ("🛑", "حد ضرر فعال شد"),
+    "BE_STOP": ("🟡", "خروج در نقطه ورود (بعد از هدف ۱)"),
+    "TP1_STOP": ("🟢", "خروج با حد ضرر متحرک (سود قفل‌شده)"),
+    "TIME_EXIT": ("⏰", "خروج زمانی (سقف نگهداری)"),
+}
+LEG_FA = {"TP1": "هدف ۱", "TP2": "هدف ۲", "TP3": "هدف ۳", "SL": "حد ضرر", "BE_STOP": "خروج ورود",
+          "TP1_STOP": "خروج روی هدف ۱", "TIME_EXIT": "خروج زمانی"}
+
+def format_exit_signal(pos: dict) -> str:
+    icon, title = EXIT_TITLES.get(pos["exit_reason"], ("ℹ️", "معامله بسته شد"))
+    win = pos["r_net"] > 0.1
+    loss = pos["r_net"] < -0.1
+    verdict = "✅ سودده" if win else ("❌ ضررده" if loss else "⚪️ تقریباً سربه‌سر")
+    roi = pos["pnl_usd"] / pos["margin"] * 100 if pos.get("margin") else 0.0
+    hours = (pos["close_ms"] - pos["open_ms"]) / 3600000.0
+    legs = [f"{LEG_FA.get(l['name'], l['name'])} {int(round(l['frac'] * 100))}٪ ← {sr(l['r'])}" for l in pos["legs"]]
+    lines = [
+        f"{icon} <b>{title}</b>",
+        f"{disp(pos['symbol'])}  🏷 {L(pos['id'])}  |  {side_icon(pos['side'])}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 ورود <code>{fmt_price(pos['entry'])}</code>  ←  خروج <code>{fmt_price(pos['exit_price'])}</code>",
+        f"{verdict}: <b>{sd(pos['pnl_usd'])}</b>  ({sr(pos['r_net'])})",
+        f"📊 بازده روی مارجین: {L(format(roi, '+.0f') + '%')}",
+        "",
+        "🧮 <b>جزئیات:</b>",
+        *[f"• {x}" for x in legs],
+        f"• کارمزد: {sr(-pos['fee_r'])}",
+        "",
+        f"📈 بیشترین سود شناور: {sr(pos['mfe_r'])} | بیشترین افت: {sr(pos['mae_r'])}",
+        f"⌛ مدت: {L(format(hours, '.1f'))} ساعت",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
+    fa_t = "صعودی" if btc_trend == "BULLISH" else "نزولی"
+    return "\n".join([
+        f"⚠️ <b>هشدار: روند بیت‌کوین برگشت</b>  {disp(pos['symbol'])}  🏷 {L(pos['id'])}",
+        f"روند ۱ساعته‌ی بیت‌کوین {fa_t} شد و برخلاف پوزیشن {side_icon(pos['side'])} است.",
+        f"وضعیت فعلی: {sr(cur_r)} | حد ضرر فعلی: <code>{fmt_price(pos['sl'])}</code>",
+        "تصمیم با توست: طبق برنامه نگه دار یا ریسک را دستی کم کن. (ربات خودکار نمی‌بندد.)",
+        "🆔 @crypto_digest_ir",
+    ])
+
+def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> list:
+    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
+    header = ["📡 <b>وضعیت پوزیشن‌های باز</b>", f"روند ۱ساعته بیت‌کوین: {te} | تعداد: {L(len(positions))}", "━━━━━━━━━━━━━━━━━━"]
+    tot = 0.0
+    for sym, pos in positions.items():
+        px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+        cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
+        tot += cur_r
+    messages = []
+    items = list(positions.items())
+    chunk_size = 5
+    for i in range(0, len(items), chunk_size):
+        chunk = items[i:i+chunk_size]
+        lines = header.copy()
+        for sym, pos in chunk:
+            px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+            cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
+            stage = {"OPEN": "باز (هنوز به هدف ۱ نرسیده)", "TP1_HIT": "بعد از هدف ۱", "TP2_HIT": "بعد از هدف ۲"}.get(pos["stage"], pos["stage"])
+            lines += [f"{'🟢' if cur_r >= 0 else '🔴'} <b>{disp(sym)}</b> {side_icon(pos['side'])}  🏷 {L(pos['id'])}",
+                      f"ورود <code>{fmt_price(pos['entry'])}</code> | الان <code>{fmt_price(px)}</code> | حد ضرر <code>{fmt_price(pos['sl'])}</code>",
+                      f"{stage} | برآیند: <b>{sr(cur_r)}</b>", ""]
+        if i + chunk_size >= len(items):
+            lines += [f"جمع شناور: <b>{sr(tot)}</b>", "━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+        else:
+            lines.append("━ ادامه در پیام بعدی ━")
+        messages.append("\n".join(lines))
+    return messages
+
+def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, diag_counts: dict,
+                      paused: str = "") -> str:
+    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ رِنج/خنثی")
+    ne = "🟢 عادی" if "Clear" in str(news_status) else f"🔴 فعال ({esc(news_status)})"
+    lines = ["📡 <b>رادار بازار</b> (بدون پوزیشن باز)", "━━━━━━━━━━━━━━━━━━",
+             f"روند ۱ساعته بیت‌کوین: {te}",
+             f"قیمت بیت‌کوین: {L('$' + format(btc_price, ',.1f'))}" if btc_price > 0 else "قیمت بیت‌کوین: نامشخص",
+             f"اخبار مهم دلار: {ne}", f"تعداد ارزهای تحت پایش: {L(len(SYMBOLS))}"]
+    if paused:
+        lines.append(f"⏸ ورود جدید متوقف است: {paused}")
+    if diag_counts:
+        lines += ["", "🔎 <b>چرا سیگنالی نیامد (آخرین اسکن):</b>"]
+        for k, v in sorted(diag_counts.items(), key=lambda x: -x[1])[:6]:
+            lines.append(f"• {REASONS_FA.get(k, k)}: {L(v)}")
+    lines += ["━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+    return "\n".join(lines)
+
+def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: dict) -> bool:
+    changed = False
+    now = now_ms()
+    items = list(positions.items())
+
+    def fetch(item):
+        sym, pos = item
+        return sym, fetch_position_candles(pos, now), get_live_price(sym)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        fetched = list(ex.map(fetch, items))
+
+    for sym, candles, live in fetched:
+        pos = positions[sym]
+        if live and live > 0:
+            live_prices[sym] = live
+            if now > pos["open_ms"]:
+                candles = candles + [{"time": now, "open": live, "high": live, "low": live, "close": live, "volume": 0}]
+        events = advance_position(pos, candles)
+        # Advance only to the end of the latest fully processed exchange candle.
+        # If the API returned no completed candles, leave the cursor untouched so
+        # the next run retries the missing interval instead of silently skipping it.
+        completed = [k for k in candles if k.get("_interval_ms")]
+        if completed:
+            processed_until = max(k["time"] + k["_interval_ms"] for k in completed)
+            pos["last_check_ms"] = max(int(pos.get("last_check_ms", 0)), processed_until)
+            changed = True
+        if events:
+            changed = True
+        if not pos.get("closed") and live and live > 0 and (now - pos["open_ms"]) > MAX_HOLD_HOURS * 3600_000:
+            events.append(force_close(pos, live, "TIME_EXIT", now))
+        for ev in events:
+            if ev["type"] == "TP":
+                notify(format_tp_update(pos, ev), state)
+        if pos.get("closed"):
+            notify(format_exit_signal(pos), state)
+            append_history(build_trade_record(pos))
+            mins = COOLDOWN_AFTER_SL_MIN if pos["exit_reason"] == "SL" else COOLDOWN_AFTER_OTHER_MIN
+            state["cooldowns"][sym] = now + mins * 60_000
+            changed = True
+        elif not pos["warned_flip"] and btc_trend in ("BULLISH", "BEARISH") and \
+                ((btc_trend == "BULLISH") != (pos["side"] == "LONG")):
+            px = live or pos["last_price"]
+            notify(format_flip_warning(pos, btc_trend, r_of(pos, px)), state)
+            pos["warned_flip"] = True
+            changed = True
+    for sym in [s for s, p in positions.items() if p.get("closed")]:
+        del positions[sym]
+    return changed
+
+def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
+    now = now_ms()
+    cand = [s for s in SYMBOLS if s not in positions]
+    todo = []
+    for s in cand:
+        if state["cooldowns"].get(s, 0) > now:
+            diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
+        else:
+            todo.append(s)
+    trend_cache = {"btc_usdt": btc_trend}
+
+    def work(sym):
+        try:
+            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+
+            def trend_fn():
+                if sym not in trend_cache:
+                    trend_cache[sym] = get_1h_trend(sym)
+                return trend_cache[sym]
+            setup, reason = evaluate_setup(sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now)
+            return sym, setup, reason
+        except Exception as e:
+            print(f"[ERROR] scan {sym}: {e}")
+            return sym, None, "no_data"
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        results = list(ex.map(work, todo))
+
+    setups = []
+    for sym, setup, reason in results:
+        if setup:
+            if state["last_signal"].get(sym) == setup["trigger_time"]:
+                diag_counts["dup"] = diag_counts.get("dup", 0) + 1
+                continue
+            setups.append(setup)
+        else:
+            diag_counts[reason] = diag_counts.get(reason, 0) + 1
+            print(f"[-] {sym}: {reason}")
+    setups.sort(key=lambda s: s["features"]["vol_ratio"], reverse=True)
+
+    changed = False
+    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
+    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
+    for setup in setups[:max(0, slots)]:
+        sym = setup["symbol"]
+        tid = f"T{state['counter'] + 1}"
+        if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
+            print(f"[WARN] entry for {sym} not delivered; will retry next run")
+            continue
+        state["counter"] += 1
+        state["last_signal"][sym] = setup["trigger_time"]
+        s = setup["sizing"]
+        positions[sym] = normalize_position(sym, {
+            "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
+            "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
+            "risk_usd": s["risk_usd"], "margin": s["required_margin"], "leverage": s["safe_leverage"],
+            "notional": s["notional"], "open_ms": now, "last_check_ms": now,
+            "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
+            "remaining": 1.0, "realized_r": 0.0, "legs": [],
+        })
+        print(f"[ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
+        changed = True
+    return changed
+
+def main():
+    can_persist = has_write_permission()
+    state = load_state()
+    positions = load_positions()
+    live_prices = {}
+    print(f"[*] Loaded {len(positions)} active positions.")
+    flush_outbox(state)
+
+    global COINGLASS_MARKET_MAP
+    try:
+        from market_data_sources import coinglass_futures_snapshot
+        cg = coinglass_futures_snapshot()
+        if cg.get("available"):
+            COINGLASS_MARKET_MAP = {str(x.get("symbol", "")).upper(): {
+                "open_interest_usd": x.get("open_interest_usd"),
+                "avg_funding_rate_by_oi": x.get("avg_funding_rate_by_oi"),
+                "price_change_percent_5m": x.get("price_change_percent_5m"),
+            } for x in cg.get("data", []) if isinstance(x, dict) and x.get("symbol")}
+            print(f"[*] CoinGlass futures market snapshot loaded: {len(COINGLASS_MARKET_MAP)} assets")
+        else:
+            print(f"[WARN] CoinGlass unavailable: {cg.get('reason', 'unknown')}")
+    except Exception as exc:
+        print(f"[WARN] CoinGlass integration unavailable: {type(exc).__name__}")
+    btc_trend = get_1h_trend("btc_usdt")
+    news_ok, news_status = check_news_guard()
+    print(f"[*] BTC 1H: {btc_trend} | News: {news_status}")
+
+    manage_positions(positions, state, btc_trend, live_prices)
+
+    paused = ""
+    day_start = tehran_day_start_ms()
+    today_r = sum(t.get("r_net", 0.0) for t in load_history() if t.get("close_ms", 0) >= day_start)
+    if btc_trend not in ("BULLISH", "BEARISH"):
+        paused = f"روند بیت‌کوین خنثی ({btc_trend})"
+    elif not news_ok:
+        paused = "سپر اخبار فعال"
+    elif today_r <= DAILY_LOSS_LIMIT_R:
+        paused = f"سقف ضرر روزانه ({today_r:+.1f}R)"
+    elif len(positions) >= MAX_OPEN_POSITIONS:
+        paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
+    elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
+        paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
+
+    diag_counts = {}
+    if not paused:
+        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
+    else:
+        print(f"[*] New entries paused: {paused}")
+
+    now_ts = time.time()
+    last_pulse = read_last_pulse()
+    if last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC:
+        if positions:
+            for sym in positions:
+                if not live_prices.get(sym):
+                    p = get_live_price(sym)
+                    if p > 0:
+                        live_prices[sym] = p
+            msgs = format_active_radar(positions, live_prices, btc_trend)
+        else:
+            btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
+            msgs = [format_flat_radar(btc_p, btc_trend, news_status, diag_counts, paused)]
+        
+        all_sent = True
+        for msg in msgs:
+            if not tg_send(msg):
+                all_sent = False
+        if all_sent and can_persist:
+            write_last_pulse(now_ts)
+
+    if can_persist:
+        save_positions(positions)
+        save_state(state)
+    print("[+] run completed.")
+
+if __name__ == "__main__":
+    main()
+ + str(s['required_margin']))} | Cross {L(str(s['safe_leverage']) + 'x')} | زیان برآوردی تا SL {L('
+        "",
+        f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
+        f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
+        f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
+        f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
+        "━━━━━━━━━━━━━━━━━━",
+        "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+def format_tp_update(pos: dict, ev: dict) -> str:
+    pnl = ev["leg_r"] * pos["risk_usd"]
+    nm = ev["name"]
+    num = "1️⃣" if nm == "TP1" else "2️⃣"
+    todo = ["۵۰٪ از حجم را ببند.", "حد ضرر را روی نقطه‌ی ورود بگذار (معامله ریسک‌فری می‌شود)."] if nm == "TP1" else \
+        ["۲۵٪ دیگر را ببند.", "حد ضرر را روی هدف ۱ بگذار (سود قفل می‌شود)."]
+    lines = [
+        f"🎯 <b>هدف {num} رسید</b>  {disp(pos['symbol'])}  🏷 {L(pos['id'])}",
+        f"{side_icon(pos['side'])}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 ورود <code>{fmt_price(pos['entry'])}</code>  ←  هدف <code>{fmt_price(ev['price'])}</code>",
+        f"💰 سود این بخش: <b>{sd(pnl)}</b> ({sr(ev['leg_r'])})",
+        f"🔒 سود قفل‌شده تا الان: <b>{sr(ev['realized_r'])}</b>",
+        f"📦 حجم باقی‌مانده: {L(str(int(round(ev['remaining'] * 100))) + '%')}",
+        "",
+        "✅ <b>کارهای لازم:</b>",
+        f"• {todo[0]}",
+        f"• {todo[1]}",
+        f"• حد ضرر جدید: <code>{fmt_price(ev['new_sl'])}</code>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+EXIT_TITLES = {
+    "TP3": ("🏆", "هدف ۳ رسید؛ معامله کامل بسته شد"),
+    "SL": ("🛑", "حد ضرر فعال شد"),
+    "BE_STOP": ("🟡", "خروج در نقطه ورود (بعد از هدف ۱)"),
+    "TP1_STOP": ("🟢", "خروج با حد ضرر متحرک (سود قفل‌شده)"),
+    "TIME_EXIT": ("⏰", "خروج زمانی (سقف نگهداری)"),
+}
+LEG_FA = {"TP1": "هدف ۱", "TP2": "هدف ۲", "TP3": "هدف ۳", "SL": "حد ضرر", "BE_STOP": "خروج ورود",
+          "TP1_STOP": "خروج روی هدف ۱", "TIME_EXIT": "خروج زمانی"}
+
+def format_exit_signal(pos: dict) -> str:
+    icon, title = EXIT_TITLES.get(pos["exit_reason"], ("ℹ️", "معامله بسته شد"))
+    win = pos["r_net"] > 0.1
+    loss = pos["r_net"] < -0.1
+    verdict = "✅ سودده" if win else ("❌ ضررده" if loss else "⚪️ تقریباً سربه‌سر")
+    roi = pos["pnl_usd"] / pos["margin"] * 100 if pos.get("margin") else 0.0
+    hours = (pos["close_ms"] - pos["open_ms"]) / 3600000.0
+    legs = [f"{LEG_FA.get(l['name'], l['name'])} {int(round(l['frac'] * 100))}٪ ← {sr(l['r'])}" for l in pos["legs"]]
+    lines = [
+        f"{icon} <b>{title}</b>",
+        f"{disp(pos['symbol'])}  🏷 {L(pos['id'])}  |  {side_icon(pos['side'])}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 ورود <code>{fmt_price(pos['entry'])}</code>  ←  خروج <code>{fmt_price(pos['exit_price'])}</code>",
+        f"{verdict}: <b>{sd(pos['pnl_usd'])}</b>  ({sr(pos['r_net'])})",
+        f"📊 بازده روی مارجین: {L(format(roi, '+.0f') + '%')}",
+        "",
+        "🧮 <b>جزئیات:</b>",
+        *[f"• {x}" for x in legs],
+        f"• کارمزد: {sr(-pos['fee_r'])}",
+        "",
+        f"📈 بیشترین سود شناور: {sr(pos['mfe_r'])} | بیشترین افت: {sr(pos['mae_r'])}",
+        f"⌛ مدت: {L(format(hours, '.1f'))} ساعت",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ]
+    return "\n".join(lines)
+
+def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
+    fa_t = "صعودی" if btc_trend == "BULLISH" else "نزولی"
+    return "\n".join([
+        f"⚠️ <b>هشدار: روند بیت‌کوین برگشت</b>  {disp(pos['symbol'])}  🏷 {L(pos['id'])}",
+        f"روند ۱ساعته‌ی بیت‌کوین {fa_t} شد و برخلاف پوزیشن {side_icon(pos['side'])} است.",
+        f"وضعیت فعلی: {sr(cur_r)} | حد ضرر فعلی: <code>{fmt_price(pos['sl'])}</code>",
+        "تصمیم با توست: طبق برنامه نگه دار یا ریسک را دستی کم کن. (ربات خودکار نمی‌بندد.)",
+        "🆔 @crypto_digest_ir",
+    ])
+
+def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> list:
+    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
+    header = ["📡 <b>وضعیت پوزیشن‌های باز</b>", f"روند ۱ساعته بیت‌کوین: {te} | تعداد: {L(len(positions))}", "━━━━━━━━━━━━━━━━━━"]
+    tot = 0.0
+    for sym, pos in positions.items():
+        px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+        cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
+        tot += cur_r
+    messages = []
+    items = list(positions.items())
+    chunk_size = 5
+    for i in range(0, len(items), chunk_size):
+        chunk = items[i:i+chunk_size]
+        lines = header.copy()
+        for sym, pos in chunk:
+            px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+            cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
+            stage = {"OPEN": "باز (هنوز به هدف ۱ نرسیده)", "TP1_HIT": "بعد از هدف ۱", "TP2_HIT": "بعد از هدف ۲"}.get(pos["stage"], pos["stage"])
+            lines += [f"{'🟢' if cur_r >= 0 else '🔴'} <b>{disp(sym)}</b> {side_icon(pos['side'])}  🏷 {L(pos['id'])}",
+                      f"ورود <code>{fmt_price(pos['entry'])}</code> | الان <code>{fmt_price(px)}</code> | حد ضرر <code>{fmt_price(pos['sl'])}</code>",
+                      f"{stage} | برآیند: <b>{sr(cur_r)}</b>", ""]
+        if i + chunk_size >= len(items):
+            lines += [f"جمع شناور: <b>{sr(tot)}</b>", "━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+        else:
+            lines.append("━ ادامه در پیام بعدی ━")
+        messages.append("\n".join(lines))
+    return messages
+
+def format_flat_radar(btc_price: float, btc_trend: str, news_status: str, diag_counts: dict,
+                      paused: str = "") -> str:
+    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ رِنج/خنثی")
+    ne = "🟢 عادی" if "Clear" in str(news_status) else f"🔴 فعال ({esc(news_status)})"
+    lines = ["📡 <b>رادار بازار</b> (بدون پوزیشن باز)", "━━━━━━━━━━━━━━━━━━",
+             f"روند ۱ساعته بیت‌کوین: {te}",
+             f"قیمت بیت‌کوین: {L('$' + format(btc_price, ',.1f'))}" if btc_price > 0 else "قیمت بیت‌کوین: نامشخص",
+             f"اخبار مهم دلار: {ne}", f"تعداد ارزهای تحت پایش: {L(len(SYMBOLS))}"]
+    if paused:
+        lines.append(f"⏸ ورود جدید متوقف است: {paused}")
+    if diag_counts:
+        lines += ["", "🔎 <b>چرا سیگنالی نیامد (آخرین اسکن):</b>"]
+        for k, v in sorted(diag_counts.items(), key=lambda x: -x[1])[:6]:
+            lines.append(f"• {REASONS_FA.get(k, k)}: {L(v)}")
+    lines += ["━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+    return "\n".join(lines)
+
+def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: dict) -> bool:
+    changed = False
+    now = now_ms()
+    items = list(positions.items())
+
+    def fetch(item):
+        sym, pos = item
+        return sym, fetch_position_candles(pos, now), get_live_price(sym)
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        fetched = list(ex.map(fetch, items))
+
+    for sym, candles, live in fetched:
+        pos = positions[sym]
+        if live and live > 0:
+            live_prices[sym] = live
+            if now > pos["open_ms"]:
+                candles = candles + [{"time": now, "open": live, "high": live, "low": live, "close": live, "volume": 0}]
+        events = advance_position(pos, candles)
+        # Advance only to the end of the latest fully processed exchange candle.
+        # If the API returned no completed candles, leave the cursor untouched so
+        # the next run retries the missing interval instead of silently skipping it.
+        completed = [k for k in candles if k.get("_interval_ms")]
+        if completed:
+            processed_until = max(k["time"] + k["_interval_ms"] for k in completed)
+            pos["last_check_ms"] = max(int(pos.get("last_check_ms", 0)), processed_until)
+            changed = True
+        if events:
+            changed = True
+        if not pos.get("closed") and live and live > 0 and (now - pos["open_ms"]) > MAX_HOLD_HOURS * 3600_000:
+            events.append(force_close(pos, live, "TIME_EXIT", now))
+        for ev in events:
+            if ev["type"] == "TP":
+                notify(format_tp_update(pos, ev), state)
+        if pos.get("closed"):
+            notify(format_exit_signal(pos), state)
+            append_history(build_trade_record(pos))
+            mins = COOLDOWN_AFTER_SL_MIN if pos["exit_reason"] == "SL" else COOLDOWN_AFTER_OTHER_MIN
+            state["cooldowns"][sym] = now + mins * 60_000
+            changed = True
+        elif not pos["warned_flip"] and btc_trend in ("BULLISH", "BEARISH") and \
+                ((btc_trend == "BULLISH") != (pos["side"] == "LONG")):
+            px = live or pos["last_price"]
+            notify(format_flip_warning(pos, btc_trend, r_of(pos, px)), state)
+            pos["warned_flip"] = True
+            changed = True
+    for sym in [s for s, p in positions.items() if p.get("closed")]:
+        del positions[sym]
+    return changed
+
+def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
+    now = now_ms()
+    cand = [s for s in SYMBOLS if s not in positions]
+    todo = []
+    for s in cand:
+        if state["cooldowns"].get(s, 0) > now:
+            diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
+        else:
+            todo.append(s)
+    trend_cache = {"btc_usdt": btc_trend}
+
+    def work(sym):
+        try:
+            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+
+            def trend_fn():
+                if sym not in trend_cache:
+                    trend_cache[sym] = get_1h_trend(sym)
+                return trend_cache[sym]
+            setup, reason = evaluate_setup(sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now)
+            return sym, setup, reason
+        except Exception as e:
+            print(f"[ERROR] scan {sym}: {e}")
+            return sym, None, "no_data"
+
+    with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+        results = list(ex.map(work, todo))
+
+    setups = []
+    for sym, setup, reason in results:
+        if setup:
+            if state["last_signal"].get(sym) == setup["trigger_time"]:
+                diag_counts["dup"] = diag_counts.get("dup", 0) + 1
+                continue
+            setups.append(setup)
+        else:
+            diag_counts[reason] = diag_counts.get(reason, 0) + 1
+            print(f"[-] {sym}: {reason}")
+    setups.sort(key=lambda s: s["features"]["vol_ratio"], reverse=True)
+
+    changed = False
+    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
+    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
+    for setup in setups[:max(0, slots)]:
+        sym = setup["symbol"]
+        tid = f"T{state['counter'] + 1}"
+        if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
+            print(f"[WARN] entry for {sym} not delivered; will retry next run")
+            continue
+        state["counter"] += 1
+        state["last_signal"][sym] = setup["trigger_time"]
+        s = setup["sizing"]
+        positions[sym] = normalize_position(sym, {
+            "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
+            "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
+            "risk_usd": s["risk_usd"], "margin": s["required_margin"], "leverage": s["safe_leverage"],
+            "notional": s["notional"], "open_ms": now, "last_check_ms": now,
+            "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
+            "remaining": 1.0, "realized_r": 0.0, "legs": [],
+        })
+        print(f"[ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
+        changed = True
+    return changed
+
+def main():
+    can_persist = has_write_permission()
+    state = load_state()
+    positions = load_positions()
+    live_prices = {}
+    print(f"[*] Loaded {len(positions)} active positions.")
+    flush_outbox(state)
+
+    btc_trend = get_1h_trend("btc_usdt")
+    news_ok, news_status = check_news_guard()
+    print(f"[*] BTC 1H: {btc_trend} | News: {news_status}")
+
+    manage_positions(positions, state, btc_trend, live_prices)
+
+    paused = ""
+    day_start = tehran_day_start_ms()
+    today_r = sum(t.get("r_net", 0.0) for t in load_history() if t.get("close_ms", 0) >= day_start)
+    if btc_trend not in ("BULLISH", "BEARISH"):
+        paused = f"روند بیت‌کوین خنثی ({btc_trend})"
+    elif not news_ok:
+        paused = "سپر اخبار فعال"
+    elif today_r <= DAILY_LOSS_LIMIT_R:
+        paused = f"سقف ضرر روزانه ({today_r:+.1f}R)"
+    elif len(positions) >= MAX_OPEN_POSITIONS:
+        paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
+    elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
+        paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
+
+    diag_counts = {}
+    if not paused:
+        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
+    else:
+        print(f"[*] New entries paused: {paused}")
+
+    now_ts = time.time()
+    last_pulse = read_last_pulse()
+    if last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC:
+        if positions:
+            for sym in positions:
+                if not live_prices.get(sym):
+                    p = get_live_price(sym)
+                    if p > 0:
+                        live_prices[sym] = p
+            msgs = format_active_radar(positions, live_prices, btc_trend)
+        else:
+            btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
+            msgs = [format_flat_radar(btc_p, btc_trend, news_status, diag_counts, paused)]
+        
+        all_sent = True
+        for msg in msgs:
+            if not tg_send(msg):
+                all_sent = False
+        if all_sent and can_persist:
+            write_last_pulse(now_ts)
+
+    if can_persist:
+        save_positions(positions)
+        save_state(state)
+    print("[+] run completed.")
+
+if __name__ == "__main__":
+    main()
+ + str(s['risk_usd']))} ({L(str(s['risk_pct_equity']) + '% Equity')})",
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
         f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
