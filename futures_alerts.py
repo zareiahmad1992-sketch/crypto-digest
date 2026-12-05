@@ -44,6 +44,7 @@ MAX_SIGNAL_AGE_MS = 12 * 60 * 1000
 
 MAX_OPEN_POSITIONS = 5
 MAX_NEW_PER_RUN = 2
+MAX_FULL_RISK_POSITIONS = 3  # حداکثر پوزیشن‌های بدون TP1 (ریسک کامل)
 DAILY_LOSS_LIMIT_R = -3.0
 COOLDOWN_AFTER_SL_MIN = 180
 COOLDOWN_AFTER_OTHER_MIN = 60
@@ -375,7 +376,16 @@ def get_live_price(sym: str) -> float:
     try:
         if res and res.get("returnCode") == 0 and "result" in res:
             r = res["result"]
-            p = float(r.get("p", 0.0) or r.get("c", 0.0) or 0.0)
+            if isinstance(r, list) and r:
+                r = r[0]
+            p = 0.0
+            for key in ("p", "c", "lastPrice", "last", "close", "markPrice"):
+                try:
+                    p = float(r.get(key) or 0.0)
+                except Exception:
+                    p = 0.0
+                if p > 0:
+                    break
             if p > 0:
                 return p
     except Exception:
@@ -915,7 +925,8 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     setups.sort(key=lambda s: s["features"]["vol_ratio"], reverse=True)
 
     changed = False
-    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions))
+    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
+    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
     for setup in setups[:max(0, slots)]:
         sym = setup["symbol"]
         tid = f"T{state['counter'] + 1}"
@@ -962,6 +973,8 @@ def main():
         paused = f"سقف ضرر روزانه ({today_r:+.1f}R)"
     elif len(positions) >= MAX_OPEN_POSITIONS:
         paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
+    elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
+        paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
 
     diag_counts = {}
     if not paused:
