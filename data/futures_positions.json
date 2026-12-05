@@ -1,1 +1,39 @@
-{}
+{
+  "kas_usdt": {
+    "id": "T1",
+    "symbol": "kas_usdt",
+    "side": "SHORT",
+    "entry": 0.02138,
+    "sl": 0.02208972,
+    "initial_sl": 0.02208972,
+    "tp1": 0.02052834,
+    "tp2": 0.0196057,
+    "tp3": 0.01854112,
+    "risk_usd": 50.0,
+    "margin": 98.05,
+    "leverage": 15,
+    "notional": 1470.78,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-05 05:01",
+    "open_ms": 1796434265739,
+    "last_check_ms": 1796434265739,
+    "last_price": 0.02138,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.0,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {
+      "rsi": 35.2,
+      "vol_ratio": 2.82,
+      "ext_atr": 1.45,
+      "atr_pct": 2.213,
+      "stop_pct": 3.32,
+      "close_loc": 0.93,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH"
+    }
+  }
+}
