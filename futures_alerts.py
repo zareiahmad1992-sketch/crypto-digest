@@ -24,7 +24,7 @@ NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
 STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
 
-CAPITAL_USD = float(os.getenv("CAPITAL_USD", "5000"))
+CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", os.getenv("CAPITAL_USD", "0")))
 RISK_PERCENT = 0.01
 DEFAULT_RISK_USD = CAPITAL_USD * RISK_PERCENT
 TARGET_LEVERAGE = int(os.getenv("TARGET_LEVERAGE", "100"))
@@ -50,7 +50,7 @@ MAX_SIGNAL_AGE_MS = 12 * 60 * 1000
 
 MAX_OPEN_POSITIONS = 5
 MAX_NEW_PER_RUN = 2
-MAX_FULL_RISK_POSITIONS = 3  # حداکثر پوزیشن‌های بدون TP1 (ریسک کامل)
+MAX_FULL_RISK_POSITIONS = 2  # Cross account: limit simultaneous full-risk positions
 DAILY_LOSS_LIMIT_R = -3.0
 COOLDOWN_AFTER_SL_MIN = 180
 COOLDOWN_AFTER_OTHER_MIN = 60
@@ -474,15 +474,19 @@ def check_news_guard() -> tuple:
             payload = response.json()
             if not isinstance(payload, list):
                 return (False, "News calendar returned invalid data; new entries paused")
+            if not payload:
+                return (False, "News calendar returned an empty event list; new entries paused")
+            if any(not isinstance(ev, dict) for ev in payload):
+                return (False, "News calendar contains malformed events; new entries paused")
             events = payload
             _save_json(NEWS_CACHE_FILE, {"ts": now_ts, "events": events})
         except Exception as exc:
             return (False, f"News calendar unavailable ({type(exc).__name__}); new entries paused")
 
+    if not isinstance(events, list) or not events or any(not isinstance(ev, dict) for ev in events):
+        return (False, "News calendar cache is empty or malformed; new entries paused")
     now_utc = datetime.now(timezone.utc)
     for ev in events:
-        if not isinstance(ev, dict):
-            continue
         if ev.get("country") == "USD" and ev.get("impact") == "High":
             try:
                 ev_dt = datetime.fromisoformat(str(ev.get("date", "")).replace("Z", "+00:00"))
