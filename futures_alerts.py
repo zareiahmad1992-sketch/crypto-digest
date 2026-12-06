@@ -550,7 +550,10 @@ def append_signal_archive(setup: dict):
             "features": setup.get("features", {}),
             "sizing": setup.get("sizing", {}),
             "status": "research_candidate_not_execution",
+            "grade": signal_grade(setup.get("features", {})),
             "display_eligible": bool(setup.get("display_eligible", False)),
+            "correlation_blocked": bool(setup.get("features", {}).get("correlation_blocked", False)),
+            "correlation_with": setup.get("features", {}).get("correlation_with"),
             "daily_limit_breached": bool(setup.get("daily_limit_breached", False)),
             "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CORE_CONFIRMATIONS)),
         }
