@@ -34,6 +34,61 @@ class SignalQualityTests(unittest.TestCase):
 
 
 class FocusUniverseTests(unittest.TestCase):
+
+    def test_signal_grades_keep_watch_only_below_entry_quality(self):
+        self.assertEqual(fa.signal_grade({
+            "confirmation_count": 5, "available_confirmation_count": 5,
+            "confluence_score": 90, "gate_reasons": [],
+        }), "A+")
+        self.assertEqual(fa.signal_grade({
+            "confirmation_count": 4, "available_confirmation_count": 5,
+            "confluence_score": 78, "gate_reasons": [],
+        }), "A")
+        self.assertEqual(fa.signal_grade({
+            "confirmation_count": 4, "available_confirmation_count": 5,
+            "confluence_score": 70, "gate_reasons": [],
+        }), "B")
+        self.assertFalse(fa.is_high_quality_signal({
+            "confirmation_count": 4, "available_confirmation_count": 5,
+            "confluence_score": 70, "gate_reasons": [],
+        }))
+
+    def test_missing_core_quality_gate_blocks_entry_even_if_score_is_high(self):
+        self.assertFalse(fa.is_high_quality_signal({
+            "confirmation_count": 5, "available_confirmation_count": 5,
+            "confluence_score": 95, "gate_reasons": ["volume"],
+        }))
+
+    def test_dynamic_universe_ranks_active_usdt_perpetuals_by_turnover(self):
+        original = fa.http_get_json
+        def fake(url, params=None, retries=2, timeout=10):
+            if url.endswith("/future/market/v3/public/symbol/list"):
+                return {"returnCode": 0, "result": [
+                    {"symbol": "btc_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "eth_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "foo_usdt", "contractType": "delivery", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "bar_btc", "contractType": "perpetual", "quoteCoin": "BTC", "tradeSwitch": True},
+                ]}
+            return {"returnCode": 0, "result": [
+                {"s": "btc_usdt", "v": "10000000"},
+                {"s": "eth_usdt", "v": "20000000"},
+                {"s": "foo_usdt", "v": "90000000"},
+                {"s": "bar_btc", "v": "80000000"},
+            ]}
+        fa.http_get_json = fake
+        try:
+            self.assertEqual(fa.get_liquid_symbols(2), ["eth_usdt", "btc_usdt"])
+        finally:
+            fa.http_get_json = original
+
+    def test_directional_correlation_recognizes_same_risk_direction(self):
+        a = [{"time": i * 900000, "close": 100 + i} for i in range(40)]
+        b = [{"time": i * 900000, "close": 200 + 2 * i} for i in range(40)]
+        same = fa.directional_return_correlation(a, b, "LONG", "LONG")
+        opposite = fa.directional_return_correlation(a, b, "LONG", "SHORT")
+        self.assertGreater(same, 0.95)
+        self.assertLess(opposite, -0.95)
+
     def test_insufficient_per_symbol_history_keeps_core_universe(self):
         now = int(datetime(2026, 12, 6, tzinfo=timezone.utc).timestamp() * 1000)
         history = [
