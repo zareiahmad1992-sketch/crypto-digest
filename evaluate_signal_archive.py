@@ -131,10 +131,40 @@ def replay(row, end_ms, fee_rate=None):
     }
 
 
+def outcome_metrics(rows):
+    ordered = sorted(rows, key=lambda x: int(x["replay"]["outcome"]["close_ms"]))
+    rs = [float(x["replay"]["outcome"]["r_net"]) for x in ordered]
+    gains = sum(x for x in rs if x > 0)
+    losses = -sum(x for x in rs if x < 0)
+    equity = peak = drawdown = 0.0
+    for value in rs:
+        equity += value
+        peak = max(peak, equity)
+        drawdown = max(drawdown, peak - equity)
+    return {
+        "trades": len(rs),
+        "wins": sum(x > 0 for x in rs),
+        "losses": sum(x < 0 for x in rs),
+        "win_rate_pct": round(100 * sum(x > 0 for x in rs) / len(rs), 2) if rs else 0.0,
+        "expectancy_r": round(sum(rs) / len(rs), 4) if rs else 0.0,
+        "total_r": round(sum(rs), 4),
+        "profit_factor": round(gains / losses, 4) if losses else (999.0 if gains else 0.0),
+        "max_drawdown_r": round(drawdown, 4),
+    }
+
+
+def grouped_metrics(rows, key):
+    groups = {}
+    for row in rows:
+        groups.setdefault(str(row.get(key) or "unknown"), []).append(row)
+    return {name: outcome_metrics(items) for name, items in sorted(groups.items())}
+
+
 def main():
     parser = argparse.ArgumentParser()
     parser.add_argument("--archive", default=fa.SIGNAL_ARCHIVE_FILE)
     parser.add_argument("--lookback-days", type=int, default=180)
+    parser.add_argument("--report", default="reports/signal_archive_performance.json")
     parser.add_argument("--force", action="store_true", help="replay records already marked complete")
     args = parser.parse_args()
     end_ms = fa.now_ms()
@@ -176,10 +206,31 @@ def main():
                 row = updates.get(row.get("archive_key"), row)
                 handle.write(json.dumps(row, ensure_ascii=False, allow_nan=False) + "\n")
         os.replace(tmp, args.archive)
+    closed_rows = [row for row in rows
+                   if row.get("replay", {}).get("status") == "replayed"
+                   and isinstance(row.get("replay", {}).get("outcome"), dict)]
+    report = {
+        "generated_at_ms": int(time.time() * 1000),
+        "source": "XT USDT-M public 15m candles; hypothetical candidate replay",
+        "archive_records": len(rows),
+        "closed_replayed_candidates": len(closed_rows),
+        "pending_or_insufficient_data": pending,
+        "outside_lookback": skipped,
+        "overall": outcome_metrics(closed_rows),
+        "by_grade": grouped_metrics(closed_rows, "grade"),
+        "by_symbol": grouped_metrics(closed_rows, "symbol"),
+        "by_side": grouped_metrics(closed_rows, "side"),
+        "limitations": "Only archived candidates with a complete forward outcome are included. Same-candle SL/TP is resolved SL-first. These are hypothetical signals, not executed orders; no guarantee of future performance.",
+    }
+    os.makedirs(os.path.dirname(args.report) or ".", exist_ok=True)
+    with open(args.report, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, indent=2, ensure_ascii=False)
     print(json.dumps({
         "archive_records": len(rows), "replayed_closed": completed,
         "pending_or_insufficient_data": pending, "outside_lookback": skipped,
-        "updated": len(changed), "note": "Hypothetical replay only; no live trades or trade_history mutation."
+        "updated": len(changed), "performance_report": args.report,
+        "overall": report["overall"],
+        "note": "Hypothetical replay only; no live trades or trade_history mutation."
     }, ensure_ascii=False, indent=2))
 
 
