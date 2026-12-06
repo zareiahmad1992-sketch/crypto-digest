@@ -218,5 +218,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T08:01:15.152205+00:00"
+  },
+  {
+    "key": "4ebe131fbd24c8d45a8df04d3788e461ac719627f192c38dbdb89ff100b5e1ff",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3067",
+    "url": "https://t.me/vebinar1404/3067",
+    "published_text": "USDT.D\nاما دامیننس قشنگ تر با ما صحبت میکنه\nدقیقا روی تقاضا هست دامیننس و احتمالا از اینجا خرید بخوره زمانی که این اتفاق بیوقته\nتحلیلمون روی بیت درست در میاد و کف 40 هزار دلار میخوره",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:06:02.827548+00:00"
+  },
+  {
+    "key": "7d190fcaf77ba67046768c17f5a23758be1497c6a56a6185045b90eacef8766f",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11050",
+    "url": "https://t.me/hamyar_crypto/11050",
+    "published_text": "‏\n🎯\nقرار نیست همیشه درست پیش‌بینی کنی؛ قراره درست تصمیم بگیری!\nㅤ\n‏حتی بهترین معامله‌گرها هم ضرر می‌کنن. تفاوتشون اینه که اجازه نمی‌دن یک معامله اشتباه، آینده معاملاتی‌شون رو نابود کنه.\nㅤ\n‏به استراتژیت پایبند باش، برای جبران ضرر عجله نکن و دنبال سودهای یک‌شبه نباش.\nㅤ\n‏\nموفقیت در بازار، نتیجه تصمیم‌های درست و کوچک اما مستمره.\n❤️\nㅤ\n‏\n👑\nCIP CLUB | Trade With Discipline",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:06:06.676524+00:00"
   }
 ]
