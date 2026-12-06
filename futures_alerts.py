@@ -156,7 +156,9 @@ def confirmation_quality(flags: list) -> tuple:
     return passed, available, required
 
 def signal_grade(features: dict) -> str:
-    """Evidence-aware signal badge; B/C remain research/watch only, never entry alerts."""
+    """Evidence-aware signal badge; failed hard/soft entry gates are grade C."""
+    if features.get("gate_reasons"):
+        return "C"
     passed = int(features.get("confirmation_count", 0))
     available = int(features.get("available_confirmation_count", 0))
     score = int(features.get("confluence_score", 0))
