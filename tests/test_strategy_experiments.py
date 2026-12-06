@@ -43,6 +43,7 @@ class StrategyExperimentTests(unittest.TestCase):
             {"time": 900000, "open": 100, "high": 101, "low": 99.5, "close": 100.5, "volume": 1},
             {"time": 1800000, "open": 100.5, "high": 102.5, "low": 100.2, "close": 102, "volume": 1},
             {"time": 2700000, "open": 102, "high": 104, "low": 101.5, "close": 103.5, "volume": 1},
+            {"time": 3600000, "open": 103.5, "high": 103.8, "low": 101.5, "close": 102.0, "volume": 1},
         ]
         candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
                      "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
