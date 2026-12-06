@@ -35,6 +35,19 @@ class CandidateRankingTests(unittest.TestCase):
 
         self.assertEqual(ranked[0]["symbol"], "ada_usdt")
 
+    def test_rejected_candidate_never_becomes_plan_b_or_displaces_eligible_rank(self):
+        weak = self.candidate("eth_usdt", 99, 9, 3.0)
+        weak["display_eligible"] = False
+        strong = self.candidate("btc_usdt", 80, 4, 1.5)
+        strong["display_eligible"] = True
+        ranked = rank_setup_candidates([weak, strong])
+        eligible = [row for row in ranked if row["display_eligible"]]
+        self.assertEqual(eligible[0]["symbol"], "btc_usdt")
+        self.assertEqual(eligible[0]["selection_rank"], 1)
+        self.assertEqual(eligible[0]["selection_total"], 1)
+        self.assertIsNone(eligible[0]["plan_b"])
+        self.assertIsNone(weak["selection_rank"])
+
     def test_single_candidate_has_no_plan_b(self):
         ranked = rank_setup_candidates([self.candidate("btc_usdt", 80, 7, 1.5)])
         self.assertIsNone(ranked[0]["plan_b"])
