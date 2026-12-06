@@ -2,7 +2,7 @@
 """Independent staged XT research: 1h regime -> 15m entry -> fixed ATR exits.
 Research only. Does not change or call the live signal/order path.
 """
-import argparse, csv, json, os
+import argparse, bisect, csv, json, os
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 import futures_alerts as fa
@@ -47,12 +47,24 @@ def adx_di(rows, period=14):
 
 
 def ichimoku(rows):
+    """Ichimoku state using the cloud actually visible at the current bar.
+
+    Senkou spans are plotted 26 bars forward, so the cloud at index i is
+    calculated from the raw spans at i-26, not from today's projected spans.
+    """
     n=len(rows); out=[None]*n
+    raw_a=[None]*n; raw_b=[None]*n; tenkan=[None]*n; kijun=[None]*n
     def mid(i,period):
         part=rows[i-period+1:i+1]
         return (max(x["high"] for x in part)+min(x["low"] for x in part))/2
     for i in range(51,n):
-        ten=mid(i,9); kij=mid(i,26); a=(ten+kij)/2; b=mid(i,52)
+        tenkan[i]=mid(i,9); kijun[i]=mid(i,26)
+        raw_a[i]=(tenkan[i]+kijun[i])/2
+        raw_b[i]=mid(i,52)
+    for i in range(77,n):
+        a=raw_a[i-26]; b=raw_b[i-26]
+        ten=tenkan[i]; kij=kijun[i]
+        if a is None or b is None: continue
         out[i]={"tenkan":ten,"kijun":kij,"span_a":a,"span_b":b,
                 "bull":rows[i]["close"]>max(a,b) and ten>kij,
                 "bear":rows[i]["close"]<min(a,b) and ten<kij}
@@ -89,13 +101,27 @@ def regimes(hourly):
     result=[]
     for i in range(len(hourly)):
         ema="BULL" if e20[i] is not None and e20[i]>e50[i] else "BEAR" if e20[i] is not None and e20[i]<e50[i] else "NEUTRAL"
-        di="BULL" if pdi[i] is not None and pdi[i]>mdi[i] else "BEAR" if mdi[i] is not None else "UNKNOWN"
+        di="BULL" if pdi[i] is not None and mdi[i] is not None and pdi[i]>mdi[i] else "BEAR" if pdi[i] is not None and mdi[i] is not None and mdi[i]>pdi[i] else "UNKNOWN"
         adxreg=di if adxv[i] is not None and adxv[i]>=20 else "NEUTRAL"
         ir="BULL" if ichi[i] and ichi[i]["bull"] else "BEAR" if ichi[i] and ichi[i]["bear"] else "NEUTRAL"
         sr="BULL" if st[i]==1 else "BEAR" if st[i]==-1 else "UNKNOWN"
         result.append({"EMA20_50":ema,"ADX20_DI":adxreg,"ICHIMOKU":ir,"SUPERTREND":sr,
                        "adx":adxv[i]})
     return result
+
+
+def closed_hour_index(hour_ends, cutoff_ms):
+    """Index of the latest fully closed 1h candle available at cutoff_ms."""
+    return bisect.bisect_right(hour_ends, cutoff_ms)-1
+
+
+def agreed_side(asset_first, asset_second, btc_first, btc_second):
+    """Require two tools to agree per market, but do not force the coin to copy BTC."""
+    if asset_first != asset_second or asset_first not in ("BULL","BEAR"):
+        return None
+    if btc_first != btc_second or btc_first not in ("BULL","BEAR"):
+        return None
+    return "LONG" if asset_first == "BULL" else "SHORT"
 
 
 def entry_votes(rows):
@@ -124,10 +150,17 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     end=fa.now_ms(); start=end-days*86400000
     symbols=fa.get_liquid_symbols(symbols_count)
     if "btc_usdt" not in symbols:symbols=["btc_usdt"]+symbols[:-1]
-    def load(s):return s,bt.fetch_klines_range(s,start-120*IV,end)
+    # 120 full hours of warm-up are needed for EMA50 and Ichimoku's 52-bar cloud.
+    data_start=start-120*3_600_000
+    def load(s):return s,bt.fetch_klines_range(s,data_start,end)
     with ThreadPoolExecutor(max_workers=4) as ex:CANDLES=dict(ex.map(load,symbols))
     fee_data=fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list",retries=1)
-    fees={str(x.get("symbol","")).lower():float(x.get("takerFee") or fa.TAKER_FEE) for x in (fee_data.get("result") or []) if isinstance(x,dict)}
+    fee_rows=fee_data.get("result") or [] if isinstance(fee_data,dict) else []
+    fees={}
+    for x in fee_rows:
+        if isinstance(x,dict):
+            try: fees[str(x.get("symbol","")).lower()]=float(x.get("takerFee") or fa.TAKER_FEE)
+            except (TypeError,ValueError): fees[str(x.get("symbol","")).lower()]=fa.TAKER_FEE
     hmap={s:bt.resample_1h(r) for s,r in CANDLES.items()}
     rmap={s:regimes(h) for s,h in hmap.items()}
     emap={s:entry_votes(r) for s,r in CANDLES.items()}
@@ -137,26 +170,28 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     for rp in regime_pairs:
       for ep in entry_pairs:
         name=f"{rp[0]}+{rp[1]}__{ep[0]}+{ep[1]}"
-        trades=[]; candidate_n=0; neutral_n=0
+        trades=[]; candidate_n=0; neutral_n=0; candidates_by_symbol={s:0 for s in CANDLES}
         for sym,kl in CANDLES.items():
           if len(kl)<500 or sym not in rmap or not kl:continue
           hr=hmap[sym]; rr=rmap[sym]; btc_h=hmap.get("btc_usdt",[]); btc_r=rmap.get("btc_usdt",[])
-          hour_idx={x["time"]:i for i,x in enumerate(hr)}
-          btc_idx={x["time"]:i for i,x in enumerate(btc_h)}
+          hour_ends=[x["time"]+3_600_000 for x in hr]
+          btc_hour_ends=[x["time"]+3_600_000 for x in btc_h]
           ev=emap[sym]
           for i in range(100,len(kl)-1):
             decision=kl[i]["time"]+IV
-            hour=(decision-1)//3600000*3600000
-            si=hour_idx.get(hour); bi=btc_idx.get(hour)
-            if si is None or bi is None:continue
+            si=closed_hour_index(hour_ends,decision)
+            bi=closed_hour_index(btc_hour_ends,decision)
+            if si<0 or bi<0:continue
             a,b=rr[si].get(rp[0]),rr[si].get(rp[1])
             ba,bb=btc_r[bi].get(rp[0]),btc_r[bi].get(rp[1])
-            if not all(x in ("BULL","BEAR") for x in (a,b,ba,bb)):neutral_n+=1;continue
-            if a!=b or ba!=bb or a!=ba:continue
-            side="LONG" if a=="BULL" else "SHORT"
+            side=agreed_side(a,b,ba,bb)
+            if side is None:
+                neutral_n+=1
+                continue
             v1=ev[i].get(ep[0]+"_"+side,False);v2=ev[i].get(ep[1]+"_"+side,False)
             if not(v1 and v2):continue
             candidate_n+=1
+            candidates_by_symbol[sym]=candidates_by_symbol.get(sym,0)+1
             entry=kl[i+1]["open"]; av=atr(kl[max(0,i-60):i+1])
             if not av or entry<=0:continue
             c={"symbol":sym,"side":side,"trigger_ms":decision,"entry_ms":kl[i+1]["time"],
@@ -170,10 +205,23 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
         train=[x for x in trades if x["entry_ms"]<split]
         oos=[x for x in trades if x["entry_ms"]>=split]
         capped=bt.portfolio_filter(oos,CANDLES,max_positions=fa.MAX_FULL_RISK_POSITIONS)
+        symbol_stats={}
+        for sym in sorted(CANDLES):
+            sym_trades=[t for t in trades if t["symbol"]==sym]
+            sym_train=[t for t in sym_trades if t["entry_ms"]<split]
+            sym_oos=[t for t in sym_trades if t["entry_ms"]>=split]
+            symbol_stats[sym]={
+                "candidate_count":candidates_by_symbol.get(sym,0),
+                "all":bt.metrics(sym_trades),
+                "train":bt.metrics(sym_train),
+                "oos":bt.metrics(sym_oos),
+                "oos_qualified":len(sym_oos)>=30 and bt.metrics(sym_oos)["expectancy_r"]>0 and bt.metrics(sym_oos)["profit_factor"]>=1.2
+            }
         stats={"all":bt.metrics(trades),"train":bt.metrics(train),"oos":bt.metrics(oos),
                "oos_corr_capped":bt.metrics(capped)}
         results[name]={"regime_pair":rp,"entry_pair":ep,"candidate_count":candidate_n,
-                       "neutral_or_unavailable_checks":neutral_n,"stats":stats}
+                       "neutral_or_unavailable_checks":neutral_n,"stats":stats,
+                       "per_symbol":symbol_stats}
         for t in trades:rows_out.append({"variant":name,**t})
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
       "period_days":days,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
@@ -181,7 +229,10 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
       "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
       "variants":results,"limitations":[
        "Independent of the live candidate generator; all eligible 15m bars are evaluated.",
-       "Only closed 1h candles are used for regime confirmation; 15m entry is next-bar open.",
+       "Only fully closed 1h candles are used at each 15m decision timestamp; no partial-hour data is visible.",
+       "The Ichimoku cloud is aligned to the 26-bar displacement and uses the cloud visible at decision time.",
+       "BTC market regime and each coin's own regime must each be confirmed by two tools, but the coin is not forced to copy BTC direction.",
+       "Per-symbol candidate counts and Train/OOS trade metrics are included for every variant.",
        "Fixed exit model across all variants to isolate regime and entry stages.",
        "Costs include XT taker fee, configured slippage reserve and funding reserve; historical fill/slippage/funding unavailable.",
        "Current XT symbol universe introduces survivorship bias; use archived point-in-time universe for stronger validation.",
