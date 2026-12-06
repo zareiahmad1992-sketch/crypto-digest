@@ -237,8 +237,7 @@ def portfolio_filter(trades, candles, max_positions=2):
 
 
 def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train):
-    profiles = list(PROFILES)
-    windows, cursor = [], start_ms + train_days * 86_400_000
+    profiles = ["A", "A_plus"]  # B_watch is diagnostic only and can never be selected for trading.\n    windows, cursor = [], start_ms + train_days * 86_400_000
     while cursor + test_days * 86_400_000 <= end_ms:
         train_start = cursor - train_days * 86_400_000
         test_end = cursor + test_days * 86_400_000
@@ -304,7 +303,7 @@ def main():
         candidates.extend(candidate_signals(sym, rows, btc_rows))
     # Evaluate the same candidate set under B-watch, A and A+ thresholds.
     for candidate in candidates:
-        if candidate["soft_rejects"]:
+        if candidate["soft_rejects"] or candidate["trigger_ms"] < start_ms:
             continue
         rate = max(fa.TAKER_FEE, fee_rates.get(candidate["symbol"], fa.TAKER_FEE))
         trade = simulate(candidate, downloaded[candidate["symbol"]], rate)
