@@ -19,16 +19,19 @@ class SignalQualityTests(unittest.TestCase):
         self.assertTrue(fa.is_high_quality_signal({
             "confirmation_count": 4,
             "required_confirmation_count": 4,
+            "available_confirmation_count": 5,
             "confluence_score": 75,
         }))
         self.assertFalse(fa.is_high_quality_signal({
             "confirmation_count": 5,
             "required_confirmation_count": 5,
+            "available_confirmation_count": 6,
             "confluence_score": 74,
         }))
         self.assertFalse(fa.is_high_quality_signal({
             "confirmation_count": 3,
             "required_confirmation_count": 4,
+            "available_confirmation_count": 5,
             "confluence_score": 90,
         }))
 
