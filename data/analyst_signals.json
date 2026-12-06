@@ -740,5 +740,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T17:46:20.492063+00:00"
+  },
+  {
+    "key": "102bc110e553a5467ba49534e9e130ce05749f350973d58501480f68c656d692",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3072",
+    "url": "https://t.me/vebinar1404/3072",
+    "published_text": "Ltc\nTp2\nنوش جان\n🤍",
+    "extracted": {
+      "symbol": "LTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T18:16:10.600713+00:00"
   }
 ]
