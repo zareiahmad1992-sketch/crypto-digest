@@ -760,5 +760,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T18:16:10.600713+00:00"
+  },
+  {
+    "key": "64c6df2cc77e9e23e394d879af52406400519e5f194b3f397eac09640a8a0cb4",
+    "channel": "bitfa",
+    "post_id": "bitfa/26063",
+    "url": "https://t.me/bitfa/26063",
+    "published_text": "BITFA-Watchlist-1405-09-15-3.pdf",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T18:40:41.813618+00:00"
   }
 ]
