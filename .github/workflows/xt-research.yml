@@ -82,6 +82,7 @@ jobs:
           path: |
             reports/xt_walk_forward.json
             reports/xt_trades.csv
+            reports/signal_archive_performance.json
             data/signal_archive.jsonl
           if-no-files-found: warn
           retention-days: 30
