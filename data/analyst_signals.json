@@ -98,5 +98,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T06:46:03.501343+00:00"
+  },
+  {
+    "key": "efa7512464f90bb383f1a5ad701cdca0ca807ae4fcaa6903c0d8284ea6f994d2",
+    "channel": "arzdigital",
+    "post_id": "arzdigital/17794",
+    "url": "https://t.me/arzdigital/17794",
+    "published_text": "🔴\nارزش بازار تتر از اتریوم بیشتر شد\nارزش بازار تتر به ۱۷۲ میلیارد دلار رسیده و اتریوم با ۱۷۰ میلیارد دلار، بعد از سال‌ها به رتبه‌ی سوم بازار سقوط کرده. بیت‌کوین با ۸۸۲ میلیارد دلار همچنان اوله.\nقیمت اتریوم الان حدود ۱٬۳۹۰ دلاره.\n@arzdigital",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T06:55:35.871622+00:00"
   }
 ]
