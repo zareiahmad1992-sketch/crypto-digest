@@ -1,5 +1,5 @@
 import unittest
-from smc_structure_research import confirmed_pivots, structure_events, sweep_events, order_block, fib_zone
+from smc_structure_research import confirmed_pivots, structure_events, sweep_events, order_block, fib_zone, normalize_fee_schedule
 
 
 def make(rows):
@@ -7,6 +7,31 @@ def make(rows):
 
 
 class SMCResearchTests(unittest.TestCase):
+    def test_fee_schedule_accepts_dict_records(self):
+        fees, diag = normalize_fee_schedule({"result": [
+            {"symbol": "btc_usdt", "takerFee": "0.0008"},
+            {"symbol": "eth_usdt", "taker_fee_rate": 0.001},
+        ]}, fallback=0.0006)
+        self.assertEqual(fees, {"btc_usdt": 0.0008, "eth_usdt": 0.001})
+        self.assertEqual(diag["fee_symbols"], 2)
+
+    def test_fee_schedule_ignores_string_symbol_rows_and_uses_fallback(self):
+        fees, diag = normalize_fee_schedule({"result": ["btc_usdt", "eth_usdt", None]}, fallback=0.0006)
+        self.assertEqual(fees, {})
+        self.assertEqual(diag["fallback_fee"], 0.0006)
+
+    def test_fee_schedule_accepts_symbol_to_fee_map(self):
+        fees, _ = normalize_fee_schedule({"data": {"btc_usdt": "0.0007", "eth_usdt": 0.0009}})
+        self.assertEqual(fees, {"btc_usdt": 0.0007, "eth_usdt": 0.0009})
+
+    def test_fee_schedule_rejects_invalid_and_out_of_range_values(self):
+        fees, _ = normalize_fee_schedule({"result": [
+            {"symbol": "zero_usdt", "takerFee": 0},
+            {"symbol": "bad_usdt", "takerFee": "oops"},
+            {"symbol": "huge_usdt", "takerFee": 0.5},
+        ]})
+        self.assertEqual(fees, {})
+
     def test_pivot_is_only_available_after_right_bars(self):
         rows=make([(5,6,4,5),(5,7,4,6),(6,10,5,8),(7,8,5,7),(6,7,4,6)])
         highs,lows=confirmed_pivots(rows,2,2)
