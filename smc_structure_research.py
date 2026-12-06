@@ -192,11 +192,6 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
     regime_cache = {s:regimes(v) for s,v in hourly.items()}
     # XT taker fee schedule; use configured minimum fee plus reserved slippage/funding.
     payload = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
-    fees = {}
-    for x in (payload.get("result") or []) if isinstance(payload,dict) else []:
-        try: fees[str(x["symbol"]).lower()] = float(x.get("takerFee") or fa.TAKER_FEE)
-        except (KeyError,TypeError,ValueError): pass
-
     fees, fee_diagnostics = normalize_fee_schedule(payload)
     variants = {}
     all_rows = []
