@@ -52,7 +52,7 @@ def fetch_range(symbol, start_ms, end_ms):
             if cursor <= row["time"] < window_end:
                 rows[row["time"]] = row
         cursor = window_end
-    return [rows[k] for k in sorted(rows)]
+    return [rows[k] for k in sorted(rows) if rows[k]["time"] + INTERVAL_MS <= end_ms]
 
 
 def read_archive(path):
@@ -70,7 +70,9 @@ def read_archive(path):
     return records
 
 
-def replay(row, end_ms):
+def replay(row, end_ms, fee_rate=None):
+    if fee_rate is not None:
+        fa.ROUNDTRIP_FEE = 2.0 * max(fa.TAKER_FEE, float(fee_rate))
     symbol = str(row.get("symbol") or "").lower()
     trigger = int(row.get("trigger_time") or 0)
     entry_ms = trigger + INTERVAL_MS
@@ -138,6 +140,15 @@ def main():
     end_ms = fa.now_ms()
     start_cutoff = end_ms - max(1, args.lookback_days) * 86_400_000
     rows = read_archive(args.archive)
+    configs = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
+    fee_rates = {}
+    config_rows = configs.get("result", []) if isinstance(configs, dict) else []
+    for config in config_rows if isinstance(config_rows, list) else []:
+        if isinstance(config, dict):
+            try:
+                fee_rates[str(config.get("symbol") or "").lower()] = float(config.get("takerFee") or fa.TAKER_FEE)
+            except (TypeError, ValueError):
+                pass
     changed, completed, pending, skipped = [], 0, 0, 0
     for row in rows:
         if int(row.get("trigger_time") or 0) < start_cutoff:
@@ -145,7 +156,7 @@ def main():
             continue
         if row.get("outcome") and not args.force:
             continue
-        result = replay(row, end_ms)
+        result = replay(row, end_ms, fee_rates.get(str(row.get('symbol') or '').lower(), fa.TAKER_FEE))
         if result is None:
             pending += 1
             continue
