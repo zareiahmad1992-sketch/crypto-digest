@@ -58,5 +58,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T06:05:36.027669+00:00"
+  },
+  {
+    "key": "e6b95e64cc0614bb8ea85c0ed978802b02078b766cfa5c173a0cbfcf9180b361",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7643",
+    "url": "https://t.me/drarashamini/7643",
+    "published_text": "نسبت سفارشات خرید به فروش وضعیت بهتری",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T06:35:34.839535+00:00"
   }
 ]
