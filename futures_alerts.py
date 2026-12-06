@@ -135,14 +135,17 @@ def daily_loss_status(state: dict, history: list = None, now: int = None) -> tup
         lock = {"day": day_key, "locked": False}
         state["daily_loss_lock"] = lock
     rows = load_history() if history is None else history
-    today_r = sum(
-        float(t.get("r_net", 0.0) or 0.0)
-        for t in rows
-        if isinstance(t, dict) and t.get("close_ms", 0) >= day_start
-        and t.get("close_ms", 0) <= now and "r_net" in t
+    today_rows = sorted(
+        (t for t in rows if isinstance(t, dict) and day_start <= t.get("close_ms", 0) <= now and "r_net" in t),
+        key=lambda t: int(t.get("close_ms", 0)),
     )
-    if not lock.get("locked") and today_r <= DAILY_LOSS_LIMIT_R:
-        lock.update({"locked": True, "triggered_at_ms": now, "r_at_lock": round(today_r, 4)})
+    today_r = 0.0
+    worst_intraday_r = 0.0
+    for trade in today_rows:
+        today_r += float(trade.get("r_net", 0.0) or 0.0)
+        worst_intraday_r = min(worst_intraday_r, today_r)
+    if not lock.get("locked") and worst_intraday_r <= DAILY_LOSS_LIMIT_R:
+        lock.update({"locked": True, "triggered_at_ms": now, "r_at_lock": round(worst_intraday_r, 4)})
     return bool(lock.get("locked")), today_r
 
 def fmt_price(p: float) -> str:
