@@ -42,7 +42,7 @@ if TRADING_MODE not in {"manual", "semi_auto", "auto"}:
 AUTO_EXECUTION_ENABLED = False
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
-ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
+ROUNDTRIP_FEE = 2.0 * TAKER_FEE  # conservative market-entry + market-exit assumption
 
 RSI_LONG = (50.0, 72.0)
 RSI_SHORT = (28.0, 50.0)
