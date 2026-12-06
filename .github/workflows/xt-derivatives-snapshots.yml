@@ -1,0 +1,42 @@
+name: XT Derivatives Snapshot Collector
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: xt-derivatives-snapshots
+  cancel-in-progress: false
+
+jobs:
+  snapshot:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: pip install requests beautifulsoup4 urllib3
+      - name: Collect timestamped public funding and order-book snapshots
+        env:
+          MAX_SCAN_SYMBOLS: "50"
+        run: python derivatives_snapshots.py
+      - name: Persist snapshots
+        run: |
+          git config user.name "xt-snapshot-bot"
+          git config user.email "xt-snapshot-bot@users.noreply.github.com"
+          git add data/derivatives_snapshots.jsonl
+          if git diff --staged --quiet; then
+            echo "No new snapshots."
+            exit 0
+          fi
+          git commit -m "data: persist XT derivatives snapshots [skip ci]"
+          git push origin HEAD:main
