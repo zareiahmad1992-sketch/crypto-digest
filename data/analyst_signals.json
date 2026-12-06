@@ -720,5 +720,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T17:21:21.430936+00:00"
+  },
+  {
+    "key": "d0519b4be969642937c3328249d5fe0a7041f7c0633d6871c37c1042e1793dfa",
+    "channel": "bitfa",
+    "post_id": "bitfa/26062",
+    "url": "https://t.me/bitfa/26062",
+    "published_text": "سفارش‌های فروش سنگینی در محدوده ۴۷,۵۰۰ دلار بیت‌کوین قرار دارند.\nدر صورت عبور از این مقاومت، قیمت می‌تواند به‌سرعت تا محدوده ۵۱,۰۰۰ تا ۵۲,۰۰۰ دلار رشد کند؛ اما در صورت ناتوانی در عبور از این سطح، احتمال بازگشت قیمت به محدوده ۴۲,۰۰۰ تا ۴۳,۰۰۰ دلار وجود دارد.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T17:46:20.492063+00:00"
   }
 ]
