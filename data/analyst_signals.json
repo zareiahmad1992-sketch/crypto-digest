@@ -18,5 +18,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T05:25:54.383077+00:00"
+  },
+  {
+    "key": "7f1d9c5e4f3d89750b4e2cb2e6c10f0cd5e6f1655a5a8745defab11d26387069",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7642",
+    "url": "https://t.me/drarashamini/7642",
+    "published_text": "فملی در آستانه صف فروش\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T05:51:09.189723+00:00"
   }
 ]
