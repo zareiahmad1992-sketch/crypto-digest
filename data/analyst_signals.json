@@ -620,5 +620,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T15:20:43.096248+00:00"
+  },
+  {
+    "key": "c80614200ac935b484c2efa5f4b87d4eed78ba90f0947c1690f1176bc0135312",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3071",
+    "url": "https://t.me/vebinar1404/3071",
+    "published_text": "Ltc\nTp1\nFast\n⚡️",
+    "extracted": {
+      "symbol": "LTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T15:31:26.301022+00:00"
+  },
+  {
+    "key": "7d8e4a78bc9b423142116db7b027a04d612c4d98c0509b7e6d5670ff742c421d",
+    "channel": "bitfa",
+    "post_id": "bitfa/26060",
+    "url": "https://t.me/bitfa/26060",
+    "published_text": "#Watchlist_119\nواچ‌لیست فرصت‌های امروز بازار رمزارزها\n⚠️\nسلب مسئولیت | این واچ‌لیست صرفاً شامل رمزارزهای دارای پتانسیل از دید تیم بیتفا است و به هیچ عنوان سیگنال یا توصیه خرید و فروش محسوب نمی‌شود. مسئولیت کامل هرگونه معامله، سود یا زیان بر عهده شخص معامله‌گر است. پیش از هر تصمیم، حتماً تحقیقات شخصی خود را انجام دهید.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T15:31:30.109452+00:00"
   }
 ]
