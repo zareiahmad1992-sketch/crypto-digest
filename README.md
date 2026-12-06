@@ -114,7 +114,7 @@ Crypto Digest یک سامانه Python مبتنی بر GitHub Actions برای �
 
 ## آرشیو سیگنال، replay و بک‌تست XT
 
-- اجرای `python evaluate_signal_archive.py --lookback-days 180` کندل‌های 15m بعد از زمان هر کاندیدا را از XT می‌خواند و نتیجه فرضی، خروج، R خالص، هزینه و MFE/MAE را در همان رکورد آرشیو ثبت می‌کند. این گزارش با `trade_history.json` معاملات paper/live قاطی نمی‌شود.
+- اجرای `python evaluate_signal_archive.py --lookback-days 180` کندل‌های 15m بعد از زمان هر کاندیدا را از XT می‌خواند و نتیجه فرضی، خروج، R خالص، هزینه و MFE/MAE را در همان رکورد آرشیو ثبت می‌کند؛ هم‌زمان گزارش تجمیعی `reports/signal_archive_performance.json` را با آمار کلی و تفکیک‌شده بر اساس درجه، ارز و جهت می‌سازد. این نتایج با `trade_history.json` معاملات paper/live قاطی نمی‌شوند.
 - اجرای `python backtest_xt.py --days 90 --symbols 50 --train-days 45 --test-days 15` بک‌تست Walk-forward را با روند 1H (ساخته‌شده از کندل‌های 15m) و ورود 15m انجام می‌دهد.
 - سه پروفایل A، A+ و B-watch مقایسه می‌شوند. B-watch صرفاً معیار تشخیصی است و هرگز در انتخاب خودکار پروفایل قابل معامله قرار نمی‌گیرد.
 - گزارش شامل تعداد معاملات، Win Rate، Expectancy، Profit Factor، Total R، Max Drawdown، مقایسه Train/OOS، پنجره‌های Walk-forward و کنترل همبستگی پورتفوی است.
