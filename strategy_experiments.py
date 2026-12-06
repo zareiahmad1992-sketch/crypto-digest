@@ -8,6 +8,7 @@ from datetime import datetime, timezone
 
 import futures_alerts as fa
 from xt_fee_schedule import load_fee_schedule, fee_for_symbol
+from xt_funding_history import fetch_funding_universe
 import backtest_xt as bt
 
 
@@ -104,7 +105,8 @@ def pullback_entry(candidate, rows, max_wait=4, tolerance_atr=0.25):
 def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
-                    max_hold_hours=None, cost_multiplier=1.0):
+                    max_hold_hours=None, cost_multiplier=1.0,
+                    funding_records=None, funding_coverage_complete=False):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
@@ -119,10 +121,14 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     cost_multiplier = float(cost_multiplier)
     if cost_multiplier <= 0:
         raise ValueError("cost_multiplier must be positive")
-    fee_rate_total = (2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2 + fa.FUNDING_RESERVE) * cost_multiplier
+    fee_rate_total = (2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2) * cost_multiplier
     fee_rate_roundtrip = 2.0 * fee_rate * cost_multiplier
     slippage_rate_roundtrip = 2.0 * fa.SLIPPAGE_RESERVE * cost_multiplier
     funding_rate_reserve = fa.FUNDING_RESERVE * cost_multiplier
+    funding_events = sorted(funding_records or [], key=lambda x: x.get("time", 0))
+    use_historical_funding = bool(funding_coverage_complete and funding_records is not None)
+    funding_cost_r = 0.0
+    funding_index = 0
     close_ms = None
     reason = "TIME_EXIT"
     exit_value = None
@@ -132,6 +138,12 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     for c in future:
         if c["time"] >= end_ms:
             break
+        if use_historical_funding:
+            while funding_index < len(funding_events) and funding_events[funding_index]["time"] <= c["time"]:
+                event = funding_events[funding_index]
+                if candidate["entry_ms"] < event["time"] and event["time"] <= end_ms:
+                    funding_cost_r += sign * float(event["funding_rate"]) * entry * remaining / distance * cost_multiplier
+                funding_index += 1
         hi, lo = c["high"], c["low"]
         stop_hit = lo <= sl if side == "LONG" else hi >= sl
         if stop_hit:
@@ -169,8 +181,13 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         close_ms, exit_value = last["time"] + bt.IV, last["close"]
     fee_cost_r = fee_rate_roundtrip * entry / distance
     slippage_cost_r = slippage_rate_roundtrip * entry / distance
-    funding_reserve_r = funding_rate_reserve * entry / distance
-    fee_r = fee_cost_r + slippage_cost_r + funding_reserve_r
+    if use_historical_funding:
+        funding_applied_r = funding_cost_r
+        funding_reserve_r = 0.0
+    else:
+        funding_applied_r = funding_rate_reserve * entry / distance
+        funding_reserve_r = funding_applied_r
+    fee_r = fee_cost_r + slippage_cost_r + funding_applied_r
     net = realized - fee_r
     return {
         "symbol": candidate["symbol"], "side": side, "entry_type": candidate.get("entry_type", "NEXT_OPEN"),
@@ -178,7 +195,9 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         "close_ms": close_ms, "entry": entry, "exit": exit_value, "exit_reason": reason,
         "r_gross": realized, "fee_r": fee_r, "r_net": net,
         "fee_cost_r": fee_cost_r, "slippage_cost_r": slippage_cost_r,
-        "funding_reserve_r": funding_reserve_r, "cost_multiplier": cost_multiplier,
+        "funding_reserve_r": funding_reserve_r, "funding_cost_r": funding_applied_r,
+        "funding_source": "historical_xt" if use_historical_funding else "configured_reserve",
+        "cost_multiplier": cost_multiplier,
         "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
         "stop_atr_mult": stop_atr_mult, "tp1_r": tp1_r, "tp2_r": tp2_r,
         "tp3_r": tp3_r, "tp1_fraction": tp1_fraction,
@@ -227,13 +246,21 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
             if not raw["soft_rejects"] and raw["trigger_ms"] >= start_ms:
                 candidates.append(add_context(raw, rows))
     fees, fee_diagnostics = load_fee_schedule(fa, CANDLES.keys())
+    funding_records, funding_diagnostics = fetch_funding_universe(fa, CANDLES.keys(), start_ms, end_ms)
 
     variants = {}
     cost_multipliers = (1.0, 1.5, 2.0)
 
     def add(name, candidate, rows, fee, **kwargs):
+        symbol = candidate["symbol"]
+        funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
         for multiplier in cost_multipliers:
-            trade = simulate_custom(candidate, rows, fee, cost_multiplier=multiplier, **kwargs)
+            trade = simulate_custom(
+                candidate, rows, fee, cost_multiplier=multiplier,
+                funding_records=funding_records.get(symbol, []),
+                funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                **kwargs,
+            )
             variant_name = name if multiplier == 1.0 else f"{name}__COST_{multiplier:.1f}x"
             if trade:
                 variants.setdefault(variant_name, []).append(trade)
@@ -268,13 +295,14 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "exchange": "XT USDT-M public futures",
-        "period_days": days, "fee_schedule": fee_diagnostics, "symbols_requested": symbols_count,
+        "period_days": days, "fee_schedule": fee_diagnostics,
+        "funding_history": funding_diagnostics, "symbols_requested": symbols_count,
         "cost_sensitivity_multipliers": list(cost_multipliers),
         "symbols_downloaded": len(CANDLES), "candidate_count": len(candidates),
         "variants": results,
         "derivatives_data": {
             "open_interest": "not included: XT endpoint documentation indicates signed request headers; no private credentials used",
-            "funding_history": "not included in historical bar replay yet; public funding record endpoint is cursor-paginated and must be timestamp-aligned before use",
+            "funding_history": "public XT funding records are cursor-paginated and applied at event timestamps when symbol coverage is complete; configured reserve is used otherwise",
             "spread_depth": "not included historically: XT depth endpoint is a current order-book snapshot, not historical L2",
             "next_step": "start timestamped snapshot collection; do not backfill current values into historical candles",
         },
