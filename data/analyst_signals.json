@@ -118,5 +118,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T06:55:35.871622+00:00"
+  },
+  {
+    "key": "c06a0c287e48989029931263ddba7242e2ade0631c8bf357f087c4855bc67af8",
+    "channel": "bitfa",
+    "post_id": "bitfa/26055",
+    "url": "https://t.me/bitfa/26055",
+    "published_text": "یک نهنگ با اهرم ۲۰، یک پوزیشن لانگ ۵۲.۸۷ میلیون دلاری روی ۱,۲۴۶ بیت‌کوین دارد. قیمت لیکویید پوزیشن این نهنگ ۳۱,۶۳۳ دلار است.\nآدرس این نهنگ:\n0x5d2822d7cf7f3aeefa3b92826645b5838b75caca\nدسترسی رایگان به بات ردیابی نهنگ‌ها با\n👇🏻\nعضویت در بیتفا فیوچرز\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T07:21:09.468482+00:00"
   }
 ]
