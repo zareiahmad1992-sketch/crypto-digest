@@ -239,7 +239,7 @@ def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train,
         train_start = cursor - train_days * 86_400_000
         test_end = cursor + test_days * 86_400_000
         train_rows = {name: non_overlapping([t for t in filter_profile(all_trades, name)
-                             if train_start <= t["entry_ms"] < cursor]) for name in profiles}
+                             if train_start <= t["entry_ms"] < cursor and t["close_ms"] <= cursor]) for name in profiles}
         viable = []
         for name, rows in train_rows.items():
             m = metrics(rows)
