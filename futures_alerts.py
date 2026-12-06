@@ -265,6 +265,7 @@ def load_state() -> dict:
     s.setdefault("counter", 0)
     s.setdefault("cooldowns", {})
     s.setdefault("last_signal", {})
+    s.setdefault("last_watch_alert", {})
     s.setdefault("outbox", [])
     return s
 
@@ -1111,7 +1112,37 @@ def rank_setup_candidates(setups: list) -> list:
         }
     return ranked
 
-def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
+def is_exceptional_candidate(setup: dict) -> bool:
+    """High-confluence watch alert threshold; never grants entry permission."""
+    features = setup.get("features", {})
+    return (
+        int(features.get("confluence_score", 0) or 0) >= 80
+        and int(features.get("confirmation_count", 0) or 0) >= 6
+    )
+
+
+def format_watch_candidate(setup: dict, pause_reason: str) -> str:
+    """Explicit watch-only alert for exceptional setups while entries are paused."""
+    f = setup.get("features", {})
+    side = "لانگ" if setup.get("side") == "LONG" else "شورت"
+    return "\n".join([
+        "⭐️ <b>فرصت استثنایی بازار — فقط هشدار</b>",
+        "⛔ <b>ورود جدید متوقف است؛ این پیام سفارش یا معامله فعال نیست.</b>",
+        f"🪙 <b>{disp(setup['symbol'])}</b> | جهت: {side}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 محدوده ورود بررسی‌شده: <code>{fmt_price(setup['entry'])}</code>",
+        f"🛑 حد ضرر تحلیلی: <code>{fmt_price(setup['sl'])}</code>",
+        f"🎯 اهداف تحلیلی: <code>{fmt_price(setup['tp1'])}</code> / <code>{fmt_price(setup['tp2'])}</code> / <code>{fmt_price(setup['tp3'])}</code>",
+        f"⭐ امتیاز هم‌گرایی: <b>{f.get('confluence_score', 0)}/100</b> | تأییدیه‌ها: <b>{f.get('confirmation_count', 0)}/9</b>",
+        f"📊 حجم: {L(str(f.get('vol_ratio', 'n/a')) + 'x')} | RSI: {L(f.get('rsi', 'n/a'))}",
+        f"⏸ علت توقف ورود: {esc(pause_reason or 'محدودیت مدیریت ریسک')}",
+        "این فرصت در آرشیو تحلیلی ثبت می‌شود؛ ورود فقط پس از رفع محدودیت و ارزیابی مجدد مجاز است.",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ])
+
+
+def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, entry_pause: str = "") -> bool:
     now = now_ms()
     cand = [s for s in SYMBOLS if s not in positions]
     todo = []
@@ -1158,9 +1189,30 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             append_signal_archive(setup)
 
     changed = False
+
+    # A risk pause blocks execution, never discovery, research archiving or
+    # exceptional watch-only alerts. Deduplicate by symbol + candle trigger.
+    if entry_pause:
+        watch_sent = state.setdefault("last_watch_alert", {})
+        for setup in setups:
+            if not is_exceptional_candidate(setup):
+                continue
+            sym = setup["symbol"]
+            trigger = str(setup["trigger_time"])
+            if watch_sent.get(sym) == trigger:
+                continue
+            if tg_send(format_watch_candidate(setup, entry_pause)):
+                watch_sent[sym] = trigger
+                changed = True
+                print(f"[WATCH-ONLY] exceptional candidate alerted: {sym} score={setup['features'].get('confluence_score')} confirmations={setup['features'].get('confirmation_count')}")
+            else:
+                print(f"[WARN] watch-only alert for {sym} not delivered; will retry next run")
+        return changed
+
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
-    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    for setup in setups[:max(0, slots)]:
+    slots = min(MAX_NEW_PER_RUN, max(0, MAX_OPEN_POSITIONS - len(positions)),
+                max(0, MAX_FULL_RISK_POSITIONS - full_risk))
+    for setup in setups[:slots]:
         sym = setup["symbol"]
         tid = f"T{state['counter'] + 1}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1259,9 +1311,15 @@ def main():
     diag_counts = {}
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
-    if not paused:
-        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
+
+    # Keep discovery + archive running while entry gates are active. Exceptional
+    # candidates are delivered as watch-only alerts; no risk gate is bypassed.
+    if CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH"):
+        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts, paused)
     else:
+        print("[*] Candidate scan skipped: valid capital and directional BTC trend are required.")
+
+    if paused:
         print(f"[*] New entries paused: {paused}")
 
     now_ts = time.time()
