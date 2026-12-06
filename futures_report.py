@@ -21,12 +21,12 @@ import futures_alerts as fa
 TEHRAN = timezone(timedelta(hours=3, minutes=30))
 WIN_T, LOSS_T = 0.1, -0.1
 MIN_SAMPLE = 30
-INCLUDE_MIGRATED = False
+INCLUDE_MIGRATED = True
 
 
 def load(period: str, now_ms: int = None) -> list:
-    h = [t for t in fa.load_history() if "r_net" in t]  # رکوردهای قدیمی (بدون r_net) نادیده گرفته می‌شوند
-    if not INCLUDE_MIGRATED:  # پوزیشن‌های منتقل‌شده از موتور قدیمی (شناسه L...) جدا از آمار موتور جدید
+    h = [t for t in fa.load_history() if "r_net" in t and "close_ms" in t]
+    if not INCLUDE_MIGRATED:
         h = [t for t in h if not str(t.get("id", "")).startswith("L")]
     now_ms = now_ms or fa.now_ms()
     if period == "day":
@@ -203,10 +203,10 @@ def main():
     ap.add_argument("--period", choices=["day", "week", "all"], default="day")
     ap.add_argument("--send", action="store_true")
     ap.add_argument("--print", dest="do_print", action="store_true")
-    ap.add_argument("--with-migrated", action="store_true", help="شامل پوزیشن‌های منتقل‌شده از موتور قدیمی")
+    ap.add_argument("--exclude-migrated", action="store_true", help="حذف پوزیشن‌های منتقل‌شده از موتور قدیمی")
     a = ap.parse_args()
     global INCLUDE_MIGRATED
-    INCLUDE_MIGRATED = a.with_migrated
+    INCLUDE_MIGRATED = not a.exclude_migrated
     trades = load(a.period)
     text = build_report(a.period, trades, fa.load_positions())
     if a.do_print or not a.send:
