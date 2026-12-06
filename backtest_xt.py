@@ -171,6 +171,16 @@ def simulate(candidate, rows, fee_rate):
         "available": int(candidate["features"].get("available_confirmation_count", 0)),
         "ratio": (int(candidate["features"].get("confirmation_count", 0)) /
                   max(1, int(candidate["features"].get("available_confirmation_count", 0)))),
+        "rsi": float(candidate["features"].get("rsi", 50.0)),
+        "vol_ratio": float(candidate["features"].get("vol_ratio", 0.0)),
+        "ext_atr": float(candidate["features"].get("ext_atr", 99.0)),
+        "atr_pct": float(candidate["features"].get("atr_pct", 0.0)),
+        "stop_pct": float(candidate["features"].get("stop_pct", 0.0)),
+        "close_loc": float(candidate["features"].get("close_loc", 0.0)),
+        "btc_trend": str(candidate["features"].get("btc_trend", "UNKNOWN")),
+        "sym_trend": str(candidate["features"].get("sym_trend", "UNKNOWN")),
+        "macd_histogram": candidate["features"].get("macd_histogram"),
+        "ichimoku_cloud": candidate["features"].get("ichimoku_cloud", "unavailable"),
         "soft_rejects": candidate["soft_rejects"],
     }
 
@@ -230,6 +240,60 @@ def portfolio_filter(trades, candles, max_positions=2):
         selected.append(trade)
         active.append(trade)
     return selected
+
+
+def filter_sweeps(all_trades, start_ms, end_ms, candles):
+    """Diagnostic feature sweeps; none are promoted automatically to live."""
+    predicates = {
+        "B_watch": lambda t: t["score"] >= 65 and t["ratio"] >= 0.65,
+        "A_current": lambda t: t["score"] >= 75 and t["ratio"] >= 0.75,
+        "A_plus_current": lambda t: t["score"] >= 85 and t["ratio"] >= 0.85,
+        "confirm_4_of_5": lambda t: t["available"] == 5 and t["confirmations"] >= 4,
+        "confirm_5_of_5": lambda t: t["available"] == 5 and t["confirmations"] == 5,
+        "volume_1_5": lambda t: t["vol_ratio"] >= 1.5,
+        "volume_2_0": lambda t: t["vol_ratio"] >= 2.0,
+        "close_location_0_75": lambda t: t["close_loc"] >= 0.75,
+        "extension_atr_le_1": lambda t: t["ext_atr"] <= 1.0,
+        "stop_pct_ge_0_8": lambda t: t["stop_pct"] >= 0.8,
+        "short_only": lambda t: t["side"] == "SHORT",
+        "short_volume15_stop08": lambda t: t["side"] == "SHORT" and t["vol_ratio"] >= 1.5 and t["stop_pct"] >= 0.8,
+        "short_close75_stop08": lambda t: t["side"] == "SHORT" and t["close_loc"] >= 0.75 and t["stop_pct"] >= 0.8,
+        "short_volume15_close75_stop08": lambda t: t["side"] == "SHORT" and t["vol_ratio"] >= 1.5 and t["close_loc"] >= 0.75 and t["stop_pct"] >= 0.8,
+    }
+    split = start_ms + int((end_ms - start_ms) * 0.6)
+    out = {}
+    for name, predicate in predicates.items():
+        selected = non_overlapping([t for t in all_trades if predicate(t)])
+        train = [t for t in selected if t["entry_ms"] < split]
+        oos = [t for t in selected if t["entry_ms"] >= split]
+        portfolio_oos = portfolio_filter(oos, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+        out[name] = {
+            "all": metrics(selected),
+            "train": metrics(train),
+            "out_of_sample": metrics(oos),
+            "oos_portfolio_corr_capped": metrics(portfolio_oos),
+        }
+    return out
+
+
+def symbol_stability(all_trades, start_ms, end_ms):
+    """Per-symbol A/A+ in-sample and OOS results; require 30 OOS trades and PF>=1.2."""
+    split = start_ms + int((end_ms - start_ms) * 0.6)
+    result = {}
+    for profile in ("A", "A_plus"):
+        selected = non_overlapping(filter_profile(all_trades, profile))
+        rows = {}
+        for symbol in sorted({t["symbol"] for t in selected}):
+            group = [t for t in selected if t["symbol"] == symbol]
+            oos = [t for t in group if t["entry_ms"] >= split]
+            m = metrics(oos)
+            rows[symbol] = {
+                "all": metrics(group),
+                "out_of_sample": m,
+                "oos_qualified": m["n"] >= 30 and m["expectancy_r"] > 0 and m["profit_factor"] >= 1.2,
+            }
+        result[profile] = rows
+    return result
 
 
 def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train, candles=None):
@@ -325,6 +389,8 @@ def main():
             "portfolio_corr_capped": metrics(portfolio_filter(selected, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)),
         }
     windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades, candles)
+    sweeps = filter_sweeps(all_trades, start_ms, end_ms, candles)
+    stability = symbol_stability(all_trades, start_ms, end_ms)
     soft_rejection_counts = {}
     grade_counts = {"A+": 0, "A": 0, "B": 0, "C": 0}
     for candidate in candidates:
@@ -345,6 +411,10 @@ def main():
         "base_gate_candidates_per_day": round(sum(not x["soft_rejects"] for x in candidates) / max(1, args.days), 3),
         "completed_trade_outcomes": len(all_trades),
         "profiles": profile_results, "walk_forward": windows,
+        "feature_filter_sweeps": sweeps,
+        "symbol_stability": stability,
+        "oos_qualified_symbols_A": [sym for sym, values in stability["A"].items() if values["oos_qualified"]],
+        "oos_qualified_symbols_A_plus": [sym for sym, values in stability["A_plus"].items() if values["oos_qualified"]],
         "assumptions": {
             "entry": "next 15m candle open; no intrabar look-ahead",
             "same_candle_tp_sl": "SL first (conservative)",
@@ -361,7 +431,9 @@ def main():
     os.makedirs(os.path.dirname(args.csv) or ".", exist_ok=True)
     with open(args.csv, "w", newline="", encoding="utf-8") as handle:
         fields = ["symbol", "side", "trigger_ms", "entry_ms", "close_ms", "r_net", "r_gross", "fee_r",
-                  "exit_reason", "score", "confirmations", "available", "ratio"]
+                  "exit_reason", "score", "confirmations", "available", "ratio", "rsi",
+                  "vol_ratio", "ext_atr", "atr_pct", "stop_pct", "close_loc", "btc_trend",
+                  "sym_trend", "macd_histogram", "ichimoku_cloud"]
         writer = csv.DictWriter(handle, fieldnames=fields)
         writer.writeheader()
         for row in sorted(all_trades, key=lambda x: x["entry_ms"]):
@@ -370,6 +442,8 @@ def main():
         "symbols_downloaded": len(downloaded), "raw_candidates": len(candidates),
         "base_gate_candidates": report["base_gate_candidates"],
         "profiles": profile_results, "walk_forward_windows": len(windows),
+        "feature_filter_sweeps": sweeps,
+        "oos_qualified_symbols_A": report["oos_qualified_symbols_A"],
         "report": args.out, "csv": args.csv,
     }, indent=2, ensure_ascii=False))
 
