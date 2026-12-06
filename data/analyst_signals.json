@@ -418,5 +418,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T09:31:03.131841+00:00"
+  },
+  {
+    "key": "2080785a364c7f0caa9cca05a70fce3fa20c905418850f44498fcfb8f0d76be7",
+    "channel": "bitfa",
+    "post_id": "bitfa/26057",
+    "url": "https://t.me/bitfa/26057",
+    "published_text": "تراکنش‌های جدیدی با فناوری PQSB در بلاک‌های استخراج‌شده بیت‌کوین مشاهده شده‌اند.\nاین تراکنش‌ها به‌گونه‌ای طراحی شده‌اند که بدون نیاز به تغییر قوانین شبکه بیت‌کوین، در برابر تهدیدات رایانه‌های کوانتومی و تلاش‌های هوش مصنوعی برای شکستن رمزنگاری مقاوم باشند.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T09:40:45.835276+00:00"
   }
 ]
