@@ -36,25 +36,22 @@ def _parse_rows(payload):
 
 def fetch_range(symbol, start_ms, end_ms):
     cursor, rows = int(start_ms), {}
+    # Stay within XT's documented 1,500-row maximum per request.
     for _ in range(100):
         if cursor >= end_ms:
             break
+        window_end = min(end_ms, cursor + 1500 * INTERVAL_MS)
         payload = fa.http_get_json(
             f"{fa.XT_API_BASE}/future/market/v1/public/q/kline",
             {"symbol": symbol, "interval": "15m", "startTime": cursor,
-             "endTime": end_ms, "limit": 1500},
+             "endTime": window_end, "limit": 1500},
             retries=2, timeout=20,
         )
         batch = _parse_rows(payload)
-        if not batch:
-            break
         for row in batch:
-            if start_ms <= row["time"] < end_ms:
+            if cursor <= row["time"] < window_end:
                 rows[row["time"]] = row
-        next_cursor = batch[-1]["time"] + INTERVAL_MS
-        if next_cursor <= cursor or len(batch) < 2:
-            break
-        cursor = next_cursor
+        cursor = window_end
     return [rows[k] for k in sorted(rows)]
 
 
