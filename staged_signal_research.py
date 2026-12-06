@@ -93,6 +93,13 @@ def supertrend(rows, period=10, mult=3.0):
     return direction
 
 
+def ema_regime(fast, slow):
+    """Classify EMA trend only after both averages are fully warmed up."""
+    if fast is None or slow is None:
+        return "NEUTRAL"
+    return "BULL" if fast > slow else "BEAR" if fast < slow else "NEUTRAL"
+
+
 def regimes(hourly):
     closes=[x["close"] for x in hourly]
     e20,e50=ema_series(closes,20),ema_series(closes,50)
@@ -100,7 +107,7 @@ def regimes(hourly):
     ichi=ichimoku(hourly); st=supertrend(hourly)
     result=[]
     for i in range(len(hourly)):
-        ema="BULL" if e20[i] is not None and e20[i]>e50[i] else "BEAR" if e20[i] is not None and e20[i]<e50[i] else "NEUTRAL"
+        ema=ema_regime(e20[i],e50[i])
         di="BULL" if pdi[i] is not None and mdi[i] is not None and pdi[i]>mdi[i] else "BEAR" if pdi[i] is not None and mdi[i] is not None and mdi[i]>pdi[i] else "UNKNOWN"
         adxreg=di if adxv[i] is not None and adxv[i]>=20 else "NEUTRAL"
         ir="BULL" if ichi[i] and ichi[i]["bull"] else "BEAR" if ichi[i] and ichi[i]["bear"] else "NEUTRAL"
