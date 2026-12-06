@@ -598,5 +598,27 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T14:16:19.129041+00:00"
+  },
+  {
+    "key": "2d2a91451c4bb8ffa3e884237cf98f9cbe5f03870e27112dee2d00535a2d55b8",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3070",
+    "url": "https://t.me/vebinar1404/3070",
+    "published_text": "Ltc\nLong market\nLev 20\nTp\n33.62\n34.03\n34.54\n35.05\n35.57\nSl\n32.75\nMeysam",
+    "extracted": {
+      "symbol": "LTC",
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": 32.75,
+      "take_profits": [
+        3.62
+      ],
+      "timeframe": null,
+      "confidence": 58,
+      "candidate": true,
+      "field_count": 4,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T15:20:43.096248+00:00"
   }
 ]
