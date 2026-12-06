@@ -26,10 +26,10 @@ class StagedResearchTests(unittest.TestCase):
         self.assertLessEqual(a[-1],100)
         self.assertGreater(p[-1],m[-1])
 
-    def test_ichimoku_waits_for_52_bars(self):
+    def test_ichimoku_waits_for_displaced_cloud(self):
         out=ichimoku(candles(100))
-        self.assertIsNone(out[50])
-        self.assertTrue(out[51]["bull"])
+        self.assertIsNone(out[76])
+        self.assertTrue(out[77]["bull"])
 
     def test_supertrend_returns_direction(self):
         out=supertrend(candles(100))
