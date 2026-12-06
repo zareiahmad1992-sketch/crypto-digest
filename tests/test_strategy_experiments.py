@@ -53,6 +53,13 @@ class StrategyExperimentTests(unittest.TestCase):
         self.assertIsNotNone(result)
         self.assertEqual(result["stop_atr_mult"], 1.5)
         self.assertGreater(result["fee_r"], 0)
+        self.assertAlmostEqual(
+            result["fee_r"],
+            result["fee_cost_r"] + result["slippage_cost_r"] + result["funding_reserve_r"],
+        )
+        self.assertAlmostEqual(result["fee_cost_r"], 2 * 0.0006 * 100 / 1.5)
+        self.assertAlmostEqual(result["slippage_cost_r"], 2 * 0.0005 * 100 / 1.5)
+        self.assertAlmostEqual(result["funding_reserve_r"], 0.0005 * 100 / 1.5)
         self.assertLess(result["r_net"], result["r_gross"])
 
 
