@@ -31,6 +31,9 @@ class SignalArchiveTests(unittest.TestCase):
             "tp3": 108.0,
             "features": {"confluence_score": 7},
             "sizing": {"risk_usd": 2.0},
+            "display_eligible": True,
+            "daily_limit_breached": True,
+            "display_confirmation_threshold": 7,
         }
         futures_alerts.append_signal_archive(setup)
         futures_alerts.append_signal_archive(setup)
@@ -42,6 +45,9 @@ class SignalArchiveTests(unittest.TestCase):
         self.assertEqual(rows[0]["archive_key"], "btc_usdt:1700000000000")
         self.assertEqual(rows[0]["status"], "research_candidate_not_execution")
         self.assertEqual(rows[0]["sizing"]["risk_usd"], 2.0)
+        self.assertTrue(rows[0]["display_eligible"])
+        self.assertTrue(rows[0]["daily_limit_breached"])
+        self.assertEqual(rows[0]["display_confirmation_threshold"], 7)
 
 
 if __name__ == "__main__":
