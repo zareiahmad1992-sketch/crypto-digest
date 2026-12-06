@@ -23,7 +23,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: xt-historical-research
+  group: xt-parallel-research
   cancel-in-progress: false
 
 jobs:
