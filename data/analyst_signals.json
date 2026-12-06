@@ -338,5 +338,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T08:35:48.108168+00:00"
+  },
+  {
+    "key": "b2536cb0d7ac3542a8c832d70cd9f5e7e84a4a1a065fb8074a60dd33ba51d8ba",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3069",
+    "url": "https://t.me/vebinar1404/3069",
+    "published_text": "ری اکشنا بالا کلی حرکت خفن داریم",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:41:14.166774+00:00"
   }
 ]
