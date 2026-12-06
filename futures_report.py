@@ -203,7 +203,9 @@ def main():
     ap.add_argument("--period", choices=["day", "week", "all"], default="day")
     ap.add_argument("--send", action="store_true")
     ap.add_argument("--print", dest="do_print", action="store_true")
-    ap.add_argument("--exclude-migrated", action="store_true", help="حذف پوزیشن‌های منتقل‌شده از موتور قدیمی")
+    migrated = ap.add_mutually_exclusive_group()
+    migrated.add_argument("--with-migrated", action="store_true", help="شامل پوزیشن‌های منتقل‌شده (حالت پیش‌فرض)")
+    migrated.add_argument("--exclude-migrated", action="store_true", help="حذف پوزیشن‌های منتقل‌شده از موتور قدیمی")
     a = ap.parse_args()
     global INCLUDE_MIGRATED
     INCLUDE_MIGRATED = not a.exclude_migrated
