@@ -10,6 +10,7 @@ from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 import futures_alerts as fa
+from xt_fee_schedule import normalize_fee_schedule as _normalize_fee_schedule, load_fee_schedule, fee_for_symbol
 import backtest_xt as bt
 from staged_signal_research import regimes
 from strategy_experiments import simulate_custom, atr
@@ -100,85 +101,9 @@ def regime_ok(mode, state, i):
     return row.get("ICHIMOKU") == ("BULL" if row.get("side") == "LONG" else "BEAR") and row.get("SUPERTREND") == ("BULL" if row.get("side") == "LONG" else "BEAR")
 
 
-def _fee_value(record):
-    """Extract a plausible taker fee from one XT market record; never trust malformed values."""
-    if isinstance(record, (int, float, str)):
-        try:
-            value = float(record)
-        except (TypeError, ValueError):
-            return None
-    elif isinstance(record, dict):
-        value = None
-        for key in ("takerFee", "taker_fee", "takerFeeRate", "taker_fee_rate"):
-            if record.get(key) not in (None, ""):
-                try:
-                    value = float(record[key])
-                    break
-                except (TypeError, ValueError):
-                    continue
-        if value is None:
-            return None
-    else:
-        return None
-    # Reject percentages, negatives, zero, and implausibly large values.
-    return value if 0 < value <= 0.02 else None
-
-
 def normalize_fee_schedule(payload, fallback=None):
-    """Normalize XT fee responses across list/dict/data wrappers and malformed string rows."""
-    fallback = float(fa.TAKER_FEE if fallback is None else fallback)
-    if not 0 < fallback <= 0.02:
-        fallback = float(fa.TAKER_FEE)
-    root = payload
-    if isinstance(root, str):
-        try:
-            root = json.loads(root)
-        except (TypeError, ValueError):
-            root = None
-    records = root
-    if isinstance(root, dict):
-        for key in ("result", "data", "symbols", "items"):
-            if key in root:
-                records = root[key]
-                break
-    if isinstance(records, str):
-        try:
-            records = json.loads(records)
-        except (TypeError, ValueError):
-            records = []
-    fees = {}
-    if isinstance(records, dict):
-        # XT may return a symbol->fee map or a symbol->record map.
-        for symbol, record in records.items():
-            if isinstance(record, str):
-                try:
-                    parsed = json.loads(record)
-                    record = parsed if isinstance(parsed, dict) else record
-                except (TypeError, ValueError):
-                    pass
-            fee = _fee_value(record)
-            if fee is not None:
-                fees[str(symbol).strip().lower()] = fee
-            elif isinstance(record, dict):
-                fee = _fee_value(record)
-                if fee is not None and record.get("symbol"):
-                    fees[str(record["symbol"]).strip().lower()] = fee
-    elif isinstance(records, (list, tuple)):
-        for record in records:
-            if isinstance(record, str):
-                try:
-                    parsed = json.loads(record)
-                    record = parsed if isinstance(parsed, dict) else None
-                except (TypeError, ValueError):
-                    record = None
-            if not isinstance(record, dict):
-                continue
-            symbol = record.get("symbol") or record.get("s")
-            fee = _fee_value(record)
-            if symbol and fee is not None:
-                fees[str(symbol).strip().lower()] = fee
-    return fees, {"records_type": type(records).__name__, "fee_symbols": len(fees),
-                  "fallback_fee": fallback}
+    """Backward-compatible alias to the shared XT fee parser."""
+    return _normalize_fee_schedule(payload, fa.TAKER_FEE if fallback is None else fallback)
 
 
 def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", csv_path="reports/smc_structure_research.csv"):
@@ -191,8 +116,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
     hourly = {s:bt.resample_1h(v) for s,v in candles.items()}
     regime_cache = {s:regimes(v) for s,v in hourly.items()}
     # XT taker fee schedule; use configured minimum fee plus reserved slippage/funding.
-    payload = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
-    fees, fee_diagnostics = normalize_fee_schedule(payload)
+    fees, fee_diagnostics = load_fee_schedule(fa, candles.keys())
     variants = {}
     all_rows = []
     for strength in PIVOT_STRENGTHS:
@@ -236,7 +160,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
            candidate = {"symbol":sym,"side":side,"trigger_ms":rows[i]["time"]+bt.IV,
              "entry_ms":entry_bar["time"],"entry":entry,"atr_15m":dist/1.5,
              "adx_1h":state.get("adx"),"entry_type":zone_mode,"structure":ev["kind"]}
-           fee = max(fa.TAKER_FEE, fees.get(sym,fa.TAKER_FEE))
+           fee = fee_for_symbol(sym, fees, fa.TAKER_FEE)
            trade = simulate_custom(candidate, rows, fee, stop_atr_mult=1.5,
              tp1_r=1.0,tp2_r=2.0,tp3_r=3.0,tp1_fraction=0.5,
              move_be=True,max_hold_hours=48)
