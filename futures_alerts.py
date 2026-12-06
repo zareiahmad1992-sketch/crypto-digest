@@ -152,6 +152,12 @@ def select_focus_symbols(history: list = None, now: int = None) -> list:
     for trade in rows:
         if not isinstance(trade, dict) or "r_net" not in trade:
             continue
+        # Do not mix migrated/legacy-engine outcomes into current-engine symbol selection.
+        if str(trade.get("id") or "").startswith("L"):
+            continue
+        features = trade.get("features")
+        if not isinstance(features, dict) or "confirmation_count" not in features:
+            continue
         close_ms = int(trade.get("close_ms") or 0)
         symbol = str(trade.get("symbol") or "").lower()
         if close_ms < cutoff or close_ms > now or not symbol:
