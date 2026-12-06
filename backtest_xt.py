@@ -237,17 +237,23 @@ def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train)
     while cursor + test_days * 86_400_000 <= end_ms:
         train_start = cursor - train_days * 86_400_000
         test_end = cursor + test_days * 86_400_000
-        train_rows = {name: [t for t in filter_profile(all_trades, name)
-                             if train_start <= t["entry_ms"] < cursor] for name in profiles}
-        viable = [(metrics(rows)["expectancy_r"], name) for name, rows in train_rows.items()
-                  if len(rows) >= min_train]
-        selected = max(viable)[1] if viable else "A"
-        test_rows = [t for t in filter_profile(all_trades, selected)
-                     if cursor <= t["entry_ms"] < test_end]
+        train_rows = {name: non_overlapping([t for t in filter_profile(all_trades, name)
+                             if train_start <= t["entry_ms"] < cursor]) for name in profiles}
+        viable = []
+        for name, rows in train_rows.items():
+            m = metrics(rows)
+            if len(rows) >= min_train and m["expectancy_r"] > 0 and m["profit_factor"] >= 1.2:
+                viable.append((m["expectancy_r"], m["profit_factor"], -m["max_drawdown_r"], name))
+        selected = max(viable)[-1] if viable else "A"
+        test_rows = non_overlapping([t for t in filter_profile(all_trades, selected)
+                     if cursor <= t["entry_ms"] < test_end])
+        test_portfolio = portfolio_filter(test_rows, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)
         windows.append({
             "train_start": train_start, "test_start": cursor, "test_end": test_end,
             "selected_profile": selected, "train_metrics": metrics(train_rows[selected]),
-            "test_metrics": metrics(test_rows), "selection_reason": "best training expectancy" if viable else "fallback A: insufficient train sample",
+            "test_metrics": metrics(test_rows),
+            "test_portfolio_corr_capped": metrics(test_portfolio),
+            "selection_reason": "best training expectancy with PF>=1.2" if viable else "fallback A: insufficient positive training evidence",
         })
         cursor += test_days * 86_400_000
     return windows
@@ -291,7 +297,10 @@ def main():
     config_rows = configs.get("result", []) if isinstance(configs, dict) else []
     for row in config_rows if isinstance(config_rows, list) else []:
         if isinstance(row, dict):
-            fee_rates[str(row.get("symbol") or "").lower()] = float(row.get("takerFee") or fa.TAKER_FEE)
+            try:
+                fee_rates[str(row.get("symbol") or "").lower()] = float(row.get("takerFee") or fa.TAKER_FEE)
+            except (TypeError, ValueError):
+                fee_rates[str(row.get("symbol") or "").lower()] = fa.TAKER_FEE
     for sym, rows in downloaded.items():
         if len(rows) < 500:
             continue
@@ -315,6 +324,13 @@ def main():
             "portfolio_corr_capped": metrics(portfolio_filter(selected, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)),
         }
     windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades)
+    soft_rejection_counts = {}
+    grade_counts = {"A+": 0, "A": 0, "B": 0, "C": 0}
+    for candidate in candidates:
+        for reason in candidate["soft_rejects"]:
+            soft_rejection_counts[reason] = soft_rejection_counts.get(reason, 0) + 1
+        grade = fa.signal_grade(candidate["features"])
+        grade_counts[grade] = grade_counts.get(grade, 0) + 1
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "exchange": "XT USDT-M public futures market data",
@@ -323,6 +339,9 @@ def main():
         "symbols_downloaded": len(downloaded), "symbols_with_500plus_candles": sum(v >= 500 for v in coverage.values()),
         "candle_coverage": coverage, "raw_structural_candidates": len(candidates),
         "base_gate_candidates": sum(not x["soft_rejects"] for x in candidates),
+        "soft_rejection_counts": soft_rejection_counts,
+        "candidate_grade_counts": grade_counts,
+        "base_gate_candidates_per_day": round(sum(not x["soft_rejects"] for x in candidates) / max(1, args.days), 3),
         "completed_trade_outcomes": len(all_trades),
         "profiles": profile_results, "walk_forward": windows,
         "assumptions": {
