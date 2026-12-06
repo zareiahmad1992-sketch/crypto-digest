@@ -1,6 +1,7 @@
 import unittest
 
 import backtest_xt as bt
+import futures_alerts as fa
 
 
 class XtBacktestTests(unittest.TestCase):
@@ -15,6 +16,26 @@ class XtBacktestTests(unittest.TestCase):
         self.assertEqual(hourly[0]["open"], 100)
         self.assertEqual(hourly[0]["close"], 104)
         self.assertEqual(hourly[0]["volume"], 40)
+
+    def test_close_costs_include_two_sided_slippage_and_component_breakdown(self):
+        old = (fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE)
+        try:
+            fa.ROUNDTRIP_FEE = 0.0012
+            fa.SLIPPAGE_RESERVE = 0.0005
+            fa.FUNDING_RESERVE = 0.0005
+            pos = {
+                "side": "LONG", "entry": 100.0, "initial_sl": 99.0,
+                "remaining": 1.0, "realized_r": 0.0, "risk_usd": 1.0,
+                "legs": [],
+            }
+            fa._close_remaining(pos, 101.0, "TEST_EXIT", 123)
+            self.assertAlmostEqual(pos["fee_cost_r"], 0.12)
+            self.assertAlmostEqual(pos["slippage_cost_r"], 0.10)
+            self.assertAlmostEqual(pos["funding_reserve_r"], 0.05)
+            self.assertAlmostEqual(pos["fee_r"], 0.27)
+            self.assertAlmostEqual(pos["r_net"], -0.27)
+        finally:
+            fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE = old
 
     def test_metrics_are_net_r_and_drawdown_chronological(self):
         result = bt.metrics([
