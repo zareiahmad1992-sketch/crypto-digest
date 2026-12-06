@@ -23,6 +23,8 @@ class XtBacktestTests(unittest.TestCase):
         self.assertEqual(result["n"], 3)
         self.assertAlmostEqual(result["total_r"], 1.0)
         self.assertAlmostEqual(result["expectancy_r"], 1.0 / 3.0, places=4)
+        self.assertAlmostEqual(result["gross_expectancy_r"], 1.0 / 3.0, places=4)
+        self.assertAlmostEqual(result["average_cost_r"], 0.0, places=4)
         self.assertAlmostEqual(result["max_drawdown_r"], 0.5)
 
     def test_feature_sweeps_report_train_and_oos_separately(self):
