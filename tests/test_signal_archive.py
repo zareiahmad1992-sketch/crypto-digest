@@ -40,7 +40,7 @@ class SignalArchiveTests(unittest.TestCase):
 
         self.assertEqual(len(rows), 1)
         self.assertEqual(rows[0]["archive_key"], "btc_usdt:1700000000000")
-        self.assertEqual(rows[0]["status"], "qualified_candidate_not_execution")
+        self.assertEqual(rows[0]["status"], "research_candidate_not_execution")
         self.assertEqual(rows[0]["sizing"]["risk_usd"], 2.0)
 
 
