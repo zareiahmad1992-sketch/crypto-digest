@@ -48,7 +48,8 @@ class StrategyExperimentTests(unittest.TestCase):
         candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
                      "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
         result = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.5,
-                                 tp1_r=1.0, tp2_r=2.0, tp3_r=3.0)
+                                 tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                                 max_hold_hours=1.0)
         self.assertIsNotNone(result)
         self.assertEqual(result["stop_atr_mult"], 1.5)
         self.assertGreater(result["fee_r"], 0)
