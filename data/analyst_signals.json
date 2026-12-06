@@ -38,5 +38,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T05:51:09.189723+00:00"
+  },
+  {
+    "key": "5a8ced05511bcb7c4ca6ebdd38e3973c7324583c7f3984f612e5757a44940dc2",
+    "channel": "bitfa",
+    "post_id": "bitfa/26054",
+    "url": "https://t.me/bitfa/26054",
+    "published_text": "در ۳ روز گذشته،\n۲۱۶ آدرس\nمتعلق به ماینرهای اولیه بیت‌کوین پس از نزدیک به ۱۷ سال عدم فعالیت، دوباره فعال شده‌اند!\nاین آدرس‌ها مجموعاً ۱۰,۸۰۰ بیت‌کوین به ارزش ۴۷۱ میلیون دلار در اختیار دارند.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T06:05:36.027669+00:00"
   }
 ]
