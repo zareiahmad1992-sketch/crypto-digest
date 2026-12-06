@@ -6,6 +6,7 @@ import argparse, bisect, csv, json, os
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 import futures_alerts as fa
+from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 import backtest_xt as bt
 from strategy_experiments import atr, simulate_custom
 
@@ -161,13 +162,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     data_start=start-120*3_600_000
     def load(s):return s,bt.fetch_klines_range(s,data_start,end)
     with ThreadPoolExecutor(max_workers=4) as ex:CANDLES=dict(ex.map(load,symbols))
-    fee_data=fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list",retries=1)
-    fee_rows=fee_data.get("result") or [] if isinstance(fee_data,dict) else []
-    fees={}
-    for x in fee_rows:
-        if isinstance(x,dict):
-            try: fees[str(x.get("symbol","")).lower()]=float(x.get("takerFee") or fa.TAKER_FEE)
-            except (TypeError,ValueError): fees[str(x.get("symbol","")).lower()]=fa.TAKER_FEE
+    fees, fee_diagnostics = load_fee_schedule(fa, CANDLES.keys())
     hmap={s:bt.resample_1h(r) for s,r in CANDLES.items()}
     rmap={s:regimes(h) for s,h in hmap.items()}
     emap={s:entry_votes(r) for s,r in CANDLES.items()}
@@ -203,7 +198,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
             if not av or entry<=0:continue
             c={"symbol":sym,"side":side,"trigger_ms":decision,"entry_ms":kl[i+1]["time"],
                "entry":entry,"atr_15m":av,"adx_1h":rr[si].get("adx"),"entry_type":ep[0]+"+"+ep[1]}
-            trade=simulate_custom(c,kl,max(fa.TAKER_FEE,fees.get(sym,fa.TAKER_FEE)),
+            trade=simulate_custom(c,kl,fee_for_symbol(sym,fees,fa.TAKER_FEE),
                                   stop_atr_mult=1.5,tp1_r=1.0,tp2_r=2.0,tp3_r=3.0,
                                   max_hold_hours=48)
             if trade:trades.append(trade)
@@ -231,7 +226,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
                        "per_symbol":symbol_stats}
         for t in trades:rows_out.append({"variant":name,**t})
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
-      "period_days":days,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
+      "period_days":days,"fee_schedule":fee_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
       "regime_pairs_tested":len(regime_pairs),"entry_pairs_tested":len(entry_pairs),
       "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
       "variants":results,"limitations":[
