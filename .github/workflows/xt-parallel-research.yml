@@ -1,0 +1,88 @@
+name: XT Parallel Research Lanes
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Historical days to fetch
+        required: false
+        default: "90"
+      symbols:
+        description: Maximum liquid XT USDT-M perpetuals
+        required: false
+        default: "50"
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/xt-parallel-research.yml"
+
+permissions:
+  contents: read
+
+# Separate runners and workspaces prevent report-file and portfolio-state collisions.
+# Two concurrent lanes limit pressure on XT public market-data endpoints.
+concurrency:
+  group: xt-parallel-research
+  cancel-in-progress: false
+
+jobs:
+  research:
+    name: ${{ matrix.lane }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        include:
+          - lane: walk-forward
+            script: backtest_xt.py
+            test: test_xt_backtest.py
+            report: xt_walk_forward.json
+            extra_args: "--train-days 45 --test-days 15"
+          - lane: exits-and-costs
+            script: strategy_experiments.py
+            test: test_strategy_experiments.py
+            report: strategy_experiments.json
+            extra_args: ""
+          - lane: regime-and-entry
+            script: staged_signal_research.py
+            test: test_staged_signal_research.py
+            report: staged_signal_research.json
+            extra_args: ""
+          - lane: smc-structure
+            script: smc_structure_research.py
+            test: test_smc_structure_research.py
+            report: smc_structure_research.json
+            extra_args: ""
+          - lane: momentum-timeframes
+            script: momentum_volume_timeframe_research.py
+            test: test_momentum_volume_timeframe_research.py
+            report: momentum_volume_timeframes.json
+            extra_args: ""
+    env:
+      ACCOUNT_EQUITY_USD: "200"
+      MAX_SCAN_SYMBOLS: "50"
+      DAYS: ${{ github.event.inputs.days || '90' }}
+      SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Run lane-specific regression tests
+        run: python -m unittest discover -s tests -p "${{ matrix.test }}"
+      - name: Run independent backtest lane
+        run: python "${{ matrix.script }}" --days "$DAYS" --symbols "$SYMBOLS" ${{ matrix.extra_args }}
+      - name: Upload lane report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-parallel-${{ matrix.lane }}-${{ github.run_number }}
+          path: reports/${{ matrix.report }}
+          if-no-files-found: warn
+          retention-days: 30
