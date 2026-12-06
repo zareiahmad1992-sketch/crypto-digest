@@ -1,0 +1,40 @@
+name: Futures Engine Unit Tests
+
+on:
+  pull_request:
+    paths:
+      - 'futures_alerts.py'
+      - 'technical_indicators.py'
+      - 'tests/**'
+      - '.github/workflows/futures-engine-tests.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'futures_alerts.py'
+      - 'technical_indicators.py'
+      - 'tests/**'
+      - '.github/workflows/futures-engine-tests.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  unit-and-lifecycle:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Compile Python modules
+        run: python -m compileall -q futures_alerts.py technical_indicators.py tests
+      - name: Run lifecycle, sizing and stress tests
+        env:
+          ACCOUNT_EQUITY_USD: '200'
+          TRADING_MODE: semi_auto
+        run: python -m unittest discover -s tests -v
