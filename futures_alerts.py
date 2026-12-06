@@ -377,7 +377,10 @@ def append_signal_archive(setup: dict):
             "tp3": setup.get("tp3"),
             "features": setup.get("features", {}),
             "sizing": setup.get("sizing", {}),
-            "status": "qualified_candidate_not_execution",
+            "status": "research_candidate_not_execution",
+            "display_eligible": bool(setup.get("display_eligible", False)),
+            "daily_limit_breached": bool(setup.get("daily_limit_breached", False)),
+            "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CONFIRMATIONS)),
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
@@ -766,9 +769,9 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10),
     ]
     confirmation_count = sum(bool(flag) for flag in confirmation_flags)
-    if confirmation_count < MIN_CONFIRMATIONS:
-        return None, "confirmations"
 
+    # Keep structurally valid candidates even when confirmation count is low.
+    # Visibility thresholds are applied later; research archiving must not lose them.
     sym_trend = sym_trend_fn()
     if sym_trend != direction:
         return None, "trend_mismatch"
@@ -974,7 +977,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
         f"فیلتر کیفیت: حداقل {MIN_CONFIRMATIONS}/9 تأییدیه | سقف اهرم محاسباتی {MAX_LEVERAGE}x. مارجین و لیکوییدیشن Cross تضمین‌شده نیست؛ اجرای زنده قفل است.",
         f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
-        f"🧩 تأییدیه‌های مستقل: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
+        f"🧩 شاخص‌های تأییدی: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
@@ -1178,7 +1181,7 @@ def rank_setup_candidates(setups: list) -> list:
         }
     return ranked
 
-def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
+def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
     now = now_ms()
     cand = [s for s in SYMBOLS if s not in positions]
     todo = []
@@ -1218,16 +1221,26 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             print(f"[-] {sym}: {reason}")
     setups = rank_setup_candidates(setups)
 
-    # Preserve every qualified candidate, including those not selected for a slot.
-    # Candidate archive is research data and must never be counted as an executed trade.
-    if can_persist:
-        for setup in setups:
+    # Archive every structurally valid candidate before applying Telegram visibility rules.
+    # This research archive is independent from the displayed/simulated signal list.
+    visible_threshold = 7 if daily_locked else MIN_CONFIRMATIONS
+    for setup in setups:
+        confirmations = int(setup.get("features", {}).get("confirmation_count", 0))
+        setup["daily_limit_breached"] = bool(daily_locked)
+        setup["display_confirmation_threshold"] = visible_threshold
+        setup["display_eligible"] = confirmations >= visible_threshold
+        if can_persist:
             append_signal_archive(setup)
+
+    hidden = sum(1 for setup in setups if not setup.get("display_eligible"))
+    if hidden:
+        diag_counts["below_display_threshold"] = hidden
+    display_setups = [setup for setup in setups if setup.get("display_eligible")]
 
     changed = False
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
     slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    for setup in setups[:max(0, slots)]:
+    for setup in display_setups[:max(0, slots)]:
         sym = setup["symbol"]
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1317,8 +1330,6 @@ def main():
         paused = f"روند بیت‌کوین خنثی ({btc_trend})"
     elif not news_ok:
         paused = "سپر اخبار فعال"
-    elif daily_locked:
-        paused = f"قفل ضرر روزانه فعال ({today_r:+.1f}R)؛ تا شروع روز تهران بعدی ورود جدید ممنوع است."
     elif len(positions) >= MAX_OPEN_POSITIONS:
         paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
     elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
@@ -1328,7 +1339,7 @@ def main():
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
     if not paused:
-        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
+        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts, daily_locked=daily_locked)
     else:
         print(f"[*] New entries paused: {paused}")
 
@@ -1337,6 +1348,8 @@ def main():
     pulse_due = last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
     print(f"[*] Radar heartbeat due={pulse_due} now={int(now_ts)} last={int(last_pulse)} interval={PULSE_INTERVAL_SEC}s")
     if pulse_due:
+        if daily_locked and not paused:
+            paused = f"محدودیت نمایش روزانه فعال ({today_r:+.1f}R): فقط سیگنال‌های دارای حداقل ۷/۹ شاخص تأییدی نمایش داده می‌شوند؛ پایش و آرشیو ادامه دارد."
         if positions:
             for sym in positions:
                 if not live_prices.get(sym):
