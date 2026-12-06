@@ -298,5 +298,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T08:31:08.202628+00:00"
+  },
+  {
+    "key": "abd7111070f8a475a1259dd8367ac982dd47e9238b0fc7d13e739ce40dc52cd5",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3068",
+    "url": "https://t.me/vebinar1404/3068",
+    "published_text": "ZEC\nاین ارز رو درخواست زیاد داشتید تحلیل کنیم\nبا وجود این همه ریزش خوب خودش رو نگه داشته\nاز روی باکس های ابی که میشه تقاضا میشه به فکر خرید بود\nارز با پشتوانه و قوی هم هست",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:35:45.277675+00:00"
+  },
+  {
+    "key": "20a5d4df1a34280831be6d14e4130adea0ddf571f4f7ed2fa701246c6aa75e38",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7648",
+    "url": "https://t.me/drarashamini/7648",
+    "published_text": "رابرت کیوساکی:\nمن ۱۰۰٪ از بازار ارزهای دیجیتال خارج شده‌ام.\nهنوز هم کلی سود کرده‌ام چون اوایل کارم بودم.\nوقتی فهمیدم هوش مصنوعی می‌تواند ارزهای دیجیتال را هک کند، فروختم.\nآپارتمان‌ها، املاک تجاری، چاه‌های نفت، طلا و نقره واقعی‌ام را که در گاوصندوق‌های امن و دور از دسترس نگهداری می‌شوند، نگه داشته‌ام.\nتوصیه مالی نیست. کاری را که فکر می‌کنید برای شما بهتر است انجام دهید.\nسقوط عظیم و رکود احتمالی که در مورد آن هشدار داده بودم، از راه رسیده است.\nلطفاً مراقب باشید.\nاوضاع وخیمی است.\nپ.ن: این ... هر روز میگفت بیت کوین میشه یک میلیون دلار بخرید و...\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:35:48.108168+00:00"
   }
 ]
