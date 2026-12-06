@@ -435,7 +435,7 @@ def append_signal_archive(setup: dict):
             "status": "research_candidate_not_execution",
             "display_eligible": bool(setup.get("display_eligible", False)),
             "daily_limit_breached": bool(setup.get("daily_limit_breached", False)),
-            "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CONFIRMATIONS)),
+            "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CORE_CONFIRMATIONS)),
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
