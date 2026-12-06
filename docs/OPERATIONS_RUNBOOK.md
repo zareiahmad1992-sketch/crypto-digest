@@ -114,3 +114,13 @@ For each future incident, append:
 - A successful CI run proves code/test execution, not Telegram delivery.
 - A tracked/simulated position is not proof of an exchange fill.
 - Do not disable risk guards to make alerts appear.
+
+
+## Position capacity and fresh-candidate scanning
+
+- Tracked positions and full-risk positions are separate limits. TP1/TP2 positions remain monitored and count toward the total tracked-position cap, but only positions in stage `OPEN` consume a full-risk slot.
+- The engine allows at most one new candidate per scan, at most 8 tracked positions, and at most 2 full-risk positions. A new symbol may enter while another symbol remains open or partially realized, provided all entry gates and capacity checks pass.
+- Candidate evaluation and archival continue when entry is paused by capacity, the daily-loss guard, or the news guard. In those cases `allow_entries=false` guarantees that no entry message or tracked simulated position is created. The engine logs qualified candidate count and the exact capacity/pause reason.
+- A symbol already present in the active-position map is excluded from new entries to prevent duplicate same-symbol tracking. Closed symbols continue to respect their cooldown.
+- This change does not force-close or replace an active position, does not raise risk limits, and does not enable live XT order execution.
+- Automated coverage: TP1/TP2 slot release, two full-risk positions, total tracked-position cap, mixed OPEN/TP1 positions, and candidate archival while entry is paused.
