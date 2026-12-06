@@ -63,7 +63,7 @@ jobs:
     env:
       ACCOUNT_EQUITY_USD: "200"
       MAX_SCAN_SYMBOLS: "50"
-      DAYS: ${{ github.event.inputs.days || '90' }}
+      DAYS: ${{ github.event.inputs.days || '180' }}
       SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
     steps:
       - uses: actions/checkout@v4
