@@ -64,7 +64,7 @@ def fetch_klines_range(symbol, start_ms, end_ms):
             if cursor <= row["time"] < window_end:
                 found[row["time"]] = row
         cursor = window_end
-    return [found[k] for k in sorted(found)]
+    return [found[k] for k in sorted(found) if found[k]["time"] + IV <= end_ms]
 
 
 def resample_1h(rows):
