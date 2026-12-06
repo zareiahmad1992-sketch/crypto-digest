@@ -54,9 +54,12 @@ class AdmissionCapacityTests(unittest.TestCase):
             slots = engine.available_entry_slots(positions)
             self.assertGreaterEqual(slots, 0)
             self.assertLessEqual(slots, engine.MAX_NEW_PER_RUN)
-            self.assertLessEqual(len(positions) + slots, engine.MAX_OPEN_POSITIONS)
-            self.assertLessEqual(engine.count_full_risk_positions(positions) + slots,
-                                 engine.MAX_FULL_RISK_POSITIONS)
+            if len(positions) >= engine.MAX_OPEN_POSITIONS or engine.count_full_risk_positions(positions) >= engine.MAX_FULL_RISK_POSITIONS:
+                self.assertEqual(slots, 0)
+            else:
+                self.assertLessEqual(len(positions) + slots, engine.MAX_OPEN_POSITIONS)
+                self.assertLessEqual(engine.count_full_risk_positions(positions) + slots,
+                                     engine.MAX_FULL_RISK_POSITIONS)
 
 
 class PositionLifecycleTests(unittest.TestCase):
