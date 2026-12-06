@@ -1027,8 +1027,15 @@ def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     fee_scale = pos["entry"] / d
     pos["fee_cost_r"] = ROUNDTRIP_FEE * fee_scale
     pos["slippage_cost_r"] = 2.0 * SLIPPAGE_RESERVE * fee_scale
-    pos["funding_reserve_r"] = FUNDING_RESERVE * fee_scale
-    pos["fee_r"] = pos["fee_cost_r"] + pos["slippage_cost_r"] + pos["funding_reserve_r"]
+    if pos.get("funding_history_complete"):
+        pos["funding_reserve_r"] = 0.0
+        pos["funding_source"] = "historical_xt"
+        pos["funding_cost_r"] = float(pos.get("funding_cost_r", 0.0))
+    else:
+        pos["funding_reserve_r"] = FUNDING_RESERVE * fee_scale
+        pos["funding_source"] = "configured_reserve"
+        pos["funding_cost_r"] = pos["funding_reserve_r"]
+    pos["fee_r"] = pos["fee_cost_r"] + pos["slippage_cost_r"] + pos["funding_cost_r"]
     pos["r_net"] = pos["realized_r"] - pos["fee_r"]
     pos["pnl_usd"] = pos["r_net"] * pos["risk_usd"]
 
@@ -1048,6 +1055,17 @@ def advance_position(pos: dict, candles: list) -> list:
 
     for c in candles:
         hi, lo, op = c["high"], c["low"], c["open"]
+        if pos.get("funding_history_complete"):
+            funding_events = pos.get("funding_records") or []
+            funding_index = int(pos.get("funding_index", 0))
+            while funding_index < len(funding_events) and funding_events[funding_index]["time"] <= c["time"]:
+                event = funding_events[funding_index]
+                if pos["open_ms"] < event["time"] <= c["time"]:
+                    pos["funding_cost_r"] = float(pos.get("funding_cost_r", 0.0)) + (
+                        sign * float(event["funding_rate"]) * op * pos["remaining"] / d
+                    )
+                funding_index += 1
+            pos["funding_index"] = funding_index
         pos["mfe_r"] = max(pos["mfe_r"], m(hi if long else lo))
         pos["mae_r"] = min(pos["mae_r"], m(lo if long else hi))
         pos["last_price"] = c["close"]
