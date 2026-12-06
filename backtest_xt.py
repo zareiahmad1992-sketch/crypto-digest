@@ -17,6 +17,7 @@ from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 
 import futures_alerts as fa
+from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 
 IV = fa.INTERVAL_MS["15m"]
 PROFILES = {
@@ -165,6 +166,9 @@ def simulate(candidate, rows, fee_rate):
         "trigger_ms": candidate["trigger_ms"], "entry_ms": entry_ms,
         "close_ms": int(pos["close_ms"]), "r_net": float(pos["r_net"]),
         "r_gross": float(pos["realized_r"]), "fee_r": float(pos["fee_r"]),
+        "fee_cost_r": float(pos.get("fee_cost_r", 0.0)),
+        "slippage_cost_r": float(pos.get("slippage_cost_r", 0.0)),
+        "funding_reserve_r": float(pos.get("funding_reserve_r", 0.0)),
         "exit_reason": pos["exit_reason"],
         "score": int(candidate["features"].get("confluence_score", 0)),
         "confirmations": int(candidate["features"].get("confirmation_count", 0)),
@@ -361,16 +365,7 @@ def main():
     coverage = {sym: len(rows) for sym, rows in downloaded.items()}
     candles = downloaded
     candidates, all_trades = [], []
-    fee_rates = {}
-    # XT's public symbol metadata includes contract-specific maker/taker fees.
-    configs = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
-    config_rows = configs.get("result", []) if isinstance(configs, dict) else []
-    for row in config_rows if isinstance(config_rows, list) else []:
-        if isinstance(row, dict):
-            try:
-                fee_rates[str(row.get("symbol") or "").lower()] = float(row.get("takerFee") or fa.TAKER_FEE)
-            except (TypeError, ValueError):
-                fee_rates[str(row.get("symbol") or "").lower()] = fa.TAKER_FEE
+    fee_rates, fee_diagnostics = load_fee_schedule(fa, downloaded.keys())
     for sym, rows in downloaded.items():
         if len(rows) < 500:
             continue
@@ -380,7 +375,7 @@ def main():
     for candidate in candidates:
         if candidate["soft_rejects"] or candidate["trigger_ms"] < start_ms:
             continue
-        rate = max(fa.TAKER_FEE, fee_rates.get(candidate["symbol"], fa.TAKER_FEE))
+        rate = fee_for_symbol(candidate["symbol"], fee_rates, fa.TAKER_FEE)
         trade = simulate(candidate, downloaded[candidate["symbol"]], rate)
         if trade:
             all_trades.append(trade)
@@ -415,6 +410,7 @@ def main():
         "candidate_grade_counts": grade_counts,
         "base_gate_candidates_per_day": round(sum(not x["soft_rejects"] for x in candidates) / max(1, args.days), 3),
         "completed_trade_outcomes": len(all_trades),
+        "fee_schedule": fee_diagnostics,
         "profiles": profile_results, "walk_forward": windows,
         "feature_filter_sweeps": sweeps,
         "symbol_stability": stability,
