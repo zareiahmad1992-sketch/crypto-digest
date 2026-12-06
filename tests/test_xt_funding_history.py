@@ -1,5 +1,7 @@
 import unittest
 
+# Cursor and coverage edge-case regression tests for XT public funding history.
+
 from xt_funding_history import _parse_page, fetch_funding_history, funding_cost_r
 
 
