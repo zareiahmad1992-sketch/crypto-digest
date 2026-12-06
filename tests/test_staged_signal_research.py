@@ -1,5 +1,6 @@
 import unittest
-from staged_signal_research import ema_series, adx_di, ichimoku, supertrend, entry_votes
+from staged_signal_research import (ema_series, adx_di, ichimoku, supertrend, entry_votes,
+                                    closed_hour_index, agreed_side)
 
 
 def candles(n=180):
@@ -25,10 +26,10 @@ class StagedResearchTests(unittest.TestCase):
         self.assertLessEqual(a[-1],100)
         self.assertGreater(p[-1],m[-1])
 
-    def test_ichimoku_waits_for_52_bars(self):
+    def test_ichimoku_waits_for_displaced_cloud(self):
         out=ichimoku(candles(100))
-        self.assertIsNone(out[50])
-        self.assertTrue(out[51]["bull"])
+        self.assertIsNone(out[76])
+        self.assertTrue(out[77]["bull"])
 
     def test_supertrend_returns_direction(self):
         out=supertrend(candles(100))
@@ -41,6 +42,30 @@ class StagedResearchTests(unittest.TestCase):
         votes=entry_votes(rows)
         self.assertIn("BREAKOUT_LONG",votes[80])
         self.assertTrue(votes[80]["BREAKOUT_LONG"])
+
+    def test_hourly_lookup_uses_only_fully_closed_candles(self):
+        ends=[100,200,300]
+        self.assertEqual(closed_hour_index(ends,99),-1)
+        self.assertEqual(closed_hour_index(ends,199),0)
+        self.assertEqual(closed_hour_index(ends,200),1)
+
+    def test_coin_direction_is_not_forced_to_copy_btc(self):
+        self.assertEqual(agreed_side("BULL","BULL","BEAR","BEAR"),"LONG")
+        self.assertEqual(agreed_side("BEAR","BEAR","BULL","BULL"),"SHORT")
+        self.assertIsNone(agreed_side("BULL","BEAR","BEAR","BEAR"))
+
+    def test_ichimoku_uses_displaced_cloud_and_no_future_bars(self):
+        rows=candles(140)
+        out=ichimoku(rows)
+        self.assertIsNone(out[76])
+        self.assertIsNotNone(out[77])
+        baseline=out[90]
+        changed=[dict(x) for x in rows]
+        for row in changed[91:]:
+            row["high"]+=1000
+            row["low"]+=1000
+            row["close"]+=1000
+        self.assertEqual(ichimoku(changed)[90],baseline)
 
 
 if __name__=="__main__":
