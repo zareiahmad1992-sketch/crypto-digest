@@ -1,0 +1,300 @@
+#!/usr/bin/env python3
+"""Research-only XT strategy experiments. No orders and no live-engine changes."""
+import argparse
+import csv
+import json
+import os
+from datetime import datetime, timezone
+
+import futures_alerts as fa
+import backtest_xt as bt
+
+
+def adx(candles, period=14):
+    if len(candles) < period * 2 + 1:
+        return None
+    tr, plus_dm, minus_dm = [], [], []
+    for prev, cur in zip(candles, candles[1:]):
+        up = cur["high"] - prev["high"]
+        down = prev["low"] - cur["low"]
+        plus_dm.append(up if up > down and up > 0 else 0.0)
+        minus_dm.append(down if down > up and down > 0 else 0.0)
+        tr.append(max(cur["high"] - cur["low"],
+                      abs(cur["high"] - prev["close"]),
+                      abs(cur["low"] - prev["close"])))
+    def wilder(values):
+        result = sum(values[:period])
+        out = [result]
+        for value in values[period:]:
+            result = result - result / period + value
+            out.append(result)
+        return out
+    trs, pds, mds = wilder(tr), wilder(plus_dm), wilder(minus_dm)
+    dx = []
+    for t, p, m in zip(trs, pds, mds):
+        if t <= 0:
+            dx.append(0.0)
+        else:
+            pdi, mdi = 100 * p / t, 100 * m / t
+            dx.append(100 * abs(pdi - mdi) / (pdi + mdi) if pdi + mdi else 0.0)
+    if len(dx) < period:
+        return None
+    value = sum(dx[:period]) / period
+    for item in dx[period:]:
+        value = (value * (period - 1) + item) / period
+    return value
+
+
+def atr(candles, period=14):
+    if len(candles) < period + 1:
+        return None
+    trs = [max(c["high"] - c["low"],
+               abs(c["high"] - candles[i - 1]["close"]),
+               abs(c["low"] - candles[i - 1]["close"]))
+           for i, c in enumerate(candles) if i > 0]
+    value = sum(trs[:period]) / period
+    for item in trs[period:]:
+        value = (value * (period - 1) + item) / period
+    return value
+
+
+def ema(values, period=20):
+    return fa.calc_ema(values, period) if values else 0.0
+
+
+def add_context(candidate, rows):
+    trigger_ms = candidate["trigger_ms"]
+    history = [r for r in rows if r["time"] <= trigger_ms]
+    hourly = bt.resample_1h(rows)
+    closed_hourly = [r for r in hourly if r["time"] + 3_600_000 <= trigger_ms + bt.IV]
+    candidate = dict(candidate)
+    candidate["adx_1h"] = adx(closed_hourly[-80:])
+    candidate["atr_15m"] = atr(history[-60:])
+    candidate["ema20_15m"] = ema([r["close"] for r in history[-60:]], 20)
+    candidate["trigger_close"] = history[-1]["close"] if history else candidate["entry"]
+    return candidate
+
+
+def pullback_entry(candidate, rows, max_wait=4, tolerance_atr=0.25):
+    """Touch EMA20 then close back with trend; enter next bar open (no look-ahead)."""
+    start = next((i for i, r in enumerate(rows) if r["time"] == candidate["entry_ms"]), None)
+    if start is None:
+        return None
+    side = candidate["side"]
+    e20, a = candidate.get("ema20_15m"), candidate.get("atr_15m")
+    if not e20 or not a or a <= 0:
+        return None
+    for i in range(start, min(len(rows) - 1, start + max_wait)):
+        c = rows[i]
+        if side == "LONG":
+            touched = c["low"] <= e20 + tolerance_atr * a
+            reclaimed = c["close"] > e20 and c["close"] > c["open"]
+        else:
+            touched = c["high"] >= e20 - tolerance_atr * a
+            reclaimed = c["close"] < e20 and c["close"] < c["open"]
+        if touched and reclaimed:
+            entry_bar = rows[i + 1]
+            return {**candidate, "entry_ms": entry_bar["time"],
+                    "entry": entry_bar["open"], "entry_type": "EMA20_PULLBACK",
+                    "entry_signal_ms": c["time"]}
+    return None
+
+
+def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
+                    tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                    tp1_fraction=0.5, move_be=True, trailing_after_tp2=False):
+    entry, side = float(candidate["entry"]), candidate["side"]
+    a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
+    if not a or a <= 0:
+        return None
+    distance = stop_atr_mult * a
+    if distance / entry >= 0.5:
+        return None
+    sign = 1 if side == "LONG" else -1
+    sl = entry - sign * distance
+    targets = [entry + sign * distance * x for x in (tp1_r, tp2_r, tp3_r)]
+    remaining, realized, stage = 1.0, 0.0, 0
+    fee_rate_total = 2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2 + fa.FUNDING_RESERVE
+    close_ms = None
+    reason = "TIME_EXIT"
+    exit_value = None
+    future = [r for r in rows if r["time"] >= candidate["entry_ms"]]
+    end_ms = candidate["entry_ms"] + fa.MAX_HOLD_HOURS * 3_600_000
+    for c in future:
+        if c["time"] >= end_ms:
+            break
+        hi, lo = c["high"], c["low"]
+        stop_hit = lo <= sl if side == "LONG" else hi >= sl
+        if stop_hit:
+            px = min(sl, c["open"]) if side == "LONG" else max(sl, c["open"])
+            realized += remaining * (sign * (px - entry) / distance)
+            remaining = 0.0
+            close_ms, reason, exit_value = c["time"], ("SL" if stage == 0 else "BE_STOP"), px
+            break
+        while stage < 3:
+            target = targets[stage]
+            hit = hi >= target if side == "LONG" else lo <= target
+            if not hit:
+                break
+            fraction = tp1_fraction if stage == 0 else ((1.0 - tp1_fraction) / 2 if stage == 1 else remaining)
+            fraction = min(fraction, remaining)
+            realized += fraction * (sign * (target - entry) / distance)
+            remaining -= fraction
+            stage += 1
+            if stage == 1 and move_be:
+                sl = entry + sign * (fee_rate_total * entry)
+            elif stage == 2 and trailing_after_tp2:
+                sl = targets[0]
+            if stage == 3 or remaining <= 1e-9:
+                remaining = 0.0
+                close_ms, reason, exit_value = c["time"], "TP3", target
+                break
+        if close_ms is not None:
+            break
+    if close_ms is None:
+        eligible = [r for r in future if r["time"] < end_ms]
+        if not eligible or eligible[-1]["time"] + bt.IV < end_ms:
+            return None
+        last = eligible[-1]
+        realized += remaining * (sign * (last["close"] - entry) / distance)
+        close_ms, exit_value = last["time"] + bt.IV, last["close"]
+    fee_r = fee_rate_total * entry / distance
+    net = realized - fee_r
+    return {
+        "symbol": candidate["symbol"], "side": side, "entry_type": candidate.get("entry_type", "NEXT_OPEN"),
+        "trigger_ms": candidate["trigger_ms"], "entry_ms": candidate["entry_ms"],
+        "close_ms": close_ms, "entry": entry, "exit": exit_value, "exit_reason": reason,
+        "r_gross": realized, "fee_r": fee_r, "r_net": net,
+        "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
+        "stop_atr_mult": stop_atr_mult, "tp1_r": tp1_r, "tp2_r": tp2_r,
+        "tp3_r": tp3_r, "tp1_fraction": tp1_fraction,
+        "move_be": move_be, "trailing_after_tp2": trailing_after_tp2,
+    }
+
+
+def summarize(trades, start_ms, end_ms):
+    def stats(rows):
+        return bt.metrics(rows)
+    split = start_ms + int((end_ms - start_ms) * 0.6)
+    selected = bt.non_overlapping(trades)
+    oos = [t for t in selected if t["entry_ms"] >= split]
+    return {"all": stats(selected), "train": stats([t for t in selected if t["entry_ms"] < split]),
+            "out_of_sample": stats(oos),
+            "oos_corr_capped": stats(bt.portfolio_filter(oos, CANDLES, max_positions=fa.MAX_FULL_RISK_POSITIONS))}
+
+
+CANDLES = {}
+
+
+def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
+        csv_path="reports/strategy_experiments.csv"):
+    global CANDLES
+    fa.CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", "200"))
+    fa.DEFAULT_RISK_USD = fa.CAPITAL_USD * fa.RISK_PERCENT
+    fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
+    end_ms = fa.now_ms()
+    start_ms = end_ms - max(60, days) * 86_400_000
+    symbols = fa.get_liquid_symbols(symbols_count)
+    if "btc_usdt" not in symbols:
+        symbols = ["btc_usdt"] + symbols[:-1]
+    def download(sym):
+        return sym, bt.fetch_klines_range(sym, start_ms - 120 * bt.IV, end_ms)
+    from concurrent.futures import ThreadPoolExecutor
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        CANDLES = dict(pool.map(download, symbols))
+    btc = CANDLES.get("btc_usdt", [])
+    if len(btc) < 300:
+        raise SystemExit("Insufficient XT BTC history")
+    candidates = []
+    for sym, rows in CANDLES.items():
+        if len(rows) < 500:
+            continue
+        for raw in bt.candidate_signals(sym, rows, btc):
+            if not raw["soft_rejects"] and raw["trigger_ms"] >= start_ms:
+                candidates.append(add_context(raw, rows))
+    fees = {}
+    config = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
+    for row in (config.get("result") or []) if isinstance(config, dict) else []:
+        if isinstance(row, dict):
+            try:
+                fees[str(row.get("symbol", "")).lower()] = float(row.get("takerFee") or fa.TAKER_FEE)
+            except (TypeError, ValueError):
+                pass
+
+    variants = {}
+    def add(name, candidate, rows, fee, **kwargs):
+        trade = simulate_custom(candidate, rows, fee, **kwargs)
+        if trade:
+            variants.setdefault(name, []).append(trade)
+
+    for c in candidates:
+        rows, fee = CANDLES[c["symbol"]], max(fa.TAKER_FEE, fees.get(c["symbol"], fa.TAKER_FEE))
+        add("baseline_ATR1.5_TP1.2_2.5_4_BE", c, rows, fee,
+            stop_atr_mult=1.5, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
+        if c.get("adx_1h") is not None and c["adx_1h"] >= 20:
+            add("ADX20_ATR1.5_TP1_BE", c, rows, fee, stop_atr_mult=1.5)
+        if c.get("adx_1h") is not None and c["adx_1h"] >= 25:
+            add("ADX25_ATR1.5_TP1_BE", c, rows, fee, stop_atr_mult=1.5)
+        add("ATR1.0_TP1_BE", c, rows, fee, stop_atr_mult=1.0)
+        add("ATR1.5_TP1_BE", c, rows, fee, stop_atr_mult=1.5)
+        add("ATR2.0_TP1_BE", c, rows, fee, stop_atr_mult=2.0)
+        pb = pullback_entry(c, rows)
+        if pb:
+            pb = dict(pb)
+            pb["atr_15m"] = atr([r for r in rows if r["time"] <= pb["entry_signal_ms"]][-60:])
+            add("EMA20_PULLBACK_ATR1.5_TP1_BE", pb, rows, fee, stop_atr_mult=1.5)
+            if pb.get("adx_1h") is not None and pb["adx_1h"] >= 20:
+                add("ADX20_EMA20_PULLBACK_ATR1.5_TP1_BE", pb, rows, fee, stop_atr_mult=1.5)
+            if pb.get("adx_1h") is not None and pb["adx_1h"] >= 25:
+                add("ADX25_EMA20_PULLBACK_ATR2_TP1_BE", pb, rows, fee, stop_atr_mult=2.0)
+        add("TP1_0.8R_BE", c, rows, fee, tp1_r=0.8, tp2_r=1.8, tp3_r=3.0)
+        add("TP1_1.0R_BE", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0)
+        add("TP1_1.2R_BE", c, rows, fee, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
+        add("TP1_1.0R_NO_BE", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0, move_be=False)
+        add("TP1_1.0R_TRAIL_AFTER_TP2", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0, trailing_after_tp2=True)
+
+    results = {name: summarize(trades, start_ms, end_ms) for name, trades in variants.items()}
+    report = {
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "exchange": "XT USDT-M public futures",
+        "period_days": days, "symbols_requested": symbols_count,
+        "symbols_downloaded": len(CANDLES), "candidate_count": len(candidates),
+        "variants": results,
+        "derivatives_data": {
+            "open_interest": "not included: XT endpoint documentation indicates signed request headers; no private credentials used",
+            "funding_history": "not included in historical bar replay yet; public funding record endpoint is cursor-paginated and must be timestamp-aligned before use",
+            "spread_depth": "not included historically: XT depth endpoint is a current order-book snapshot, not historical L2",
+            "next_step": "start timestamped snapshot collection; do not backfill current values into historical candles",
+        },
+        "limitations": [
+            "Research only; no live engine thresholds or order execution changed.",
+            "ADX is calculated from closed 1h bars only.",
+            "Pullback waits up to four 15m candles for an EMA20 touch and directional reclaim; entry is next candle open.",
+            "ATR stops and TP/BE/trailing variants are simulated with conservative stop-first intrabar ordering.",
+            "Costs include contract taker fee on both sides plus configured slippage and funding reserves; exact historical fill/slippage is unavailable.",
+            "Current XT symbol universe can create survivorship bias.",
+        ],
+    }
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8") as f:
+        json.dump(report, f, ensure_ascii=False, indent=2)
+    os.makedirs(os.path.dirname(csv_path) or ".", exist_ok=True)
+    fields = sorted({k for rows in variants.values() for row in rows for k in row})
+    with open(csv_path, "w", newline="", encoding="utf-8") as f:
+        writer = csv.DictWriter(f, fieldnames=["variant"] + fields)
+        writer.writeheader()
+        for name, rows in variants.items():
+            for row in rows:
+                writer.writerow({"variant": name, **row})
+    print(json.dumps({"candidate_count": len(candidates), "variants": results,
+                      "report": out, "csv": csv_path}, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--days", type=int, default=90)
+    parser.add_argument("--symbols", type=int, default=50)
+    parser.add_argument("--out", default="reports/strategy_experiments.json")
+    parser.add_argument("--csv", default="reports/strategy_experiments.csv")
+    args = parser.parse_args()
+    run(args.days, args.symbols, args.out, args.csv)
