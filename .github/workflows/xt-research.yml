@@ -50,6 +50,8 @@ jobs:
           pip install requests beautifulsoup4 urllib3
       - name: Replay archived candidates
         run: python evaluate_signal_archive.py --lookback-days 180
+      - name: Test strategy research indicators and execution rules
+        run: python -m unittest discover -s tests -p "test_strategy_experiments.py"
       - name: Run XT 15m / 1h walk-forward backtest
         env:
           DAYS: ${{ github.event.inputs.days || '90' }}
