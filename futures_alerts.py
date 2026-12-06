@@ -1024,7 +1024,11 @@ def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     pos["exit_price"] = px
     pos["exit_reason"] = reason
     pos["close_ms"] = t_ms
-    pos["fee_r"] = (ROUNDTRIP_FEE + SLIPPAGE_RESERVE + FUNDING_RESERVE) * pos["entry"] / d
+    fee_scale = pos["entry"] / d
+    pos["fee_cost_r"] = ROUNDTRIP_FEE * fee_scale
+    pos["slippage_cost_r"] = 2.0 * SLIPPAGE_RESERVE * fee_scale
+    pos["funding_reserve_r"] = FUNDING_RESERVE * fee_scale
+    pos["fee_r"] = pos["fee_cost_r"] + pos["slippage_cost_r"] + pos["funding_reserve_r"]
     pos["r_net"] = pos["realized_r"] - pos["fee_r"]
     pos["pnl_usd"] = pos["r_net"] * pos["risk_usd"]
 

@@ -7,6 +7,7 @@ import os
 from datetime import datetime, timezone
 
 import futures_alerts as fa
+from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 import backtest_xt as bt
 
 
@@ -116,6 +117,9 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     targets = [entry + sign * distance * x for x in (tp1_r, tp2_r, tp3_r)]
     remaining, realized, stage = 1.0, 0.0, 0
     fee_rate_total = 2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2 + fa.FUNDING_RESERVE
+    fee_rate_roundtrip = 2.0 * fee_rate
+    slippage_rate_roundtrip = 2.0 * fa.SLIPPAGE_RESERVE
+    funding_rate_reserve = fa.FUNDING_RESERVE
     close_ms = None
     reason = "TIME_EXIT"
     exit_value = None
@@ -160,13 +164,18 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         last = eligible[-1]
         realized += remaining * (sign * (last["close"] - entry) / distance)
         close_ms, exit_value = last["time"] + bt.IV, last["close"]
-    fee_r = fee_rate_total * entry / distance
+    fee_cost_r = fee_rate_roundtrip * entry / distance
+    slippage_cost_r = slippage_rate_roundtrip * entry / distance
+    funding_reserve_r = funding_rate_reserve * entry / distance
+    fee_r = fee_cost_r + slippage_cost_r + funding_reserve_r
     net = realized - fee_r
     return {
         "symbol": candidate["symbol"], "side": side, "entry_type": candidate.get("entry_type", "NEXT_OPEN"),
         "trigger_ms": candidate["trigger_ms"], "entry_ms": candidate["entry_ms"],
         "close_ms": close_ms, "entry": entry, "exit": exit_value, "exit_reason": reason,
         "r_gross": realized, "fee_r": fee_r, "r_net": net,
+        "fee_cost_r": fee_cost_r, "slippage_cost_r": slippage_cost_r,
+        "funding_reserve_r": funding_reserve_r,
         "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
         "stop_atr_mult": stop_atr_mult, "tp1_r": tp1_r, "tp2_r": tp2_r,
         "tp3_r": tp3_r, "tp1_fraction": tp1_fraction,
@@ -214,14 +223,7 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
         for raw in bt.candidate_signals(sym, rows, btc):
             if not raw["soft_rejects"] and raw["trigger_ms"] >= start_ms:
                 candidates.append(add_context(raw, rows))
-    fees = {}
-    config = fa.http_get_json(f"{fa.XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
-    for row in (config.get("result") or []) if isinstance(config, dict) else []:
-        if isinstance(row, dict):
-            try:
-                fees[str(row.get("symbol", "")).lower()] = float(row.get("takerFee") or fa.TAKER_FEE)
-            except (TypeError, ValueError):
-                pass
+    fees, fee_diagnostics = load_fee_schedule(fa, CANDLES.keys())
 
     variants = {}
     def add(name, candidate, rows, fee, **kwargs):
@@ -230,7 +232,7 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
             variants.setdefault(name, []).append(trade)
 
     for c in candidates:
-        rows, fee = CANDLES[c["symbol"]], max(fa.TAKER_FEE, fees.get(c["symbol"], fa.TAKER_FEE))
+        rows, fee = CANDLES[c["symbol"]], fee_for_symbol(c["symbol"], fees, fa.TAKER_FEE)
         add("baseline_ATR1.5_TP1.2_2.5_4_BE", c, rows, fee,
             stop_atr_mult=1.5, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
         if c.get("adx_1h") is not None and c["adx_1h"] >= 20:
@@ -259,7 +261,7 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "exchange": "XT USDT-M public futures",
-        "period_days": days, "symbols_requested": symbols_count,
+        "period_days": days, "fee_schedule": fee_diagnostics, "symbols_requested": symbols_count,
         "symbols_downloaded": len(CANDLES), "candidate_count": len(candidates),
         "variants": results,
         "derivatives_data": {

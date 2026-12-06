@@ -75,7 +75,9 @@ jobs:
           python -m pip install --upgrade pip
           pip install requests beautifulsoup4 urllib3
       - name: Run lane-specific regression tests
-        run: python -m unittest discover -s tests -p "${{ matrix.test }}"
+        run: |
+          python -m unittest discover -s tests -p "${{ matrix.test }}"
+          python -m unittest discover -s tests -p "test_xt_fee_schedule.py"
       - name: Run independent backtest lane
         run: python "${{ matrix.script }}" --days "$DAYS" --symbols "$SYMBOLS" ${{ matrix.extra_args }}
       - name: Upload lane report
