@@ -47,27 +47,23 @@ def parse_klines(payload):
 
 def fetch_klines_range(symbol, start_ms, end_ms):
     cursor, found = int(start_ms), {}
+    # XT caps one kline response at 1,500 rows. Query non-overlapping windows
+    # so the exchange cannot silently return only the newest part of a long range.
     for _ in range(100):
         if cursor >= end_ms:
             break
+        window_end = min(end_ms, cursor + 1500 * IV)
         payload = fa.http_get_json(
             f"{fa.XT_API_BASE}/future/market/v1/public/q/kline",
             {"symbol": symbol, "interval": "15m", "startTime": cursor,
-             "endTime": end_ms, "limit": 1500},
+             "endTime": window_end, "limit": 1500},
             retries=2, timeout=25,
         )
         batch = parse_klines(payload)
-        if not batch:
-            break
         for row in batch:
-            if start_ms <= row["time"] < end_ms:
+            if cursor <= row["time"] < window_end:
                 found[row["time"]] = row
-        next_cursor = batch[-1]["time"] + IV
-        if next_cursor <= cursor or len(batch) < 2:
-            break
-        cursor = next_cursor
-        if len(batch) < 1500:
-            break
+        cursor = window_end
     return [found[k] for k in sorted(found)]
 
 
