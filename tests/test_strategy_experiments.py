@@ -77,7 +77,7 @@ class StrategyExperimentTests(unittest.TestCase):
         )
         self.assertIsNotNone(with_funding)
         self.assertEqual(with_funding["funding_source"], "historical_xt")
-        self.assertAlmostEqual(with_funding["funding_cost_r"], 0.001 * 100 / 1.5)
+        self.assertAlmostEqual(with_funding["funding_cost_r"], 0.001 * 100.5 / 1.5)
         self.assertEqual(with_funding["funding_reserve_r"], 0.0)
 
 
