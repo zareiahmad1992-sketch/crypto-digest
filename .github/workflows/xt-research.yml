@@ -18,7 +18,10 @@ on:
     paths:
       - "futures_alerts.py"
       - "backtest_xt.py"
+      - "strategy_experiments.py"
+      - "derivatives_snapshots.py"
       - "evaluate_signal_archive.py"
+      - "tests/test_strategy_experiments.py"
       - "merge_signal_archive.py"
       - "tests/test_xt_backtest.py"
 
@@ -53,6 +56,12 @@ jobs:
           SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
         run: |
           python backtest_xt.py --days "$DAYS" --symbols "$SYMBOLS" --train-days 45 --test-days 15
+      - name: Run ADX, pullback, ATR and exit-management experiments
+        env:
+          DAYS: ${{ github.event.inputs.days || '90' }}
+          SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
+        run: |
+          python strategy_experiments.py --days "$DAYS" --symbols "$SYMBOLS"
       - name: Persist replayed candidate outcomes
         if: always() && github.ref == 'refs/heads/main'
         run: |
@@ -88,6 +97,8 @@ jobs:
           path: |
             reports/xt_walk_forward.json
             reports/xt_trades.csv
+            reports/strategy_experiments.json
+            reports/strategy_experiments.csv
             reports/signal_archive_performance.json
             data/signal_archive.jsonl
           if-no-files-found: warn
