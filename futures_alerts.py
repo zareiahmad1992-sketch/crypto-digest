@@ -136,6 +136,13 @@ def confirmation_quality(flags: list) -> tuple:
     required = display_confirmation_threshold(available=available)
     return passed, available, required
 
+def is_high_quality_signal(features: dict) -> bool:
+    """Only display strong setups; unavailable optional data is excluded from denominator."""
+    passed = int(features.get("confirmation_count", 0))
+    required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+    score = int(features.get("confluence_score", 0))
+    return passed >= required and score >= MIN_CONFLUENCE_SCORE
+
 def select_focus_symbols(history: list = None, now: int = None) -> list:
     """Use a stable 12-symbol core until enough per-symbol evidence supports a narrower six."""
     now = now or now_ms()
@@ -1285,10 +1292,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
         setup["daily_limit_breached"] = bool(daily_locked)
         setup["display_confirmation_threshold"] = required
-        setup["display_eligible"] = (
-            confirmations >= required
-            and int(features.get("confluence_score", 0)) >= MIN_CONFLUENCE_SCORE
-        )
+        setup["display_eligible"] = is_high_quality_signal(features)
         if can_persist:
             append_signal_archive(setup)
 
