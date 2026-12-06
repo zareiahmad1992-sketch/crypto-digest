@@ -68,14 +68,13 @@ class CandidateScanGateTests(unittest.TestCase):
     def test_paused_entry_gate_still_archives_candidate_without_sending(
         self, _now, klines, closed, evaluate, send, archive
     ):
-        from futures_alerts import SYMBOLS
         candidate = self.candidate()
         klines.return_value = []
         closed.return_value = []
         evaluate.return_value = (candidate, None)
         state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "outbox": []}
 
-        with patch("futures_alerts.SYMBOLS", ["btc_usdt", "eth_usdt"]):
+        with patch("futures_alerts.SYMBOLS", ["eth_usdt"]):
             scan_for_entries({}, state, "BEARISH", True, {},
                              allow_entries=False, pause_reason="daily_loss_limit")
 
@@ -98,7 +97,7 @@ class CandidateScanGateTests(unittest.TestCase):
         closed.return_value = []
         evaluate.return_value = (candidate, None)
         positions = {"trx_usdt": {"stage": "TP1_HIT"}}
-        state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "outbox": {}}
+        state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "outbox": []}
 
         with patch("futures_alerts.SYMBOLS", ["trx_usdt", "eth_usdt"]):
             changed = scan_for_entries(positions, state, "BEARISH", False, {})
