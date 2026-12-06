@@ -36,9 +36,14 @@ def merge_archives(base_path, updates_path, output_path):
         old_replay = current.get("replay")
         # Never replace a completed outcome with an incomplete/pending replay.
         if new_replay and (
-            new_replay.get("status") == "replayed"
-            or not old_replay
-            or int(new_replay.get("evaluated_at_ms") or 0) > int(old_replay.get("evaluated_at_ms") or 0)
+            not old_replay
+            or (
+                new_replay.get("status") == "replayed"
+                and (
+                    old_replay.get("status") != "replayed"
+                    or int(new_replay.get("evaluated_at_ms") or 0) > int(old_replay.get("evaluated_at_ms") or 0)
+                )
+            )
         ):
             current["replay"] = new_replay
             applied += 1
