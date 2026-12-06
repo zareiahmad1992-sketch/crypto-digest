@@ -438,5 +438,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T09:40:45.835276+00:00"
+  },
+  {
+    "key": "83ea488b06a087939d02b24127d2f7b6070e12c55dcfeecf8a3551d17cd9d02c",
+    "channel": "arzdigital",
+    "post_id": "arzdigital/17797",
+    "url": "https://t.me/arzdigital/17797",
+    "published_text": "‏ ایلان ماسک اعلام کرد که بیت کوین «بسیار امن» است.\n@arzdigitalb\n$BTC",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T11:15:43.640125+00:00"
   }
 ]
