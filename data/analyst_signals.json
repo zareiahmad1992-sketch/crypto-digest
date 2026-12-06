@@ -458,5 +458,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T11:15:43.640125+00:00"
+  },
+  {
+    "key": "9f7a155b27491c6c947cb261bfc7db588832d8fb03e4c0c1c32cb8453d71a24e",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7649",
+    "url": "https://t.me/drarashamini/7649",
+    "published_text": "رئیس سی آی ای :\nدرآمد\n#نفت\n#ایران\nاین ماه ب صفر می‌رسه.\nما دقیقا می‌دونیم\n#اورانیوم\nایران کجاست و زیر نظر داریم.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T11:45:43.060556+00:00"
   }
 ]
