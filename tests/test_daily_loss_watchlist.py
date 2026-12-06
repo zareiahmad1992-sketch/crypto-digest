@@ -38,7 +38,7 @@ class ExceptionalCandidateTests(unittest.TestCase):
         self.assertIn("فقط هشدار", message)
         self.assertIn("ورود جدید متوقف است", message)
         self.assertIn("daily loss limit", message)
-        self.assertIn("eth_usdt", message)
+        self.assertIn("ETH/USDT", message)
 
     @patch.object(engine, "append_signal_archive")
     @patch.object(engine, "tg_send", return_value=True)
