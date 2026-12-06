@@ -800,5 +800,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T19:21:22.776377+00:00"
+  },
+  {
+    "key": "7627c4b673e5c91db6e39f7f40c6ef70642c03d6fa1605767633fc339699d8b1",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7651",
+    "url": "https://t.me/drarashamini/7651",
+    "published_text": "گادی آیزنکوت\nمن موفق شدم\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T19:35:34.657202+00:00"
   }
 ]
