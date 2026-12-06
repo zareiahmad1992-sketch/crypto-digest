@@ -11,6 +11,11 @@ on:
         description: Maximum liquid XT USDT-M perpetuals
         required: false
         default: "50"
+      persist_archive:
+        description: Persist replayed archive outcomes (normally keep research read-only)
+        required: false
+        type: boolean
+        default: false
   schedule:
     - cron: "20 3 * * 1"
   push:
@@ -75,7 +80,7 @@ jobs:
         run: |
           python staged_signal_research.py --days "$DAYS" --symbols "$SYMBOLS"
       - name: Persist replayed candidate outcomes
-        if: always() && github.ref == 'refs/heads/main'
+        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.persist_archive == true)
         run: |
           git config user.name "xt-research-bot"
           git config user.email "xt-research-bot@users.noreply.github.com"
