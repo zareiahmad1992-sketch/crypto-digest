@@ -232,7 +232,7 @@ def portfolio_filter(trades, candles, max_positions=2):
     return selected
 
 
-def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train):
+def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train, candles=None):
     profiles = ["A", "A_plus"]  # B_watch is diagnostic only and can never be selected for trading.\n    windows, cursor = [], start_ms + train_days * 86_400_000
     while cursor + test_days * 86_400_000 <= end_ms:
         train_start = cursor - train_days * 86_400_000
@@ -247,7 +247,7 @@ def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train)
         selected = max(viable)[-1] if viable else "A"
         test_rows = non_overlapping([t for t in filter_profile(all_trades, selected)
                      if cursor <= t["entry_ms"] < test_end])
-        test_portfolio = portfolio_filter(test_rows, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+        test_portfolio = portfolio_filter(test_rows, candles or {}, max_positions=fa.MAX_FULL_RISK_POSITIONS)
         windows.append({
             "train_start": train_start, "test_start": cursor, "test_end": test_end,
             "selected_profile": selected, "train_metrics": metrics(train_rows[selected]),
@@ -323,7 +323,7 @@ def main():
             "out_of_sample": metrics([x for x in selected if x["entry_ms"] >= start_ms + int(args.days * 0.6) * 86_400_000]),
             "portfolio_corr_capped": metrics(portfolio_filter(selected, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)),
         }
-    windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades)
+    windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades, candles)
     soft_rejection_counts = {}
     grade_counts = {"A+": 0, "A": 0, "B": 0, "C": 0}
     for candidate in candidates:
