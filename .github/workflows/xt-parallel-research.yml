@@ -21,6 +21,7 @@ on:
       - "smc_structure_research.py"
       - "momentum_volume_timeframe_research.py"
       - "xt_fee_schedule.py"
+      - "xt_funding_history.py"
       - "futures_alerts.py"
       - "tests/test_xt_backtest.py"
       - "tests/test_strategy_experiments.py"
@@ -28,6 +29,7 @@ on:
       - "tests/test_smc_structure_research.py"
       - "tests/test_momentum_volume_timeframe_research.py"
       - "tests/test_xt_fee_schedule.py"
+      - "tests/test_xt_funding_history.py"
 
 permissions:
   contents: read
@@ -91,6 +93,7 @@ jobs:
         run: |
           python -m unittest discover -s tests -p "${{ matrix.test }}"
           python -m unittest discover -s tests -p "test_xt_fee_schedule.py"
+          python -m unittest discover -s tests -p "test_xt_funding_history.py"
       - name: Run independent backtest lane
         run: python "${{ matrix.script }}" --days "$DAYS" --symbols "$SYMBOLS" ${{ matrix.extra_args }}
       - name: Upload lane report
