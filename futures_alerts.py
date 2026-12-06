@@ -1245,7 +1245,10 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     changed = False
     full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
     slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    for setup in display_setups[:max(0, slots)]:
+    # After the daily loss threshold, strong signals remain visible even when
+    # simulated-position slots are full; they stay in the research archive only.
+    display_slots = MAX_NEW_PER_RUN if daily_locked else max(0, slots)
+    for setup in display_setups[:display_slots]:
         sym = setup["symbol"]
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1253,16 +1256,20 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             continue
         state["counter"] += 1
         state["last_signal"][sym] = setup["trigger_time"]
-        s = setup["sizing"]
-        positions[sym] = normalize_position(sym, {
-            "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
-            "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
-            "risk_usd": s["risk_usd"], "margin": s["required_margin"], "leverage": s["safe_leverage"],
-            "notional": s["notional"], "open_ms": now, "last_check_ms": now,
-            "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
-            "remaining": 1.0, "realized_r": 0.0, "legs": [],
-        })
-        print(f"[ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
+        if slots > 0:
+            sizing = setup["sizing"]
+            positions[sym] = normalize_position(sym, {
+                "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
+                "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
+                "risk_usd": sizing["risk_usd"], "margin": sizing["required_margin"], "leverage": sizing["safe_leverage"],
+                "notional": sizing["notional"], "open_ms": now, "last_check_ms": now,
+                "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
+                "remaining": 1.0, "realized_r": 0.0, "legs": [],
+            })
+            slots -= 1
+            print(f"[PAPER-ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
+        else:
+            print(f"[SIGNAL-ONLY] {sym} {setup['side']} @ {setup['entry']} ({tid}); no paper slot available")
         changed = True
     return changed
 
