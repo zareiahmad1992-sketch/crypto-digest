@@ -820,5 +820,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T19:35:34.657202+00:00"
+  },
+  {
+    "key": "3c33440dc06429f06a55ce7001b51ee48aea207d2b205938d3aa753562e67f1c",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7652",
+    "url": "https://t.me/drarashamini/7652",
+    "published_text": "سنتکام هم خودزنی آمریکا را تایید کرد\nسنتکام : ارزیابی اولیه سنتکام نشان می‌دهد که یک خلبان اف-۱۶ نیروی هوایی ایالات متحده در ۴ دسامبر به دلیل هدف‌گیری نادرست توسط یک هواپیمای دیگر آمریکایی، اقدام به پرتاب اضطراری کرده است.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T20:46:06.087624+00:00"
   }
 ]
