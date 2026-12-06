@@ -8,7 +8,8 @@
     "pnl_pct": -3.7,
     "leverage": 2,
     "opened_at": "2026-11-27 22:10:56",
-    "closed_at": "2026-11-28 02:49:27"
+    "closed_at": "2026-11-28 02:49:27",
+    "id": "LEGACY-ICPUSDT-0"
   },
   {
     "symbol": "FETUSDT",
@@ -19,7 +20,8 @@
     "pnl_pct": -5.88,
     "leverage": 2,
     "opened_at": "2026-11-27 22:10:45",
-    "closed_at": "2026-11-28 10:59:26"
+    "closed_at": "2026-11-28 10:59:26",
+    "id": "LEGACY-FETUSDT-1"
   },
   {
     "symbol": "LTCUSDT",
@@ -30,7 +32,8 @@
     "pnl_pct": -3.48,
     "leverage": 2,
     "opened_at": "2026-11-28 02:49:51",
-    "closed_at": "2026-11-28 10:59:33"
+    "closed_at": "2026-11-28 10:59:33",
+    "id": "LEGACY-LTCUSDT-2"
   },
   {
     "symbol": "RENDERUSDT",
@@ -41,7 +44,8 @@
     "pnl_pct": -4.66,
     "leverage": 2,
     "opened_at": "2026-11-28 02:49:57",
-    "closed_at": "2026-11-28 10:59:35"
+    "closed_at": "2026-11-28 10:59:35",
+    "id": "LEGACY-RENDERUSDT-3"
   },
   {
     "symbol": "ETCUSDT",
@@ -52,7 +56,8 @@
     "pnl_pct": -2.72,
     "leverage": 2,
     "opened_at": "2026-11-28 02:50:11",
-    "closed_at": "2026-11-28 10:59:38"
+    "closed_at": "2026-11-28 10:59:38",
+    "id": "LEGACY-ETCUSDT-4"
   },
   {
     "symbol": "GALAUSDT",
@@ -63,7 +68,8 @@
     "pnl_pct": -4.23,
     "leverage": 2,
     "opened_at": "2026-11-27 22:11:08",
-    "closed_at": "2026-11-28 18:52:47"
+    "closed_at": "2026-11-28 18:52:47",
+    "id": "LEGACY-GALAUSDT-5"
   },
   {
     "symbol": "SEIUSDT",
@@ -74,7 +80,8 @@
     "pnl_pct": -5.46,
     "leverage": 2,
     "opened_at": "2026-11-28 02:50:00",
-    "closed_at": "2026-11-28 18:52:51"
+    "closed_at": "2026-11-28 18:52:51",
+    "id": "LEGACY-SEIUSDT-6"
   },
   {
     "symbol": "ICPUSDT",
@@ -85,63 +92,72 @@
     "pnl_pct": 7.37,
     "leverage": 2,
     "opened_at": "2026-11-28 02:50:07",
-    "closed_at": "2026-11-28 18:52:52"
+    "closed_at": "2026-11-28 18:52:52",
+    "id": "LEGACY-ICPUSDT-7"
   },
   {
     "symbol": "ATOMUSDT",
     "side": "SHORT",
     "outcome": "TP2_WIN",
     "pnl": 7.1195905072126555,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-ATOMUSDT-8"
   },
   {
     "symbol": "BTCUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -1.4588869231497945,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-BTCUSDT-9"
   },
   {
     "symbol": "ETHUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -1.6548264470407772,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-ETHUSDT-10"
   },
   {
     "symbol": "BNBUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -1.3927069489705057,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-BNBUSDT-11"
   },
   {
     "symbol": "XRPUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -1.724426713768,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-XRPUSDT-12"
   },
   {
     "symbol": "TIAUSDT",
     "side": "SHORT",
     "outcome": "TP1_RISKFREE",
     "pnl": 2.3242204277982967,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-TIAUSDT-13"
   },
   {
     "symbol": "LINKUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -1.7741302128327856,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-LINKUSDT-14"
   },
   {
     "symbol": "ARBUSDT",
     "side": "SHORT",
     "outcome": "SL_LOSS",
     "pnl": -2.68339768339767,
-    "close_time": "2026-11-29 15:16"
+    "close_time": "2026-11-29 15:16",
+    "id": "LEGACY-ARBUSDT-15"
   },
   {
     "symbol": "BTC",
@@ -150,7 +166,8 @@
     "exit": 59572.56071428571,
     "pnl_pct": 0.47250695584208113,
     "status": "TP2_WIN",
-    "date": "2026-11-30 10:24"
+    "date": "2026-11-30 10:24",
+    "id": "LEGACY-BTC-16"
   },
   {
     "symbol": "ETH",
@@ -159,7 +176,8 @@
     "exit": 1657.1214285714286,
     "pnl_pct": 0.7093152980296319,
     "status": "TP2_WIN",
-    "date": "2026-11-30 10:24"
+    "date": "2026-11-30 10:24",
+    "id": "LEGACY-ETH-17"
   },
   {
     "symbol": "BNB",
@@ -168,7 +186,8 @@
     "exit": 553.5375,
     "pnl_pct": 0.47876202577601124,
     "status": "TP2_WIN",
-    "date": "2026-11-30 10:24"
+    "date": "2026-11-30 10:24",
+    "id": "LEGACY-BNB-18"
   },
   {
     "symbol": "FTM",
@@ -182,7 +201,8 @@
     "opened_at": "2026-11-27 22:10:54",
     "exit": 0.81,
     "exit_pnl": 15.813554475264516,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-FTM-19"
   },
   {
     "symbol": "XLM",
@@ -198,7 +218,8 @@
     "tp1_hit": true,
     "exit": 0.12248,
     "exit_pnl": -2.8707375099127552,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-XLM-20"
   },
   {
     "symbol": "DOT",
@@ -214,7 +235,8 @@
     "tp1_hit": true,
     "exit": 0.6395,
     "exit_pnl": -3.54449472096532,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-DOT-21"
   },
   {
     "symbol": "FIL",
@@ -229,7 +251,8 @@
     "last_price": 0.512,
     "exit": 0.5236,
     "exit_pnl": -0.6451612903225938,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-FIL-22"
   },
   {
     "symbol": "PENDLE",
@@ -244,7 +267,8 @@
     "last_price": 1.1711,
     "exit": 1.1811,
     "exit_pnl": -0.7478991596638579,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-PENDLE-23"
   },
   {
     "symbol": "AVAX",
@@ -259,7 +283,8 @@
     "last_price": 6.505,
     "exit": 6.423,
     "exit_pnl": -1.0780840905590678,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-AVAX-24"
   },
   {
     "symbol": "SUI",
@@ -274,7 +299,8 @@
     "last_price": 0.6647,
     "exit": 0.6586,
     "exit_pnl": -0.6936067551266659,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-SUI-25"
   },
   {
     "symbol": "NEAR",
@@ -289,7 +315,8 @@
     "last_price": 2.964,
     "exit": 2.992,
     "exit_pnl": 0.033433634236037776,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-NEAR-26"
   },
   {
     "symbol": "POL",
@@ -304,7 +331,8 @@
     "last_price": 0.07614,
     "exit": 0.07605,
     "exit_pnl": 0.29012264275354327,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-POL-27"
   },
   {
     "symbol": "TRX",
@@ -320,7 +348,8 @@
     "tp1_hit": true,
     "exit": 0.29862,
     "exit_pnl": -0.7247340425531965,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-TRX-28"
   },
   {
     "symbol": "ETC",
@@ -335,7 +364,8 @@
     "last_price": 5.747,
     "exit": 5.744,
     "exit_pnl": -0.4506065857885581,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-ETC-29"
   },
   {
     "symbol": "UNI",
@@ -350,7 +380,8 @@
     "last_price": 4.7,
     "exit": 4.669,
     "exit_pnl": -0.021413276231270536,
-    "closed_at": "2026-11-30 08:05"
+    "closed_at": "2026-11-30 08:05",
+    "id": "LEGACY-UNI-30"
   },
   {
     "trade_id": "8009bb12",
@@ -361,7 +392,8 @@
     "status": "SL_LOSS",
     "realized_r": -1.0,
     "net_pnl_pct": -0.5260541740437205,
-    "closed_at": "2026-11-30 21:41"
+    "closed_at": "2026-11-30 21:41",
+    "id": "LEGACY-BTC-31"
   },
   {
     "symbol": "BNBUSDT",
@@ -376,7 +408,8 @@
     "leverage": 10,
     "opened_at": "2026-12-02 02:00:00",
     "closed_at": "2026-12-02 09:15:00",
-    "date": "2026-12-02"
+    "date": "2026-12-02",
+    "id": "LEGACY-BNBUSDT-32"
   },
   {
     "symbol": "BTCUSDT",
@@ -391,7 +424,8 @@
     "leverage": 10,
     "opened_at": "2026-12-02 02:00:00",
     "closed_at": "2026-12-02 09:15:00",
-    "date": "2026-12-02"
+    "date": "2026-12-02",
+    "id": "LEGACY-BTCUSDT-33"
   },
   {
     "symbol": "DOGEUSDT",
@@ -406,7 +440,8 @@
     "leverage": 10,
     "opened_at": "2026-12-02 02:00:00",
     "closed_at": "2026-12-02 09:15:00",
-    "date": "2026-12-02"
+    "date": "2026-12-02",
+    "id": "LEGACY-DOGEUSDT-34"
   },
   {
     "symbol": "ARBUSDT",
@@ -421,7 +456,8 @@
     "leverage": 10,
     "opened_at": "2026-12-02 02:00:00",
     "closed_at": "2026-12-02 09:15:00",
-    "date": "2026-12-02"
+    "date": "2026-12-02",
+    "id": "LEGACY-ARBUSDT-35"
   },
   {
     "id": "L1796415053",
@@ -471,7 +507,7 @@
     "features": {}
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-IO_USDT-1796415053328",
     "symbol": "io_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -515,10 +551,11 @@
     "hold_min": 0.0,
     "mfe_r": 4.716,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-FET_USDT-1796415053328",
     "symbol": "fet_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -562,10 +599,11 @@
     "hold_min": 0.0,
     "mfe_r": 4.575,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-PENDLE_USDT-1796415053328",
     "symbol": "pendle_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -609,10 +647,11 @@
     "hold_min": 11.1,
     "mfe_r": 4.102,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-SUI_USDT-1796415053328",
     "symbol": "sui_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -656,10 +695,11 @@
     "hold_min": 11.1,
     "mfe_r": 4.098,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ATOM_USDT-1796415053328",
     "symbol": "atom_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -703,10 +743,11 @@
     "hold_min": 13.1,
     "mfe_r": 4.097,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-BNB_USDT-1796415053328",
     "symbol": "bnb_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -750,10 +791,11 @@
     "hold_min": 13.1,
     "mfe_r": 4.008,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-1000FLOKI_USDT-1796415053328",
     "symbol": "1000floki_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -797,10 +839,11 @@
     "hold_min": 13.1,
     "mfe_r": 4.143,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-SAND_USDT-1796415053328",
     "symbol": "sand_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -844,10 +887,11 @@
     "hold_min": 13.1,
     "mfe_r": 4.239,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-JUP_USDT-1796415053328",
     "symbol": "jup_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -891,10 +935,11 @@
     "hold_min": 18.1,
     "mfe_r": 4.389,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-BTC_USDT-1796415053328",
     "symbol": "btc_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -938,10 +983,11 @@
     "hold_min": 18.1,
     "mfe_r": 4.314,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-DOGE_USDT-1796415053328",
     "symbol": "doge_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -985,10 +1031,11 @@
     "hold_min": 18.1,
     "mfe_r": 4.056,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-GALA_USDT-1796415053328",
     "symbol": "gala_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1032,10 +1079,11 @@
     "hold_min": 20.1,
     "mfe_r": 4.053,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-XRP_USDT-1796415053328",
     "symbol": "xrp_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1079,10 +1127,11 @@
     "hold_min": 18.1,
     "mfe_r": 4.149,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-WIF_USDT-1796415053328",
     "symbol": "wif_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1120,10 +1169,11 @@
     "hold_min": 23.1,
     "mfe_r": 1.347,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ONDO_USDT-1796415053328",
     "symbol": "ondo_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1161,10 +1211,11 @@
     "hold_min": 23.1,
     "mfe_r": 1.337,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-AVAX_USDT-1796415053328",
     "symbol": "avax_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1208,10 +1259,11 @@
     "hold_min": 24.1,
     "mfe_r": 2.613,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-1000PEPE_USDT-1796415053328",
     "symbol": "1000pepe_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1255,10 +1307,11 @@
     "hold_min": 24.1,
     "mfe_r": 2.549,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-AXS_USDT-1796415053328",
     "symbol": "axs_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1296,10 +1349,11 @@
     "hold_min": 24.1,
     "mfe_r": 1.522,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-AAVE_USDT-1796415053328",
     "symbol": "aave_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1337,10 +1391,11 @@
     "hold_min": 25.1,
     "mfe_r": 1.509,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-APT_USDT-1796415053328",
     "symbol": "apt_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1378,10 +1433,11 @@
     "hold_min": 39.1,
     "mfe_r": 1.618,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-OP_USDT-1796415053328",
     "symbol": "op_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1425,10 +1481,11 @@
     "hold_min": 45.1,
     "mfe_r": 3.324,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ENA_USDT-1796415053328",
     "symbol": "ena_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1466,10 +1523,11 @@
     "hold_min": 48.1,
     "mfe_r": 1.56,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-DOT_USDT-1796415053328",
     "symbol": "dot_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1513,10 +1571,11 @@
     "hold_min": 46.1,
     "mfe_r": 3.092,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-CRV_USDT-1796415053328",
     "symbol": "crv_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1548,10 +1607,11 @@
     "hold_min": 45.1,
     "mfe_r": 0.749,
     "mae_r": -1.021,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-RENDER_USDT-1796415053328",
     "symbol": "render_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1589,10 +1649,11 @@
     "hold_min": 49.1,
     "mfe_r": 1.609,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-BOME_USDT-1796415053328",
     "symbol": "bome_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1636,10 +1697,11 @@
     "hold_min": 95.1,
     "mfe_r": 4.023,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ETC_USDT-1796415053328",
     "symbol": "etc_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1683,10 +1745,11 @@
     "hold_min": 94.1,
     "mfe_r": 4.006,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-BCH_USDT-1796415053328",
     "symbol": "bch_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1730,10 +1793,11 @@
     "hold_min": 128.1,
     "mfe_r": 4.01,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-SEI_USDT-1796415053328",
     "symbol": "sei_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1777,10 +1841,11 @@
     "hold_min": 134.1,
     "mfe_r": 4.114,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-LINK_USDT-1796415053328",
     "symbol": "link_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1824,10 +1889,11 @@
     "hold_min": 136.1,
     "mfe_r": 4.034,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-HBAR_USDT-1796415053328",
     "symbol": "hbar_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1871,10 +1937,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.849,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ADA_USDT-1796415053328",
     "symbol": "ada_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1918,10 +1985,11 @@
     "hold_min": 149.1,
     "mfe_r": 5.087,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-TAO_USDT-1796415053328",
     "symbol": "tao_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -1965,10 +2033,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.391,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-1000BONK_USDT-1796415053328",
     "symbol": "1000bonk_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2012,10 +2081,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.613,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-MANA_USDT-1796415053328",
     "symbol": "mana_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2059,10 +2129,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.461,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-LDO_USDT-1796415053328",
     "symbol": "ldo_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2106,10 +2177,11 @@
     "hold_min": 149.1,
     "mfe_r": 5.056,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-LTC_USDT-1796415053328",
     "symbol": "ltc_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2153,10 +2225,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.871,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-CHZ_USDT-1796415053328",
     "symbol": "chz_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2200,10 +2273,11 @@
     "hold_min": 149.1,
     "mfe_r": 4.696,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-ETH_USDT-1796415053328",
     "symbol": "eth_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2247,10 +2321,11 @@
     "hold_min": 154.1,
     "mfe_r": 4.09,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-XLM_USDT-1796415053328",
     "symbol": "xlm_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2294,10 +2369,11 @@
     "hold_min": 156.1,
     "mfe_r": 5.494,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-UNI_USDT-1796415053328",
     "symbol": "uni_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2341,10 +2417,11 @@
     "hold_min": 155.1,
     "mfe_r": 5.245,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
-    "id": "L1796415053",
+    "id": "L1796415053-SNX_USDT-1796415053328",
     "symbol": "snx_usdt",
     "side": "SHORT",
     "open_ms": 1796415053328,
@@ -2388,7 +2465,8 @@
     "hold_min": 155.1,
     "mfe_r": 4.913,
     "mae_r": 0.0,
-    "features": {}
+    "features": {},
+    "legacy_id": "L1796415053"
   },
   {
     "id": "T1",
@@ -2447,7 +2525,7 @@
     }
   },
   {
-    "id": "T1",
+    "id": "T1-MANA_USDT-1796463060898",
     "symbol": "mana_usdt",
     "side": "SHORT",
     "open_ms": 1796463060898,
@@ -2494,7 +2572,8 @@
       "close_loc": 0.61,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
     "id": "T2",
@@ -2547,7 +2626,7 @@
     }
   },
   {
-    "id": "T1",
+    "id": "T1-CRV_USDT-1796463329790",
     "symbol": "crv_usdt",
     "side": "SHORT",
     "open_ms": 1796463329790,
@@ -2594,10 +2673,11 @@
       "close_loc": 0.7,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T1",
+    "id": "T1-DOGE_USDT-1796467243991",
     "symbol": "doge_usdt",
     "side": "SHORT",
     "open_ms": 1796467243991,
@@ -2650,10 +2730,11 @@
       "close_loc": 0.99,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T2",
+    "id": "T2-ADA_USDT-1796467243991",
     "symbol": "ada_usdt",
     "side": "SHORT",
     "open_ms": 1796467243991,
@@ -2706,10 +2787,11 @@
       "close_loc": 0.95,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T2"
   },
   {
-    "id": "T1",
+    "id": "T1-KAS_USDT-1796434265739",
     "symbol": "kas_usdt",
     "side": "SHORT",
     "open_ms": 1796434265739,
@@ -2762,10 +2844,11 @@
       "close_loc": 0.93,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T1",
+    "id": "T1-WIF_USDT-1796468473769",
     "symbol": "wif_usdt",
     "side": "SHORT",
     "open_ms": 1796468473769,
@@ -2818,10 +2901,11 @@
       "close_loc": 0.67,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T1",
+    "id": "T1-AXS_USDT-1796469344822",
     "symbol": "axs_usdt",
     "side": "SHORT",
     "open_ms": 1796469344822,
@@ -2874,10 +2958,11 @@
       "close_loc": 0.73,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T1",
+    "id": "T1-XRP_USDT-1796481950556",
     "symbol": "xrp_usdt",
     "side": "SHORT",
     "open_ms": 1796481950556,
@@ -2918,10 +3003,11 @@
       "close_loc": 0.97,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T1",
+    "id": "T1-TAO_USDT-1796490940765",
     "symbol": "tao_usdt",
     "side": "SHORT",
     "open_ms": 1796490940765,
@@ -2962,7 +3048,8 @@
       "close_loc": 0.9,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
     "id": "T3",
@@ -3009,7 +3096,7 @@
     }
   },
   {
-    "id": "T1",
+    "id": "T1-INJ_USDT-1796496342133",
     "symbol": "inj_usdt",
     "side": "SHORT",
     "open_ms": 1796496342133,
@@ -3050,10 +3137,11 @@
       "close_loc": 0.76,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
-    "id": "T2",
+    "id": "T2-STX_USDT-1796499061026",
     "symbol": "stx_usdt",
     "side": "SHORT",
     "open_ms": 1796499061026,
@@ -3094,10 +3182,11 @@
       "close_loc": 0.88,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T2"
   },
   {
-    "id": "T1",
+    "id": "T1-TRX_USDT-1796475675104",
     "symbol": "trx_usdt",
     "side": "SHORT",
     "open_ms": 1796475675104,
@@ -3144,7 +3233,8 @@
       "close_loc": 0.79,
       "btc_trend": "BEARISH",
       "sym_trend": "BEARISH"
-    }
+    },
+    "legacy_id": "T1"
   },
   {
     "id": "T4",
