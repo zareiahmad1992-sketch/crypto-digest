@@ -446,6 +446,7 @@ def main():
     os.makedirs(os.path.dirname(args.csv) or ".", exist_ok=True)
     with open(args.csv, "w", newline="", encoding="utf-8") as handle:
         fields = ["symbol", "side", "trigger_ms", "entry_ms", "close_ms", "r_net", "r_gross", "fee_r",
+                  "fee_cost_r", "slippage_cost_r", "funding_reserve_r", "funding_cost_r", "funding_source",
                   "exit_reason", "score", "confirmations", "available", "ratio", "rsi",
                   "vol_ratio", "ext_atr", "atr_pct", "stop_pct", "close_loc", "btc_trend",
                   "sym_trend", "macd_histogram", "ichimoku_cloud"]
