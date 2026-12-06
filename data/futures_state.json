@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 4,
+  "counter": 5,
   "cooldowns": {
     "trx_usdt": 1796535973128
   },
@@ -9,7 +9,8 @@
     "inj_usdt": 1796495400000,
     "stx_usdt": 1796498100000,
     "axs_usdt": 1796499000000,
-    "fil_usdt": 1796531400000
+    "fil_usdt": 1796531400000,
+    "render_usdt": 1796531400000
   },
   "outbox": []
 }
