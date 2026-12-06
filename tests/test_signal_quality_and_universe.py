@@ -56,6 +56,12 @@ class FocusUniverseTests(unittest.TestCase):
             "confluence_score": 70, "gate_reasons": [],
         }))
 
+    def test_failed_soft_gate_is_graded_c_even_with_high_score(self):
+        self.assertEqual(fa.signal_grade({
+            "confirmation_count": 5, "available_confirmation_count": 5,
+            "confluence_score": 99, "gate_reasons": ["volume"],
+        }), "C")
+
     def test_missing_core_quality_gate_blocks_entry_even_if_score_is_high(self):
         self.assertFalse(fa.is_high_quality_signal({
             "confirmation_count": 5, "available_confirmation_count": 5,
