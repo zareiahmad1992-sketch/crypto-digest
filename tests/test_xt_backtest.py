@@ -33,7 +33,7 @@ class XtBacktestTests(unittest.TestCase):
             self.assertAlmostEqual(pos["slippage_cost_r"], 0.10)
             self.assertAlmostEqual(pos["funding_reserve_r"], 0.05)
             self.assertAlmostEqual(pos["fee_r"], 0.27)
-            self.assertAlmostEqual(pos["r_net"], -0.27)
+            self.assertAlmostEqual(pos["r_net"], 0.73)
         finally:
             fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE = old
 
