@@ -47,7 +47,12 @@ ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
 RSI_LONG = (50.0, 72.0)
 RSI_SHORT = (28.0, 50.0)
 VOL_MULT = 1.2
-MIN_CONFIRMATIONS = max(0, min(9, int(os.getenv("MIN_CONFIRMATIONS", "5"))))
+MIN_CORE_CONFIRMATIONS = 4
+MIN_CONFLUENCE_SCORE = 75
+AVAILABLE_CONFIRMATION_RATIO = 0.75
+SYMBOL_MIN_SAMPLE = 30
+FOCUS_SYMBOL_COUNT = 6
+FOCUS_LOOKBACK_DAYS = 90
 MAX_EXT_ATR = 1.5
 CLOSE_LOC_MIN = 0.6
 STOP_ATR_MULT = 1.5
@@ -72,18 +77,14 @@ PULSE_INTERVAL_SEC = 900  # Send an operational heartbeat at least every 15 minu
 API_RATE_PER_SEC = 8.0
 WORKERS = 4
 
-SYMBOLS = [
-    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt", "doge_usdt",
-    "ada_usdt", "avax_usdt", "sui_usdt", "near_usdt", "apt_usdt", "link_usdt",
-    "arb_usdt", "op_usdt", "sei_usdt", "fet_usdt", "render_usdt", "tao_usdt",
-    "1000pepe_usdt", "wif_usdt", "dot_usdt", "inj_usdt", "tia_usdt", "wld_usdt",
-    "arkm_usdt", "io_usdt", "ondo_usdt", "bome_usdt", "1000bonk_usdt",
-    "1000shib_usdt", "1000floki_usdt", "pendle_usdt", "ltc_usdt", "bch_usdt",
-    "etc_usdt", "fil_usdt", "atom_usdt", "trx_usdt", "xlm_usdt", "hbar_usdt",
-    "kas_usdt", "stx_usdt", "crv_usdt", "aave_usdt", "uni_usdt", "snx_usdt",
-    "gala_usdt", "sand_usdt", "mana_usdt", "chz_usdt", "axs_usdt", "ldo_usdt",
-    "ena_usdt", "jup_usdt", "strk_usdt",
+# Focus on liquid, established XT USDT perpetuals in both market regimes.
+# Per-symbol 1H trend must still agree with BTC's 1H regime before a setup is valid.
+CORE_SYMBOLS = [
+    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt",
+    "xrp_usdt", "doge_usdt", "ada_usdt", "link_usdt",
+    "avax_usdt", "ltc_usdt", "bch_usdt", "trx_usdt",
 ]
+SYMBOLS = CORE_SYMBOLS
 
 XT_API_BASE = "https://fapi.xt.com"
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
@@ -124,9 +125,59 @@ def tehran_day_start_ms() -> int:
     t = tehran_now().replace(hour=0, minute=0, second=0, microsecond=0)
     return int(t.timestamp() * 1000)
 
-def display_confirmation_threshold(daily_limit_breached: bool) -> int:
-    """Use a stricter display threshold after the daily loss limit is breached."""
-    return 7 if daily_limit_breached else MIN_CONFIRMATIONS
+def display_confirmation_threshold(daily_limit_breached: bool = False, available: int = 9) -> int:
+    """Require at least four core checks and 75% of checks that have valid data."""
+    return max(MIN_CORE_CONFIRMATIONS, math.ceil(max(0, available) * AVAILABLE_CONFIRMATION_RATIO))
+
+def confirmation_quality(flags: list) -> tuple:
+    """Return passed, available and required counts; None means unavailable, not failed."""
+    available = sum(flag is not None for flag in flags)
+    passed = sum(flag is True for flag in flags)
+    required = display_confirmation_threshold(available=available)
+    return passed, available, required
+
+def is_high_quality_signal(features: dict) -> bool:
+    """Only display strong setups; unavailable optional data is excluded from denominator."""
+    passed = int(features.get("confirmation_count", 0))
+    required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+    score = int(features.get("confluence_score", 0))
+    return passed >= required and score >= MIN_CONFLUENCE_SCORE
+
+def select_focus_symbols(history: list = None, now: int = None) -> list:
+    """Use a stable 12-symbol core until enough per-symbol evidence supports a narrower six."""
+    now = now or now_ms()
+    rows = load_history() if history is None else history
+    cutoff = now - FOCUS_LOOKBACK_DAYS * 86_400_000
+    by_symbol = {}
+    for trade in rows:
+        if not isinstance(trade, dict) or "r_net" not in trade:
+            continue
+        close_ms = int(trade.get("close_ms") or 0)
+        symbol = str(trade.get("symbol") or "").lower()
+        if close_ms < cutoff or close_ms > now or not symbol:
+            continue
+        by_symbol.setdefault(symbol, []).append((close_ms, float(trade["r_net"])))
+    qualified = []
+    for symbol in CORE_SYMBOLS:
+        trades = sorted(by_symbol.get(symbol, []))
+        if len(trades) < SYMBOL_MIN_SAMPLE:
+            continue
+        rs = [r for _, r in trades]
+        gains = sum(r for r in rs if r > 0)
+        losses = -sum(r for r in rs if r < 0)
+        pf = gains / losses if losses > 0 else (float("inf") if gains > 0 else 0.0)
+        expectancy = sum(rs) / len(rs)
+        equity = peak = drawdown = 0.0
+        for value in rs:
+            equity += value
+            peak = max(peak, equity)
+            drawdown = max(drawdown, peak - equity)
+        if expectancy > 0 and pf >= 1.2 and drawdown <= 8.0:
+            qualified.append((expectancy, pf, -drawdown, len(rs), symbol))
+    if len(qualified) < FOCUS_SYMBOL_COUNT:
+        return list(CORE_SYMBOLS)
+    qualified.sort(reverse=True)
+    return [row[-1] for row in qualified[:FOCUS_SYMBOL_COUNT]]
 
 def daily_loss_status(state: dict, history: list = None, now: int = None) -> tuple:
     """Latch the daily loss lock until the next Tehran calendar day."""
@@ -384,7 +435,7 @@ def append_signal_archive(setup: dict):
             "status": "research_candidate_not_execution",
             "display_eligible": bool(setup.get("display_eligible", False)),
             "daily_limit_breached": bool(setup.get("daily_limit_breached", False)),
-            "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CONFIRMATIONS)),
+            "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CORE_CONFIRMATIONS)),
         }
         os.makedirs(DATA_DIR, exist_ok=True)
         with open(SIGNAL_ARCHIVE_FILE, "a", encoding="utf-8") as f:
@@ -761,18 +812,21 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
     if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
         confluence_score += 5
+    oi_value = cg_metrics.get("open_interest_usd")
+    spread_value = tabdeal_metrics.get("spread_bps")
+    imbalance_value = tabdeal_metrics.get("depth_imbalance")
     confirmation_flags = [
         vol_ratio >= 1.5,
         abs(rsi - ((rlo + rhi) / 2)) <= 8,
         bool(macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0))),
-        bool(ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below"))),
+        (long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below") if ichi else None,
         loc >= 0.75,
-        float(cg_metrics.get("open_interest_usd") or 0) > 0,
-        funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)),
-        float(tabdeal_metrics.get("spread_bps") or 9999) <= 8,
-        (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10),
+        float(oi_value) > 0 if oi_value is not None else None,
+        (long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0) if funding_pct is not None else None,
+        float(spread_value) <= 8 if spread_value is not None else None,
+        ((long and float(imbalance_value) >= 0.10) or ((not long) and float(imbalance_value) <= -0.10)) if imbalance_value is not None else None,
     ]
-    confirmation_count = sum(bool(flag) for flag in confirmation_flags)
+    confirmation_count, available_confirmation_count, required_confirmation_count = confirmation_quality(confirmation_flags)
 
     # Keep structurally valid candidates even when confirmation count is low.
     # Visibility thresholds are applied later; research archiving must not lose them.
@@ -824,6 +878,8 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "tabdeal": tabdeal_metrics,
             "confluence_score": min(100, confluence_score),
             "confirmation_count": confirmation_count,
+            "available_confirmation_count": available_confirmation_count,
+            "required_confirmation_count": required_confirmation_count,
         },
     }
     return setup, "ok"
@@ -966,7 +1022,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
         f"⚡️ <b>{head}</b>",
-        ("⚠️ <b>سیگنال استثنایی پس از عبور از حد ضرر روزانه</b> — فقط برای بررسی و تصمیم‌گیری دستی؛ اجرای خودکار غیرفعال است." if setup.get("daily_limit_breached") else ""),
+        ("ℹ️ حد ضرر روزانه لمس شده؛ این سیگنال فقط به‌دلیل عبور از فیلتر کیفیت ثابت سیستم نمایش داده شده است." if setup.get("daily_limit_breached") else ""),
         f"🪙 <b>{disp(setup['symbol'])}</b>   🏷 {L(tid)}",
         "━━━━━━━━━━━━━━━━━━",
         f"📍 ورود: <code>{fmt_price(setup['entry'])}</code>",
@@ -980,7 +1036,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
-        f"فیلتر کیفیت: حداقل {MIN_CONFIRMATIONS}/9 تأییدیه | سقف اهرم محاسباتی {MAX_LEVERAGE}x. مارجین و لیکوییدیشن Cross تضمین‌شده نیست؛ اجرای زنده قفل است.",
+        f"فیلتر کیفیت: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} شاخص موجود (حداقل {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)}) و امتیاز حداقل {MIN_CONFLUENCE_SCORE}/100 | سقف اهرم محاسباتی {MAX_LEVERAGE}x. اجرای زنده قفل است.",
         f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
         f"🧩 شاخص‌های تأییدی: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
@@ -1188,7 +1244,8 @@ def rank_setup_candidates(setups: list) -> list:
 
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
     now = now_ms()
-    cand = [s for s in SYMBOLS if s not in positions]
+    focus_symbols = select_focus_symbols()
+    cand = [s for s in focus_symbols if s not in positions]
     todo = []
     for s in cand:
         if state["cooldowns"].get(s, 0) > now:
@@ -1228,12 +1285,14 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
 
     # Archive every structurally valid candidate before applying Telegram visibility rules.
     # This research archive is independent from the displayed/simulated signal list.
-    visible_threshold = display_confirmation_threshold(daily_locked)
     for setup in setups:
-        confirmations = int(setup.get("features", {}).get("confirmation_count", 0))
+        features = setup.get("features", {})
+        confirmations = int(features.get("confirmation_count", 0))
+        available = int(features.get("available_confirmation_count", 0))
+        required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
         setup["daily_limit_breached"] = bool(daily_locked)
-        setup["display_confirmation_threshold"] = visible_threshold
-        setup["display_eligible"] = confirmations >= visible_threshold
+        setup["display_confirmation_threshold"] = required
+        setup["display_eligible"] = is_high_quality_signal(features)
         if can_persist:
             append_signal_archive(setup)
 

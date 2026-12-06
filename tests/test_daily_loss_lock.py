@@ -12,10 +12,11 @@ def ms(value):
 
 
 class DailyLossLockTests(unittest.TestCase):
-    def test_daily_limit_changes_visibility_threshold_not_monitoring(self):
-        self.assertEqual(fa.display_confirmation_threshold(False), fa.MIN_CONFIRMATIONS)
-        self.assertEqual(fa.display_confirmation_threshold(True), 7)
-        self.assertTrue(fa.display_confirmation_threshold(True) > 6)
+    def test_quality_threshold_is_fixed_by_available_data_not_daily_loss(self):
+        self.assertEqual(fa.display_confirmation_threshold(False, available=9), 7)
+        self.assertEqual(fa.display_confirmation_threshold(True, available=9), 7)
+        self.assertEqual(fa.display_confirmation_threshold(available=5), 4)
+        self.assertEqual(fa.display_confirmation_threshold(available=6), 5)
 
     def test_loss_limit_latches_even_after_later_recovery(self):
         now = datetime(2026, 12, 6, 12, 0, tzinfo=TEHRAN)
