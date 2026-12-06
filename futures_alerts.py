@@ -1164,8 +1164,9 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
-        f"فیلتر کیفیت: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} شاخص موجود (حداقل {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)}) و امتیاز حداقل {MIN_CONFLUENCE_SCORE}/100 | سقف اهرم محاسباتی {MAX_LEVERAGE}x. اجرای زنده قفل است.",
-        f"🏅 درجه کیفیت سیگنال: {signal_grade(f)} | امتیاز هم‌گرایی: {f.get('confluence_score', 0)}/100",
+        f"فیلتر هم‌گرایی: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} شاخص موجود (حداقل {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)}) و امتیاز حداقل {MIN_CONFLUENCE_SCORE}/100 | سقف اهرم محاسباتی {MAX_LEVERAGE}x.",
+        "⚠️ بک‌تست ۹۰روزه XT فعلاً بازده خالص مثبت را تأیید نکرده است؛ درجه A/A+ فقط هم‌گرایی تکنیکال است، نه احتمال برد یا تضمین سود. سفارش واقعی غیرفعال است.",
+        f"🏅 درجه هم‌گرایی تکنیکال: {signal_grade(f)} | امتیاز: {f.get('confluence_score', 0)}/100",
         f"🧩 تأییدیه‌های معتبر: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} | حداقل لازم: {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)} | اولویت: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)}",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
@@ -1348,7 +1349,7 @@ def manage_positions(positions: dict, state: dict, btc_trend: str, live_prices: 
     return changed
 
 def rank_setup_candidates(setups: list) -> list:
-    """Order simultaneous candidates by confluence, confirmations and freshness."""
+    """Rank eligible entries only; rejected candidates must never leak into Plan B."""
     ranked = sorted(setups, key=lambda s: (
         s["features"].get("confluence_score", 0),
         s["features"].get("confirmation_count", 0),
@@ -1356,13 +1357,16 @@ def rank_setup_candidates(setups: list) -> list:
         -s.get("trigger_age_min", 999),
         -s["features"].get("stop_pct", 100),
     ), reverse=True)
-    for rank, setup in enumerate(ranked, start=1):
-        setup["selection_rank"] = rank
-        setup["selection_total"] = len(ranked)
+    eligible = [setup for setup in ranked if setup.get("display_eligible", True)]
+    for setup in ranked:
+        setup["selection_rank"] = None
+        setup["selection_total"] = len(eligible)
         setup["plan_b"] = None
-    if len(ranked) > 1:
-        backup = ranked[1]
-        ranked[0]["plan_b"] = {
+    for rank, setup in enumerate(eligible, start=1):
+        setup["selection_rank"] = rank
+    if len(eligible) > 1:
+        backup = eligible[1]
+        eligible[0]["plan_b"] = {
             "symbol": backup["symbol"], "side": backup["side"],
             "score": backup["features"].get("confluence_score", 0),
             "confirmations": backup["features"].get("confirmation_count", 0),
@@ -1424,7 +1428,6 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             if kl:
                 market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
 
-    setups = rank_setup_candidates(setups)
     for setup in setups:
         features = setup.get("features", {})
         setup["grade"] = signal_grade(features)
@@ -1439,6 +1442,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         if can_persist:
             append_signal_archive(setup)
 
+    setups = rank_setup_candidates(setups)
     hidden = sum(1 for setup in setups if not setup.get("display_eligible"))
     if hidden:
         diag_counts["below_display_threshold"] = hidden
