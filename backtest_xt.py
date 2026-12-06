@@ -233,7 +233,8 @@ def portfolio_filter(trades, candles, max_positions=2):
 
 
 def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train, candles=None):
-    profiles = ["A", "A_plus"]  # B_watch is diagnostic only and can never be selected for trading.\n    windows, cursor = [], start_ms + train_days * 86_400_000
+    profiles = ["A", "A_plus"]  # B_watch is diagnostic only and can never be selected for trading.
+    windows, cursor = [], start_ms + train_days * 86_400_000
     while cursor + test_days * 86_400_000 <= end_ms:
         train_start = cursor - train_days * 86_400_000
         test_end = cursor + test_days * 86_400_000
