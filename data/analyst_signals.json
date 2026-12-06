@@ -178,5 +178,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T07:40:42.946952+00:00"
+  },
+  {
+    "key": "940928dbdd44729fd3391fd46ac9e8e12e919656d4d54a0db1af971ac39f9167",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3065",
+    "url": "https://t.me/vebinar1404/3065",
+    "published_text": "خب سلام عزیزان دل\nچطورید خوبید؟",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:01:12.582558+00:00"
+  },
+  {
+    "key": "d04e2bb53ea566c17d79a0715b1742ae8b471aeff81b0afe2a5f7e1a26e44990",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3066",
+    "url": "https://t.me/vebinar1404/3066",
+    "published_text": "BTC\nروند بیت از نظر من\nاین روند به این قدرت که نزولی هست به نظرتون به این سرعت ریجکت میشه؟\nعدد 40 هزار دلار عدد روانیه میریزه",
+    "extracted": {
+      "symbol": "BTC",
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 30,
+      "candidate": false,
+      "field_count": 2,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T08:01:15.152205+00:00"
   }
 ]
