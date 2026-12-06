@@ -358,5 +358,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T08:41:14.166774+00:00"
+  },
+  {
+    "key": "64280cfa047a9a24b51f6dc7135579a91b864e10efafe1da0b310d90db26a14b",
+    "channel": "bitfa",
+    "post_id": "bitfa/26056",
+    "url": "https://t.me/bitfa/26056",
+    "published_text": "ایلان ماسک معتقد است که بیت‌کوین از امنیت بسیار بالایی برخوردار است. این موضوع احتمال هدفمند بودن موج اخیر اخبار منفی را پررنگ‌تر می‌کند؛\nموجی که شاید با هدف ایجاد ترس در بازار و فراهم کردن فرصت خرید بیت‌کوین در قیمت‌های پایین‌تر شکل گرفته باشد.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T09:05:33.420849+00:00"
   }
 ]
