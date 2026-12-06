@@ -102,7 +102,8 @@ def pullback_entry(candidate, rows, max_wait=4, tolerance_atr=0.25):
 
 def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
-                    tp1_fraction=0.5, move_be=True, trailing_after_tp2=False):
+                    tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
+                    max_hold_hours=None):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
@@ -119,7 +120,8 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     reason = "TIME_EXIT"
     exit_value = None
     future = [r for r in rows if r["time"] >= candidate["entry_ms"]]
-    end_ms = candidate["entry_ms"] + fa.MAX_HOLD_HOURS * 3_600_000
+    hold_hours = fa.MAX_HOLD_HOURS if max_hold_hours is None else float(max_hold_hours)
+    end_ms = candidate["entry_ms"] + hold_hours * 3_600_000
     for c in future:
         if c["time"] >= end_ms:
             break
