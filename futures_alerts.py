@@ -1335,10 +1335,6 @@ def main():
         paused = f"روند بیت‌کوین خنثی ({btc_trend})"
     elif not news_ok:
         paused = "سپر اخبار فعال"
-    elif len(positions) >= MAX_OPEN_POSITIONS:
-        paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
-    elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
-        paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
 
     diag_counts = {}
     if CAPITAL_USD <= 0:
