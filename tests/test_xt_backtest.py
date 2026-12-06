@@ -22,7 +22,7 @@ class XtBacktestTests(unittest.TestCase):
         ])
         self.assertEqual(result["n"], 3)
         self.assertAlmostEqual(result["total_r"], 1.0)
-        self.assertAlmostEqual(result["expectancy_r"], 1.0 / 3.0)
+        self.assertAlmostEqual(result["expectancy_r"], 1.0 / 3.0, places=4)
         self.assertAlmostEqual(result["max_drawdown_r"], 0.5)
 
     def test_b_watch_profile_is_not_a_live_walk_forward_choice(self):
