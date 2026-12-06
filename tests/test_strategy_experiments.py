@@ -1,0 +1,58 @@
+import unittest
+
+from strategy_experiments import adx, atr, pullback_entry, simulate_custom
+
+
+class StrategyExperimentTests(unittest.TestCase):
+    def candles(self, closes):
+        rows = []
+        for i, close in enumerate(closes):
+            rows.append({"time": i * 900000, "open": close - 0.5, "high": close + 1.0,
+                         "low": close - 1.0, "close": close, "volume": 100.0})
+        return rows
+
+    def test_adx_requires_enough_closed_candles(self):
+        self.assertIsNone(adx(self.candles(list(range(20)))))
+        value = adx(self.candles([100 + i * 2 for i in range(80)]))
+        self.assertIsNotNone(value)
+        self.assertGreaterEqual(value, 0)
+        self.assertLessEqual(value, 100)
+
+    def test_atr_is_positive(self):
+        value = atr(self.candles([100 + i for i in range(30)]))
+        self.assertGreater(value, 0)
+
+    def test_pullback_enters_after_reclaim_not_on_signal_candle(self):
+        rows = [
+            {"time": 0, "open": 100, "high": 102, "low": 99, "close": 101, "volume": 1},
+            {"time": 900000, "open": 101, "high": 102, "low": 99, "close": 100.5, "volume": 1},
+            {"time": 1800000, "open": 100.5, "high": 103, "low": 100, "close": 102, "volume": 1},
+            {"time": 2700000, "open": 102.5, "high": 104, "low": 102, "close": 103, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 101, "ema20_15m": 101,
+                     "atr_15m": 1.0}
+        result = pullback_entry(candidate, rows, max_wait=3)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["entry_ms"], 2700000)
+        self.assertEqual(result["entry"], 102.5)
+        self.assertEqual(result["entry_type"], "EMA20_PULLBACK")
+
+    def test_custom_simulator_accounts_for_costs_and_atr_stop(self):
+        rows = [
+            {"time": 900000, "open": 100, "high": 101, "low": 99.5, "close": 100.5, "volume": 1},
+            {"time": 1800000, "open": 100.5, "high": 102.5, "low": 100.2, "close": 102, "volume": 1},
+            {"time": 2700000, "open": 102, "high": 104, "low": 101.5, "close": 103.5, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
+        result = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.5,
+                                 tp1_r=1.0, tp2_r=2.0, tp3_r=3.0)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["stop_atr_mult"], 1.5)
+        self.assertGreater(result["fee_r"], 0)
+        self.assertLess(result["r_net"], result["r_gross"])
+
+
+if __name__ == "__main__":
+    unittest.main()
