@@ -142,7 +142,7 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
             while funding_index < len(funding_events) and funding_events[funding_index]["time"] <= c["time"]:
                 event = funding_events[funding_index]
                 if candidate["entry_ms"] < event["time"] and event["time"] <= end_ms:
-                    funding_cost_r += sign * float(event["funding_rate"]) * entry * remaining / distance * cost_multiplier
+                    funding_cost_r += sign * float(event["funding_rate"]) * float(c["open"]) * remaining / distance * cost_multiplier
                 funding_index += 1
         hi, lo = c["high"], c["low"]
         stop_hit = lo <= sl if side == "LONG" else hi >= sl
