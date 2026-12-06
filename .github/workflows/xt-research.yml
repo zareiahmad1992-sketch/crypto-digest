@@ -1,0 +1,87 @@
+name: XT Historical Research and Walk-Forward Backtest
+
+on:
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Historical days to fetch
+        required: false
+        default: "90"
+      symbols:
+        description: Maximum liquid XT USDT-M perpetuals
+        required: false
+        default: "50"
+  schedule:
+    - cron: "20 3 * * 1"
+  push:
+    branches: [main]
+    paths:
+      - "futures_alerts.py"
+      - "backtest_xt.py"
+      - "evaluate_signal_archive.py"
+      - "tests/test_xt_backtest.py"
+      - ".github/workflows/xt-research.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: shared-data-state
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      ACCOUNT_EQUITY_USD: "200"
+      MAX_SCAN_SYMBOLS: "50"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Replay archived candidates
+        run: python evaluate_signal_archive.py --lookback-days 180
+      - name: Run XT 15m / 1h walk-forward backtest
+        env:
+          DAYS: ${{ github.event.inputs.days || '90' }}
+          SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
+        run: |
+          python backtest_xt.py --days "$DAYS" --symbols "$SYMBOLS" --train-days 45 --test-days 15
+      - name: Persist replayed candidate outcomes
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "xt-research-bot"
+          git config user.email "xt-research-bot@users.noreply.github.com"
+          git add data/signal_archive.jsonl
+          if git diff --staged --quiet; then
+            echo "No new candidate outcomes to persist."
+            exit 0
+          fi
+          git commit -m "auto: persist XT signal replay outcomes [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "Archived outcomes persisted."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not persist XT signal replay outcomes"
+          exit 1
+      - name: Upload research report and candidate outcomes
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-walk-forward-research-${{ github.run_number }}
+          path: |
+            reports/xt_walk_forward.json
+            reports/xt_trades.csv
+            data/signal_archive.jsonl
+          if-no-files-found: warn
+          retention-days: 30

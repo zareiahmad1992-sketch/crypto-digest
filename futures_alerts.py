@@ -42,7 +42,7 @@ if TRADING_MODE not in {"manual", "semi_auto", "auto"}:
 AUTO_EXECUTION_ENABLED = False
 MAKER_FEE = 0.0002
 TAKER_FEE = 0.0006
-ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
+ROUNDTRIP_FEE = 2.0 * TAKER_FEE  # conservative market-entry + market-exit assumption
 
 RSI_LONG = (50.0, 72.0)
 RSI_SHORT = (28.0, 50.0)
@@ -84,7 +84,26 @@ CORE_SYMBOLS = [
     "xrp_usdt", "doge_usdt", "ada_usdt", "link_usdt",
     "avax_usdt", "ltc_usdt", "bch_usdt", "trx_usdt",
 ]
-SYMBOLS = CORE_SYMBOLS
+# Dynamic universe: rank currently tradeable USDT-M perpetuals by 24h turnover.
+# The 55-symbol list is only a fallback if XT's public metadata endpoint is unavailable.
+FALLBACK_SYMBOLS = [
+    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt", "doge_usdt",
+    "ada_usdt", "avax_usdt", "sui_usdt", "near_usdt", "apt_usdt", "link_usdt",
+    "arb_usdt", "op_usdt", "sei_usdt", "fet_usdt", "render_usdt", "tao_usdt",
+    "1000pepe_usdt", "wif_usdt", "dot_usdt", "inj_usdt", "tia_usdt", "wld_usdt",
+    "arkm_usdt", "io_usdt", "ondo_usdt", "bome_usdt", "1000bonk_usdt",
+    "1000shib_usdt", "1000floki_usdt", "pendle_usdt", "ltc_usdt", "bch_usdt",
+    "etc_usdt", "fil_usdt", "atom_usdt", "trx_usdt", "xlm_usdt", "hbar_usdt",
+    "kas_usdt", "stx_usdt", "crv_usdt", "aave_usdt", "uni_usdt", "snx_usdt",
+    "gala_usdt", "sand_usdt", "mana_usdt", "chz_usdt", "axs_usdt", "ldo_usdt",
+    "ena_usdt", "jup_usdt", "strk_usdt",
+]
+SYMBOLS = FALLBACK_SYMBOLS
+MAX_SCAN_SYMBOLS = max(12, min(100, int(os.getenv("MAX_SCAN_SYMBOLS", "50"))))
+MIN_24H_TURNOVER_USDT = max(0.0, float(os.getenv("MIN_24H_TURNOVER_USDT", "250000")))
+CORRELATION_THRESHOLD = max(0.5, min(0.99, float(os.getenv("CORRELATION_THRESHOLD", "0.82"))))
+CORRELATION_MIN_POINTS = 32
+CORRELATION_LOOKBACK = 96
 
 XT_API_BASE = "https://fapi.xt.com"
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
@@ -136,12 +155,104 @@ def confirmation_quality(flags: list) -> tuple:
     required = display_confirmation_threshold(available=available)
     return passed, available, required
 
-def is_high_quality_signal(features: dict) -> bool:
-    """Only display strong setups; unavailable optional data is excluded from denominator."""
+def signal_grade(features: dict) -> str:
+    """Evidence-aware signal badge; B/C remain research/watch only, never entry alerts."""
     passed = int(features.get("confirmation_count", 0))
-    required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+    available = int(features.get("available_confirmation_count", 0))
     score = int(features.get("confluence_score", 0))
-    return passed >= required and score >= MIN_CONFLUENCE_SCORE
+    ratio = passed / available if available else 0.0
+    if score >= 85 and ratio >= 0.85:
+        return "A+"
+    if score >= MIN_CONFLUENCE_SCORE and ratio >= AVAILABLE_CONFIRMATION_RATIO:
+        return "A"
+    if score >= 65 and ratio >= 0.65:
+        return "B"
+    return "C"
+
+def is_high_quality_signal(features: dict) -> bool:
+    """Only A/A+ setups pass; rejected soft gates and missing core checks are never hidden."""
+    return not features.get("gate_reasons") and signal_grade(features) in {"A+", "A"}
+
+def get_liquid_symbols(limit: int = None) -> list:
+    """Discover active USDT-M perpetuals and rank by XT-reported 24h turnover."""
+    limit = limit or MAX_SCAN_SYMBOLS
+    configs = http_get_json(f"{XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
+    tickers = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/tickers", retries=1)
+    config_rows = configs.get("result", []) if isinstance(configs, dict) and configs.get("returnCode") == 0 else []
+    ticker_rows = tickers.get("result", []) if isinstance(tickers, dict) and tickers.get("returnCode") == 0 else []
+    if not isinstance(config_rows, list) or not isinstance(ticker_rows, list) or not ticker_rows:
+        return list(FALLBACK_SYMBOLS[:limit])
+    by_symbol = {}
+    for row in config_rows:
+        if isinstance(row, dict):
+            key = str(row.get("symbol") or row.get("pair") or "").lower()
+            if key:
+                by_symbol[key] = row
+    ranked = []
+    for row in ticker_rows:
+        if not isinstance(row, dict):
+            continue
+        symbol = str(row.get("s") or row.get("symbol") or "").lower()
+        cfg = by_symbol.get(symbol, {})
+        if not symbol.endswith("_usdt"):
+            continue
+        contract_type = str(cfg.get("contractType") or "").lower()
+        quote = str(cfg.get("quoteCoin") or "usdt").lower()
+        if contract_type and contract_type not in {"perpetual", "perpetual_contract"}:
+            continue
+        if quote != "usdt" or cfg.get("tradeSwitch") is False:
+            continue
+        try:
+            turnover = float(row.get("v") or 0.0)
+        except (TypeError, ValueError):
+            continue
+        if turnover < MIN_24H_TURNOVER_USDT:
+            continue
+        ranked.append((turnover, symbol))
+    ranked.sort(reverse=True)
+    selected = [symbol for _, symbol in ranked[:limit]]
+    if not selected:
+        return list(FALLBACK_SYMBOLS[:limit])
+    if "btc_usdt" not in selected and "btc_usdt" in by_symbol:
+        selected = (["btc_usdt"] + selected)[:limit]
+    print(f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals ranked by 24h turnover")
+    return selected
+
+def _pearson(x: list, y: list) -> float:
+    if len(x) != len(y) or len(x) < CORRELATION_MIN_POINTS:
+        return 0.0
+    mx, my = sum(x) / len(x), sum(y) / len(y)
+    dx, dy = [v - mx for v in x], [v - my for v in y]
+    denom = math.sqrt(sum(v * v for v in dx) * sum(v * v for v in dy))
+    return sum(a * b for a, b in zip(dx, dy)) / denom if denom else 0.0
+
+def directional_return_correlation(a: list, b: list, side_a: str, side_b: str) -> float:
+    """Correlation of signed returns on identical candle timestamps."""
+    ma = {int(k["time"]): float(k["close"]) for k in a if float(k.get("close", 0)) > 0}
+    mb = {int(k["time"]): float(k["close"]) for k in b if float(k.get("close", 0)) > 0}
+    common = sorted(set(ma) & set(mb))
+    if len(common) < CORRELATION_MIN_POINTS + 1:
+        return 0.0
+    ra = [ma[t2] / ma[t1] - 1.0 for t1, t2 in zip(common, common[1:])]
+    rb = [mb[t2] / mb[t1] - 1.0 for t1, t2 in zip(common, common[1:])]
+    corr = _pearson(ra[-CORRELATION_LOOKBACK:], rb[-CORRELATION_LOOKBACK:])
+    sa = 1 if side_a == "LONG" else -1
+    sb = 1 if side_b == "LONG" else -1
+    return corr * sa * sb
+
+def correlated_with_open_positions(setup: dict, positions: dict, series: dict) -> tuple:
+    """Block an entry that adds a highly correlated same-direction risk cluster."""
+    candidate = series.get(setup["symbol"], [])
+    if not candidate:
+        return False, None
+    for symbol, pos in positions.items():
+        other = series.get(symbol, [])
+        if not other:
+            continue
+        corr = directional_return_correlation(candidate, other, setup["side"], pos.get("side", "LONG"))
+        if corr >= CORRELATION_THRESHOLD:
+            return True, (symbol, round(corr, 3))
+    return False, None
 
 def select_focus_symbols(history: list = None, now: int = None) -> list:
     """Use a stable 12-symbol core until enough per-symbol evidence supports a narrower six."""
@@ -439,7 +550,10 @@ def append_signal_archive(setup: dict):
             "features": setup.get("features", {}),
             "sizing": setup.get("sizing", {}),
             "status": "research_candidate_not_execution",
+            "grade": signal_grade(setup.get("features", {})),
             "display_eligible": bool(setup.get("display_eligible", False)),
+            "correlation_blocked": bool(setup.get("features", {}).get("correlation_blocked", False)),
+            "correlation_with": setup.get("features", {}).get("correlation_with"),
             "daily_limit_breached": bool(setup.get("daily_limit_breached", False)),
             "display_confirmation_threshold": int(setup.get("display_confirmation_threshold", MIN_CORE_CONFIRMATIONS)),
         }
@@ -745,7 +859,7 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
     }
 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
-                   now: int = None, diag: dict = None):
+                   now: int = None, diag: dict = None, research_mode: bool = False):
     diag = diag if diag is not None else {}
     now = now or now_ms()
     if len(kl15_closed) < 60:
@@ -791,14 +905,17 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         rlo, rhi = RSI_SHORT
         loc = (trig["high"] - c) / rng if rng > 0 else 0.0
         ext = (ema20 - c) / atr
+    gate_reasons = []
     if not (rlo <= rsi <= rhi):
-        return None, "rsi"
+        gate_reasons.append("rsi")
     if vol_ratio < VOL_MULT:
-        return None, "volume"
+        gate_reasons.append("volume")
     if ext > MAX_EXT_ATR:
-        return None, "extended"
+        gate_reasons.append("extended")
     if loc < CLOSE_LOC_MIN:
-        return None, "weak_close"
+        gate_reasons.append("weak_close")
+    if gate_reasons and not research_mode:
+        return None, gate_reasons[0]
 
     # Rank only after trigger direction, RSI, volume and candle-close location are known.
     confluence_score = 20
@@ -886,9 +1003,12 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "confirmation_count": confirmation_count,
             "available_confirmation_count": available_confirmation_count,
             "required_confirmation_count": required_confirmation_count,
+            "gate_reasons": gate_reasons,
         },
     }
-    return setup, "ok"
+    if gate_reasons and not research_mode:
+        return None, gate_reasons[0]
+    return setup, gate_reasons[0] if gate_reasons else "ok"
 
 def _close_remaining(pos: dict, px: float, reason: str, t_ms: int):
     sign = 1 if pos["side"] == "LONG" else -1
@@ -1043,8 +1163,8 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
         f"فیلتر کیفیت: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} شاخص موجود (حداقل {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)}) و امتیاز حداقل {MIN_CONFLUENCE_SCORE}/100 | سقف اهرم محاسباتی {MAX_LEVERAGE}x. اجرای زنده قفل است.",
-        f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
-        f"🧩 شاخص‌های تأییدی: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
+        f"🏅 درجه کیفیت سیگنال: {signal_grade(f)} | امتیاز هم‌گرایی: {f.get('confluence_score', 0)}/100",
+        f"🧩 تأییدیه‌های معتبر: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} | حداقل لازم: {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)} | اولویت: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)}",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
@@ -1250,35 +1370,39 @@ def rank_setup_candidates(setups: list) -> list:
 
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
     now = now_ms()
-    focus_symbols = select_focus_symbols()
-    cand = [s for s in focus_symbols if s not in positions]
+    focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
+    cand = [sym for sym in focus_symbols if sym not in positions]
     todo = []
-    for s in cand:
-        if state["cooldowns"].get(s, 0) > now:
+    for sym in cand:
+        if state["cooldowns"].get(sym, 0) > now:
             diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
         else:
-            todo.append(s)
+            todo.append(sym)
     trend_cache = {"btc_usdt": btc_trend}
 
     def work(sym):
         try:
             kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
-
             def trend_fn():
                 if sym not in trend_cache:
                     trend_cache[sym] = get_1h_trend(sym)
                 return trend_cache[sym]
-            setup, reason = evaluate_setup(sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now)
-            return sym, setup, reason
-        except Exception as e:
-            print(f"[ERROR] scan {sym}: {e}")
-            return sym, None, "no_data"
+            setup, reason = evaluate_setup(
+                sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now,
+                research_mode=True,
+            )
+            return sym, setup, reason, kl
+        except Exception as exc:
+            print(f"[ERROR] scan {sym}: {type(exc).__name__}")
+            return sym, None, "no_data", []
 
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         results = list(ex.map(work, todo))
 
-    setups = []
-    for sym, setup, reason in results:
+    setups, market_series = [], {}
+    for sym, setup, reason, kl in results:
+        if kl:
+            market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
         if setup:
             if state["last_signal"].get(sym) == setup["trigger_time"]:
                 diag_counts["dup"] = diag_counts.get("dup", 0) + 1
@@ -1287,18 +1411,29 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups = rank_setup_candidates(setups)
 
-    # Archive every structurally valid candidate before applying Telegram visibility rules.
-    # This research archive is independent from the displayed/simulated signal list.
+    # Pull the same return window for already-open paper positions before admitting
+    # another position that would duplicate the portfolio's directional market risk.
+    if positions:
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            active_rows = list(ex.map(lambda sym: (sym, closed_only(get_klines(sym, "15m", 100), "15m", now)),
+                                      list(positions.keys())))
+        for sym, kl in active_rows:
+            if kl:
+                market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
+
+    setups = rank_setup_candidates(setups)
     for setup in setups:
         features = setup.get("features", {})
-        confirmations = int(features.get("confirmation_count", 0))
-        available = int(features.get("available_confirmation_count", 0))
-        required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+        setup["grade"] = signal_grade(features)
+        blocked, detail = correlated_with_open_positions(setup, positions, market_series)
+        features["correlation_blocked"] = bool(blocked)
+        features["correlation_with"] = detail
+        setup["display_eligible"] = is_high_quality_signal(features) and not blocked
         setup["daily_limit_breached"] = bool(daily_locked)
-        setup["display_confirmation_threshold"] = required
-        setup["display_eligible"] = is_high_quality_signal(features)
+        setup["display_confirmation_threshold"] = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+        if blocked:
+            diag_counts["correlation"] = diag_counts.get("correlation", 0) + 1
         if can_persist:
             append_signal_archive(setup)
 
@@ -1308,10 +1443,8 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
 
     changed = False
-    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
+    full_risk = sum(1 for pos in positions.values() if pos.get("stage") == "OPEN")
     slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    # After the daily loss threshold, strong signals remain visible even when
-    # simulated-position slots are full; they stay in the research archive only.
     display_slots = MAX_NEW_PER_RUN if daily_locked else max(0, slots)
     for setup in display_setups[:display_slots]:
         sym = setup["symbol"]
