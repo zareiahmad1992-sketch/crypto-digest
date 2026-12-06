@@ -154,7 +154,7 @@ def main():
         if int(row.get("trigger_time") or 0) < start_cutoff:
             skipped += 1
             continue
-        if row.get("outcome") and not args.force:
+        if row.get("replay", {}).get("status") == "replayed" and not args.force:
             continue
         result = replay(row, end_ms, fee_rates.get(str(row.get('symbol') or '').lower(), fa.TAKER_FEE))
         if result is None:
