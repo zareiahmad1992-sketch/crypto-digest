@@ -1,0 +1,22 @@
+[
+  {
+    "key": "c6397319d0356b89cd7cbb08288e758c31ca637be26dce0dc1247a7a0d0884c5",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7641",
+    "url": "https://t.me/drarashamini/7641",
+    "published_text": "31 همت اوردر خرید\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T05:25:54.383077+00:00"
+  }
+]
