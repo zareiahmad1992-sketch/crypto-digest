@@ -478,5 +478,105 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T11:45:43.060556+00:00"
+  },
+  {
+    "key": "cf13ad130835d9bf0c11150da63f8446c9febf81da05c0211dd2ebb4f96bcab1",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10992",
+    "url": "https://t.me/rtmyashtrader/10992",
+    "published_text": "اینم سیگنال قبل ریزش در اتاق ترید اکادمی ارتش RTM",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T12:56:03.968559+00:00"
+  },
+  {
+    "key": "0a083752bd61e1317fcf0857a1612e99fa6be60b971c9ff94f1af7a83f1b7b11",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10993",
+    "url": "https://t.me/rtmyashtrader/10993",
+    "published_text": "سوپر سیگنال بای که دیروز روی سیگنال سوم در محدوده 42600 دادم",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T12:56:06.574943+00:00"
+  },
+  {
+    "key": "d73820b3c30eff663fa751ef9a90f44530f444b8a900119db206a8c25d267e6f",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10994",
+    "url": "https://t.me/rtmyashtrader/10994",
+    "published_text": "بنازم مقیاس سوم\n😍\nدرود به اکادمی ارتش RTM   با ریوارد 5 سیو سود شد",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T12:56:09.223720+00:00"
+  },
+  {
+    "key": "40279f5961747fa55f3fc253090f5892e19ea6ea8d86e8b686eb3bc71d01a46a",
+    "channel": "bitfa",
+    "post_id": "bitfa/26058",
+    "url": "https://t.me/bitfa/26058",
+    "published_text": "ریزش بازار ادامه دارد !  بیت‌کوین وارد محدوده ۴۱٫۰۰۰ دلار شد و اتریوم به زیر ۱٫۳۰۰ دلار ریزش داشت!  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T12:56:12.022940+00:00"
+  },
+  {
+    "key": "119caaa263ecb4ba6f4c6a0fdaaa1c78c3f3750474689bb0f5fece73e8899631",
+    "channel": "arzdigital",
+    "post_id": "arzdigital/17798",
+    "url": "https://t.me/arzdigital/17798",
+    "published_text": "🟢\nقیمت بیت کوین با ۲.۹۸٪ افزایش در یک ساعت گذشته به ۴۶,۳۵۳ دلار رسید.\n@arzdigital\n|\n#market\n#بازار",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T12:56:15.256802+00:00"
   }
 ]
