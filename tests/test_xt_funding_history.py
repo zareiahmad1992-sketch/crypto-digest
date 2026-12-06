@@ -53,9 +53,9 @@ class XTFundingHistoryTests(unittest.TestCase):
     def test_incomplete_history_is_flagged(self):
         exchange = FakeExchange([
             {"returnCode": 0, "result": {"hasPrev": True, "hasNext": False,
-             "items": [{"id": 9, "createdTime": 9000, "fundingRate": 0.0001, "symbol": "btc_usdt"}]}},
+             "items": [{"id": 9, "createdTime": 90000, "fundingRate": 0.0001, "symbol": "btc_usdt"}]}},
         ])
-        rows, diag = fetch_funding_history(exchange, "btc_usdt", 1000000, 9000000)
+        rows, diag = fetch_funding_history(exchange, "btc_usdt", 1000000, 90000000)
         self.assertFalse(diag["coverage_complete"])
         self.assertEqual(len(rows), 1)
 
