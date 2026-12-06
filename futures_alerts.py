@@ -1111,7 +1111,28 @@ def rank_setup_candidates(setups: list) -> list:
         }
     return ranked
 
-def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
+def entry_capacity(positions: dict) -> dict:
+    """Return independent total-position and full-risk capacity.
+
+    TP1/TP2 positions remain monitored but do not consume a full-risk slot.
+    A position must be fully OPEN to consume one full-risk slot.
+    """
+    total_open = len(positions)
+    full_risk = sum(1 for p in positions.values() if p.get("stage", "OPEN") == "OPEN")
+    free_position_slots = max(0, MAX_OPEN_POSITIONS - total_open)
+    free_full_risk_slots = max(0, MAX_FULL_RISK_POSITIONS - full_risk)
+    entry_slots = min(MAX_NEW_PER_RUN, free_position_slots, free_full_risk_slots)
+    return {
+        "total_open": total_open,
+        "full_risk": full_risk,
+        "free_position_slots": free_position_slots,
+        "free_full_risk_slots": free_full_risk_slots,
+        "entry_slots": max(0, entry_slots),
+    }
+
+
+def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool,
+                     diag_counts: dict, allow_entries: bool = True, pause_reason: str = "") -> bool:
     now = now_ms()
     cand = [s for s in SYMBOLS if s not in positions]
     todo = []
@@ -1158,9 +1179,25 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             append_signal_archive(setup)
 
     changed = False
-    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
-    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    for setup in setups[:max(0, slots)]:
+    capacity = entry_capacity(positions)
+    slots = capacity["entry_slots"] if allow_entries else 0
+    print(
+        "[CAPACITY] "
+        f"tracked={capacity['total_open']}/{MAX_OPEN_POSITIONS} "
+        f"full_risk={capacity['full_risk']}/{MAX_FULL_RISK_POSITIONS} "
+        f"free_tracked={capacity['free_position_slots']} "
+        f"free_full_risk={capacity['free_full_risk_slots']} "
+        f"entry_slots={slots} qualified={len(setups)} "
+        f"entries_allowed={allow_entries}"
+    )
+    if setups and slots == 0:
+        reason = pause_reason or (
+            "position_capacity" if capacity["free_position_slots"] == 0
+            else "full_risk_capacity" if capacity["free_full_risk_slots"] == 0
+            else "entry_gate"
+        )
+        print(f"[ENTRY-SKIP] qualified={len(setups)} reason={reason}; candidates archived, no entry sent")
+    for setup in setups[:slots]:
         sym = setup["symbol"]
         tid = f"T{state['counter'] + 1}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1259,10 +1296,17 @@ def main():
     diag_counts = {}
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
-    if not paused:
-        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts)
-    else:
+    if paused:
         print(f"[*] New entries paused: {paused}")
+
+    # Keep evaluating and archiving fresh candidates even when entry gates are
+    # closed by position capacity, daily loss, or news. This does NOT bypass
+    # any gate: allow_entries=False forces the number of new entries to zero.
+    if CAPITAL_USD > 0:
+        scan_for_entries(
+            positions, state, btc_trend, can_persist, diag_counts,
+            allow_entries=not bool(paused), pause_reason=paused
+        )
 
     now_ts = time.time()
     last_pulse = read_last_pulse()
