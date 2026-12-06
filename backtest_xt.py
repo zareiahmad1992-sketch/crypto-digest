@@ -188,8 +188,11 @@ def simulate(candidate, rows, fee_rate):
 def metrics(trades):
     if not trades:
         return {"n": 0, "win_rate_pct": 0.0, "expectancy_r": 0.0,
+                "gross_expectancy_r": 0.0, "average_cost_r": 0.0,
                 "profit_factor": 0.0, "total_r": 0.0, "max_drawdown_r": 0.0}
     rs = [x["r_net"] for x in trades]
+    gross_rs = [float(x.get("r_gross", x["r_net"])) for x in trades]
+    costs = [float(x.get("fee_r", 0.0)) for x in trades]
     wins = sum(x for x in rs if x > 0)
     losses = -sum(x for x in rs if x < 0)
     equity = peak = dd = 0.0
@@ -200,6 +203,8 @@ def metrics(trades):
     return {
         "n": len(rs), "win_rate_pct": round(100 * sum(x > 0 for x in rs) / len(rs), 2),
         "expectancy_r": round(sum(rs) / len(rs), 4),
+        "gross_expectancy_r": round(sum(gross_rs) / len(gross_rs), 4),
+        "average_cost_r": round(sum(costs) / len(costs), 4),
         "profit_factor": round(wins / losses, 4) if losses else (999.0 if wins else 0.0),
         "total_r": round(sum(rs), 4), "max_drawdown_r": round(dd, 4),
     }
