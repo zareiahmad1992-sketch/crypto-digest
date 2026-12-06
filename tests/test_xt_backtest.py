@@ -37,6 +37,36 @@ class XtBacktestTests(unittest.TestCase):
         finally:
             fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE = old
 
+    def test_walk_forward_position_uses_historical_funding_when_coverage_is_complete(self):
+        old = (fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE)
+        try:
+            fa.ROUNDTRIP_FEE = 0.0012
+            fa.SLIPPAGE_RESERVE = 0.0005
+            fa.FUNDING_RESERVE = 0.0005
+            pos = fa.normalize_position("btc_usdt", {
+                "id": "funding-test", "side": "LONG", "entry": 100.0,
+                "sl": 98.0, "initial_sl": 98.0, "tp1": 110.0,
+                "tp2": 120.0, "tp3": 130.0, "risk_usd": 1.0,
+                "open_ms": 0, "last_check_ms": 0, "last_price": 100.0,
+            })
+            pos.update({
+                "funding_history_complete": True,
+                "funding_records": [{"time": 900000, "funding_rate": 0.001}],
+                "funding_index": 0,
+                "funding_cost_r": 0.0,
+            })
+            fa.advance_position(pos, [{
+                "time": 900000, "open": 100.5, "high": 101.0,
+                "low": 100.0, "close": 100.5,
+            }])
+            self.assertAlmostEqual(pos["funding_cost_r"], 0.001 * 100.5 / 2.0)
+            fa.force_close(pos, 100.5, "TEST_EXIT", 1800000)
+            self.assertEqual(pos["funding_source"], "historical_xt")
+            self.assertEqual(pos["funding_reserve_r"], 0.0)
+            self.assertAlmostEqual(pos["fee_r"], pos["fee_cost_r"] + pos["slippage_cost_r"] + pos["funding_cost_r"])
+        finally:
+            fa.ROUNDTRIP_FEE, fa.SLIPPAGE_RESERVE, fa.FUNDING_RESERVE = old
+
     def test_metrics_are_net_r_and_drawdown_chronological(self):
         result = bt.metrics([
             {"r_net": 1.0}, {"r_net": -0.5}, {"r_net": 0.5}

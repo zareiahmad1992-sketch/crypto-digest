@@ -18,6 +18,7 @@ from datetime import datetime, timezone
 
 import futures_alerts as fa
 from xt_fee_schedule import load_fee_schedule, fee_for_symbol
+from xt_funding_history import fetch_funding_universe
 
 IV = fa.INTERVAL_MS["15m"]
 PROFILES = {
@@ -129,7 +130,7 @@ def candidate_signals(symbol, rows, btc_rows):
     return candidates
 
 
-def simulate(candidate, rows, fee_rate):
+def simulate(candidate, rows, fee_rate, funding_records=None, funding_coverage_complete=False):
     entry_ms = candidate["entry_ms"]
     future = [x for x in rows if x["time"] >= entry_ms]
     if not future:
@@ -146,6 +147,10 @@ def simulate(candidate, rows, fee_rate):
         "last_price": candidate["entry"], "remaining": 1.0, "realized_r": 0.0,
         "legs": [], "features": candidate["features"],
     })
+    pos["funding_history_complete"] = bool(funding_coverage_complete)
+    pos["funding_records"] = list(funding_records or [])
+    pos["funding_index"] = 0
+    pos["funding_cost_r"] = 0.0
     end_ms = entry_ms + fa.MAX_HOLD_HOURS * 3_600_000
     for candle in future:
         if candle["time"] >= end_ms:
@@ -169,6 +174,8 @@ def simulate(candidate, rows, fee_rate):
         "fee_cost_r": float(pos.get("fee_cost_r", 0.0)),
         "slippage_cost_r": float(pos.get("slippage_cost_r", 0.0)),
         "funding_reserve_r": float(pos.get("funding_reserve_r", 0.0)),
+        "funding_cost_r": float(pos.get("funding_cost_r", 0.0)),
+        "funding_source": pos.get("funding_source", "configured_reserve"),
         "exit_reason": pos["exit_reason"],
         "score": int(candidate["features"].get("confluence_score", 0)),
         "confirmations": int(candidate["features"].get("confirmation_count", 0)),
@@ -366,6 +373,7 @@ def main():
     candles = downloaded
     candidates, all_trades = [], []
     fee_rates, fee_diagnostics = load_fee_schedule(fa, downloaded.keys())
+    funding_records, funding_diagnostics = fetch_funding_universe(fa, downloaded.keys(), start_ms, end_ms)
     for sym, rows in downloaded.items():
         if len(rows) < 500:
             continue
@@ -376,7 +384,13 @@ def main():
         if candidate["soft_rejects"] or candidate["trigger_ms"] < start_ms:
             continue
         rate = fee_for_symbol(candidate["symbol"], fee_rates, fa.TAKER_FEE)
-        trade = simulate(candidate, downloaded[candidate["symbol"]], rate)
+        symbol = candidate["symbol"]
+        funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
+        trade = simulate(
+            candidate, downloaded[symbol], rate,
+            funding_records=funding_records.get(symbol, []),
+            funding_coverage_complete=funding_diag.get("coverage_complete", False),
+        )
         if trade:
             all_trades.append(trade)
     profile_results = {}
@@ -410,7 +424,7 @@ def main():
         "candidate_grade_counts": grade_counts,
         "base_gate_candidates_per_day": round(sum(not x["soft_rejects"] for x in candidates) / max(1, args.days), 3),
         "completed_trade_outcomes": len(all_trades),
-        "fee_schedule": fee_diagnostics,
+        "fee_schedule": fee_diagnostics, "funding_history": funding_diagnostics,
         "profiles": profile_results, "walk_forward": windows,
         "feature_filter_sweeps": sweeps,
         "symbol_stability": stability,
@@ -420,7 +434,7 @@ def main():
             "entry": "next 15m candle open; no intrabar look-ahead",
             "same_candle_tp_sl": "SL first (conservative)",
             "fees": "two taker sides, using max(XT contract takerFee, configured fallback)",
-            "slippage_and_funding": "engine reserves applied in net R",
+            "slippage_and_funding": "two-sided slippage reserve plus historical XT funding when symbol coverage is complete; configured funding reserve otherwise",
             "position_policy": f"max {fa.MAX_FULL_RISK_POSITIONS} concurrent full-risk positions; directional correlation block at {fa.CORRELATION_THRESHOLD}",
             "incomplete_horizon": "excluded rather than marked as win/loss",
             "limitations": "Historical universe reconstructed from current XT listings; delisted contracts/survivorship bias remain. CoinGlass/Tabdeal historical snapshots are unavailable, so optional derivatives confirmations are treated as missing.",
@@ -432,6 +446,7 @@ def main():
     os.makedirs(os.path.dirname(args.csv) or ".", exist_ok=True)
     with open(args.csv, "w", newline="", encoding="utf-8") as handle:
         fields = ["symbol", "side", "trigger_ms", "entry_ms", "close_ms", "r_net", "r_gross", "fee_r",
+                  "fee_cost_r", "slippage_cost_r", "funding_reserve_r", "funding_cost_r", "funding_source",
                   "exit_reason", "score", "confirmations", "available", "ratio", "rsi",
                   "vol_ratio", "ext_atr", "atr_pct", "stop_pct", "close_loc", "btc_trend",
                   "sym_trend", "macd_histogram", "ichimoku_cloud"]
