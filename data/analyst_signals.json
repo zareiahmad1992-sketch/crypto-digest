@@ -780,5 +780,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T18:40:41.813618+00:00"
+  },
+  {
+    "key": "af69b5403c4319c326aa69ac20a68fde689c3ecdf3c8b30b9298f1fb005d1a26",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10999",
+    "url": "https://t.me/rtmyashtrader/10999",
+    "published_text": "https://www.instagram.com/reel/DgnkjrZDtWp/?evlk=bHdzZHpibnZ2cnVn\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T19:21:22.776377+00:00"
   }
 ]
