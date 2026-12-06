@@ -80,7 +80,7 @@ jobs:
         run: |
           python staged_signal_research.py --days "$DAYS" --symbols "$SYMBOLS"
       - name: Persist replayed candidate outcomes
-        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || inputs.persist_archive == true)
+        if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.persist_archive == true))
         run: |
           git config user.name "xt-research-bot"
           git config user.email "xt-research-bot@users.noreply.github.com"
