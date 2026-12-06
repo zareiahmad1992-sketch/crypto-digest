@@ -37,9 +37,22 @@ class FocusUniverseTests(unittest.TestCase):
     def test_insufficient_per_symbol_history_keeps_core_universe(self):
         now = int(datetime(2026, 12, 6, tzinfo=timezone.utc).timestamp() * 1000)
         history = [
-            {"symbol": "btc_usdt", "close_ms": now - i * 60_000, "r_net": 0.5}
+            {"id": f"trade-{i}", "symbol": "btc_usdt", "close_ms": now - i * 60_000, "r_net": 0.5, "features": {"confirmation_count": 5}}
             for i in range(10)
         ]
+        self.assertEqual(fa.select_focus_symbols(history, now), fa.CORE_SYMBOLS)
+
+    def test_legacy_records_do_not_qualify_symbols(self):
+        now = int(datetime(2026, 12, 6, tzinfo=timezone.utc).timestamp() * 1000)
+        history = []
+        for i in range(fa.SYMBOL_MIN_SAMPLE):
+            history.append({
+                "id": f"Llegacy-{i}",
+                "symbol": fa.CORE_SYMBOLS[0],
+                "close_ms": now - i * 60_000,
+                "r_net": 1.0,
+                "features": {"confirmation_count": 9},
+            })
         self.assertEqual(fa.select_focus_symbols(history, now), fa.CORE_SYMBOLS)
 
     def test_universe_is_narrowed_only_when_six_symbols_pass_minimum_sample(self):
@@ -51,6 +64,8 @@ class FocusUniverseTests(unittest.TestCase):
                     "symbol": symbol,
                     "close_ms": now - (fa.SYMBOL_MIN_SAMPLE - i) * 60_000,
                     "r_net": 0.3 if i % 3 else -0.1,
+                    "id": f"{symbol}-{i}",
+                    "features": {"confirmation_count": 5},
                 })
         selected = fa.select_focus_symbols(history, now)
         self.assertEqual(len(selected), fa.FOCUS_SYMBOL_COUNT)
