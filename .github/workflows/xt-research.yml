@@ -6,7 +6,7 @@ on:
       days:
         description: Historical days to fetch
         required: false
-        default: "90"
+        default: "180"
       symbols:
         description: Maximum liquid XT USDT-M perpetuals
         required: false
@@ -18,23 +18,6 @@ on:
         default: false
   schedule:
     - cron: "20 3 * * 1"
-  push:
-    branches: [main]
-    paths:
-      - "futures_alerts.py"
-      - "backtest_xt.py"
-      - "strategy_experiments.py"
-      - "staged_signal_research.py"
-      - "smc_structure_research.py"
-      - "momentum_volume_timeframe_research.py"
-      - "tests/test_smc_structure_research.py"
-      - "tests/test_momentum_volume_timeframe_research.py"
-      - "tests/test_staged_signal_research.py"
-      - "derivatives_snapshots.py"
-      - "evaluate_signal_archive.py"
-      - "tests/test_strategy_experiments.py"
-      - "merge_signal_archive.py"
-      - "tests/test_xt_backtest.py"
 
 permissions:
   contents: write
@@ -71,7 +54,7 @@ jobs:
         run: python -m unittest discover -s tests -p "test_momentum_volume_timeframe_research.py"
       - name: Run XT 15m / 1h walk-forward backtest
         env:
-          DAYS: ${{ github.event.inputs.days || '90' }}
+          DAYS: ${{ github.event.inputs.days || '180' }}
           SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
         run: |
           python backtest_xt.py --days "$DAYS" --symbols "$SYMBOLS" --train-days 45 --test-days 15

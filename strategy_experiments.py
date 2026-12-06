@@ -104,7 +104,7 @@ def pullback_entry(candidate, rows, max_wait=4, tolerance_atr=0.25):
 def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
-                    max_hold_hours=None):
+                    max_hold_hours=None, cost_multiplier=1.0):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
@@ -116,10 +116,13 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     sl = entry - sign * distance
     targets = [entry + sign * distance * x for x in (tp1_r, tp2_r, tp3_r)]
     remaining, realized, stage = 1.0, 0.0, 0
-    fee_rate_total = 2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2 + fa.FUNDING_RESERVE
-    fee_rate_roundtrip = 2.0 * fee_rate
-    slippage_rate_roundtrip = 2.0 * fa.SLIPPAGE_RESERVE
-    funding_rate_reserve = fa.FUNDING_RESERVE
+    cost_multiplier = float(cost_multiplier)
+    if cost_multiplier <= 0:
+        raise ValueError("cost_multiplier must be positive")
+    fee_rate_total = (2.0 * fee_rate + fa.SLIPPAGE_RESERVE * 2 + fa.FUNDING_RESERVE) * cost_multiplier
+    fee_rate_roundtrip = 2.0 * fee_rate * cost_multiplier
+    slippage_rate_roundtrip = 2.0 * fa.SLIPPAGE_RESERVE * cost_multiplier
+    funding_rate_reserve = fa.FUNDING_RESERVE * cost_multiplier
     close_ms = None
     reason = "TIME_EXIT"
     exit_value = None
@@ -175,7 +178,7 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         "close_ms": close_ms, "entry": entry, "exit": exit_value, "exit_reason": reason,
         "r_gross": realized, "fee_r": fee_r, "r_net": net,
         "fee_cost_r": fee_cost_r, "slippage_cost_r": slippage_cost_r,
-        "funding_reserve_r": funding_reserve_r,
+        "funding_reserve_r": funding_reserve_r, "cost_multiplier": cost_multiplier,
         "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
         "stop_atr_mult": stop_atr_mult, "tp1_r": tp1_r, "tp2_r": tp2_r,
         "tp3_r": tp3_r, "tp1_fraction": tp1_fraction,
@@ -226,10 +229,14 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
     fees, fee_diagnostics = load_fee_schedule(fa, CANDLES.keys())
 
     variants = {}
+    cost_multipliers = (1.0, 1.5, 2.0)
+
     def add(name, candidate, rows, fee, **kwargs):
-        trade = simulate_custom(candidate, rows, fee, **kwargs)
-        if trade:
-            variants.setdefault(name, []).append(trade)
+        for multiplier in cost_multipliers:
+            trade = simulate_custom(candidate, rows, fee, cost_multiplier=multiplier, **kwargs)
+            variant_name = name if multiplier == 1.0 else f"{name}__COST_{multiplier:.1f}x"
+            if trade:
+                variants.setdefault(variant_name, []).append(trade)
 
     for c in candidates:
         rows, fee = CANDLES[c["symbol"]], fee_for_symbol(c["symbol"], fees, fa.TAKER_FEE)
@@ -262,6 +269,7 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "exchange": "XT USDT-M public futures",
         "period_days": days, "fee_schedule": fee_diagnostics, "symbols_requested": symbols_count,
+        "cost_sensitivity_multipliers": list(cost_multipliers),
         "symbols_downloaded": len(CANDLES), "candidate_count": len(candidates),
         "variants": results,
         "derivatives_data": {

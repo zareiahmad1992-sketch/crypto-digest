@@ -60,6 +60,13 @@ class StrategyExperimentTests(unittest.TestCase):
         self.assertAlmostEqual(result["fee_cost_r"], 2 * 0.0006 * 100 / 1.5)
         self.assertAlmostEqual(result["slippage_cost_r"], 2 * 0.0005 * 100 / 1.5)
         self.assertAlmostEqual(result["funding_reserve_r"], 0.0005 * 100 / 1.5)
+        self.assertEqual(result["cost_multiplier"], 1.0)
+        stressed = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.5,
+                                    tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                                    max_hold_hours=1.0, cost_multiplier=2.0)
+        self.assertIsNotNone(stressed)
+        self.assertEqual(stressed["cost_multiplier"], 2.0)
+        self.assertAlmostEqual(stressed["fee_r"], 2.0 * result["fee_r"])
         self.assertLess(result["r_net"], result["r_gross"])
 
 
