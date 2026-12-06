@@ -12,9 +12,7 @@
   },
   "outbox": [],
   "daily_loss_lock": {
-    "day": "2026-12-06",
-    "locked": true,
-    "triggered_at_ms": 1796556332787,
-    "r_at_lock": -4.8666
+    "day": "2026-12-07",
+    "locked": false
   }
 }
