@@ -28,8 +28,8 @@ STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
 CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", os.getenv("CAPITAL_USD", "0")))
 RISK_PERCENT = 0.01
 DEFAULT_RISK_USD = CAPITAL_USD * RISK_PERCENT
-TARGET_LEVERAGE = int(os.getenv("TARGET_LEVERAGE", "100"))
-MAX_LEVERAGE = max(1, min(100, TARGET_LEVERAGE))
+TARGET_LEVERAGE = int(os.getenv("TARGET_LEVERAGE", "10"))
+MAX_LEVERAGE = max(1, min(20, TARGET_LEVERAGE))
 MARGIN_MODE = "CROSS"
 MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))))
 SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
@@ -47,6 +47,7 @@ ROUNDTRIP_FEE = MAKER_FEE + TAKER_FEE
 RSI_LONG = (50.0, 72.0)
 RSI_SHORT = (28.0, 50.0)
 VOL_MULT = 1.2
+MIN_CONFIRMATIONS = max(0, min(9, int(os.getenv("MIN_CONFIRMATIONS", "5"))))
 MAX_EXT_ATR = 1.5
 CLOSE_LOC_MIN = 0.6
 STOP_ATR_MULT = 1.5
@@ -102,6 +103,7 @@ REASONS_FA = {
     "cooldown": "در کولداون",
     "dup": "سیگنال تکراری",
     "bad_sizing": "سایزینگ نامعتبر",
+    "confirmations": "تعداد تأییدیه‌های مستقل کافی نیست",
     "equity_unconfigured": "موجودی حساب در تنظیمات مشخص نشده",
 }
 
@@ -121,6 +123,27 @@ def tehran_str(ms: int) -> str:
 def tehran_day_start_ms() -> int:
     t = tehran_now().replace(hour=0, minute=0, second=0, microsecond=0)
     return int(t.timestamp() * 1000)
+
+def daily_loss_status(state: dict, history: list = None, now: int = None) -> tuple:
+    """Latch the daily loss lock until the next Tehran calendar day."""
+    now = now or now_ms()
+    local_now = datetime.fromtimestamp(now / 1000, timezone(timedelta(hours=3, minutes=30)))
+    day_start = int(local_now.replace(hour=0, minute=0, second=0, microsecond=0).timestamp() * 1000)
+    day_key = local_now.strftime("%Y-%m-%d")
+    lock = state.get("daily_loss_lock")
+    if not isinstance(lock, dict) or lock.get("day") != day_key:
+        lock = {"day": day_key, "locked": False}
+        state["daily_loss_lock"] = lock
+    rows = load_history() if history is None else history
+    today_r = sum(
+        float(t.get("r_net", 0.0) or 0.0)
+        for t in rows
+        if isinstance(t, dict) and t.get("close_ms", 0) >= day_start
+        and t.get("close_ms", 0) <= now and "r_net" in t
+    )
+    if not lock.get("locked") and today_r <= DAILY_LOSS_LIMIT_R:
+        lock.update({"locked": True, "triggered_at_ms": now, "r_at_lock": round(today_r, 4)})
+    return bool(lock.get("locked")), today_r
 
 def fmt_price(p: float) -> str:
     p = float(p)
@@ -266,6 +289,7 @@ def load_state() -> dict:
     s.setdefault("cooldowns", {})
     s.setdefault("last_signal", {})
     s.setdefault("outbox", [])
+    s.setdefault("daily_loss_lock", {})
     return s
 
 def save_state(state: dict):
@@ -275,10 +299,48 @@ def save_state(state: dict):
 
 def load_history() -> list:
     h = _load_json(HISTORY_FILE, [])
-    return h if isinstance(h, list) else []
+    if not isinstance(h, list):
+        return []
+    # Deterministic migration for historical duplicate or missing trade IDs.
+    seen = set()
+    changed = False
+    for index, row in enumerate(h):
+        if not isinstance(row, dict):
+            continue
+        raw_id = str(row.get("id") or "").strip()
+        if not raw_id:
+            raw_id = f"LEGACY-{str(row.get('symbol', 'UNKNOWN')).upper()}-{row.get('open_ms') or row.get('close_ms') or index}"
+        candidate = raw_id
+        if candidate in seen:
+            row.setdefault("legacy_id", raw_id)
+            suffix = row.get("open_ms") or row.get("close_ms") or index
+            candidate = f"{raw_id}-{str(row.get('symbol', 'UNKNOWN')).upper()}-{suffix}"
+            serial = 2
+            while candidate in seen:
+                candidate = f"{raw_id}-{str(row.get('symbol', 'UNKNOWN')).upper()}-{suffix}-{serial}"
+                serial += 1
+            row["id"] = candidate
+            changed = True
+        elif not row.get("id"):
+            row["id"] = candidate
+            changed = True
+        seen.add(candidate)
+    if changed:
+        try:
+            _save_json(HISTORY_FILE, h)
+        except Exception as exc:
+            print(f"[WARN] history ID migration could not be persisted: {type(exc).__name__}")
+    return h
 
 def append_history(rec: dict):
     h = load_history()
+    rec_id = str(rec.get("id") or "").strip()
+    if rec_id:
+        for index, old in enumerate(h):
+            if isinstance(old, dict) and str(old.get("id") or "") == rec_id:
+                h[index] = rec
+                _save_json(HISTORY_FILE, h)
+                return
     h.append(rec)
     _save_json(HISTORY_FILE, h)
 
@@ -584,7 +646,7 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
     equity = CAPITAL_USD if equity_usd is None else float(equity_usd)
     risk_budget = min(float(risk_usd if risk_usd is not None else equity * RISK_PERCENT),
                       equity * RISK_PERCENT)
-    lev = max(1, min(100, int(leverage or MAX_LEVERAGE)))
+    lev = max(1, min(20, int(leverage or MAX_LEVERAGE)))
     dist = abs(entry - sl)
     if entry <= 0 or sl <= 0 or dist <= 0 or equity <= 0 or risk_budget <= 0:
         return None
@@ -701,6 +763,8 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10),
     ]
     confirmation_count = sum(bool(flag) for flag in confirmation_flags)
+    if confirmation_count < MIN_CONFIRMATIONS:
+        return None, "confirmations"
 
     sym_trend = sym_trend_fn()
     if sym_trend != direction:
@@ -905,7 +969,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
-        "هشدار: اهرم ۱۰۰x هدف محاسباتی است؛ فاصله لیکوییدیشن Cross بدون داده لحظه‌ای حساب و Maintenance Margin قابل تضمین نیست. اجرای زنده قفل است.",
+        f"فیلتر کیفیت: حداقل {MIN_CONFIRMATIONS}/9 تأییدیه | سقف اهرم محاسباتی {MAX_LEVERAGE}x. مارجین و لیکوییدیشن Cross تضمین‌شده نیست؛ اجرای زنده قفل است.",
         f"⭐ امتیاز هم‌گرایی اندیکاتورها و مشتقات: {f.get('confluence_score', 0)}/100",
         f"🧩 تأییدیه‌های مستقل: {f.get('confirmation_count', 0)}/9 | اولویت انتخاب: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)} فرصت هم‌زمان",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
@@ -1162,7 +1226,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
     for setup in setups[:max(0, slots)]:
         sym = setup["symbol"]
-        tid = f"T{state['counter'] + 1}"
+        tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
             print(f"[WARN] entry for {sym} not delivered; will retry next run")
             continue
@@ -1243,14 +1307,15 @@ def main():
     manage_positions(positions, state, btc_trend, live_prices)
 
     paused = ""
-    day_start = tehran_day_start_ms()
-    today_r = sum(t.get("r_net", 0.0) for t in load_history() if t.get("close_ms", 0) >= day_start)
-    if btc_trend not in ("BULLISH", "BEARISH"):
+    daily_locked, today_r = daily_loss_status(state)
+    if not can_persist:
+        paused = "ذخیره‌سازی وضعیت در دسترس نیست؛ برای جلوگیری از ورود بدون کنترل ریسک، ورودهای جدید متوقف شد."
+    elif btc_trend not in ("BULLISH", "BEARISH"):
         paused = f"روند بیت‌کوین خنثی ({btc_trend})"
     elif not news_ok:
         paused = "سپر اخبار فعال"
-    elif today_r <= DAILY_LOSS_LIMIT_R:
-        paused = f"سقف ضرر روزانه ({today_r:+.1f}R)"
+    elif daily_locked:
+        paused = f"قفل ضرر روزانه فعال ({today_r:+.1f}R)؛ تا شروع روز تهران بعدی ورود جدید ممنوع است."
     elif len(positions) >= MAX_OPEN_POSITIONS:
         paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
     elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
