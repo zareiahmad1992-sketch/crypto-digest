@@ -4,9 +4,9 @@ on:
   workflow_dispatch:
     inputs:
       days:
-        description: Historical days to fetch
+        description: Historical days to fetch (extended validation)
         required: false
-        default: "90"
+        default: "180"
       symbols:
         description: Maximum liquid XT USDT-M perpetuals
         required: false
