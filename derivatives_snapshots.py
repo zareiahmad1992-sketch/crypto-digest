@@ -30,8 +30,8 @@ def fetch_snapshot(symbol, fetched_ms=None):
     funding_result = funding.get("result", {}) if isinstance(funding, dict) else {}
     funding_rows = funding_result.get("items", []) if isinstance(funding_result, dict) else []
     depth_result = depth.get("result", {}) if isinstance(depth, dict) else {}
-    bids = depth_result.get("b", []) if isinstance(depth_result, dict) else []
-    asks = depth_result.get("a", []) if isinstance(depth_result, dict) else []
+    bids = depth_result.get("a", []) if isinstance(depth_result, dict) else []
+    asks = depth_result.get("b", []) if isinstance(depth_result, dict) else []
     def levels(items):
         out = []
         for item in items or []:
