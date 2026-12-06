@@ -311,7 +311,7 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
             "ADX is calculated from closed 1h bars only.",
             "Pullback waits up to four 15m candles for an EMA20 touch and directional reclaim; entry is next candle open.",
             "ATR stops and TP/BE/trailing variants are simulated with conservative stop-first intrabar ordering.",
-            "Costs include contract taker fee on both sides plus configured slippage and funding reserves; exact historical fill/slippage is unavailable.",
+            "Costs use XT contract taker fees on both sides, two-sided slippage reserve, and timestamped historical funding where coverage is complete; reserve fallback is used otherwise. Historical fill/L2 slippage remains unavailable.",
             "Current XT symbol universe can create survivorship bias.",
         ],
     }
