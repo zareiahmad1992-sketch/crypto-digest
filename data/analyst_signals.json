@@ -700,5 +700,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T16:15:47.628734+00:00"
+  },
+  {
+    "key": "dbecb86148a3629f63098ad8d22677f70a437141cd9126b347ebe3d0ba129547",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10996",
+    "url": "https://t.me/rtmyashtrader/10996",
+    "published_text": "https://youtu.be/bqusxu4__iY?si=vjeRAjzAJ4b9lVRW\n👆\n👆\n👆\n👆\n✅\nلینک ساعت 9شب که 15 دقیقه دیگه شروه میشه ولی لایو چت الان فعال هس میتنید حضور داشته باشید اگه سوالی دارید در خدمتم. برای دسترسی به لایو چت کافیه همون قسمت کامنتها رو بکشید سمت چپ فضای لایو چت دیده میشه و متیونید صحبت کنید و چت کنید .راس ساعت 9 ویدید هم شروع میشه\nبلا فاصله بعد این لایو در اینستاگرام هم لایو داریم در مورد کف بیتکوین و ارزش بیتکوین 40 هزار دلاری صحبت میکنیم\nیه سورپرایز هم دارم برای دوستانی که در لایو هسنم در کنار قرعه کشی",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T17:21:21.430936+00:00"
   }
 ]
