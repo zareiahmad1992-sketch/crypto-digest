@@ -25,6 +25,8 @@ on:
       - "backtest_xt.py"
       - "strategy_experiments.py"
       - "staged_signal_research.py"
+      - "smc_structure_research.py"
+      - "tests/test_smc_structure_research.py"
       - "tests/test_staged_signal_research.py"
       - "derivatives_snapshots.py"
       - "evaluate_signal_archive.py"
@@ -61,6 +63,8 @@ jobs:
         run: python -m unittest discover -s tests -p "test_strategy_experiments.py"
       - name: Test staged regime and entry indicators
         run: python -m unittest discover -s tests -p "test_staged_signal_research.py"
+      - name: Test SMC no-lookahead structure and zones
+        run: python -m unittest discover -s tests -p "test_smc_structure_research.py"
       - name: Run XT 15m / 1h walk-forward backtest
         env:
           DAYS: ${{ github.event.inputs.days || '90' }}
@@ -79,6 +83,12 @@ jobs:
           SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
         run: |
           python staged_signal_research.py --days "$DAYS" --symbols "$SYMBOLS"
+      - name: Run SMC structure, liquidity, OB and Fibonacci research
+        env:
+          DAYS: ${{ github.event.inputs.days || '90' }}
+          SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
+        run: |
+          python smc_structure_research.py --days "$DAYS" --symbols "$SYMBOLS"
       - name: Persist replayed candidate outcomes
         if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.persist_archive == true))
         run: |
@@ -118,6 +128,8 @@ jobs:
             reports/strategy_experiments.csv
             reports/staged_signal_research.json
             reports/staged_signal_research.csv
+            reports/smc_structure_research.json
+            reports/smc_structure_research.csv
             reports/signal_archive_performance.json
             data/signal_archive.jsonl
           if-no-files-found: warn
