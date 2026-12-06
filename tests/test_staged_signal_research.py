@@ -1,6 +1,6 @@
 import unittest
 from staged_signal_research import (ema_series, adx_di, ichimoku, supertrend, entry_votes,
-                                    closed_hour_index, agreed_side)
+                                    closed_hour_index, agreed_side, ema_regime)
 
 
 def candles(n=180):
@@ -18,6 +18,13 @@ class StagedResearchTests(unittest.TestCase):
         values=ema_series([x["close"] for x in rows],20)
         self.assertIsNone(values[18])
         self.assertGreater(values[-1],values[-2])
+
+    def test_ema_regime_waits_until_both_averages_are_ready(self):
+        self.assertEqual(ema_regime(123.0, None), "NEUTRAL")
+        self.assertEqual(ema_regime(None, 120.0), "NEUTRAL")
+        self.assertEqual(ema_regime(123.0, 120.0), "BULL")
+        self.assertEqual(ema_regime(117.0, 120.0), "BEAR")
+        self.assertEqual(ema_regime(120.0, 120.0), "NEUTRAL")
 
     def test_adx_di_are_bounded_and_directional(self):
         a,p,m=adx_di(candles(120))
