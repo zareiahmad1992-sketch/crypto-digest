@@ -23,10 +23,10 @@ on:
       - ".github/workflows/xt-research.yml"
 
 permissions:
-  contents: read
+  contents: write
 
 concurrency:
-  group: xt-historical-research
+  group: shared-data-state
   cancel-in-progress: false
 
 jobs:
@@ -53,6 +53,27 @@ jobs:
           SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
         run: |
           python backtest_xt.py --days "$DAYS" --symbols "$SYMBOLS" --train-days 45 --test-days 15
+      - name: Persist replayed candidate outcomes
+        if: always() && github.ref == 'refs/heads/main'
+        run: |
+          git config user.name "xt-research-bot"
+          git config user.email "xt-research-bot@users.noreply.github.com"
+          git add data/signal_archive.jsonl
+          if git diff --staged --quiet; then
+            echo "No new candidate outcomes to persist."
+            exit 0
+          fi
+          git commit -m "auto: persist XT signal replay outcomes [skip ci]"
+          for i in 1 2 3 4 5; do
+            if git pull --rebase origin main && git push origin HEAD:main; then
+              echo "Archived outcomes persisted."
+              exit 0
+            fi
+            git rebase --abort 2>/dev/null || true
+            sleep $((i * 2))
+          done
+          echo "::error::could not persist XT signal replay outcomes"
+          exit 1
       - name: Upload research report and candidate outcomes
         if: always()
         uses: actions/upload-artifact@v4
