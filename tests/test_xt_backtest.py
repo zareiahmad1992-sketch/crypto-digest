@@ -25,6 +25,38 @@ class XtBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(result["expectancy_r"], 1.0 / 3.0, places=4)
         self.assertAlmostEqual(result["max_drawdown_r"], 0.5)
 
+    def test_feature_sweeps_report_train_and_oos_separately(self):
+        trades = []
+        for i in range(40):
+            trades.append({
+                "symbol": "btc_usdt", "side": "SHORT",
+                "entry_ms": 1_700_000_000_000 + i * 86_400_000,
+                "close_ms": 1_700_000_000_000 + (i + 1) * 86_400_000,
+                "r_net": 0.2, "score": 80, "ratio": 0.8,
+                "confirmations": 4, "available": 5,
+                "vol_ratio": 1.8, "close_loc": 0.8,
+                "ext_atr": 0.8, "stop_pct": 1.0,
+                "soft_rejects": [],
+            })
+        start = 1_700_000_000_000
+        sweeps = bt.filter_sweeps(trades, start, start + 40 * 86_400_000, {})
+        self.assertIn("short_volume15_close75_stop08", sweeps)
+        self.assertGreater(sweeps["A_current"]["out_of_sample"]["n"], 0)
+
+    def test_symbol_stability_requires_30_positive_oos_trades_and_pf(self):
+        trades = []
+        start = 1_700_000_000_000
+        for i in range(100):
+            trades.append({
+                "symbol": "btc_usdt", "side": "SHORT",
+                "entry_ms": start + i * 86_400_000,
+                "close_ms": start + (i + 1) * 86_400_000,
+                "r_net": 0.3, "score": 80, "ratio": 0.8,
+                "soft_rejects": [],
+            })
+        stable = bt.symbol_stability(trades, start, start + 100 * 86_400_000)
+        self.assertTrue(stable["A"]["btc_usdt"]["oos_qualified"])
+
     def test_b_watch_profile_is_not_a_live_walk_forward_choice(self):
         trades = []
         start = 1_700_000_000_000
