@@ -124,6 +124,10 @@ def tehran_day_start_ms() -> int:
     t = tehran_now().replace(hour=0, minute=0, second=0, microsecond=0)
     return int(t.timestamp() * 1000)
 
+def display_confirmation_threshold(daily_limit_breached: bool) -> int:
+    """Use a stricter display threshold after the daily loss limit is breached."""
+    return 7 if daily_limit_breached else MIN_CONFIRMATIONS
+
 def daily_loss_status(state: dict, history: list = None, now: int = None) -> tuple:
     """Latch the daily loss lock until the next Tehran calendar day."""
     now = now or now_ms()
@@ -962,6 +966,7 @@ def format_entry_signal(setup: dict, tid: str) -> str:
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
         f"⚡️ <b>{head}</b>",
+        ("⚠️ <b>سیگنال استثنایی پس از عبور از حد ضرر روزانه</b> — فقط برای بررسی و تصمیم‌گیری دستی؛ اجرای خودکار غیرفعال است." if setup.get("daily_limit_breached") else ""),
         f"🪙 <b>{disp(setup['symbol'])}</b>   🏷 {L(tid)}",
         "━━━━━━━━━━━━━━━━━━",
         f"📍 ورود: <code>{fmt_price(setup['entry'])}</code>",
@@ -1223,7 +1228,7 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
 
     # Archive every structurally valid candidate before applying Telegram visibility rules.
     # This research archive is independent from the displayed/simulated signal list.
-    visible_threshold = 7 if daily_locked else MIN_CONFIRMATIONS
+    visible_threshold = display_confirmation_threshold(daily_locked)
     for setup in setups:
         confirmations = int(setup.get("features", {}).get("confirmation_count", 0))
         setup["daily_limit_breached"] = bool(daily_locked)
