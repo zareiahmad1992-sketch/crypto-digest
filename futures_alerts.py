@@ -1367,35 +1367,39 @@ def rank_setup_candidates(setups: list) -> list:
 
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
     now = now_ms()
-    focus_symbols = select_focus_symbols()
-    cand = [s for s in focus_symbols if s not in positions]
+    focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
+    cand = [sym for sym in focus_symbols if sym not in positions]
     todo = []
-    for s in cand:
-        if state["cooldowns"].get(s, 0) > now:
+    for sym in cand:
+        if state["cooldowns"].get(sym, 0) > now:
             diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
         else:
-            todo.append(s)
+            todo.append(sym)
     trend_cache = {"btc_usdt": btc_trend}
 
     def work(sym):
         try:
             kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
-
             def trend_fn():
                 if sym not in trend_cache:
                     trend_cache[sym] = get_1h_trend(sym)
                 return trend_cache[sym]
-            setup, reason = evaluate_setup(sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now)
-            return sym, setup, reason
-        except Exception as e:
-            print(f"[ERROR] scan {sym}: {e}")
-            return sym, None, "no_data"
+            setup, reason = evaluate_setup(
+                sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now,
+                research_mode=True,
+            )
+            return sym, setup, reason, kl
+        except Exception as exc:
+            print(f"[ERROR] scan {sym}: {type(exc).__name__}")
+            return sym, None, "no_data", []
 
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         results = list(ex.map(work, todo))
 
-    setups = []
-    for sym, setup, reason in results:
+    setups, market_series = [], {}
+    for sym, setup, reason, kl in results:
+        if kl:
+            market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
         if setup:
             if state["last_signal"].get(sym) == setup["trigger_time"]:
                 diag_counts["dup"] = diag_counts.get("dup", 0) + 1
@@ -1404,18 +1408,29 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
         else:
             diag_counts[reason] = diag_counts.get(reason, 0) + 1
             print(f"[-] {sym}: {reason}")
-    setups = rank_setup_candidates(setups)
 
-    # Archive every structurally valid candidate before applying Telegram visibility rules.
-    # This research archive is independent from the displayed/simulated signal list.
+    # Pull the same return window for already-open paper positions before admitting
+    # another position that would duplicate the portfolio's directional market risk.
+    if positions:
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            active_rows = list(ex.map(lambda sym: (sym, closed_only(get_klines(sym, "15m", 100), "15m", now)),
+                                      list(positions.keys())))
+        for sym, kl in active_rows:
+            if kl:
+                market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
+
+    setups = rank_setup_candidates(setups)
     for setup in setups:
         features = setup.get("features", {})
-        confirmations = int(features.get("confirmation_count", 0))
-        available = int(features.get("available_confirmation_count", 0))
-        required = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+        setup["grade"] = signal_grade(features)
+        blocked, detail = correlated_with_open_positions(setup, positions, market_series)
+        features["correlation_blocked"] = bool(blocked)
+        features["correlation_with"] = detail
+        setup["display_eligible"] = is_high_quality_signal(features) and not blocked
         setup["daily_limit_breached"] = bool(daily_locked)
-        setup["display_confirmation_threshold"] = required
-        setup["display_eligible"] = is_high_quality_signal(features)
+        setup["display_confirmation_threshold"] = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
+        if blocked:
+            diag_counts["correlation"] = diag_counts.get("correlation", 0) + 1
         if can_persist:
             append_signal_archive(setup)
 
@@ -1425,10 +1440,8 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
 
     changed = False
-    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
+    full_risk = sum(1 for pos in positions.values() if pos.get("stage") == "OPEN")
     slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    # After the daily loss threshold, strong signals remain visible even when
-    # simulated-position slots are full; they stay in the research archive only.
     display_slots = MAX_NEW_PER_RUN if daily_locked else max(0, slots)
     for setup in display_setups[:display_slots]:
         sym = setup["symbol"]
