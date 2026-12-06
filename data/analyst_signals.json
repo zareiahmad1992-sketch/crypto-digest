@@ -660,5 +660,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T15:31:30.109452+00:00"
+  },
+  {
+    "key": "23946379c747309b9973d5fd03c56f5cc833d5ef5521c3dca62154c33a912f35",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7650",
+    "url": "https://t.me/drarashamini/7650",
+    "published_text": "✅\nپست بسیار مهم راجع به طلا و دلار در اینستاگرام آپلود شد.\n✅\nآیا این نقاط طلا فرصت خرید هست؟\nاین پست رو حتما برای دوستان و خانواده بفرستید.\nhttps://www.instagram.com/p/DgnNC4BiF-c/?hvrq=dHZuMjRya2wxNnli",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T15:50:42.173660+00:00"
   }
 ]
