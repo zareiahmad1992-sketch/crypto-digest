@@ -152,7 +152,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
            close = rows[i]["close"]
            if not (zlo <= close <= zhi): continue
            entry_bar = rows[i+1]; entry = entry_bar["open"]
-           invalid = invalid_a if side == "LONG" else invalid_a
+           invalid = invalid_a if side == "LONG" else invalid_b
            dist = (entry-invalid) if side == "LONG" else (invalid-entry)
            if dist <= 0 or dist/entry > 0.08: continue
            # simulate_custom uses 1.5*ATR as initial stop; encode structural distance as ATR/1.5.
