@@ -26,6 +26,7 @@ on:
       - "strategy_experiments.py"
       - "staged_signal_research.py"
       - "smc_structure_research.py"
+      - "momentum_volume_timeframe_research.py"
       - "tests/test_smc_structure_research.py"
       - "tests/test_staged_signal_research.py"
       - "derivatives_snapshots.py"
@@ -89,6 +90,11 @@ jobs:
           SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
         run: |
           python smc_structure_research.py --days "$DAYS" --symbols "$SYMBOLS"
+      - name: Run MACD RSI OBV and timeframe matrix
+        env:
+          DAYS: ${{ github.event.inputs.days || '90' }}
+          SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
+        run: python momentum_volume_timeframe_research.py --days "$DAYS" --symbols "$SYMBOLS"
       - name: Persist replayed candidate outcomes
         if: always() && github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.persist_archive == true))
         run: |
@@ -130,6 +136,8 @@ jobs:
             reports/staged_signal_research.csv
             reports/smc_structure_research.json
             reports/smc_structure_research.csv
+            reports/momentum_volume_timeframes.json
+            reports/momentum_volume_timeframes.csv
             reports/signal_archive_performance.json
             data/signal_archive.jsonl
           if-no-files-found: warn
