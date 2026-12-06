@@ -108,8 +108,20 @@ def fetch_funding_history(exchange, symbol, start_ms, end_ms, limit=100, max_pag
     times = [x["time"] for x in ordered]
     coverage_start = min(times) if times else None
     coverage_end = max(times) if times else None
+    intervals = []
+    for row in ordered:
+        try:
+            value = int(row.get("collection_interval_seconds") or 0) * 1000
+            if 0 < value <= 86_400_000:
+                intervals.append(value)
+        except (TypeError, ValueError):
+            pass
+    coverage_tolerance_ms = max(intervals, default=28_800_000)
     coverage_complete = bool(
-        ordered and coverage_start <= start_ms and coverage_end >= end_ms and error is None
+        ordered
+        and coverage_start <= start_ms + coverage_tolerance_ms
+        and coverage_end >= end_ms - coverage_tolerance_ms
+        and error is None
     )
     filtered = [x for x in ordered if start_ms <= x["time"] <= end_ms]
     diagnostics = {
@@ -120,6 +132,7 @@ def fetch_funding_history(exchange, symbol, start_ms, end_ms, limit=100, max_pag
         "coverage_start_ms": coverage_start,
         "coverage_end_ms": coverage_end,
         "coverage_complete": coverage_complete,
+        "coverage_tolerance_ms": coverage_tolerance_ms,
         "error": error,
     }
     return filtered, diagnostics
