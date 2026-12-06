@@ -1111,6 +1111,22 @@ def rank_setup_candidates(setups: list) -> list:
         }
     return ranked
 
+def count_full_risk_positions(positions: dict) -> int:
+    """Count only positions that have not reached TP1 and still carry full initial risk."""
+    return sum(1 for p in positions.values() if not p.get("closed") and p.get("stage", "OPEN") == "OPEN")
+
+
+def available_entry_slots(positions: dict) -> int:
+    """Return admission capacity without requiring existing positions to close.
+
+    Total tracked positions and full-risk positions are separate limits:
+    TP1 reduces full-risk exposure but the position remains tracked.
+    """
+    total_capacity = max(0, MAX_OPEN_POSITIONS - len(positions))
+    risk_capacity = max(0, MAX_FULL_RISK_POSITIONS - count_full_risk_positions(positions))
+    return max(0, min(MAX_NEW_PER_RUN, total_capacity, risk_capacity))
+
+
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict) -> bool:
     now = now_ms()
     cand = [s for s in SYMBOLS if s not in positions]
@@ -1158,9 +1174,9 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             append_signal_archive(setup)
 
     changed = False
-    full_risk = sum(1 for p in positions.values() if p.get("stage") == "OPEN")
-    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    for setup in setups[:max(0, slots)]:
+    slots = available_entry_slots(positions)
+    print(f"[CAPACITY] tracked={len(positions)}/{MAX_OPEN_POSITIONS} full_risk={count_full_risk_positions(positions)}/{MAX_FULL_RISK_POSITIONS} new_slots={slots}")
+    for setup in setups[:slots]:
         sym = setup["symbol"]
         tid = f"T{state['counter'] + 1}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1253,7 +1269,7 @@ def main():
         paused = f"سقف ضرر روزانه ({today_r:+.1f}R)"
     elif len(positions) >= MAX_OPEN_POSITIONS:
         paused = f"سقف {MAX_OPEN_POSITIONS} پوزیشن باز"
-    elif sum(1 for p in positions.values() if p.get("stage") == "OPEN") >= MAX_FULL_RISK_POSITIONS:
+    elif count_full_risk_positions(positions) >= MAX_FULL_RISK_POSITIONS:
         paused = f"سقف {MAX_FULL_RISK_POSITIONS} پوزیشن با ریسک کامل (هنوز بدون TP1)"
 
     diag_counts = {}
