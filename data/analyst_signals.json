@@ -578,5 +578,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T12:56:15.256802+00:00"
+  },
+  {
+    "key": "e80ba8fd74752bde0be586287009f4a148f43589cbec61d81b420cf816a408bd",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/10995",
+    "url": "https://t.me/rtmyashtrader/10995",
+    "published_text": "✅\nدوستان امشب  دوتا لایو داریم\nساعت 9 شب لایو چت  در یوتوب مثل روال هر هفته که ادامه اموزش ژورنال نویسی و نوشتن پلن هس\nساعت 10 شب لایو در اینستاگرام بررسی کف بیتکوین و اینه ایا بیتکوین 40 هزار دلاری ارزش خرید داره یا نه\n✅\nهردو قرعه کشس داره و اکانت ژرونال هدیه مدیدم",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-06T14:16:19.129041+00:00"
   }
 ]
