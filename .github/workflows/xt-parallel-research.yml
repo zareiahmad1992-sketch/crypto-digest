@@ -61,7 +61,7 @@ jobs:
             script: strategy_experiments.py
             test: test_strategy_experiments.py
             report: strategy_experiments.json
-            extra_args: ""
+            extra_args: "--days 90"
           - lane: regime-and-entry
             script: staged_signal_research.py
             test: test_staged_signal_research.py
