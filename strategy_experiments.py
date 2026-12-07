@@ -249,7 +249,7 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
         "stop_atr_mult": stop_atr_mult, "stop_pct": stop_pct,
         "min_stop_pct": float(min_stop_pct), "tp_count": tp_count,
-        "tp1_r": tp1_r, "tp2_r": tp2_r, "tp3_r": tp3_r,
+        "tp1_r": target_rs[0], "tp2_r": target_rs[1], "tp3_r": target_rs[2] if len(target_rs)>2 else None,
         "tp1_fraction": tp1_fraction, "move_be": exit_policy == "be_after_tp1",
         "exit_policy": exit_policy, "trailing_after_tp2": trailing_after_tp2,
     }
