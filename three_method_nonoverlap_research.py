@@ -260,10 +260,7 @@ def order_block_signals(symbol, rows, hourly):
     blocks.sort(key=lambda x: x["available_ms"])
     m_high, m_low = confirmed_pivots(rows, 2, 2)
     m_atr = atr_series(rows, 14)
-    h_ends = [x["time"] + HOUR for x in hourly]
-    h_atr = atr_series(hourly, 14)
     last_hi = last_lo = None
-    hi_cursor = -1
     next_block = 0
     active = []
     out = []
@@ -272,13 +269,7 @@ def order_block_signals(symbol, rows, hourly):
         while next_block < len(blocks) and blocks[next_block]["available_ms"] <= decision_ms:
             active.append(blocks[next_block])
             next_block += 1
-        while hi_cursor + 1 < len(h_ends) and h_ends[hi_cursor + 1] <= decision_ms:
-            hi_cursor += 1
-            if hi_cursor in h_high:
-                pass
-        # Hourly ATR for structural buffer diagnostics; the OB stop is fixed at its confirmation.
-        h_idx = bisect.bisect_right(h_ends, decision_ms) - 1
-        if h_idx < 14 or m_atr[i] is None:
+        if m_atr[i] is None:
             continue
         if i in m_high:
             last_hi = m_high[i][1]
