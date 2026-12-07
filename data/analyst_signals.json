@@ -1724,5 +1724,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T16:35:32.560911+00:00"
+  },
+  {
+    "key": "5d87bb836a08257ecb1b1ed70e66a1f298a3277aae4737d252ea0918fc5f46de",
+    "channel": "bitfa",
+    "post_id": "bitfa/26071",
+    "url": "https://t.me/bitfa/26071",
+    "published_text": "#Watchlist_120\nواچ‌لیست فرصت‌های امروز بازار رمزارزها\n⚠️\nسلب مسئولیت | این واچ‌لیست صرفاً شامل رمزارزهای دارای پتانسیل از دید تیم بیتفا است و به هیچ عنوان سیگنال یا توصیه خرید و فروش محسوب نمی‌شود. مسئولیت کامل هرگونه معامله، سود یا زیان بر عهده شخص معامله‌گر است. پیش از هر تصمیم، حتماً تحقیقات شخصی خود را انجام دهید.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T17:16:20.718828+00:00"
   }
 ]
