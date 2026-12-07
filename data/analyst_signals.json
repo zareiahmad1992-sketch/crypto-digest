@@ -940,5 +940,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T06:10:50.369275+00:00"
+  },
+  {
+    "key": "e1b8004099b3d4401fa4c23eb8f966efb374fc654d4b809a9f7a2f815d6a6225",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3073",
+    "url": "https://t.me/vebinar1404/3073",
+    "published_text": "سلام عشقای دل\nصبحتون بخیر\n👍",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T06:15:44.954151+00:00"
   }
 ]
