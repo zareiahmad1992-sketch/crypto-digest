@@ -8,10 +8,13 @@ from htf1h_ob_ichimoku_fib import (
 
 
 class TestOBIchimokuFibHelpers(unittest.TestCase):
-    def test_fixed_cohort_exactly_15(self):
+    def test_fixed_cohort_exactly_15_large_cap_established_symbols(self):
         self.assertEqual(len(COHORT_15), 15)
-        self.assertEqual(COHORT_15[0], "btc_usdt")
-        self.assertEqual(COHORT_15[-1], "near_usdt")
+        self.assertEqual(COHORT_15, (
+            "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt",
+            "ada_usdt", "ltc_usdt", "doge_usdt", "link_usdt", "avax_usdt",
+            "bch_usdt", "trx_usdt", "dot_usdt", "uni_usdt", "xlm_usdt",
+        ))
 
     def test_ob_touch_then_close_through_invalidates_long(self):
         ob = {"side": "LONG", "low": 100.0, "high": 105.0,
@@ -42,6 +45,13 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
         self.assertTrue(stop_distance_ok(0.01))
         self.assertFalse(stop_distance_ok(0.0079))
         self.assertFalse(stop_distance_ok(0.0351))
+
+    def test_support_resistance_extends_stop_beyond_more_distant_confirmed_level(self):
+        ob = {"low": 100.0, "high": 105.0}
+        long_stop, _ = structural_stop(103.0, ob, "LONG", 4.0, support=98.0)
+        short_stop, _ = structural_stop(106.0, ob, "SHORT", 4.0, resistance=107.0)
+        self.assertAlmostEqual(long_stop, 97.0)
+        self.assertAlmostEqual(short_stop, 108.0)
 
     def test_extension_targets_use_1382_1500_1618_and_direction(self):
         long = fibonacci_targets(100, 110, "LONG")
