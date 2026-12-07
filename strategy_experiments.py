@@ -163,7 +163,15 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
             px = min(sl, c["open"]) if side == "LONG" else max(sl, c["open"])
             realized += remaining * (sign * (px - entry) / distance)
             remaining = 0.0
-            close_ms, reason, exit_value = c["time"], ("SL" if stage == 0 else "BE_STOP"), px
+            if stage == 0:
+                reason = "SL"
+            elif exit_policy == "be_after_tp1":
+                reason = "BE_STOP"
+            elif exit_policy == "be_after_tp2" and stage >= 2:
+                reason = "TP1_LOCK_STOP"
+            else:
+                reason = "POST_TP1_FULL_SL"
+            close_ms, exit_value = c["time"], px
             break
         while stage < len(targets):
             target = targets[stage]
