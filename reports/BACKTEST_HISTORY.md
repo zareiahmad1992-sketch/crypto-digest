@@ -261,3 +261,34 @@ The cohort is a diagnostic on overlapping historical data, not an untouched fina
 Run 47809868385 completed with six successful jobs and six inspected artifacts. All six used 50 downloaded XT USDT-M contracts; fee metadata matched all 50 and historical funding coverage was complete for all 50 (no reserve fallback). The walk-forward OOS A profile remained negative (1,477 trades, -0.2618R, PF 0.6303); A+ was -0.3279R / PF 0.5503. Regime/entry's best OOS combination was EMA20/50 + ADX20/DI with breakout + volume: 3,918 trades, -0.3248R, PF 0.4544 (correlation-capped: -0.3041R / PF 0.4567). Exit factorial's relative best was MIN_STOP 0.8% + no BE: 869 trades, -0.0573R, PF 0.9117; still below breakeven. TradingView-inspired best was Bollinger squeeze release: 496 OOS trades, -0.2847R, PF 0.5318 (capped -0.3285R / PF 0.4755). All momentum/timeframe variants and all nonempty SMC variants remained negative. No lane or symbol is approved for live trading.
 
 The fixed 12-symbol cohort validation (run 47819315084) remains active. At the latest check, walk-forward and regime/entry backtests were running; their regression tests had passed. Exits/costs and TradingView lanes were queued. See the run for live status and artifacts when available.
+
+
+### Fixed 12-symbol cohort — Run #1 complete (2026-12-07)
+
+Workflow 47819315084 completed all four jobs successfully. All reports used the exact frozen 12-symbol universe (BTC, ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, SUI, STX, 1000PEPE); fee metadata matched all 12 and historical funding coverage was complete for all 12. This is a retrospective diagnostic on a historical window already used by prior research, not an untouched holdout.
+
+Walk-forward:
+- B-watch: OOS n=553, expectancy -0.2842R, PF 0.6069.
+- A: OOS n=409, expectancy -0.3036R, PF 0.5910.
+- A+: OOS n=201, expectancy -0.3129R, PF 0.5786.
+- No A/A+ symbol qualified.
+- STX: OOS n=29, +0.1413R, PF 1.2775; below minimum 30 trades.
+- 1000PEPE: OOS n=20, +0.1503R, PF 1.2905; below minimum and all-period expectancy -0.0549R.
+- The remaining core symbols did not qualify; per-symbol detail is in the walk-forward artifact.
+
+Regime/entry:
+- Best of 12 tested pairs: Ichimoku + ADX20/DI with breakout + volume; OOS n=922, expectancy -0.2782R, PF 0.4991. Correlation-capped OOS remains negative.
+- No combination passed the acceptance gate.
+
+Exits/costs:
+- Baseline A0: OOS n=870, expectancy -0.3727R, PF 0.4839.
+- Relative best factorial cell (0.8% min stop + no BE): OOS n=282, expectancy -0.0602R, PF 0.9043. Still below breakeven and not eligible for holdout selection.
+- Other tested stop/exit variants also remained negative.
+
+TradingView-inspired:
+- Best relative variant was Bollinger squeeze release: OOS n=150, expectancy -0.2943R, PF 0.5092; correlation-capped expectancy -0.3466R / PF 0.4475.
+- All tested variants remained negative.
+
+**Decision:** OOS gate failed. Do not launch Holdout, do not promote STX/1000PEPE, and do not choose a new symbol subset by removing the weaker symbols after seeing these results. Preserve the 12-symbol cohort as the frozen retrospective record. A 10-symbol forward cohort, if adopted, must be frozen using only point-in-time turnover/spread/depth and category diversification; it cannot be retrospectively presented as an untouched test on this already-inspected period.
+
+Added `reports/HOLDOUT_DEMO_PROTOCOL.md` with the eligibility gate, untouched-window rules, record template, live/backtest parity checklist, and Demo abort/hold/pass criteria. Holdout and Demo remain blocked until a candidate passes OOS.
