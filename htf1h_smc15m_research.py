@@ -55,9 +55,11 @@ def resample_1h(rows):
 
 def last_confirmed_sr(h1, index):
     """Latest confirmed swing S/R; pivots are usable only after right bars close."""
-    highs, lows = confirmed_swings(h1[:index + 1], 2, 2)
-    highs = [p for p in highs if p[2] <= index]
-    lows = [p for p in lows if p[2] <= index]
+    offset = max(0, index - 79)
+    recent = h1[offset:index + 1]
+    highs, lows = confirmed_swings(recent, 2, 2)
+    highs = [p for p in highs if p[2] <= len(recent) - 1]
+    lows = [p for p in lows if p[2] <= len(recent) - 1]
     return (highs[-1][1] if highs else None,
             lows[-1][1] if lows else None)
 
@@ -158,6 +160,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         h1 = resample_1h(rows)
         ends = [x["time"] + H1 for x in h1]
         state_cache = {}
+        row_times = [int(x["time"]) for x in rows]
+        touch_cache = {}
 
         # i is the just-closed 15m signal candle; i+1 open is the executable entry.
         for i in range(240, len(rows) - 1):
@@ -186,24 +190,38 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
 
             # confirm_15m_entry requires a prior touch (not the BOS candle),
             # only after the OB became knowable, and uses only closed bars <= i.
+            ob_key = (int(state["ob"]["time"]), int(state["ob_available_ms"]))
+            if ob_key not in touch_cache:
+                touch_cache[ob_key] = None
+                first_possible = bisect.bisect_left(row_times, state["ob_available_ms"])
+                for j in range(first_possible, i):
+                    candle = rows[j]
+                    if (float(candle["low"]) <= float(state["ob"]["high"])
+                            and float(candle["high"]) >= float(state["ob"]["low"])):
+                        touch_cache[ob_key] = int(candle["time"])
+                        break
+
+            prior_touch_time = touch_cache[ob_key]
+            recent_15m = rows[max(0, i - 79):i + 1]
             signal = confirm_15m_entry(
-                rows[:i + 1], state["ob"], side, entry, atr15,
+                recent_15m, state["ob"], side, entry, atr15,
                 volume_multiple=1.1, volume_period=20,
                 valid_from_ms=state["ob_available_ms"],
+                prior_touch_time=prior_touch_time,
             )
+            # The current signal candle's touch may only qualify a later BOS candle.
+            current = rows[i]
+            if (touch_cache[ob_key] is None
+                    and int(current["time"]) >= int(state["ob_available_ms"])
+                    and float(current["low"]) <= float(state["ob"]["high"])
+                    and float(current["high"]) >= float(state["ob"]["low"])):
+                touch_cache[ob_key] = int(current["time"])
+
             if signal is None:
-                # Separate diagnostics: did a post-availability touch occur?
-                touched = any(
-                    int(c["time"]) >= state["ob_available_ms"]
-                    and int(c["time"]) > int(state["ob"]["time"])
-                    and float(c["low"]) <= float(state["ob"]["high"])
-                    and float(c["high"]) >= float(state["ob"]["low"])
-                    for c in rows[:i]
-                )
-                if touched:
-                    rejects["no_15m_trigger"] += 1
-                else:
+                if prior_touch_time is None:
                     rejects["no_prior_ob_touch"] += 1
+                else:
+                    rejects["no_15m_trigger"] += 1
                 continue
             counts["prior_15m_ob_touch"] += 1
             counts["15m_ichimoku_bos_volume"] += 1
