@@ -132,7 +132,7 @@ def candidate_signals(symbol, rows, btc_rows):
 
 def simulate(candidate, rows, fee_rate, funding_records=None, funding_coverage_complete=False):
     entry_ms = candidate["entry_ms"]
-    future = [x for x in rows if x["time"] >= entry_ms]
+    management_start_ms = int(candidate.get("management_start_ms", entry_ms))\n    future = [x for x in rows if x["time"] >= management_start_ms]
     if not future:
         return None
     fa.ROUNDTRIP_FEE = 2.0 * fee_rate
