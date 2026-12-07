@@ -194,3 +194,53 @@ GALA illustrates why choosing a symbol from the best few variants alone creates 
 - **Do not promote:** GALA, WIF, OP, KAS, FET on the evidence above.
 - **Accepted/proven profitable symbols:** none.
 - Next symbol-specific experiment, if approved later, should freeze this two-symbol shortlist before testing, retain the same signal/exit/cost model, report raw and portfolio-capped OOS, and use a later untouched time window. No live trading eligibility is implied.
+## Queue reconciliation and completed Run #15 results (2026-12-07)
+
+### Queue status checked against GitHub Actions
+
+- XT Parallel Research Lanes #15 (run 47803600560): completed successfully; all six jobs succeeded and all six artifacts were downloaded and inspected.
+- XT Parallel Research Lanes #18 (run 47806009740): cancelled before producing jobs/artifacts. This was the 9-variant TradingView-inspired batch (including Donchian, Bollinger squeeze, and adaptive EMA/ADX/RSI/volume ideas); no result can be inferred from its code or tests.
+- XT Parallel Research Lanes #23 (run 47808397501): cancelled before producing jobs/artifacts. This was the controlled 90-day stop/TP/min-stop batch; no backtest result exists for that run.
+- XT Exit Policy Factorial Research #1 (run 47810061394): completed successfully; artifact 16055452221 inspected below.
+- XT Parallel Research Lanes #29 (run 47809868385): still queued at review time. Jobs exits-and-costs and walk-forward were in progress; regime-and-entry, TradingView ideas, SMC, and momentum/timeframes were queued. This run is the pending broad batch and includes the six research lanes; do not launch duplicate broad lanes while it is pending.
+- The two cancelled runs had no job IDs available to rerun individually. The available GitHub connection supports reading runs/artifacts and rerunning failed jobs, but does not expose a workflow-dispatch action; run #29 remains the active queued path for the broad research lanes.
+
+### Run #15 — 180-day / 50-symbol results
+
+All six lane jobs succeeded. Artifacts were inspected, not just marked successful:
+
+| Lane | Best raw OOS result | Portfolio/correlation-capped OOS | Decision |
+|---|---|---|---|
+| Walk-forward Profile A | 1,480 trades; -0.2620R; PF 0.6303 | 1,368 trades; -0.3472R; PF 0.5384 | Reject |
+| Staged regime/entry (12 pairs) | Ichimoku + ADX20/DI with Breakout + Volume: 2,694 trades; -0.0964R; PF 0.8261 | -0.2674R; PF 0.6049 | Best relative lane candidate, still negative |
+| Management/exits/costs | ADX25 + EMA20 Pullback + ATR2 + TP1/BE: 699 trades; -0.1358R; PF 0.7700 | -0.1618R; PF 0.7236 | Best relative exit candidate, still negative |
+| SMC structure | Best non-empty: pivot3 + close-based sweep + Fibonacci + EMA20/50/ADX20-DI: 400 trades; -0.5232R; PF 0.3571 | -0.5663R; PF 0.3229 | Reject; all non-empty variants negative |
+| Momentum/timeframes | 30m + Ichimoku/Supertrend + MACD/OBV: 6,774 trades; -0.2533R; PF 0.6091 | -0.5003R; PF 0.3810 | Reject |
+| TradingView-inspired (6 variants) | A regime vote 2-of-3: 1,974 trades; -0.2006R; PF 0.6705 | -0.2648R; PF 0.5851 | Reject; this is distinct from cancelled 9-variant Run #18 |
+
+Walk-forward symbol observations remain provisional only: STX OOS n=29, +0.1415R, PF 1.2780; 1000PEPE OOS n=20, +0.1503R, PF 1.2906. Neither meets the 30-trade minimum; 1000PEPE also has negative all-period expectancy. No symbol qualifies.
+
+### Completed BE factorial — six states and cost stress
+
+Run #1 (90 days, 50 symbols, 50/50 funding-history coverage) completed successfully. The six primary OOS cells were:
+
+| MIN_STOP_PCT | Exit policy | OOS trades | Expectancy | PF | Max DD | BE exit rate |
+|---|---|---:|---:|---:|---:|---:|
+| OFF | be_after_tp1 | 1,824 | -0.2283R | 0.6496 | 485.25R | 37.83% |
+| OFF | be_after_tp2 | 1,626 | -0.1305R | 0.8057 | 300.59R | 0% |
+| OFF | no_be | 1,488 | -0.0826R | 0.8777 | 214.07R | 0% |
+| ON (0.8%) | be_after_tp1 | 994 | -0.1352R | 0.7832 | 199.84R | 33.30% |
+| ON (0.8%) | be_after_tp2 | 938 | -0.0860R | 0.8655 | 160.47R | 0% |
+| ON (0.8%) | no_be | 870 | -0.0586R | 0.9098 | 127.28R | 0% |
+
+The relative leader is MIN_STOP_PCT ON + no_be, but it remains unprofitable (PF < 1). At 1.5x and 2.0x costs it deteriorates to -0.1576R / PF 0.7799 and -0.2566R / PF 0.6721. Its portfolio-capped base result is -0.1241R / PF 0.8136. No BE policy passes acceptance.
+
+### Run #15 and Run #10 are not independent holdouts
+
+Run #15 largely reproduces the same research hypotheses and overlapping 180-day sample as #10. Small metric differences reflect data/candidate implementation revisions, not independent confirmation. Do not count them as separate validation periods.
+
+### Current operational decision
+
+- Keep all strategies and symbol choices research-only; no A/A+ promotion and no live order execution.
+- Do not narrow the live scanner based on the STX/1000PEPE observations yet.
+- Wait for Run #29 to finish; inspect each artifact and append its metrics here. It is especially relevant because the earlier Run #18 and #23 were cancelled and emitted no artifacts.
