@@ -1,6 +1,6 @@
 import unittest
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics
 from strategy_experiments import simulate_custom
 
 
@@ -67,6 +67,32 @@ class Htf1hSmcTests(unittest.TestCase):
         candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "atr_1h": 1.0,
                      "ob": {"low": 95.0, "high": 100.0}}
         variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
+        self.assertIsNone(variant)
+        self.assertEqual(status, "cancelled_stop_touched")
+        self.assertEqual(waited, 1)
+
+    def test_overlap_diagnostics_deduplicates_cost_rows_and_counts_pairs(self):
+        trades = [
+            {"setup_id": "xrp:1", "symbol": "xrp", "side": "LONG", "entry_ms": 0, "close_ms": 1800000},
+            {"setup_id": "xrp:1", "symbol": "xrp", "side": "LONG", "entry_ms": 0, "close_ms": 1800000},
+            {"setup_id": "link:2", "symbol": "link", "side": "LONG", "entry_ms": 900000, "close_ms": 2700000},
+        ]
+        result = overlap_diagnostics(trades)
+        self.assertEqual(result["unique_trades"], 2)
+        self.assertEqual(result["max_concurrent_positions"], 2)
+        self.assertEqual(result["overlap_pair_count"], 1)
+        self.assertEqual(result["overlap_pairs"][0]["overlap_minutes"], 15.0)
+        self.assertTrue(result["overlap_pairs"][0]["same_direction"])
+
+    def test_delayed_entry_cancelled_when_stop_touched(self):
+        rows = [
+            {"time": 0, "open": 102.0, "high": 103.0, "low": 101.0, "close": 102.0, "volume": 1.0},
+            {"time": 900000, "open": 101.0, "high": 102.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            {"time": 1800000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
+        ]
+        candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "atr_1h": 1.0,
+                     "ob": {"low": 95.0, "high": 100.0}}
+        variant, status, waited = make_entry_variant(candidate, rows, "B_delay_1bar")
         self.assertIsNone(variant)
         self.assertEqual(status, "cancelled_stop_touched")
         self.assertEqual(waited, 1)
