@@ -1,224 +1,433 @@
 #!/usr/bin/env python3
-"""1H SMC/OB/SR + 15m Ichimoku/BOS + structural SL/Fibonacci targets.
-Fixed 15-symbol XT USDT-M research only. Closed candles; no live orders.
+"""Fixed-cohort XT 1H OB pullback + 15m Ichimoku/BOS + Fib extension research.
+
+Only fully closed candles are used for signals. Entry is the next 15m open.
+No live orders are created. Holdout is not read or used.
 """
-import argparse,bisect,csv,json,os
-from datetime import datetime,timezone
+import argparse
+import bisect
+import csv
+import json
+import os
+from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 
 import futures_alerts as fa
 import backtest_xt as bt
-import technical_indicators as ti
-from smc_structure_research import confirmed_pivots
 from strategy_experiments import simulate_custom
-from xt_fee_schedule import load_fee_schedule,fee_for_symbol
+from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 from xt_funding_history import fetch_funding_universe
+from htf1h_ob_ichimoku_fib import (
+    COHORT_15, atr, confirmed_swings, latest_order_block, update_ob_lifecycle,
+    ichimoku_filter_1h, confirm_15m_entry, structural_stop, stop_distance_ok,
+    fibonacci_targets, fib_tp1_gate,
+)
 
-COHORT=["btc_usdt","eth_usdt","bnb_usdt","sol_usdt","xrp_usdt",
-"ada_usdt","doge_usdt","avax_usdt","link_usdt","ltc_usdt",
-"bch_usdt","trx_usdt","sui_usdt","near_usdt","apt_usdt"]
-IV=bt.IV
-H1=3_600_000
+COHORT = list(COHORT_15)
+IV = bt.IV
+H1 = 3_600_000
+COST_MULTIPLIERS = (1.0, 1.5)
+MIN_NET_TP1_R = 1.1
+
 
 def resample_1h(rows):
-    buckets={}
-    for r in rows:
-        t=(r["time"]//H1)*H1
-        buckets.setdefault(t,[]).append(r)
-    out=[]
-    for t,g in sorted(buckets.items()):
-        g.sort(key=lambda x:x["time"])
-        if len(g)!=4 or [x["time"] for x in g]!=[t+j*IV for j in range(4)]:continue
-        out.append({"time":t,"open":g[0]["open"],"high":max(x["high"] for x in g),
-          "low":min(x["low"] for x in g),"close":g[-1]["close"],"volume":sum(x["volume"] for x in g)})
-    return out
-
-def pivot_arrays(rows):
-    highs,lows=confirmed_pivots(rows,2,2)
-    hs=sorted((p,v[0],v[1]) for p,v in highs.items());ls=sorted((p,v[0],v[1]) for p,v in lows.items())
-    return hs,ls,[x[0] for x in hs],[x[0] for x in ls],[x[1] for x in hs],[x[1] for x in ls]
-def ema_series(values,period):
-    out=[None]*len(values)
-    if len(values)<period:return out
-    alpha=2.0/(period+1);value=sum(float(x) for x in values[:period])/period;out[period-1]=value
-    for i in range(period,len(values)):value+=alpha*(float(values[i])-value);out[i]=value
-    return out
-def h1_state(h1,i,hs,ls,hkeys,lkeys,hpivots,lpivots,ema20,ema50):
-    if i<80:return None
-    hc=bisect.bisect_right(hkeys,i);lc=bisect.bisect_right(lkeys,i)
-    if hc<2 or lc<2:return None
-    hp0,hp1=hs[hc-2],hs[hc-1];lp0,lp1=ls[lc-2],ls[lc-1]
-    hist=h1[max(0,i-51):i+1];cl=[x['close'] for x in hist]
-    ichi=ti.ichimoku([x['high'] for x in hist],[x['low'] for x in hist],cl)
-    if not ichi or ema20[i] is None or ema50[i] is None:return None
-    bull=cl[-1]>ichi['cloud_top'] and ichi['tenkan']>ichi['kijun'] and ema20[i]>ema50[i] and hp1[2]>hp0[2] and lp1[2]>lp0[2]
-    bear=cl[-1]<ichi['cloud_bottom'] and ichi['tenkan']<ichi['kijun'] and ema20[i]<ema50[i] and hp1[2]<hp0[2] and lp1[2]<lp0[2]
-    if not bull and not bear:return None
-    side='LONG' if bull else 'SHORT';recent=h1[max(0,i-39):i+1]
-    zones=ti.detect_order_blocks(recent,lookback=40,impulse_atr=1.5);ztype='bullish' if bull else 'bearish'
-    zones=[z for z in zones if z['type']==ztype and not any((x['close']<z['low'] if ztype=='bullish' else x['close']>z['high']) for x in recent[z['index']+1:])]
-    if not zones:return None
-    ob=zones[-1];tr=[]
-    for j in range(max(1,i-19),i+1):
-        x=h1[j];p=h1[j-1]['close'];tr.append(max(x['high']-x['low'],abs(x['high']-p),abs(x['low']-p)))
-    atr1=sum(tr)/len(tr) if tr else 0
-    if atr1<=0:return None
-    support=lp1[2];resistance=hp1[2]
-    if side=='LONG':
-        pos=bisect.bisect_left(lpivots,hp1[1])-1
-        if pos<0:return None
-        fib_low=ls[pos][2];fib_high=hp1[2];sl=min(support,ob['low'])-0.15*atr1
-        zone_ob=(ob['low'],ob['high']);zone_sr=(support-0.15*atr1,support+0.15*atr1)
-    else:
-        pos=bisect.bisect_left(hpivots,lp1[1])-1
-        if pos<0:return None
-        fib_high=hs[pos][2];fib_low=lp1[2];sl=max(resistance,ob['high'])+0.15*atr1
-        zone_ob=(ob['low'],ob['high']);zone_sr=(resistance-0.15*atr1,resistance+0.15*atr1)
-    if fib_high<=fib_low:return None
-    return {'side':side,'ob':ob,'support':support,'resistance':resistance,'sl':sl,'fib_low':fib_low,'fib_high':fib_high,'atr1':atr1,'zone_ob':zone_ob,'zone_sr':zone_sr,'ichi':ichi['close_vs_cloud'],'trendline':'HH_HL' if side=='LONG' else 'LH_LL'}
-def ichimoku_bos_15m(rows,i,side,hs,ls,hkeys,lkeys):
-    if i<59:return False,None,None
-    hist=rows[i-51:i+1];ichi=ti.ichimoku([x['high'] for x in hist],[x['low'] for x in hist],[x['close'] for x in hist])
-    if not ichi:return False,None,None
-    c=rows[i];prev=rows[i-1]
-    if side=='LONG':
-        pos=bisect.bisect_right(hkeys,i)-1
-        if pos<0:return False,ichi,None
-        level=hs[pos][2];ok=c['close']>ichi['cloud_top'] and ichi['tenkan']>ichi['kijun'] and c['close']>c['open'] and c['close']>level and prev['close']<=level
-        return ok,ichi,level
-    pos=bisect.bisect_right(lkeys,i)-1
-    if pos<0:return False,ichi,None
-    level=ls[pos][2];ok=c['close']<ichi['cloud_bottom'] and ichi['tenkan']<ichi['kijun'] and c['close']<c['open'] and c['close']<level and prev['close']>=level
-    return ok,ichi,level
-
-def zone_touched(rows,i,state,lookback=4,valid_from_ms=None):
-    side=state["side"]
-    for j in range(max(0,i-lookback+1),i+1):
-        c=rows[j]
-        if valid_from_ms is not None and c["time"] < valid_from_ms:
+    """Build only complete 1H bars from four consecutive closed 15m bars."""
+    buckets = {}
+    for row in rows:
+        bucket = (row["time"] // H1) * H1
+        buckets.setdefault(bucket, []).append(row)
+    result = []
+    for timestamp, group in sorted(buckets.items()):
+        group.sort(key=lambda x: x["time"])
+        expected = [timestamp + k * IV for k in range(4)]
+        if len(group) != 4 or [x["time"] for x in group] != expected:
             continue
-        for name,(lo,hi) in (("OB",state["zone_ob"]),("SR",state["zone_sr"])):
-            if c["low"]<=hi and c["high"]>=lo:
-                return True,name,j
-    return False,None,None
+        result.append({
+            "time": timestamp,
+            "open": group[0]["open"],
+            "high": max(x["high"] for x in group),
+            "low": min(x["low"] for x in group),
+            "close": group[-1]["close"],
+            "volume": sum(x["volume"] for x in group),
+        })
+    return result
 
-def run(days=360,out="reports/htf1h_smc15m_research.json",csv_path="reports/htf1h_smc15m_trades.csv"):
-    fa.COINGLASS_MARKET_MAP,fa.TABDEAL_MARKET_MAP={},{}
-    end=fa.now_ms();start=end-max(180,days)*86_400_000
-    def load(sym):return sym,bt.fetch_klines_range(sym,start-200*IV,end)
-    with ThreadPoolExecutor(max_workers=4) as ex:downloaded=dict(ex.map(load,COHORT))
-    available={s:r for s,r in downloaded.items() if len(r)>=500}
-    if "btc_usdt" not in available:raise SystemExit("BTC history insufficient")
-    fees,fee_diag=load_fee_schedule(fa,available.keys())
-    funding,funding_diag=fetch_funding_universe(fa,available.keys(),start,end)
-    raw=[];counts={"h1_trend":0,"zone_touch":0,"15m_confirmation":0,"rr_pass":0}
-    rejects={"bad_stop":0,"stop_too_wide":0,"stop_too_tight":0,"fib_targets":0,"rr":0}
-    per_symbol={s:0 for s in available}
-    for sym,rows in available.items():
-        h1=resample_1h(rows);ends=[x["time"]+H1 for x in h1]
-        hs,ls,hkeys,lkeys,hpivots,lpivots=pivot_arrays(h1)
-        ema20=ema_series([x["close"] for x in h1],20);ema50=ema_series([x["close"] for x in h1],50)
-        hs15,ls15,hkeys15,lkeys15,_,_=pivot_arrays(rows);state_cache={}
-        for i in range(240,len(rows)-1):
-            decision=rows[i]["time"]+IV
-            if decision<start:continue
-            hi=bisect.bisect_right(ends,decision)-1
-            if hi<80:continue
-            if hi not in state_cache:state_cache[hi]=h1_state(h1,hi,hs,ls,hkeys,lkeys,hpivots,lpivots,ema20,ema50)
-            st=state_cache[hi]
-            if not st:continue
-            counts["h1_trend"]+=1
-            touched,zone_name,zone_i=zone_touched(rows,i,st,4,valid_from_ms=ends[hi])
-            if not touched:continue
-            counts["zone_touch"]+=1
-            ok,ichi15,bos=ichimoku_bos_15m(rows,i,st["side"],hs15,ls15,hkeys15,lkeys15)
-            if not ok:continue
-            counts["15m_confirmation"]+=1
-            entrybar=rows[i+1];entry=entrybar["open"];side=st["side"];sign=1 if side=="LONG" else -1
-            stop=float(st["sl"])
-            distance=(entry-stop) if side=="LONG" else (stop-entry)
-            if distance<=0:rejects["bad_stop"]+=1;continue
-            stop_pct=distance/entry
-            if stop_pct>0.08:rejects["stop_too_wide"]+=1;continue
-            if stop_pct<0.0025:rejects["stop_too_tight"]+=1;continue
-            span=st["fib_high"]-st["fib_low"]
-            if side=="LONG":
-                targets=[st["fib_low"]+span*x for x in (1.0,1.272,1.618)]
-            else:
-                targets=[st["fib_high"]-span*x for x in (1.0,1.272,1.618)]
-            if any(sign*(p-entry)<=0 for p in targets) or any(sign*(targets[k+1]-targets[k])<=0 for k in range(2)):
-                rejects["fib_targets"]+=1;continue
-            fee=fee_for_symbol(sym,fees,fa.TAKER_FEE)
-            cost=(2*fee+2*fa.SLIPPAGE_RESERVE)*entry
-            net_rr=(abs(targets[0]-entry)-cost)/distance
-            if net_rr<1.2:rejects["rr"]+=1;continue
-            counts["rr_pass"]+=1;per_symbol[sym]+=1
-            candidate={"symbol":sym,"side":side,"trigger_ms":decision,"entry_ms":entrybar["time"],
-              "entry":entry,"atr_15m":distance/1.5,"entry_type":"1H_OB_SR_15M_ICHIMOKU_BOS",
-              "structural_stop":stop,"fib_prices":targets}
-            fd=funding_diag["per_symbol"].get(sym,{})
-            trade=simulate_custom(candidate,rows,fee,stop_atr_mult=1.5,
-              tp1_r=1,tp2_r=2,tp3_r=3,tp_count=3,tp1_fraction=0.5,
-              exit_policy="be_after_tp1",max_hold_hours=48,
-              funding_records=funding.get(sym,[]),
-              funding_coverage_complete=fd.get("coverage_complete",False),
-              min_stop_pct=0.0025,structural_stop_price=stop,target_prices=targets)
-            if not trade:continue
-            # Excursion measured in initial structural risk units, through the exit candle.
-            path=[x for x in rows if candidate["entry_ms"]<=x["time"]<=trade["close_ms"]]
+
+def last_confirmed_sr(h1, index):
+    """Latest confirmed swing S/R; pivots are usable only after right bars close."""
+    highs, lows = confirmed_swings(h1[:index + 1], 2, 2)
+    highs = [p for p in highs if p[2] <= index]
+    lows = [p for p in lows if p[2] <= index]
+    return (highs[-1][1] if highs else None,
+            lows[-1][1] if lows else None)
+
+
+def build_h1_state(h1, index):
+    """Return a closed-1H directional regime and its latest still-valid OB."""
+    history = h1[:index + 1]
+    if len(history) < 80:
+        return None
+    if ichimoku_filter_1h(history, "LONG"):
+        side = "LONG"
+    elif ichimoku_filter_1h(history, "SHORT"):
+        side = "SHORT"
+    else:
+        return None
+
+    ob = latest_order_block(history, side, lookback=40, atr_period=14,
+                            impulse_body_atr=1.8, min_impulse_bars=2, zone="full")
+    if ob is None:
+        return None
+
+    # The OB is knowable only after its displacement/BOS candle has closed.
+    ob_available_ms = int(history[ob["impulse_end_index"]]["time"] + H1)
+    lifecycle = dict(ob)
+    for candle in history[ob["index"] + 1:]:
+        lifecycle = update_ob_lifecycle(lifecycle, candle)
+        if lifecycle["invalidated"]:
+            return None
+
+    atr1 = atr(history, 14)
+    if not atr1:
+        return None
+    resistance, support = last_confirmed_sr(h1, index)
+
+    impulse = history[ob["impulse_start_index"]:ob["impulse_end_index"] + 1]
+    if side == "LONG":
+        swing_start = float(history[ob["index"]]["low"])
+        swing_end = max(float(x["high"]) for x in impulse)
+    else:
+        swing_start = float(history[ob["index"]]["high"])
+        swing_end = min(float(x["low"]) for x in impulse)
+
+    return {
+        "side": side,
+        "ob": lifecycle,
+        "ob_available_ms": ob_available_ms,
+        "atr_1h": atr1,
+        "support_1h": support,
+        "resistance_1h": resistance,
+        "swing_start": swing_start,
+        "swing_end": swing_end,
+        "impulse_start_ms": int(history[ob["impulse_start_index"]]["time"]),
+        "impulse_end_ms": int(history[ob["impulse_end_index"]]["time"]),
+    }
+
+
+def empty_metrics():
+    return bt.metrics([])
+
+
+def summarize_rows(rows):
+    return bt.metrics(rows)
+
+
+def run(days=360, out="reports/htf1h_smc15m_research.json",
+        csv_path="reports/htf1h_smc15m_trades.csv"):
+    fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
+    end_ms = fa.now_ms()
+    start_ms = end_ms - int(days) * 86_400_000
+
+    def download(symbol):
+        return symbol, bt.fetch_klines_range(symbol, start_ms - 220 * IV, end_ms)
+
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        downloaded = dict(pool.map(download, COHORT))
+    available = {s: rows for s, rows in downloaded.items() if len(rows) >= 500}
+    missing = [s for s in COHORT if s not in available]
+    if "btc_usdt" not in available:
+        raise SystemExit("Insufficient XT BTC history")
+
+    fees, fee_diagnostics = load_fee_schedule(fa, available.keys())
+    funding, funding_diagnostics = fetch_funding_universe(fa, available.keys(), start_ms, end_ms)
+
+    candidates = []
+    counts = {
+        "closed_1h_regime": 0, "valid_1h_ob": 0, "prior_15m_ob_touch": 0,
+        "15m_ichimoku_bos_volume": 0, "entry_distance_pass": 0,
+        "stop_distance_pass": 0, "fib_rr_gate_pass": 0,
+    }
+    rejects = {
+        "no_regime_or_ob": 0, "no_prior_ob_touch": 0, "no_15m_trigger": 0,
+        "entry_too_far": 0, "invalid_stop": 0, "stop_outside_0.8_3.5pct": 0,
+        "wrong_side_or_ordered_targets": 0, "net_tp1_rr_below_1.1_at_1.5x": 0,
+        "simulation_rejected": 0,
+    }
+
+    for symbol, rows in available.items():
+        h1 = resample_1h(rows)
+        ends = [x["time"] + H1 for x in h1]
+        state_cache = {}
+
+        # i is the just-closed 15m signal candle; i+1 open is the executable entry.
+        for i in range(240, len(rows) - 1):
+            decision_ms = rows[i]["time"] + IV
+            if decision_ms < start_ms:
+                continue
+            hi = bisect.bisect_right(ends, decision_ms) - 1
+            if hi < 80:
+                continue
+            if hi not in state_cache:
+                state_cache[hi] = build_h1_state(h1, hi)
+            state = state_cache[hi]
+            if state is None:
+                rejects["no_regime_or_ob"] += 1
+                continue
+            counts["closed_1h_regime"] += 1
+            counts["valid_1h_ob"] += 1
+
+            entry_bar = rows[i + 1]
+            entry = float(entry_bar["open"])
+            side = state["side"]
+            atr15 = atr(rows, 14, i)
+            if not atr15:
+                rejects["no_15m_trigger"] += 1
+                continue
+
+            # confirm_15m_entry requires a prior touch (not the BOS candle),
+            # only after the OB became knowable, and uses only closed bars <= i.
+            signal = confirm_15m_entry(
+                rows[:i + 1], state["ob"], side, entry, atr15,
+                volume_multiple=1.1, volume_period=20,
+                valid_from_ms=state["ob_available_ms"],
+            )
+            if signal is None:
+                # Separate diagnostics: did a post-availability touch occur?
+                touched = any(
+                    int(c["time"]) >= state["ob_available_ms"]
+                    and int(c["time"]) > int(state["ob"]["time"])
+                    and float(c["low"]) <= float(state["ob"]["high"])
+                    and float(c["high"]) >= float(state["ob"]["low"])
+                    for c in rows[:i]
+                )
+                if touched:
+                    rejects["no_15m_trigger"] += 1
+                else:
+                    rejects["no_prior_ob_touch"] += 1
+                continue
+            counts["prior_15m_ob_touch"] += 1
+            counts["15m_ichimoku_bos_volume"] += 1
+            counts["entry_distance_pass"] += 1
+
+            stop, stop_pct = structural_stop(
+                entry, state["ob"], side, state["atr_1h"], buffer_atr=0.25
+            )
+            if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
+                rejects["invalid_stop"] += 1
+                continue
+            if not stop_distance_ok(stop_pct, 0.008, 0.035):
+                rejects["stop_outside_0.8_3.5pct"] += 1
+                continue
+            counts["stop_distance_pass"] += 1
+
+            targets_map = fibonacci_targets(
+                state["swing_start"], state["swing_end"], side
+            )
+            targets = [targets_map[1.382], targets_map[1.5], targets_map[1.618]]
+            sign = 1 if side == "LONG" else -1
+            if (any(sign * (target - entry) <= 0 for target in targets)
+                    or any(sign * (targets[k + 1] - targets[k]) <= 0 for k in range(2))):
+                rejects["wrong_side_or_ordered_targets"] += 1
+                continue
+
+            fee = fee_for_symbol(symbol, fees, fa.TAKER_FEE)
+            gate_ok, net_rr_1x = fib_tp1_gate(
+                entry, stop, targets_map, side, fee, fa.SLIPPAGE_RESERVE,
+                min_net_r=MIN_NET_TP1_R, cost_multiplier=1.0,
+            )
+            gate_ok_15, net_rr_15x = fib_tp1_gate(
+                entry, stop, targets_map, side, fee, fa.SLIPPAGE_RESERVE,
+                min_net_r=MIN_NET_TP1_R, cost_multiplier=1.5,
+            )
+            # Use the stricter 1.5x gate so both cost scenarios share identical entries.
+            if not gate_ok_15:
+                rejects["net_tp1_rr_below_1.1_at_1.5x"] += 1
+                continue
+            counts["fib_rr_gate_pass"] += 1
+
+            candidates.append({
+                "symbol": symbol, "side": side,
+                "trigger_ms": decision_ms, "entry_ms": int(entry_bar["time"]),
+                "entry": entry, "atr_15m": atr15,
+                "entry_type": "1H_OB_PULLBACK_15M_ICHIMOKU_BOS_VOLUME",
+                "structural_stop": stop,
+                "fib_tp1": targets[0], "fib_tp2": targets[1], "fib_tp3": targets[2],
+                "net_tp1_rr_1x": net_rr_1x, "net_tp1_rr_1_5x": net_rr_15x,
+                "ob": dict(state["ob"]), "ob_available_ms": state["ob_available_ms"],
+                "atr_1h": state["atr_1h"], "support_1h": state["support_1h"],
+                "resistance_1h": state["resistance_1h"],
+                "swing_start": state["swing_start"], "swing_end": state["swing_end"],
+                "impulse_start_ms": state["impulse_start_ms"],
+                "impulse_end_ms": state["impulse_end_ms"],
+                "bos_level_15m": signal["bos_level"],
+                "zone_touch_time": signal["zone_touch_time"],
+                "entry_edge_distance_atr": signal["entry_edge_distance_atr"],
+            })
+
+    # Same candidate stream for both cost scenarios; only costs are repriced.
+    trades_by_cost = {f"{m:.1f}x": [] for m in COST_MULTIPLIERS}
+    for candidate in candidates:
+        symbol = candidate["symbol"]
+        rows = available[symbol]
+        fee = fee_for_symbol(symbol, fees, fa.TAKER_FEE)
+        funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
+        for multiplier in COST_MULTIPLIERS:
+            trade = simulate_custom(
+                candidate, rows, fee, stop_atr_mult=1.5,
+                tp1_r=1.0, tp2_r=2.0, tp3_r=3.0, tp_count=3,
+                tp1_fraction=0.5, exit_policy="be_after_tp1",
+                max_hold_hours=48, cost_multiplier=multiplier,
+                funding_records=funding.get(symbol, []),
+                funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                structural_stop_price=candidate["structural_stop"],
+                target_prices=[candidate["fib_tp1"], candidate["fib_tp2"], candidate["fib_tp3"]],
+                min_stop_pct=0.008,
+            )
+            if trade is None:
+                rejects["simulation_rejected"] += 1
+                continue
+            sign = 1 if candidate["side"] == "LONG" else -1
+            distance = abs(candidate["entry"] - candidate["structural_stop"])
+            path = [x for x in rows if candidate["entry_ms"] <= x["time"] <= trade["close_ms"]]
             if path:
-                trade["mfe_r"]=max(sign*(x["high"]-entry)/distance for x in path)
-                trade["mae_r"]=min(sign*(x["low"]-entry)/distance for x in path)
-            trade.update({"initial_stop_price":stop,"fib_tp1":targets[0],"fib_tp2":targets[1],
-              "fib_tp3":targets[2],"ob_low_1h":st["ob"]["low"],"ob_high_1h":st["ob"]["high"],
-              "support_1h":st["support"],"resistance_1h":st["resistance"],
-              "trend_structure_1h":st["trendline"],"ichimoku_1h":st["ichi"],
-              "ichimoku_15m":ichi15["close_vs_cloud"],"bos_level_15m":bos,
-              "zone_touched":zone_name,"zone_touch_bar_ms":rows[zone_i]["time"],
-              "net_rr_to_tp1_before_management":round(net_rr,4)})
-            raw.append(trade)
-    selected=bt.non_overlapping(raw)
-    split=start+int((end-start)*0.6)
-    train=[t for t in selected if t["entry_ms"]<split]
-    oos=[t for t in selected if t["entry_ms"]>=split]
-    capped=bt.portfolio_filter(oos,available,max_positions=fa.MAX_FULL_RISK_POSITIONS)
-    report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M",
-      "period_days":days,"frozen_cohort":COHORT,"symbols_downloaded":len(available),
-      "symbols_missing":[s for s in COHORT if s not in available],
-      "fee_schedule":fee_diag,"funding_history":funding_diag,
-      "signals_and_filters":counts,"rejections":rejects,"signals_by_symbol":per_symbol,
-      "raw_trades":len(raw),"all":bt.metrics(selected),"train":bt.metrics(train),
-      "oos":bt.metrics(oos),"oos_corr_capped":bt.metrics(capped),
-      "cost_sensitivity":bt.cost_sensitivity(oos),
-      "mae_mfe_oos":bt.excursion_summary(oos),
-      "definitions":{"1h_trend":"Only fully closed 1H candles; Ichimoku cloud + Tenkan/Kijun + EMA20/50 + two confirmed HH/HL or LH/LL swing sequences.",
-       "1h_order_block":"Latest aligned last-opposite-candle body before 1.5x-average-range displacement; treated as a mechanical OB proxy.",
-       "1h_support_resistance":"Latest confirmed 2-left/2-right swing low/high; 0.15 hourly ATR tolerance.",
-       "zone_wait":"At least one of the last four closed 15m candles overlaps the 1H OB or support/resistance band.",
-       "15m_confirmation":"Closed 15m candle outside Ichimoku cloud, Tenkan/Kijun aligned, directional body and close crosses the latest confirmed 15m swing (BOS).",
-       "entry":"Next 15m candle open after the confirmed BOS candle.",
-       "stop":"Beyond the more conservative 1H OB/swing boundary by 0.15 hourly ATR.",
-       "targets":"1.000, 1.272 and 1.618 extensions of the latest confirmed 1H impulse; 50/25/25 scale-out; move stop to fee-adjusted break-even after TP1.",
-       "rr_filter":"TP1 net of estimated round-trip taker fee and slippage must be at least 1.2R before entry.",
-       "risk_filters":"Structural stop distance 0.25%-8% of entry; max hold 48h; conservative stop-first OHLC path.",
-       "split":"Chronological 60/40 train/OOS split; not an untouched holdout."},
-      "limitations":["Research-only; no live alerts or order execution changed.",
-       "15m data is resampled to 1H only from complete four-candle groups; incomplete candles excluded.",
-       "Order blocks are algorithmic proxies, not actual order-flow or resting institutional orders.",
-       "Trendline direction is represented by confirmed HH/HL or LH/LL pivots, not discretionary drawings.",
-       "Current XT listings create survivorship bias; delisted historical contracts are not reconstructed.",
-       "Historical spread/depth and actual fills unavailable; modeled taker fees, slippage reserve and historical funding used.",
-       "Retrospective results are exploratory and cannot authorize automatic/live execution."]}
-    os.makedirs(os.path.dirname(out) or ".",exist_ok=True)
-    with open(out,"w",encoding="utf-8") as f:json.dump(report,f,ensure_ascii=False,indent=2)
-    fields=sorted({k for t in raw for k in t})
-    with open(csv_path,"w",newline="",encoding="utf-8") as f:
-      w=csv.DictWriter(f,fieldnames=fields);w.writeheader();w.writerows(raw)
-    print(json.dumps({"report":out,"signals":counts,"rejections":rejects,"raw":len(raw),
-      "train":report["train"],"oos":report["oos"],"capped":report["oos_corr_capped"]},ensure_ascii=False,indent=2))
+                trade["mfe_r"] = max(sign * (x["high"] - candidate["entry"]) / distance for x in path)
+                trade["mae_r"] = min(sign * (x["low"] - candidate["entry"]) / distance for x in path)
+            trade.update({
+                "initial_stop_price": candidate["structural_stop"],
+                "fib_tp1": candidate["fib_tp1"], "fib_tp2": candidate["fib_tp2"],
+                "fib_tp3": candidate["fib_tp3"],
+                "ob_low_1h": candidate["ob"]["low"], "ob_high_1h": candidate["ob"]["high"],
+                "ob_time_1h": candidate["ob"]["time"],
+                "ob_available_ms": candidate["ob_available_ms"],
+                "support_1h": candidate["support_1h"], "resistance_1h": candidate["resistance_1h"],
+                "fib_swing_start": candidate["swing_start"], "fib_swing_end": candidate["swing_end"],
+                "fib_impulse_start_ms": candidate["impulse_start_ms"],
+                "fib_impulse_end_ms": candidate["impulse_end_ms"],
+                "bos_level_15m": candidate["bos_level_15m"],
+                "zone_touch_time": candidate["zone_touch_time"],
+                "entry_edge_distance_atr": candidate["entry_edge_distance_atr"],
+                "net_tp1_rr_1x": candidate["net_tp1_rr_1x"],
+                "net_tp1_rr_1_5x": candidate["net_tp1_rr_1_5x"],
+            })
+            trades_by_cost[f"{multiplier:.1f}x"].append(trade)
 
-if __name__=="__main__":
- p=argparse.ArgumentParser();p.add_argument("--days",type=int,default=360)
- p.add_argument("--out",default="reports/htf1h_smc15m_research.json")
- p.add_argument("--csv",default="reports/htf1h_smc15m_trades.csv")
- a=p.parse_args();run(a.days,a.out,a.csv)
+    split_ms = start_ms + int((end_ms - start_ms) * 0.6)
+    portfolio_summary = {}
+    symbol_summary = {}
+    all_trades_for_csv = []
+    for cost_label, raw_trades in trades_by_cost.items():
+        selected = bt.non_overlapping(raw_trades)
+        train = [t for t in selected if t["entry_ms"] < split_ms]
+        oos = [t for t in selected if t["entry_ms"] >= split_ms]
+        capped = bt.portfolio_filter(
+            oos, available, max_positions=fa.MAX_FULL_RISK_POSITIONS
+        )
+        all_trades_for_csv.extend([{**t, "cost_scenario": cost_label} for t in selected])
+
+        portfolio_summary[cost_label] = {
+            "all": summarize_rows(selected),
+            "train": summarize_rows(train),
+            "oos_uncapped": summarize_rows(oos),
+            "oos_corr_capped": summarize_rows(capped),
+            "corr_threshold": float(fa.CORRELATION_THRESHOLD),
+            "max_concurrent_positions": int(fa.MAX_FULL_RISK_POSITIONS),
+            "mae_mfe_oos_corr_capped": bt.excursion_summary(capped),
+        }
+        per_symbol = {}
+        for symbol in COHORT:
+            rows_sym = [t for t in oos if t["symbol"] == symbol]
+            per_symbol[symbol] = summarize_rows(rows_sym)
+        symbol_summary[cost_label] = per_symbol
+
+    # A pass requires the same OOS quality at both modeled cost levels.
+    pass_by_symbol = {}
+    for symbol in COHORT:
+        m1 = symbol_summary["1.0x"].get(symbol, empty_metrics())
+        m15 = symbol_summary["1.5x"].get(symbol, empty_metrics())
+        passed = all(
+            m["n"] >= 30 and m["expectancy_r"] > 0 and m["profit_factor"] >= 1.2
+            for m in (m1, m15)
+        )
+        pass_by_symbol[symbol] = "PASS" if passed else "FAIL"
+
+    portfolio_gate = all(
+        portfolio_summary[cost]["oos_corr_capped"]["n"] >= 30
+        and portfolio_summary[cost]["oos_corr_capped"]["expectancy_r"] > 0
+        and portfolio_summary[cost]["oos_corr_capped"]["profit_factor"] >= 1.2
+        for cost in COST_MULTIPLIERS
+    )
+
+    report = {
+        "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "exchange": "XT USDT-M public futures",
+        "period_days": days,
+        "split": {"train_pct": 60, "oos_pct": 40, "split_timestamp_ms": split_ms,
+                  "holdout_accessed": False},
+        "frozen_cohort": COHORT,
+        "symbols_downloaded": len(available),
+        "symbols_missing_or_insufficient_history": missing,
+        "cost_scenarios": list(COST_MULTIPLIERS),
+        "entry_stream_identical_across_cost_scenarios": True,
+        "conservative_rr_gate_cost_multiplier": 1.5,
+        "minimum_net_tp1_rr": MIN_NET_TP1_R,
+        "signal_counts": counts,
+        "rejections": rejects,
+        "candidate_count_before_execution_simulation": len(candidates),
+        "portfolio_summary": portfolio_summary,
+        "symbol_summary": symbol_summary,
+        "symbol_status_both_costs": pass_by_symbol,
+        "portfolio_gate_both_costs": "PASS" if portfolio_gate else "FAIL",
+        "fee_schedule": fee_diagnostics,
+        "funding_history": funding_diagnostics,
+        "definitions": {
+            "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
+            "1h_ob": "Latest opposite candle in the previous 40 closed 1H bars before at least two consecutive directional impulse candles; total impulse bodies >1.8*ATR14; final impulse close breaks a swing confirmed before impulse; full-candle OB zone.",
+            "ob_lifecycle": "OB becomes available only after the displacement/BOS 1H candle closes; first touch is tracked; zone expires only after a touch followed by a full 1H close through its distal edge.",
+            "fib_anchor": "The OB candle's distal extreme to the extreme of the displacement leg that created the OB; LONG low-to-high, SHORT high-to-low.",
+            "fib_targets": "Trend extension ratios 1.382, 1.500, 1.618 from that impulse leg; scale-out 50%, 25%, 25%.",
+            "15m_pullback_trigger": "A 15m candle after OB availability must first overlap the 1H OB; a later closed 15m candle must cross the latest already-confirmed local swing, have volume >=1.1x the preceding 20-bar mean, and pass Tenkan/Kijun + close/Kijun momentum.",
+            "15m_ichimoku": "LONG Tenkan>Kijun and close>Kijun; SHORT Tenkan<Kijun and close<Kijun. No requirement to exit the 15m cloud.",
+            "entry": "Next 15m candle open after BOS close; entry-to-near-OB-edge distance <=0.5*ATR14(15m).",
+            "stop": "LONG OB low - 0.25*ATR14(1H); SHORT OB high + 0.25*ATR14(1H); stop distance 0.8%-3.5% of entry.",
+            "rr_gate": "Net reward to TP1 after round-trip taker fee and slippage >=1.1R at 1.5x costs; this strictest gate creates the same entry set for 1.0x and 1.5x comparisons.",
+            "execution": "XT taker fee, two-sided slippage reserve, historical funding when coverage complete; 48h max hold; 50/25/25 exits; move stop to fee-adjusted break-even after TP1; conservative stop-first OHLC ordering.",
+            "portfolio": "OOS portfolio cap uses event-driven max positions and directional return-correlation threshold 0.82.",
+            "split": "Chronological 60/40 Train/OOS retrospective split only; this is not an untouched holdout.",
+        },
+        "limitations": [
+            "Research only; no live execution or alert logic changed.",
+            "OBs are deterministic OHLC proxies, not observed resting institutional orders.",
+            "Current XT listing universe may contain survivorship bias; historical delisted symbols are not reconstructed.",
+            "Historical spread/depth and queue position are unavailable; slippage is modeled.",
+            "The correlation cap is based only on returns available before each entry.",
+            "A 360-day retrospective OOS is not a substitute for a future untouched holdout or paper-trading sample.",
+        ],
+    }
+
+    os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
+    with open(out, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+
+    fields = sorted({key for trade in all_trades_for_csv for key in trade})
+    with open(csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=["cost_scenario"] + fields)
+        writer.writeheader()
+        for trade in all_trades_for_csv:
+            writer.writerow(trade)
+
+    print(json.dumps({
+        "report": out, "csv": csv_path, "candidate_count": len(candidates),
+        "portfolio_gate_both_costs": report["portfolio_gate_both_costs"],
+        "portfolio_summary": portfolio_summary,
+        "symbol_status_both_costs": pass_by_symbol,
+        "symbols_missing": missing,
+    }, ensure_ascii=False, indent=2))
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--days", type=int, default=360)
+    parser.add_argument("--out", default="reports/htf1h_smc15m_research.json")
+    parser.add_argument("--csv", default="reports/htf1h_smc15m_trades.csv")
+    args = parser.parse_args()
+    run(args.days, args.out, args.csv)
