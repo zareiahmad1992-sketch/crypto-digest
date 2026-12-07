@@ -1502,5 +1502,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T12:45:47.598882+00:00"
+  },
+  {
+    "key": "a6eb17c6bc386d67228b20c3929a617e7ed4f6c38f7b8e8894b1e7c9702c4f46",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3085",
+    "url": "https://t.me/vebinar1404/3085",
+    "published_text": "ETH",
+    "extracted": {
+      "symbol": "ETH",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T12:50:44.317747+00:00"
   }
 ]
