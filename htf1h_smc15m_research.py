@@ -376,9 +376,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         pass_by_symbol[symbol] = "PASS" if passed else "FAIL"
 
     portfolio_gate = all(
-        portfolio_summary[cost]["oos_corr_capped"]["n"] >= 30
-        and portfolio_summary[cost]["oos_corr_capped"]["expectancy_r"] > 0
-        and portfolio_summary[cost]["oos_corr_capped"]["profit_factor"] >= 1.2
+        portfolio_summary[f"{cost:.1f}x"]["oos_corr_capped"]["n"] >= 30
+        and portfolio_summary[f"{cost:.1f}x"]["oos_corr_capped"]["expectancy_r"] > 0
+        and portfolio_summary[f"{cost:.1f}x"]["oos_corr_capped"]["profit_factor"] >= 1.2
         for cost in COST_MULTIPLIERS
     )
 
