@@ -880,5 +880,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T04:56:08.313813+00:00"
+  },
+  {
+    "key": "f8f2992ec8ca8b274b2c5bdcd6628f7dee1ed48e6e950905c2324f005c100cd5",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7655",
+    "url": "https://t.me/drarashamini/7655",
+    "published_text": "انتظار داشتم هرچقدر به شاخص 10 میلیونی نزدیک بشیم عرضه ها بیشتر بشه ولی بازار به کار خودش ادامه میده.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T05:35:35.976438+00:00"
   }
 ]
