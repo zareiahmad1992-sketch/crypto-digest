@@ -380,4 +380,6 @@ def path_event_metrics(candles, entry, stop, side, start_ms, end_ms, targets):
     else:
         order = 'TP1_FIRST' if tp1_ms < stop_ms else 'STOP_FIRST'
     return {'mae_time_ms': int(path[mae_idx]['time']), 'mfe_time_ms': int(path[mfe_idx]['time']),
-            'initial_stop_touch_ms': stop_ms, **target_hits, 'tp1_vs_stop_order': order}
+            'mae_bars_from_entry': mae_idx, 'mfe_bars_from_entry': mfe_idx,
+            'initial_stop_touch_ms': stop_ms, **target_hits, 'tp1_vs_stop_order': order,
+            'ambiguous_same_bar': order == 'SAME_CANDLE_AMBIGUOUS'}
