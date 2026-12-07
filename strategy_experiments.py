@@ -106,17 +106,24 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
                     max_hold_hours=None, cost_multiplier=1.0,
-                    funding_records=None, funding_coverage_complete=False):
+                    funding_records=None, funding_coverage_complete=False,
+                    tp_count=3, min_stop_pct=0.0):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
         return None
     distance = stop_atr_mult * a
-    if distance / entry >= 0.5:
+    stop_pct = distance / entry
+    if stop_pct >= 0.5 or stop_pct + 1e-12 < float(min_stop_pct):
         return None
+    if tp_count not in (2, 3):
+        raise ValueError("tp_count must be 2 or 3")
     sign = 1 if side == "LONG" else -1
     sl = entry - sign * distance
-    targets = [entry + sign * distance * x for x in (tp1_r, tp2_r, tp3_r)]
+    target_rs = (tp1_r, tp2_r) if tp_count == 2 else (tp1_r, tp2_r, tp3_r)
+    targets = [entry + sign * distance * x for x in target_rs]
+    fractions = (tp1_fraction, 1.0 - tp1_fraction) if tp_count == 2 else (
+        tp1_fraction, (1.0 - tp1_fraction) / 2, (1.0 - tp1_fraction) / 2)
     remaining, realized, stage = 1.0, 0.0, 0
     cost_multiplier = float(cost_multiplier)
     if cost_multiplier <= 0:
