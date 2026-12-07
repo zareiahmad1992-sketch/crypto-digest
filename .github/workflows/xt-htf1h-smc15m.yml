@@ -1,5 +1,5 @@
 name: XT 1H SMC + 15m Ichimoku BOS Research
-run-name: Research diagnostics and controlled entry/exit comparison
+run-name: Large-cap 15-symbol 1H/15m SMC trendline and Fibonacci research
 on:
   push:
     branches: [main]
@@ -43,7 +43,7 @@ jobs:
           python -m unittest discover -s tests -p "test_htf1h_ob_ichimoku_fib.py"
           python -m unittest discover -s tests -p "test_xt_fee_schedule.py"
           python -m unittest discover -s tests -p "test_xt_funding_history.py"
-      - name: Run fixed 15-symbol 1H/15m backtest
+      - name: Run fixed 15-symbol large-cap 1H/15m backtest
         run: python htf1h_smc15m_research.py --days "$DAYS"
       - name: Upload report and trade log
         if: always()
