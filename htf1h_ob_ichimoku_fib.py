@@ -220,7 +220,8 @@ def local_bos_15m(candles: Sequence[dict], side: str, left: int = 2, right: int 
 
 def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
                       next_open: float, atr_15m: float,
-                      volume_multiple: float = 1.1, volume_period: int = 20,\n                      valid_from_ms: int | None = None):
+                      volume_multiple: float = 1.1, volume_period: int = 20,
+                      valid_from_ms: int | None = None):
     """Return a confirmed next-open entry only when OB was touched BEFORE BOS.
 
     candles must end at the just-closed 15m signal candle. next_open is the
@@ -301,7 +302,8 @@ def fibonacci_targets(swing_start: float, swing_end: float, side: str):
 
 
 def fib_tp1_gate(entry: float, stop: float, targets: dict, side: str,
-                 fee_rate: float, slippage_rate: float, min_net_r: float = 1.1,\n                 cost_multiplier: float = 1.0):
+                 fee_rate: float, slippage_rate: float, min_net_r: float = 1.1,
+                 cost_multiplier: float = 1.0):
     """TP1 net reward/R after round-trip taker fees and slippage."""
     risk = abs(float(entry) - float(stop))
     if risk <= 0:
