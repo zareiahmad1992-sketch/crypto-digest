@@ -1442,5 +1442,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T12:21:16.590775+00:00"
+  },
+  {
+    "key": "3760d9bd300e58ac2862091818a1d1e8d8ab59d531effe30223d3517de6f685c",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7660",
+    "url": "https://t.me/drarashamini/7660",
+    "published_text": "یکی از دوستان سوال کرده بودن که روند بیت کوین آیا عوض شد و دیگه به پایان ریزش رسیدیم؟\nهر کسی دیدگاهی به نسبت به بازار داره ولی شاید بهتر باشه زمانی بگیم که روند تغییر فاز از نزولی به صعودی داده که بتونیم محدوده 57500 رو پس بگیریم. پس فعلا همچنان فرض رو باید بر نزولی بودن چارت گذاشت و لگ صعودی فعلی تقریبا یک اصلاح از یک روند نزولی هست.\nاگه بتونه 57500 رو پس بگیره داستان ما متفاوت میشه. برای همین فعلا تماشاچی هستیم.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T12:25:36.674555+00:00"
   }
 ]
