@@ -91,7 +91,7 @@ class XtBacktestTests(unittest.TestCase):
                 "ext_atr": 0.8, "stop_pct": 1.0,
                 "soft_rejects": [],
             })
-        start = 1_700_000_000_000
+        start = 1_700_006_400_000
         sweeps = bt.filter_sweeps(trades, start, start + 40 * 86_400_000, {})
         self.assertIn("short_volume15_close75_stop08", sweeps)
         self.assertGreater(sweeps["A_current"]["out_of_sample"]["n"], 0)
