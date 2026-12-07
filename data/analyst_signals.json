@@ -860,5 +860,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-06T21:01:18.792261+00:00"
+  },
+  {
+    "key": "50f994b393eb4f339bff2cc4ed427cd43ee4f82c5e964d79659810bd740e2a89",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7654",
+    "url": "https://t.me/drarashamini/7654",
+    "published_text": "حواله ۱۹۹.۵۰۰\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T04:56:08.313813+00:00"
   }
 ]
