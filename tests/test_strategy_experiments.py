@@ -113,5 +113,48 @@ class StrategyExperimentTests(unittest.TestCase):
         self.assertEqual(with_funding["funding_reserve_r"], 0.0)
 
 
+    def test_exit_policies_distinguish_be_after_tp1_and_no_be(self):
+        rows = [
+            {"time": 900000, "open": 100, "high": 101.2, "low": 100.5, "close": 101, "volume": 1},
+            {"time": 1800000, "open": 101, "high": 101.5, "low": 98.8, "close": 99, "volume": 1},
+            {"time": 2700000, "open": 99, "high": 99.5, "low": 98.8, "close": 99, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
+        common = dict(stop_atr_mult=1.0, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                      tp_count=3, tp1_fraction=0.5, max_hold_hours=0.5)
+        early = simulate_custom(candidate, rows, 0.0006, exit_policy="be_after_tp1", **common)
+        late = simulate_custom(candidate, rows, 0.0006, exit_policy="be_after_tp2", **common)
+        none = simulate_custom(candidate, rows, 0.0006, exit_policy="no_be", **common)
+        self.assertEqual(early["exit_reason"], "BE_STOP")
+        self.assertEqual(late["exit_reason"], "POST_TP1_FULL_SL")
+        self.assertEqual(none["exit_reason"], "POST_TP1_FULL_SL")
+        self.assertGreater(early["r_gross"], late["r_gross"])
+        self.assertAlmostEqual(late["r_gross"], none["r_gross"])
+
+    def test_be_after_tp2_moves_remaining_stop_to_tp1(self):
+        rows = [
+            {"time": 900000, "open": 100, "high": 101.2, "low": 100.5, "close": 101, "volume": 1},
+            {"time": 1800000, "open": 101, "high": 102.2, "low": 101.5, "close": 102, "volume": 1},
+            {"time": 2700000, "open": 102, "high": 102.5, "low": 100.8, "close": 101, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
+        result = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.0,
+                                 tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                                 tp_count=3, tp1_fraction=0.5,
+                                 exit_policy="be_after_tp2", max_hold_hours=0.5)
+        self.assertEqual(result["exit_reason"], "TP1_LOCK_STOP")
+        self.assertAlmostEqual(result["r_gross"], 1.375)
+
+    def test_be_after_tp2_rejects_two_target_ladder(self):
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
+        rows = [{"time": 900000, "open": 100, "high": 101, "low": 99.5,
+                 "close": 100.5, "volume": 1}]
+        with self.assertRaises(ValueError):
+            simulate_custom(candidate, rows, 0.0006, tp_count=2,
+                            exit_policy="be_after_tp2", max_hold_hours=0.25)
+
 if __name__ == "__main__":
     unittest.main()
