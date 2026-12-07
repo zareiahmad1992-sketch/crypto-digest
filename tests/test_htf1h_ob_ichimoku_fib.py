@@ -2,7 +2,7 @@ import unittest
 
 from htf1h_ob_ichimoku_fib import (
     COHORT_15, entry_distance_ok, fibonacci_targets, fib_tp1_gate,
-    ichimoku_values, stop_distance_ok, structural_stop,
+    ichimoku_values, stop_distance_ok, structural_stop, path_event_metrics,
     update_ob_lifecycle, volume_confirmed, excursion_metrics,
 )
 
@@ -76,6 +76,12 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
                                  fee_rate=0.0005, slippage_rate=0.0002)
         self.assertTrue(ok)
         self.assertGreater(net_r, 1.1)
+
+    def test_path_event_metrics_marks_same_candle_as_ambiguous(self):
+        candles = [{'time': 10, 'high': 112.0, 'low': 94.0}]
+        result = path_event_metrics(candles, 100.0, 95.0, 'LONG', 10, 10, [103.0, 105.0, 108.0])
+        self.assertEqual(result['tp1_vs_stop_order'], 'SAME_CANDLE_AMBIGUOUS')
+        self.assertEqual(result['mfe_time_ms'], 10)
 
     def test_excursion_metrics_long(self):
         result = excursion_metrics([{"time": 10, "high": 112.0, "low": 97.0}],
