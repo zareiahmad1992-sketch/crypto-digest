@@ -216,7 +216,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
        "exits":"shared 1R/2R/3R partial TP, BE after TP1, conservative stop-first intrabar, 48h max hold",
        "regimes":"NONE vs EMA20/50+ADX/DI vs Ichimoku+Supertrend on latest fully closed 1h candle"},
       "limitations":["Research-only; live signal and XT execution paths unchanged.",
-       "Funding/slippage use configured reserves; historical tick fills and historical L2 are unavailable.",
+       "Timestamped historical funding is applied only when requested-window coverage is proven; incomplete symbols use the configured funding reserve. Slippage remains a reserve because historical fills and L2 are unavailable.",
        "Current liquid symbol universe has survivorship bias; no point-in-time delisted universe.",
        "SMC concepts are operationalized with explicit mechanical definitions; alternative discretionary labels are not represented.",
        "Combinations are exploratory; require an untouched later period and multiple-testing correction before adoption."]}
