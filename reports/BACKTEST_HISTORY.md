@@ -315,3 +315,13 @@ Added `reports/HOLDOUT_DEMO_PROTOCOL.md` with the eligibility gate, untouched-wi
 - 80 non-overlapping trades overall; Train n=37, -0.0722R / PF0.8007; OOS n=43, +0.3611R / PF2.0663; OOS portfolio/correlation-capped n=18, +0.2351R / PF1.7236. OOS remained positive at 1.5x and 2x modeled costs (+0.3292R and +0.2972R).
 - OOS direction concentration: 39 SHORT (mean +0.4389R), only 4 LONG (mean -0.3971R). Training negative, capped sample below 30, OOS sample below preferred 100.
 - **Decision:** promising exploratory candidate only; no live promotion, no side/symbol tuning, no Holdout/Demo. Complete paired entry timing and MAE/MFE attribution before any forward paper test. Retrospective split is not an untouched holdout.
+
+
+### Fixed 15-symbol paired entry timing + MAE/MFE — Run #1 (2026-12-07)
+
+- Workflow [47854564859](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47854564859); detailed report [ENTRY_TIMING_FIXED15_RUN1.md](ENTRY_TIMING_FIXED15_RUN1.md).
+- Frozen cohort: BTC, ETH, BNB, SOL, XRP, ADA, DOGE, AVAX, LINK, LTC, BCH, TRX, SUI, NEAR, APT. All 15 downloaded; XT fee metadata and historical funding complete for all 15.
+- Paired OOS: next-open n=467, -0.3615R / PF0.5302; one-bar delayed n=445, -0.4953R / PF0.4928; 0.25ATR pullback-limit n=386, -0.3502R / PF0.6062. All remain negative after costs and portfolio caps.
+- Limit accounting over 1,317 signals: 1,036 fills (78.66%), 168 unfilled, 113 ambiguous OHLC fill bars rejected, 0 invalid fills.
+- Raw OOS excursion summary: next-open n=584, mean MFE +1.4716R / median +0.9953R, mean MAE -0.9442R / median -1.0323R. Net winners mean MFE +2.8151R / MAE -0.4789R; net losers mean MFE +0.5007R / MAE -1.2805R.
+- **Decision:** delayed entry worsens expectancy; pullback-limit is marginally less negative but still fails. Do not adopt either. Continue separate 4H/15m structure strategy as research-only; no live promotion or Holdout/Demo.
