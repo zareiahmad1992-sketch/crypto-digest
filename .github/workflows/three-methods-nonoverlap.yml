@@ -33,8 +33,8 @@ jobs:
     timeout-minutes: 120
     env:
       ACCOUNT_EQUITY_USD: "200"
-      DAYS: \${{ github.event.inputs.days || '360' }}
-      SYMBOLS: \${{ github.event.inputs.symbols || '50' }}
+      DAYS: ${{ github.event.inputs.days || '360' }}
+      SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -59,7 +59,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xt-three-methods-nonoverlap-\${{ github.run_number }}
+          name: xt-three-methods-nonoverlap-${{ github.run_number }}
           path: |
             reports/three_method_nonoverlap.json
             reports/three_method_nonoverlap_trades.csv
