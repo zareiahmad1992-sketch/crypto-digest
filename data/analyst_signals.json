@@ -1542,5 +1542,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T13:35:42.859588+00:00"
+  },
+  {
+    "key": "1395eb88d7c1c8ea725690acdb4659e262d0e32903ca529c448bdf357a694e0a",
+    "channel": "bitfa",
+    "post_id": "bitfa/26069",
+    "url": "https://t.me/bitfa/26069",
+    "published_text": "بنیاد XRP Ledger با موفقیت امضاهای دیجیتال مقاوم در برابر کامپیوترهای کوانتومی را در شبکه آزمایشی خود پیاده‌سازی کرد، بدون اینکه اختلالی در عملکرد شبکه ایجاد شود.\nشبکه اصلی XRP هنوز تغییری نکرده و آزمایش‌های بیشتری برای افزایش امنیت آن در برابر تهدیدات کوانتومی برنامه‌ریزی شده است.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": "XRP",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T13:56:05.572047+00:00"
   }
 ]
