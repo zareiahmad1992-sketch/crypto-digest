@@ -65,6 +65,38 @@ def last_confirmed_sr(h1, index):
             lows[-1][1] if lows else None)
 
 
+def confirmed_trendline(h1, index, side):
+    """Use the last two already-confirmed rising lows / falling highs."""
+    offset = max(0, index - 79)
+    recent = h1[offset:index + 1]
+    highs, lows = confirmed_swings(recent, 2, 2)
+    eligible_highs = [p for p in highs if p[2] <= len(recent) - 1]
+    eligible_lows = [p for p in lows if p[2] <= len(recent) - 1]
+    side = side.upper()
+    pivots = eligible_lows if side == "LONG" else eligible_highs
+    if len(pivots) < 2:
+        return None
+    first, second = pivots[-2], pivots[-1]
+    if second[0] <= first[0]:
+        return None
+    slope = (second[1] - first[1]) / (second[0] - first[0])
+    if (side == "LONG" and slope <= 0) or (side == "SHORT" and slope >= 0):
+        return None
+    projected = second[1] + slope * ((len(recent) - 1) - second[0])
+    close = float(recent[-1]["close"])
+    if (side == "LONG" and close <= projected) or (side == "SHORT" and close >= projected):
+        return None
+    return {
+        "kind": "rising_support" if side == "LONG" else "falling_resistance",
+        "start_ms": int(recent[first[0]]["time"]),
+        "end_ms": int(recent[second[0]]["time"]),
+        "start_price": float(first[1]),
+        "end_price": float(second[1]),
+        "projected_price": float(projected),
+        "slope_per_bar": float(slope),
+    }
+
+
 def build_h1_state(h1, index):
     """Return a closed-1H directional regime and its latest still-valid OB."""
     history = h1[:index + 1]
@@ -94,6 +126,13 @@ def build_h1_state(h1, index):
     if not atr1:
         return None
     resistance, support = last_confirmed_sr(h1, index)
+    trendline = confirmed_trendline(h1, index, side)
+    if trendline is None:
+        return None
+    if side == "LONG" and support is None:
+        return None
+    if side == "SHORT" and resistance is None:
+        return None
 
     impulse = history[ob["impulse_start_index"]:ob["impulse_end_index"] + 1]
     if side == "LONG":
@@ -113,6 +152,7 @@ def build_h1_state(h1, index):
         "atr_1h": atr1,
         "support_1h": support,
         "resistance_1h": resistance,
+        "trendline_1h": trendline,
         "swing_start": swing_start,
         "swing_end": swing_end,
         "impulse_start_ms": int(history[ob["impulse_start_index"]]["time"]),
@@ -186,7 +226,8 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         wait_bar = rows[start]
         ob = candidate["ob"]
         pending_stop, _ = structural_stop(
-            candidate["entry"], ob, side, candidate["atr_1h"], buffer_atr=0.25
+            candidate["entry"], ob, side, candidate["atr_1h"], buffer_atr=0.25,
+            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h")
         )
         # The first candle is the waiting period; only its range can invalidate
         # the delayed entry before the next candle opens.
@@ -272,14 +313,16 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
 
     candidates = []
     counts = {
-        "closed_1h_regime": 0, "valid_1h_ob": 0, "prior_15m_ob_touch": 0,
+        "closed_1h_regime": 0, "valid_1h_ob": 0, "trendline_sr_pass": 0,
+        "prior_15m_ob_touch": 0,
         "15m_prior_touch": 0, "15m_ichimoku_pass": 0,
         "15m_volume_pass": 0, "15m_bos_pass": 0,
         "15m_ichimoku_bos_volume": 0, "entry_distance_pass": 0,
         "stop_distance_pass": 0, "fib_rr_gate_pass": 0,
     }
     rejects = {
-        "no_regime_or_ob": 0, "no_prior_ob_touch": 0, "no_15m_trigger": 0,
+        "no_regime_or_ob": 0, "no_1h_trendline_or_sr": 0,
+        "no_prior_ob_touch": 0, "no_15m_trigger": 0,
         "entry_too_far": 0, "invalid_stop": 0, "stop_outside_0.8_3.5pct": 0,
         "wrong_side_or_ordered_targets": 0, "net_tp1_rr_below_1.1_at_1.5x": 0,
         "simulation_rejected": 0, "no_15m_ichimoku": 0,
@@ -309,6 +352,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 continue
             counts["closed_1h_regime"] += 1
             counts["valid_1h_ob"] += 1
+            if not state.get("trendline_1h"):
+                rejects["no_1h_trendline_or_sr"] += 1
+                continue
+            counts["trendline_sr_pass"] += 1
 
             entry_bar = rows[i + 1]
             entry = float(entry_bar["open"])
@@ -377,7 +424,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             counts["entry_distance_pass"] += 1
 
             stop, stop_pct = structural_stop(
-                entry, state["ob"], side, state["atr_1h"], buffer_atr=0.25
+                entry, state["ob"], side, state["atr_1h"], buffer_atr=0.25,
+                support=state["support_1h"], resistance=state["resistance_1h"]
             )
             if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
                 rejects["invalid_stop"] += 1
@@ -423,6 +471,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 "ob": dict(state["ob"]), "ob_available_ms": state["ob_available_ms"],
                 "atr_1h": state["atr_1h"], "support_1h": state["support_1h"],
                 "resistance_1h": state["resistance_1h"],
+                "trendline_1h": state["trendline_1h"],
                 "swing_start": state["swing_start"], "swing_end": state["swing_end"],
                 "impulse_start_ms": state["impulse_start_ms"],
                 "impulse_end_ms": state["impulse_end_ms"],
@@ -470,6 +519,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 "ob_time_1h": candidate["ob"]["time"],
                 "ob_available_ms": candidate["ob_available_ms"],
                 "support_1h": candidate["support_1h"], "resistance_1h": candidate["resistance_1h"],
+                "trendline_1h": candidate["trendline_1h"],
                 "fib_swing_start": candidate["swing_start"], "fib_swing_end": candidate["swing_end"],
                 "fib_impulse_start_ms": candidate["impulse_start_ms"],
                 "fib_impulse_end_ms": candidate["impulse_end_ms"],
@@ -510,7 +560,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             variant_stats[model]["filled"] += 1
             variant_stats[model]["wait_bars"].append(wait_bars)
             new_stop, new_stop_pct = structural_stop(
-                variant["entry"], variant["ob"], variant["side"], variant["atr_1h"], buffer_atr=0.25
+                variant["entry"], variant["ob"], variant["side"], variant["atr_1h"], buffer_atr=0.25,
+                support=variant.get("support_1h"), resistance=variant.get("resistance_1h")
             )
             if not stop_distance_ok(new_stop_pct, 0.008, 0.035):
                 variant_stats[model]["rejected_stop_distance"] += 1
@@ -693,6 +744,16 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "split": {"train_pct": 60, "oos_pct": 40, "split_timestamp_ms": split_ms,
                   "holdout_accessed": False},
         "frozen_cohort": COHORT,
+        "universe_selection": {
+            "method": "Ex-ante fixed large-cap, established XT USDT-M perpetual cohort; no post-OOS substitutions.",
+            "selection_criteria": [
+                "Major assets selected for large market capitalization and sustained exchange liquidity, not recent strategy performance.",
+                "Active XT USDT-M perpetual contract and symbol support in the existing exchange universe.",
+                "Minimum 360-day candle history is required for a fully eligible symbol; insufficient symbols remain explicitly reported and are not replaced after results are observed.",
+                "Universe is frozen before this run to avoid survivorship/selection changes within the experiment."
+            ],
+            "selection_snapshot": "2026-12-08",
+        },
         "symbols_downloaded": len(available),
         "symbols_missing_or_insufficient_history": missing,
         "cost_scenarios": list(COST_MULTIPLIERS),
@@ -747,10 +808,12 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "fill_assumption": "OHLC touch counts as a fill (optimistic upper-bound fill assumption because queue position is unavailable). Gap-through fills use the open. For intrabar limit fills, favorable movement in the fill candle is not credited; adverse movement is retained and stop-first handling is used.",
             "unfilled": "Unfilled/cancelled limits are counted separately and excluded from trade expectancy.",
         },
-        "diagnostic_version": "v3_entry_models_path_timing_funding",
+        "diagnostic_version": "v4_largecap_trendline_sr_stops",
         "mae_mfe_definition": "Positive initial-risk R magnitudes; LONG adverse=low/favorable=high; SHORT adverse=high/favorable=low; entry-to-close candles only.",
         "definitions": {
             "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
+            "1h_trendline": "LONG requires the latest two already-confirmed 1H swing lows to form a rising support line and latest close above its projected value. SHORT requires the latest two already-confirmed 1H swing highs to form a falling resistance line and latest close below its projected value.",
+            "1h_support_resistance_stop": "LONG stop = min(OB low, latest confirmed 1H swing support) - 0.25*ATR14(1H). SHORT stop = max(OB high, latest confirmed 1H swing resistance) + 0.25*ATR14(1H). If the relevant confirmed S/R is unavailable, no setup is eligible.",
             "1h_ob": "Latest opposite candle in the previous 40 closed 1H bars before at least two consecutive directional impulse candles; total impulse bodies >1.8*ATR14; final impulse close breaks a swing confirmed before impulse; full-candle OB zone.",
             "ob_lifecycle": "OB becomes available only after the displacement/BOS 1H candle closes; first touch is tracked; zone expires only after a touch followed by a full 1H close through its distal edge.",
             "fib_anchor": "The OB candle's distal extreme to the extreme of the displacement leg that created the OB; LONG low-to-high, SHORT high-to-low.",
