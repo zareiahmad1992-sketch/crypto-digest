@@ -353,15 +353,19 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         }
         per_symbol = {}
         for symbol in COHORT:
-            rows_sym = [t for t in oos if t["symbol"] == symbol]
-            per_symbol[symbol] = summarize_rows(rows_sym)
+            rows_uncapped = [t for t in oos if t["symbol"] == symbol]
+            rows_capped = [t for t in capped if t["symbol"] == symbol]
+            per_symbol[symbol] = {
+                "oos_uncapped": summarize_rows(rows_uncapped),
+                "oos_corr_capped": summarize_rows(rows_capped),
+            }
         symbol_summary[cost_label] = per_symbol
 
-    # A pass requires the same OOS quality at both modeled cost levels.
+    # A pass requires the same OOS quality after portfolio caps at both cost levels.
     pass_by_symbol = {}
     for symbol in COHORT:
-        m1 = symbol_summary["1.0x"].get(symbol, empty_metrics())
-        m15 = symbol_summary["1.5x"].get(symbol, empty_metrics())
+        m1 = symbol_summary["1.0x"][symbol]["oos_corr_capped"]
+        m15 = symbol_summary["1.5x"][symbol]["oos_corr_capped"]
         passed = all(
             m["n"] >= 30 and m["expectancy_r"] > 0 and m["profit_factor"] >= 1.2
             for m in (m1, m15)
