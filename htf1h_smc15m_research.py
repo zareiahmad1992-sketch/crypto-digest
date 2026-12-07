@@ -128,6 +128,49 @@ def summarize_rows(rows):
     return bt.metrics(rows)
 
 
+def overlap_diagnostics(trades):
+    """Summarize true position overlap after de-duplicating cost-scenario copies."""
+    unique = {}
+    for trade in trades:
+        key = (trade.get("setup_id") or
+               f"{trade.get('symbol')}:{trade.get('side')}:{trade.get('entry_ms')}")
+        unique[key] = trade
+    rows = list(unique.values())
+    events = []
+    for trade in rows:
+        events.append((int(trade["entry_ms"]), 1, trade))
+        events.append((int(trade["close_ms"]), -1, trade))
+    # Close events are processed before opens at the same timestamp.
+    events.sort(key=lambda item: (item[0], item[1]))
+    active = {}
+    max_active = 0
+    overlap_pairs = []
+    for timestamp, kind, trade in events:
+        key = trade.get("setup_id") or f"{trade.get('symbol')}:{trade.get('entry_ms')}"
+        if kind < 0:
+            active.pop(key, None)
+            continue
+        for other_key, other in active.items():
+            start = max(int(other["entry_ms"]), int(trade["entry_ms"]))
+            end = min(int(other["close_ms"]), int(trade["close_ms"]))
+            if end > start:
+                overlap_pairs.append({
+                    "symbol_a": other.get("symbol"), "side_a": other.get("side"),
+                    "symbol_b": trade.get("symbol"), "side_b": trade.get("side"),
+                    "overlap_start_ms": start, "overlap_end_ms": end,
+                    "overlap_minutes": round((end - start) / 60000, 2),
+                    "same_direction": other.get("side") == trade.get("side"),
+                })
+        active[key] = trade
+        max_active = max(max_active, len(active))
+    return {
+        "unique_trades": len(rows),
+        "max_concurrent_positions": max_active,
+        "overlap_pair_count": len(overlap_pairs),
+        "overlap_pairs": overlap_pairs,
+    }
+
+
 def make_entry_variant(candidate, rows, model, wait_bars=4):
     """Create a causal execution variant from one already-approved signal setup."""
     times = [int(r["time"]) for r in rows]
@@ -141,6 +184,12 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
             return None, "no_delayed_bar", 0
         bar = rows[idx]
         ob = candidate["ob"]
+        pending_stop, _ = structural_stop(
+            candidate["entry"], ob, side, candidate["atr_1h"], buffer_atr=0.25
+        )
+        stop_touched = (float(bar["low"]) <= pending_stop) if side == "LONG" else (float(bar["high"]) >= pending_stop)
+        if stop_touched:
+            return None, "cancelled_stop_touched", 1
         h1 = resample_1h(rows)
         invalidated = any(
             int(hour["time"]) + H1 > int(candidate["entry_ms"])
@@ -529,8 +578,62 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             capped = bt.portfolio_filter(oos, available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
             by_cost[label] = {"all": summarize_rows(selected), "train": summarize_rows(train),
                               "oos_uncapped": summarize_rows(oos), "oos_corr_capped": summarize_rows(capped),
-                              "oos_mae_mfe": bt.excursion_summary(capped)}
+                              "oos_mae_mfe": bt.excursion_summary(capped),
+                              "oos_overlap": overlap_diagnostics(capped)}
         entry_model_comparison[model] = {"execution": variant_stats[model], "by_cost": by_cost}
+
+    # Diagnostic-only exit-policy comparison on the exact same A-entry candidates.
+    # This does not alter the frozen Fibonacci production/research baseline.
+    exit_policy_comparison = {}
+    fixed_r_ladders = {
+        "FIXED_R_1_0_1_5_2_0": (1.0, 1.5, 2.0),
+        "FIXED_R_1_5_2_0_2_5": (1.5, 2.0, 2.5),
+    }
+    for policy_name, ladder in fixed_r_ladders.items():
+        policy_by_cost = {}
+        for multiplier in COST_MULTIPLIERS:
+            policy_trades = []
+            for candidate in candidates:
+                symbol = candidate["symbol"]
+                rows = available[symbol]
+                fee = fee_for_symbol(symbol, fees, fa.TAKER_FEE)
+                funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
+                risk = abs(float(candidate["entry"]) - float(candidate["structural_stop"]))
+                direction = 1.0 if candidate["side"] == "LONG" else -1.0
+                targets = [float(candidate["entry"]) + direction * risk * r for r in ladder]
+                trade = simulate_custom(
+                    candidate, rows, fee, stop_atr_mult=1.5, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                    tp_count=3, tp1_fraction=0.5, exit_policy="be_after_tp1",
+                    max_hold_hours=48, cost_multiplier=multiplier,
+                    funding_records=funding.get(symbol, []),
+                    funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                    structural_stop_price=candidate["structural_stop"],
+                    target_prices=targets, min_stop_pct=0.008,
+                )
+                if trade is None:
+                    continue
+                trade.update({
+                    "symbol": symbol, "side": candidate["side"],
+                    "entry_ms": candidate["entry_ms"], "setup_id": f"{symbol}:{candidate['trigger_ms']}",
+                    "entry_model": "A_next_open", "exit_policy": policy_name,
+                })
+                policy_trades.append(trade)
+            selected = bt.non_overlapping(policy_trades)
+            train = [x for x in selected if x["entry_ms"] < split_ms]
+            oos = [x for x in selected if x["entry_ms"] >= split_ms]
+            capped = bt.portfolio_filter(oos, available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+            policy_by_cost[f"{multiplier:.1f}x"] = {
+                "all": summarize_rows(selected), "train": summarize_rows(train),
+                "oos_uncapped": summarize_rows(oos), "oos_corr_capped": summarize_rows(capped),
+                "oos_overlap": overlap_diagnostics(capped),
+            }
+        exit_policy_comparison[policy_name] = {
+            "diagnostic_only": True,
+            "targets_in_R": list(ladder),
+            "allocation": [0.50, 0.25, 0.25],
+            "break_even_after_tp1": True,
+            "by_cost": policy_by_cost,
+        }
 
     portfolio_summary = {}
     symbol_summary = {}
@@ -617,6 +720,12 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             },
         },
         "entry_model_comparison": entry_model_comparison,
+        "exit_policy_comparison": exit_policy_comparison,
+        "oos_overlap_baseline_1x": overlap_diagnostics(
+            bt.portfolio_filter(
+                bt.non_overlapping([z for z in trades_by_cost["1.0x"] if z["entry_ms"] >= split_ms]),
+                available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+        ),
         "oos_trade_forensics_1x": [
             {k: x.get(k) for k in ("symbol", "side", "entry_ms", "close_ms", "entry", "initial_stop_price",
              "fib_tp1", "fib_tp2", "fib_tp3", "exit_reason", "r_gross", "r_net", "mae_r", "mfe_r",
