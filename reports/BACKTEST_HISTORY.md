@@ -131,3 +131,22 @@ No tested strategy has met the minimum acceptance gate. The best historical raw 
 - Reports now include average taker-fee R, slippage R, funding R, total cost / gross winning R, early SL exits within the first three 15m candles, BE-stop rate, and raw plus correlation/position-capped OOS metrics.
 - Two-target exit allocation is explicitly implemented as 50% at 1.5R and 50% at 3R; the simulator no longer routes this configuration through the old three-target split.
 - No profitability result is available until the Actions backtest lane completes. No live signal thresholds or order execution were changed.
+
+
+## BE exit-policy factorial follow-up (2026-12-07)
+
+- Latest implementation: `b5bfa7feaac41fd4cea140dc19029ac9efb2f2b6` (BE policy simulator and regression tests; subsequent documentation commits add the architecture/acceptance docs).
+- Dedicated workflow: [XT Exit Policy Factorial Research #1](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47810061394) — in progress at documentation time. The previous broad XT run #23 was queued on an older commit and is not the authoritative run for the new policy code.
+- Regression tests: [Python Reliability Tests](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47809868310) — passed on the simulator/test commit (115 tests).
+- New policy factor: fixed 3-target TP ladder `1.2R / 2.5R / 4R`, allocation `50% / 25% / 25%`; `MIN_STOP_PCT` OFF versus 0.8%; each crossed with `be_after_tp1`, `be_after_tp2`, and `no_be` (six cells total).
+- `be_after_tp2` moves the remaining stop to TP1 after TP2; it is intentionally restricted to a three-target ladder because a two-target ladder has no remaining runner after TP2. `no_be` keeps the initial stop. Delayed/no-BE stops after TP1 are recorded separately as `POST_TP1_FULL_SL`; the TP1 lock stop is `TP1_LOCK_STOP`; BE exits are `BE_STOP`.
+- Intrabar handling remains conservative: active SL is checked before targets; if a stop newly activated by a TP is also touched within the same OHLC candle, the remaining size is closed at that stop. Regression tests cover this behavior.
+- Each cell is repriced at 1.0x, 1.5x, and 2.0x execution-cost assumptions and reports raw OOS and portfolio/correlation-capped OOS, expectancy, PF, max drawdown, BE count, post-TP1 full-SL count, and cost components.
+- The dedicated workflow now runs only the exit-policy lane. Changes to `strategy_experiments.py` no longer trigger the six-lane general research matrix, preventing unrelated previously tested lanes from being rerun.
+- No profitability result is available until the dedicated workflow artifact is complete and inspected. No live alert thresholds or order execution were changed.
+
+## Strategy promotion and architecture references
+
+- Formal accept/reject checklist: [docs/STRATEGY_ACCEPTANCE_GATE.md](../docs/STRATEGY_ACCEPTANCE_GATE.md).
+- Current architecture, completed components, known gaps, and priorities: [docs/FUTURES_ARCHITECTURE_STATUS.md](../docs/FUTURES_ARCHITECTURE_STATUS.md).
+- Key remaining caveats: A+ can currently be reached using only five price-derived confirmations when external data is unavailable; historical OI/Depth/Spread snapshots are not yet joined to candles; and the 90-day exit experiment has no untouched holdout period.
