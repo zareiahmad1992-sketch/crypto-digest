@@ -17,8 +17,8 @@
     "be_applied": false,
     "open_time": "2026-12-07 11:46",
     "open_ms": 1796631379437,
-    "last_check_ms": 1796644860000,
-    "last_price": 62.21,
+    "last_check_ms": 1796645100000,
+    "last_price": 61.88,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
@@ -71,8 +71,8 @@
     "be_applied": true,
     "open_time": "2026-12-07 14:16",
     "open_ms": 1796640381535,
-    "last_check_ms": 1796644860000,
-    "last_price": 0.0273,
+    "last_check_ms": 1796645100000,
+    "last_price": 0.02743,
     "remaining": 0.25,
     "realized_r": 1.224984558369359,
     "legs": [
@@ -89,7 +89,7 @@
         "r": 0.6249929810769812
       }
     ],
-    "mfe_r": 3.0602504351732196,
+    "mfe_r": 3.1725532034364523,
     "mae_r": -0.22460553652647527,
     "warned_flip": false,
     "features": {
