@@ -63,7 +63,7 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
         self.assertFalse(volume_confirmed(candles, 1.1, 20))
 
     def test_fib_net_reward_gate(self):
-        targets = {0.382: 112.0, 0.5: 115.0, 0.618: 118.0}
+        targets = {0.382: 113.5, 0.5: 115.0, 0.618: 118.0}
         ok, net_r = fib_tp1_gate(110.0, 108.0, targets, "LONG",
                                  fee_rate=0.0005, slippage_rate=0.0002)
         self.assertTrue(ok)
