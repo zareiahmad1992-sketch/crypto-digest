@@ -1182,5 +1182,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T08:06:14.550354+00:00"
+  },
+  {
+    "key": "33753d86b0b3aea9889ffd855c49d07866e8dc78541b76697db7728a1730ef69",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3078",
+    "url": "https://t.me/vebinar1404/3078",
+    "published_text": "چین شدیدا در حال خرید طلا هست\nتورم جهانی بالاست\nاعتماد ها به ارز های فیات نسبت به قبل کم شده",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T08:11:20.018534+00:00"
   }
 ]
