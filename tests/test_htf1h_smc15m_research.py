@@ -18,10 +18,12 @@ class Htf1hSmcTests(unittest.TestCase):
           {"time":1800000,"open":100,"high":101,"low":99.5,"close":100,"volume":1},
           {"time":2700000,"open":100,"high":101,"low":98.8,"close":100,"volume":1}]
         st={"side":"LONG","zone_ob":(98.5,99.2),"zone_sr":(95,96)}
-        touched,name,idx=zone_touched(rows,3,st,2)
+        touched,name,idx=zone_touched(rows,3,st,2,valid_from_ms=1800000)
         self.assertTrue(touched)
         self.assertEqual(name,"OB")
         self.assertEqual(idx,3)
+        touched2,_,_=zone_touched(rows,2,st,2,valid_from_ms=2700000)
+        self.assertFalse(touched2)
 
     def test_custom_backtest_honors_structural_stop_and_fib_prices(self):
         rows=[{"time":i*900000,"open":100.0,"high":101.0,"low":99.0,"close":100.0,"volume":1.0}
