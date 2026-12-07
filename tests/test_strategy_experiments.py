@@ -38,6 +38,38 @@ class StrategyExperimentTests(unittest.TestCase):
         self.assertEqual(result["entry"], 102.5)
         self.assertEqual(result["entry_type"], "EMA20_PULLBACK")
 
+    def test_min_stop_filter_rejects_tight_stop_without_changing_stop(self):
+        rows = [
+            {"time": 900000, "open": 100, "high": 101, "low": 99.5, "close": 100.5, "volume": 1},
+            {"time": 1800000, "open": 100.5, "high": 102, "low": 100, "close": 101.5, "volume": 1},
+            {"time": 2700000, "open": 101.5, "high": 103, "low": 101, "close": 102.5, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 0.5}
+        self.assertIsNone(simulate_custom(candidate, rows, 0.0006,
+                                          stop_atr_mult=1.0, min_stop_pct=0.008,
+                                          max_hold_hours=0.5))
+        accepted = simulate_custom(candidate, rows, 0.0006,
+                                   stop_atr_mult=2.0, min_stop_pct=0.008,
+                                   max_hold_hours=0.5)
+        self.assertIsNotNone(accepted)
+        self.assertAlmostEqual(accepted["stop_pct"], 0.01)
+
+    def test_two_target_exit_splits_half_and_half(self):
+        rows = [
+            {"time": 900000, "open": 100, "high": 102, "low": 99.5, "close": 101.5, "volume": 1},
+            {"time": 1800000, "open": 101.5, "high": 103.5, "low": 101, "close": 103, "volume": 1},
+        ]
+        candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
+                     "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
+        result = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.0,
+                                 tp1_r=1.5, tp2_r=3.0, tp_count=2,
+                                 tp1_fraction=0.5, max_hold_hours=0.5)
+        self.assertIsNotNone(result)
+        self.assertEqual(result["exit_reason"], "TP2")
+        self.assertAlmostEqual(result["r_gross"], 2.25)
+        self.assertEqual(result["tp_count"], 2)
+
     def test_custom_simulator_accounts_for_costs_and_atr_stop(self):
         rows = [
             {"time": 900000, "open": 100, "high": 101, "low": 99.5, "close": 100.5, "volume": 1},
