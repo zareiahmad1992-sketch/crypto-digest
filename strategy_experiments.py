@@ -232,7 +232,9 @@ def summarize(trades, start_ms, end_ms):
                 t.get("exit_reason") == "SL" and
                 0 <= t.get("close_ms", 0) - t.get("entry_ms", 0) <= 3 * bt.IV
                 for t in rows) / n, 2),
-            "be_exit_rate_pct": round(100 * sum(t.get("exit_reason") == "BE_STOP" for t in rows) / n, 2)}
+            "be_exit_rate_pct": round(100 * sum(t.get("exit_reason") == "BE_STOP" for t in rows) / n, 2),
+            "post_tp1_be_count": sum(t.get("exit_reason") == "BE_STOP" for t in rows),
+            "post_tp1_full_sl_count": sum(t.get("exit_reason") == "POST_TP1_FULL_SL" for t in rows)}
     split = start_ms + int((end_ms - start_ms) * 0.6)
     selected = bt.non_overlapping(trades)
     oos = [t for t in selected if t["entry_ms"] >= split]
