@@ -91,10 +91,12 @@ def ichimoku_bos_15m(rows,i,side,hs,ls,hkeys,lkeys):
     level=ls[pos][2];ok=c['close']<ichi['cloud_bottom'] and ichi['tenkan']<ichi['kijun'] and c['close']<c['open'] and c['close']<level and prev['close']>=level
     return ok,ichi,level
 
-def zone_touched(rows,i,state,lookback=4):
+def zone_touched(rows,i,state,lookback=4,valid_from_ms=None):
     side=state["side"]
     for j in range(max(0,i-lookback+1),i+1):
         c=rows[j]
+        if valid_from_ms is not None and c["time"] < valid_from_ms:
+            continue
         for name,(lo,hi) in (("OB",state["zone_ob"]),("SR",state["zone_sr"])):
             if c["low"]<=hi and c["high"]>=lo:
                 return True,name,j
@@ -126,7 +128,7 @@ def run(days=360,out="reports/htf1h_smc15m_research.json",csv_path="reports/htf1
             st=state_cache[hi]
             if not st:continue
             counts["h1_trend"]+=1
-            touched,zone_name,zone_i=zone_touched(rows,i,st,4)
+            touched,zone_name,zone_i=zone_touched(rows,i,st,4,valid_from_ms=ends[hi])
             if not touched:continue
             counts["zone_touch"]+=1
             ok,ichi15,bos=ichimoku_bos_15m(rows,i,st["side"],hs15,ls15,hkeys15,lkeys15)
