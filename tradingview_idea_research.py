@@ -186,6 +186,11 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
 
     fees, fee_diag = load_fee_schedule(fa, candles.keys())
     funding, funding_diag = fetch_funding_universe(fa, candles.keys(), start_ms, end_ms)
+    funding_summary = {
+        "symbols_requested": funding_diag["symbols_requested"],
+        "symbols_with_complete_coverage": funding_diag["symbols_with_complete_coverage"],
+        "symbols_using_reserve_fallback": funding_diag["symbols_using_reserve_fallback"],
+    }
     variants = {
         "baseline_next_open": [],
         "A_regime_vote_2_of_3": [],
@@ -262,8 +267,8 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
             **summarize_variant(trades, start_ms, end_ms, candles),
             "candidate_count": selected_counts[name],
             "completed_trades": len(trades),
-            "funding_complete_symbols": funding_diag["symbols_with_complete_coverage"],
-            "funding_fallback_symbols": len(funding_diag["symbols_using_reserve_fallback"]),
+            "funding_complete_symbols": funding_summary["symbols_with_complete_coverage"],
+            "funding_fallback_symbols": len(funding_summary["symbols_using_reserve_fallback"]),
         }
 
     report = {
@@ -271,9 +276,9 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
         "period_days_requested": days, "symbols_requested": symbols_count,
         "symbols_downloaded": len(candles), "raw_candidates": len(candidates),
         "fee_schedule": fee_diag, "funding_history_summary": {
-            "symbols_requested": funding_diag["symbols_requested"],
-            "symbols_with_complete_coverage": funding_diag["symbols_with_complete_coverage"],
-            "symbols_using_reserve_fallback": funding_diag["symbols_using_reserve_fallback"],
+            "symbols_requested": funding_summary["symbols_requested"],
+            "symbols_with_complete_coverage": funding_summary["symbols_with_complete_coverage"],
+            "symbols_using_reserve_fallback": funding_summary["symbols_using_reserve_fallback"],
         },
         "variants": results,
         "methodology": {
