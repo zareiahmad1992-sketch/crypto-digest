@@ -1,65 +1,99 @@
-# XT USDT-M — 1H SMC / 15m Ichimoku Pullback Strategy Specification
+# XT USDT-M — 1H OB Pullback / 15m Ichimoku-BOS / Fibonacci Extension
 
 Status: research-only; no live execution.  
-Frozen cohort: BTC, ETH, BNB, SOL, XRP, ADA, DOGE, AVAX, LINK, LTC, BCH, TRX, SUI, NEAR, APT.
+Evaluation: 360-day retrospective, chronological 60/40 Train/OOS. Holdout is not accessed.
 
-## 1. Data and clock
-- Signal data: XT USDT-M 15m public futures klines.
-- Build 1H candles only from four complete consecutive 15m bars. Incomplete 1H candles are ignored.
-- A 1H regime/zone becomes available only after its 1H candle closes.
-- A 15m confirmation is evaluated only after the 15m candle closes; entry is at the next 15m open.
-- A 15m zone touch before the corresponding 1H candle close is not eligible. The retest must occur after the zone is known.
+## 1. Frozen cohort
 
-## 2. 1H directional regime
-LONG requires all:
-- Last closed 1H close above the Ichimoku cloud.
-- Tenkan > Kijun.
-- EMA20 > EMA50.
-- Last two confirmed swing highs are higher and last two confirmed swing lows are higher (HH/HL).
+The exact 15-symbol cohort is frozen before the test:
 
-SHORT is the mirror:
-- Close below cloud, Tenkan < Kijun, EMA20 < EMA50, and LH/LL.
-- Confirmed pivots use two bars left and two bars right. A pivot is only usable after both right-side candles have closed.
-- If conditions disagree or the market is structurally mixed, no trade.
+- Core 10: `btc_usdt`, `eth_usdt`, `sol_usdt`, `bnb_usdt`, `xrp_usdt`, `ada_usdt`, `ltc_usdt`, `doge_usdt`, `link_usdt`, `avax_usdt`.
+- Additional 5: `stx_usdt`, `1000pepe_usdt`, `pendle_usdt`, `sui_usdt`, `near_usdt`.
 
-## 3. 1H structure and pullback zone
-- Candidate OB is the latest aligned last-opposite-candle body before a displacement candle whose body is at least 1.5x the recent mean candle range (mechanical proxy).
-- An OB is invalidated if a subsequent 1H close passes through its distal edge.
-- Support/resistance is the latest confirmed swing low/high.
-- Pullback is eligible only if one of the last four closed 15m bars, after the 1H zone became available, overlaps the 1H OB or a band of ±0.15 hourly ATR around support/resistance.
-- Trendline direction is represented by the confirmed HH/HL or LH/LL sequence; this is deliberately objective rather than hand-drawn.
+No symbol is dropped or replaced after seeing results. Missing/insufficient history is reported explicitly.
 
-## 4. 15m trigger
-LONG:
-- Closed 15m candle above its Ichimoku cloud.
-- Tenkan > Kijun.
-- Bullish candle body.
-- Close crosses above the latest confirmed 15m swing high (BOS); previous 15m close must be at/below that level.
+## 2. Data clock and leakage controls
 
-SHORT is the mirror below cloud / Tenkan<Kijun / bearish candle / close crossing below latest confirmed swing low.
+- Input is XT USDT-M 15m public futures OHLCV.
+- 1H bars are built only from exactly four consecutive 15m bars; incomplete or duplicated hour groups are rejected.
+- All indicators and pivots use closed candles only.
+- A 1H OB becomes available only after the final displacement/BOS 1H candle has closed. No 15m candle timestamped before that availability time can count as its retest.
+- A 15m pullback touch must occur on a closed candle strictly before the BOS signal candle.
+- BOS is evaluated at the close of the signal candle; entry is the next 15m candle open.
+- Confirmed swing pivots use two left and two right candles; they become usable only after both right-side candles have closed.
+- Ichimoku Tenkan/Kijun use current closed candles. Senkou A/B for the current plotted cloud use source values from 26 candles earlier. Chikou is not used.
+- ATR(14) is explicitly defined in this experiment as the arithmetic mean of the last 14 closed true ranges (TR), including the current closed bar. This fixed convention is used consistently for both timeframes.
 
-Entry: next 15m candle open. No same-candle or intrabar anticipatory fill.
+## 3. 1H Ichimoku regime
 
-## 5. Risk and exits
-- LONG stop: below the lower of the latest confirmed 1H support and bullish OB low, with 0.15 hourly ATR buffer.
-- SHORT stop: above the higher of latest confirmed 1H resistance and bearish OB high, with 0.15 hourly ATR buffer.
-- Reject structural stop distance below 0.25% or above 8% of entry.
-- Fib anchors: latest confirmed 1H impulse low-to-high for LONG and high-to-low for SHORT.
-- TP ladder: 1.000, 1.272, 1.618 impulse extensions, scaled 50% / 25% / 25%.
-- Require TP1 reward after estimated round-trip taker fee and slippage to be at least 1.2R.
-- Move remaining stop to fee-adjusted break-even after TP1.
-- Conservative stop-first treatment when stop and target can both be touched in one OHLC candle; max hold 48h.
-- Include XT taker fee metadata, slippage reserve and historical funding where coverage is complete.
+- LONG: latest closed 1H close is above the correctly aligned Kumo.
+- SHORT: latest closed 1H close is below the correctly aligned Kumo.
+- A confirmed directional cloud exit is accepted only with matching Span A/B polarity.
+- No Chikou confirmation and no legacy crossover filter are required.
+- If neither direction qualifies, no setup is created.
 
-## 6. Evaluation
-- Fixed 15-symbol cohort; 360-day retrospective window; chronological 60/40 Train/OOS split.
-- Report raw trades, non-overlapping trades, OOS and portfolio/correlation-capped OOS, per-symbol counts, cost sensitivity, MAE/MFE, fees/slippage/funding coverage.
-- No symbol/side/parameter selection after viewing OOS. A positive retrospective OOS is not an untouched holdout.
-- Minimum approval gate: at least 30 OOS trades after portfolio caps (prefer 100), positive net expectancy, PF >=1.20, stability across time and cost stress. Then freeze rules and collect a new forward holdout/paper sample.
-- No auto mode, no real orders, no strategy promotion from this report alone.
+## 4. 1H Order Block definition
 
-## 7. Known limitations
-- OB is a price-action proxy, not verified institutional resting liquidity.
-- Historical spread/depth and real fill queue position are unavailable.
-- Current contract universe may introduce survivorship bias; historical delisted symbols are not reconstructed.
-- Slippage is modeled, not measured from actual fills.
+- Search the latest 40 closed 1H candles (within the specified 30–50 candle window).
+- Bullish OB: the final bearish candle immediately before at least two consecutive bullish impulse candles.
+- Bearish OB: the final bullish candle immediately before at least two consecutive bearish impulse candles.
+- Sum of impulse candle real bodies must be strictly greater than 1.8 × ATR(14).
+- The final impulse candle must close through the latest swing high (LONG) or swing low (SHORT) that was already confirmed before the impulse began.
+- Zone uses the full high-low range of the opposite candle (not its body).
+- The zone is knowable only after the impulse/BOS 1H candle closes.
+- Track first touch. The OB expires only if a touch has occurred and a later 1H candle closes completely through its distal edge: below OB low for bullish OB, above OB high for bearish OB.
+- This is a deterministic OHLC price-action proxy, not evidence of actual institutional resting orders.
+
+## 5. 15m pullback and entry
+
+A valid entry requires all of the following in sequence:
+
+1. At least one closed 15m candle after OB availability overlaps the 1H OB zone.
+2. A later closed 15m candle makes a local BOS:
+   - LONG: close crosses above the latest already-confirmed local 15m swing high.
+   - SHORT: close crosses below the latest already-confirmed local 15m swing low.
+3. Signal candle volume is at least 1.1 × the mean volume of the preceding 20 closed 15m candles (signal candle excluded from the baseline).
+4. 15m Ichimoku momentum:
+   - LONG: Tenkan > Kijun and close > Kijun.
+   - SHORT: Tenkan < Kijun and close < Kijun.
+   - Price is not required to be outside the 15m Kumo.
+5. Entry is the next 15m candle open.
+6. Distance from entry to the near edge of the OB (upper edge for LONG, lower edge for SHORT) is at most 0.5 × ATR(14) on 15m.
+
+## 6. Structural stop
+
+- LONG: `SL = OB_low - 0.25 × ATR(14)_1H`.
+- SHORT: `SL = OB_high + 0.25 × ATR(14)_1H`.
+- Reject if stop distance is outside the inclusive 0.8%–3.5% of entry.
+- The stop is not widened or moved to a nearby support/resistance level. Latest confirmed 1H swing S/R is recorded as context only.
+
+## 7. Fibonacci extension anchors and targets
+
+The Fibonacci impulse is the move that created the OB:
+
+- LONG: start = low of the bullish OB candle; end = highest high of the displacement candles.
+- SHORT: start = high of the bearish OB candle; end = lowest low of the displacement candles.
+- Targets are extensions beyond the impulse end:
+  - TP1 = 1.382, close 50%.
+  - TP2 = 1.500, close 25%.
+  - TP3 = 1.618, close final 25%.
+- LONG targets must be strictly ascending and above entry; SHORT targets strictly descending and below entry. Otherwise reject.
+- Net reward to TP1 after round-trip taker fees and slippage must be at least 1.1R.
+- To keep the 1.0x and 1.5x cost comparisons on the same candidate stream, the pre-entry gate is applied conservatively at 1.5x costs. Both cost scenarios then simulate the same signals.
+
+## 8. Backtest and portfolio accounting
+
+- Simulate 1.0x and 1.5x cost scenarios.
+- Include XT taker fee schedule, two-sided slippage reserve, and timestamped historical funding where coverage is complete; configured funding reserve otherwise.
+- Use 50% / 25% / 25% exits, fee-adjusted break-even stop after TP1, max hold 48 hours, and conservative stop-first OHLC ordering.
+- Report Train, uncapped OOS, and OOS portfolio after event-driven position and directional correlation caps. Correlation threshold is 0.82.
+- Per-symbol table: OOS trades, win rate, net expectancy, PF, max drawdown, average total cost, Pass/Fail.
+- Portfolio gate is checked independently at both cost levels. A symbol passes only if it has at least 30 OOS trades, positive net expectancy and PF >=1.20 under both cost scenarios. Prefer at least 100 trades before considering any forward validation.
+- The retrospective OOS segment is not an untouched holdout. No parameter/symbol selection is permitted from it, and no live/automatic execution is enabled.
+
+## 9. Known limitations
+
+- Current XT listings can create survivorship bias; delisted historical contracts are not reconstructed.
+- Historical spread/depth, queue position and actual fills are unavailable; slippage is modeled.
+- The OB detector is a mechanical OHLC proxy.
+- A passing retrospective OOS would still require frozen rules and a separate future holdout/paper sample.
