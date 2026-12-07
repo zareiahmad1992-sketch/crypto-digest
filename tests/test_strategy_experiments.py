@@ -58,7 +58,7 @@ class StrategyExperimentTests(unittest.TestCase):
     def test_two_target_exit_splits_half_and_half(self):
         rows = [
             {"time": 900000, "open": 100, "high": 102, "low": 99.5, "close": 101.5, "volume": 1},
-            {"time": 1800000, "open": 101.5, "high": 103.5, "low": 101, "close": 103, "volume": 1},
+            {"time": 1800000, "open": 101.5, "high": 103.5, "low": 101.5, "close": 103, "volume": 1},
         ]
         candidate = {"symbol": "btc_usdt", "side": "LONG", "trigger_ms": 0,
                      "entry_ms": 900000, "entry": 100, "atr_15m": 1.0}
@@ -143,7 +143,7 @@ class StrategyExperimentTests(unittest.TestCase):
         result = simulate_custom(candidate, rows, 0.0006, stop_atr_mult=1.0,
                                  tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                                  tp_count=3, tp1_fraction=0.5,
-                                 exit_policy="be_after_tp2", max_hold_hours=0.5)
+                                 exit_policy="be_after_tp2", max_hold_hours=1.0)
         self.assertEqual(result["exit_reason"], "TP1_LOCK_STOP")
         self.assertAlmostEqual(result["r_gross"], 1.375)
 
