@@ -219,6 +219,46 @@ def local_bos_15m(candles: Sequence[dict], side: str, left: int = 2, right: int 
     raise ValueError("side must be LONG or SHORT")
 
 
+def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
+                      next_open: float, atr_15m: float,
+                      volume_multiple: float = 1.1, volume_period: int = 20):
+    """Return a confirmed next-open entry only when OB was touched BEFORE BOS.
+
+    candles must end at the just-closed 15m signal candle. next_open is the
+    following candle's open, supplied by the caller only after that candle starts.
+    """
+    if ob.get("invalidated"):
+        return None
+    side = side.upper()
+    signal = candles[-1]
+    prior_touches = [
+        i for i, c in enumerate(candles[:-1])
+        if int(c["time"]) > int(ob["time"])
+        and float(c["low"]) <= float(ob["high"])
+        and float(c["high"]) >= float(ob["low"])
+    ]
+    if not prior_touches:
+        return None
+    if not ichimoku_filter_15m(candles, side):
+        return None
+    if not volume_confirmed(candles, volume_multiple, volume_period):
+        return None
+    bos, level = local_bos_15m(candles, side)
+    if not bos:
+        return None
+    if not entry_distance_ok(next_open, ob, side, atr_15m, 0.5):
+        return None
+    return {
+        "side": side, "entry": float(next_open),
+        "signal_time": int(signal["time"]),
+        "zone_touch_time": int(candles[prior_touches[0]]["time"]),
+        "bos_level": float(level), "atr_15m": float(atr_15m),
+        "entry_edge_distance_atr": abs(
+            float(next_open) - (float(ob["high"]) if side == "LONG" else float(ob["low"]))
+        ) / float(atr_15m),
+    }
+
+
 def entry_distance_ok(entry: float, ob: dict, side: str, atr_15m: float,
                       max_atr: float = 0.5) -> bool:
     if atr_15m <= 0:
