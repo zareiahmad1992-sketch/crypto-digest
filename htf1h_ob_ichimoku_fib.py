@@ -349,3 +349,35 @@ def excursion_metrics(candles: Sequence[dict], entry: float, stop: float,
         mae = max(max(0.0, float(c["high"]) - float(entry)) for c in path) / risk
         mfe = max(max(0.0, float(entry) - float(c["low"])) for c in path) / risk
     return {"mae_r": mae, "mfe_r": mfe, "excursion_candles": len(path)}
+
+
+def path_event_metrics(candles, entry, stop, side, start_ms, end_ms, targets):
+    """Timestamp excursion extrema and first TP/initial-stop touches; same-bar order is ambiguous."""
+    side = side.upper()
+    path = [c for c in candles if int(start_ms) <= int(c['time']) <= int(end_ms)]
+    risk = abs(float(entry) - float(stop))
+    if risk <= 0:
+        raise ValueError('entry and stop must differ')
+    if side not in ('LONG', 'SHORT'):
+        raise ValueError('side must be LONG or SHORT')
+    if not path:
+        return {'mae_time_ms': None, 'mfe_time_ms': None, 'initial_stop_touch_ms': None,
+                'tp1_touch_ms': None, 'tp2_touch_ms': None, 'tp3_touch_ms': None,
+                'tp1_vs_stop_order': 'NEITHER'}
+    adverse = [max(0.0, (float(entry) - float(c['low'])) if side == 'LONG' else (float(c['high']) - float(entry))) for c in path]
+    favorable = [max(0.0, (float(c['high']) - float(entry)) if side == 'LONG' else (float(entry) - float(c['low']))) for c in path]
+    mae_idx, mfe_idx = adverse.index(max(adverse)), favorable.index(max(favorable))
+    stop_hits = [int(c['time']) for c in path if (float(c['low']) <= float(stop) if side == 'LONG' else float(c['high']) >= float(stop))]
+    target_hits = {}
+    for n, target in enumerate(targets, 1):
+        hits = [int(c['time']) for c in path if (float(c['high']) >= float(target) if side == 'LONG' else float(c['low']) <= float(target))]
+        target_hits[f'tp{n}_touch_ms'] = hits[0] if hits else None
+    stop_ms, tp1_ms = (stop_hits[0] if stop_hits else None), target_hits['tp1_touch_ms']
+    if stop_ms is None or tp1_ms is None:
+        order = 'NEITHER' if stop_ms is None and tp1_ms is None else ('STOP_ONLY' if tp1_ms is None else 'TP1_ONLY')
+    elif stop_ms == tp1_ms:
+        order = 'SAME_CANDLE_AMBIGUOUS'
+    else:
+        order = 'TP1_FIRST' if tp1_ms < stop_ms else 'STOP_FIRST'
+    return {'mae_time_ms': int(path[mae_idx]['time']), 'mfe_time_ms': int(path[mfe_idx]['time']),
+            'initial_stop_touch_ms': stop_ms, **target_hits, 'tp1_vs_stop_order': order}
