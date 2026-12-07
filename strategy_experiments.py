@@ -152,13 +152,12 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
             remaining = 0.0
             close_ms, reason, exit_value = c["time"], ("SL" if stage == 0 else "BE_STOP"), px
             break
-        while stage < 3:
+        while stage < len(targets):
             target = targets[stage]
             hit = hi >= target if side == "LONG" else lo <= target
             if not hit:
                 break
-            fraction = tp1_fraction if stage == 0 else ((1.0 - tp1_fraction) / 2 if stage == 1 else remaining)
-            fraction = min(fraction, remaining)
+            fraction = min(fractions[stage], remaining)
             realized += fraction * (sign * (target - entry) / distance)
             remaining -= fraction
             stage += 1
@@ -166,9 +165,9 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                 sl = entry + sign * (fee_rate_total * entry)
             elif stage == 2 and trailing_after_tp2:
                 sl = targets[0]
-            if stage == 3 or remaining <= 1e-9:
+            if stage == len(targets) or remaining <= 1e-9:
                 remaining = 0.0
-                close_ms, reason, exit_value = c["time"], "TP3", target
+                close_ms, reason, exit_value = c["time"], f"TP{stage}", target
                 break
         if close_ms is not None:
             break
@@ -199,9 +198,11 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         "funding_source": "historical_xt" if use_historical_funding else "configured_reserve",
         "cost_multiplier": cost_multiplier,
         "adx_1h": candidate.get("adx_1h"), "atr_pct": 100 * a / entry,
-        "stop_atr_mult": stop_atr_mult, "tp1_r": tp1_r, "tp2_r": tp2_r,
-        "tp3_r": tp3_r, "tp1_fraction": tp1_fraction,
-        "move_be": move_be, "trailing_after_tp2": trailing_after_tp2,
+        "stop_atr_mult": stop_atr_mult, "stop_pct": stop_pct,
+        "min_stop_pct": float(min_stop_pct), "tp_count": tp_count,
+        "tp1_r": tp1_r, "tp2_r": tp2_r, "tp3_r": tp3_r,
+        "tp1_fraction": tp1_fraction, "move_be": move_be,
+        "trailing_after_tp2": trailing_after_tp2,
     }
 
 
