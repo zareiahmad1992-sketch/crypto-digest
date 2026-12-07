@@ -415,6 +415,26 @@ def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train,
     return windows
 
 
+
+def excursion_summary(trades):
+    """Summarize per-trade favorable/adverse excursion in initial-risk units."""
+    def stats(rows):
+        if not rows:
+            return {"n":0,"mfe_mean_r":0.0,"mfe_median_r":0.0,"mae_mean_r":0.0,"mae_median_r":0.0}
+        mfe=sorted(float(t.get("mfe_r",0.0)) for t in rows)
+        mae=sorted(float(t.get("mae_r",0.0)) for t in rows)
+        mid=lambda a: (a[(len(a)-1)//2]+a[len(a)//2])/2
+        return {"n":len(rows),"mfe_mean_r":round(sum(mfe)/len(mfe),4),
+                "mfe_median_r":round(mid(mfe),4),"mae_mean_r":round(sum(mae)/len(mae),4),
+                "mae_median_r":round(mid(mae),4)}
+    groups={"all":trades}
+    for side in ("LONG","SHORT"):
+        groups[f"side_{side.lower()}"]=[t for t in trades if t.get("side")==side]
+    groups["net_winners"]=[t for t in trades if float(t.get("r_net",0))>0]
+    groups["net_losers"]=[t for t in trades if float(t.get("r_net",0))<=0]
+    return {name:stats(rows) for name,rows in groups.items()}
+
+
 def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--days", type=int, default=90)
@@ -515,6 +535,7 @@ def main():
         "profiles": profile_results, "walk_forward": windows,
         "feature_filter_sweeps": sweeps,
         "loss_attribution": attribution,
+        "excursion_analysis": excursion_summary(a_oos),
         "symbol_stability": stability,
         "oos_qualified_symbols_A": [sym for sym, values in stability["A"].items() if values["oos_qualified"]],
         "oos_qualified_symbols_A_plus": [sym for sym, values in stability["A_plus"].items() if values["oos_qualified"]],
