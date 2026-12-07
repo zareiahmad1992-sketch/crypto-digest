@@ -14,9 +14,7 @@ on:
   push:
     branches: [main]
     paths:
-      - ".github/workflows/xt-parallel-research.yml"
       - "backtest_xt.py"
-      - "strategy_experiments.py"
       - "staged_signal_research.py"
       - "smc_structure_research.py"
       - "momentum_volume_timeframe_research.py"
@@ -24,7 +22,6 @@ on:
       - "xt_funding_history.py"
       - "futures_alerts.py"
       - "tests/test_xt_backtest.py"
-      - "tests/test_strategy_experiments.py"
       - "tests/test_staged_signal_research.py"
       - "tests/test_smc_structure_research.py"
       - "tests/test_momentum_volume_timeframe_research.py"
