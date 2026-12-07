@@ -231,7 +231,8 @@ def local_bos_15m(candles: Sequence[dict], side: str, left: int = 2, right: int 
 def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
                       next_open: float, atr_15m: float,
                       volume_multiple: float = 1.1, volume_period: int = 20,
-                      valid_from_ms: int | None = None):
+                      valid_from_ms: int | None = None,
+                      prior_touch_time: int | None = None):
     """Return a confirmed next-open entry only when OB was touched BEFORE BOS.
 
     candles must end at the just-closed 15m signal candle. next_open is the
@@ -241,14 +242,18 @@ def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
         return None
     side = side.upper()
     signal = candles[-1]
-    prior_touches = [
-        i for i, c in enumerate(candles[:-1])
-        if int(c["time"]) > int(ob["time"])
-        and (valid_from_ms is None or int(c["time"]) >= valid_from_ms)
-        and float(c["low"]) <= float(ob["high"])
-        and float(c["high"]) >= float(ob["low"])
-    ]
-    if not prior_touches:
+    if prior_touch_time is None:
+        prior_touches = [
+            int(c["time"]) for c in candles[:-1]
+            if int(c["time"]) > int(ob["time"])
+            and (valid_from_ms is None or int(c["time"]) >= valid_from_ms)
+            and float(c["low"]) <= float(ob["high"])
+            and float(c["high"]) >= float(ob["low"])
+        ]
+        prior_touch_time = prior_touches[0] if prior_touches else None
+    if (prior_touch_time is None or prior_touch_time >= int(signal["time"])
+            or prior_touch_time <= int(ob["time"])
+            or (valid_from_ms is not None and prior_touch_time < valid_from_ms)):
         return None
     if not ichimoku_filter_15m(candles, side):
         return None
@@ -262,7 +267,7 @@ def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
     return {
         "side": side, "entry": float(next_open),
         "signal_time": int(signal["time"]),
-        "zone_touch_time": int(candles[prior_touches[0]]["time"]),
+        "zone_touch_time": int(prior_touch_time),
         "bos_level": float(level), "atr_15m": float(atr_15m),
         "entry_edge_distance_atr": abs(
             float(next_open) - (float(ob["high"]) if side == "LONG" else float(ob["low"]))
