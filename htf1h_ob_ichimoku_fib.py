@@ -328,3 +328,24 @@ def fib_tp1_gate(entry: float, stop: float, targets: dict, side: str,
     round_trip_cost = (2 * float(fee_rate) + 2 * float(slippage_rate)) * float(entry) * float(cost_multiplier)
     net_r = (gross - round_trip_cost) / risk
     return net_r >= min_net_r, net_r
+
+
+def excursion_metrics(candles: Sequence[dict], entry: float, stop: float,
+                     side: str, start_ms: int, end_ms: int):
+    """Positive MAE/MFE magnitudes in initial-risk R, direction-correct."""
+    side = side.upper()
+    if side not in ("LONG", "SHORT"):
+        raise ValueError("side must be LONG or SHORT")
+    risk = abs(float(entry) - float(stop))
+    if risk <= 0:
+        raise ValueError("entry and stop must differ")
+    path = [c for c in candles if int(start_ms) <= int(c["time"]) <= int(end_ms)]
+    if not path:
+        return {"mae_r": 0.0, "mfe_r": 0.0, "excursion_candles": 0}
+    if side == "LONG":
+        mae = max(max(0.0, float(entry) - float(c["low"])) for c in path) / risk
+        mfe = max(max(0.0, float(c["high"]) - float(entry)) for c in path) / risk
+    else:
+        mae = max(max(0.0, float(c["high"]) - float(entry)) for c in path) / risk
+        mfe = max(max(0.0, float(entry) - float(c["low"])) for c in path) / risk
+    return {"mae_r": mae, "mfe_r": mfe, "excursion_candles": len(path)}
