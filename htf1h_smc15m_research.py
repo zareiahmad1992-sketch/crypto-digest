@@ -33,77 +33,62 @@ def resample_1h(rows):
           "low":min(x["low"] for x in g),"close":g[-1]["close"],"volume":sum(x["volume"] for x in g)})
     return out
 
-def confirmed_lists(rows,i):
-    highs,lows=confirmed_pivots(rows[:i+1],2,2)
-    hs=sorted((p,v[0],v[1]) for p,v in highs.items() if p<=i)
-    ls=sorted((p,v[0],v[1]) for p,v in lows.items() if p<=i)
-    return hs,ls
-
-def h1_state(h1,i):
+def pivot_arrays(rows):
+    highs,lows=confirmed_pivots(rows,2,2)
+    hs=sorted((p,v[0],v[1]) for p,v in highs.items());ls=sorted((p,v[0],v[1]) for p,v in lows.items())
+    return hs,ls,[x[0] for x in hs],[x[0] for x in ls],[x[1] for x in hs],[x[1] for x in ls]
+def ema_series(values,period):
+    out=[None]*len(values)
+    if len(values)<period:return out
+    alpha=2.0/(period+1);value=sum(float(x) for x in values[:period])/period;out[period-1]=value
+    for i in range(period,len(values)):value+=alpha*(float(values[i])-value);out[i]=value
+    return out
+def h1_state(h1,i,hs,ls,hkeys,lkeys,hpivots,lpivots,ema20,ema50):
     if i<80:return None
-    hist=h1[:i+1];cl=[x["close"] for x in hist]
-    ichi=ti.ichimoku([x["high"] for x in hist],[x["low"] for x in hist],cl)
-    e20=ti.ema(cl,20);e50=ti.ema(cl,50)
-    hs,ls=confirmed_lists(hist,len(hist)-1)
-    if not ichi or len(hs)<2 or len(ls)<2 or not e20 or not e50:return None
-    hp0,hp1=hs[-2],hs[-1];lp0,lp1=ls[-2],ls[-1]
-    bull=(cl[-1]>ichi["cloud_top"] and ichi["tenkan"]>ichi["kijun"] and e20>e50
-          and hp1[2]>hp0[2] and lp1[2]>lp0[2] and hp1[1]>hp0[1] and lp1[1]>lp0[1])
-    bear=(cl[-1]<ichi["cloud_bottom"] and ichi["tenkan"]<ichi["kijun"] and e20<e50
-          and hp1[2]<hp0[2] and lp1[2]<lp0[2] and hp1[1]>hp0[1] and lp1[1]>lp0[1])
+    hc=bisect.bisect_right(hkeys,i);lc=bisect.bisect_right(lkeys,i)
+    if hc<2 or lc<2:return None
+    hp0,hp1=hs[hc-2],hs[hc-1];lp0,lp1=ls[lc-2],ls[lc-1]
+    hist=h1[max(0,i-51):i+1];cl=[x['close'] for x in hist]
+    ichi=ti.ichimoku([x['high'] for x in hist],[x['low'] for x in hist],cl)
+    if not ichi or ema20[i] is None or ema50[i] is None:return None
+    bull=cl[-1]>ichi['cloud_top'] and ichi['tenkan']>ichi['kijun'] and ema20[i]>ema50[i] and hp1[2]>hp0[2] and lp1[2]>lp0[2]
+    bear=cl[-1]<ichi['cloud_bottom'] and ichi['tenkan']<ichi['kijun'] and ema20[i]<ema50[i] and hp1[2]<hp0[2] and lp1[2]<lp0[2]
     if not bull and not bear:return None
-    side="LONG" if bull else "SHORT"
-    zones=ti.detect_order_blocks(hist,lookback=40,impulse_atr=1.5)
-    ztype="bullish" if bull else "bearish"
-    zones=[z for z in zones if z["type"]==ztype and z["index"]<len(hist)-1
-      and not any((x["close"]<z["low"] if ztype=="bullish" else x["close"]>z["high"])
-                  for x in hist[z["index"]+1:])]
+    side='LONG' if bull else 'SHORT';recent=h1[max(0,i-39):i+1]
+    zones=ti.detect_order_blocks(recent,lookback=40,impulse_atr=1.5);ztype='bullish' if bull else 'bearish'
+    zones=[z for z in zones if z['type']==ztype and not any((x['close']<z['low'] if ztype=='bullish' else x['close']>z['high']) for x in recent[z['index']+1:])]
     if not zones:return None
-    ob=zones[-1]
-    # ATR from hourly true ranges; fallback to mean range.
-    tr=[]
-    for j in range(max(1,len(hist)-20),len(hist)):
-        x=hist[j];p=hist[j-1]["close"]
-        tr.append(max(x["high"]-x["low"],abs(x["high"]-p),abs(x["low"]-p)))
+    ob=zones[-1];tr=[]
+    for j in range(max(1,i-19),i+1):
+        x=h1[j];p=h1[j-1]['close'];tr.append(max(x['high']-x['low'],abs(x['high']-p),abs(x['low']-p)))
     atr1=sum(tr)/len(tr) if tr else 0
     if atr1<=0:return None
     support=lp1[2];resistance=hp1[2]
-    if side=="LONG":
-        anchors=[x for x in ls if x[1]<hp1[1]]
-        if not anchors:return None
-        fib_low=anchors[-1][2];fib_high=hp1[2]
-        sl=min(support,ob["low"])-0.15*atr1
-        zone_ob=(ob["low"],ob["high"])
-        zone_sr=(support-0.15*atr1,support+0.15*atr1)
+    if side=='LONG':
+        pos=bisect.bisect_left(lpivots,hp1[1])-1
+        if pos<0:return None
+        fib_low=ls[pos][2];fib_high=hp1[2];sl=min(support,ob['low'])-0.15*atr1
+        zone_ob=(ob['low'],ob['high']);zone_sr=(support-0.15*atr1,support+0.15*atr1)
     else:
-        anchors=[x for x in hs if x[1]<lp1[1]]
-        if not anchors:return None
-        fib_high=anchors[-1][2];fib_low=lp1[2]
-        sl=max(resistance,ob["high"])+0.15*atr1
-        zone_ob=(ob["low"],ob["high"])
-        zone_sr=(resistance-0.15*atr1,resistance+0.15*atr1)
+        pos=bisect.bisect_left(hpivots,lp1[1])-1
+        if pos<0:return None
+        fib_high=hs[pos][2];fib_low=lp1[2];sl=max(resistance,ob['high'])+0.15*atr1
+        zone_ob=(ob['low'],ob['high']);zone_sr=(resistance-0.15*atr1,resistance+0.15*atr1)
     if fib_high<=fib_low:return None
-    return {"side":side,"ob":ob,"support":support,"resistance":resistance,
-      "sl":sl,"fib_low":fib_low,"fib_high":fib_high,"atr1":atr1,
-      "zone_ob":zone_ob,"zone_sr":zone_sr,"ichi":ichi["close_vs_cloud"],
-      "trendline":"HH_HL" if side=="LONG" else "LH_LL"}
-
-def ichimoku_bos_15m(rows,i,side):
-    hist=rows[:i+1]
-    if len(hist)<60:return False,None,None
-    ichi=ti.ichimoku([x["high"] for x in hist],[x["low"] for x in hist],[x["close"] for x in hist])
+    return {'side':side,'ob':ob,'support':support,'resistance':resistance,'sl':sl,'fib_low':fib_low,'fib_high':fib_high,'atr1':atr1,'zone_ob':zone_ob,'zone_sr':zone_sr,'ichi':ichi['close_vs_cloud'],'trendline':'HH_HL' if side=='LONG' else 'LH_LL'}
+def ichimoku_bos_15m(rows,i,side,hs,ls,hkeys,lkeys):
+    if i<59:return False,None,None
+    hist=rows[i-51:i+1];ichi=ti.ichimoku([x['high'] for x in hist],[x['low'] for x in hist],[x['close'] for x in hist])
     if not ichi:return False,None,None
-    hs,ls=confirmed_lists(hist,len(hist)-1)
-    if not hs or not ls:return False,ichi,None
-    c=hist[-1];prev=hist[-2]
-    if side=="LONG":
-        level=hs[-1][2]
-        ok=(c["close"]>ichi["cloud_top"] and ichi["tenkan"]>ichi["kijun"]
-            and c["close"]>c["open"] and c["close"]>level and prev["close"]<=level)
+    c=rows[i];prev=rows[i-1]
+    if side=='LONG':
+        pos=bisect.bisect_right(hkeys,i)-1
+        if pos<0:return False,ichi,None
+        level=hs[pos][2];ok=c['close']>ichi['cloud_top'] and ichi['tenkan']>ichi['kijun'] and c['close']>c['open'] and c['close']>level and prev['close']<=level
         return ok,ichi,level
-    level=ls[-1][2]
-    ok=(c["close"]<ichi["cloud_bottom"] and ichi["tenkan"]<ichi["kijun"]
-        and c["close"]<c["open"] and c["close"]<level and prev["close"]>=level)
+    pos=bisect.bisect_right(lkeys,i)-1
+    if pos<0:return False,ichi,None
+    level=ls[pos][2];ok=c['close']<ichi['cloud_bottom'] and ichi['tenkan']<ichi['kijun'] and c['close']<c['open'] and c['close']<level and prev['close']>=level
     return ok,ichi,level
 
 def zone_touched(rows,i,state,lookback=4):
@@ -129,18 +114,22 @@ def run(days=360,out="reports/htf1h_smc15m_research.json",csv_path="reports/htf1
     per_symbol={s:0 for s in available}
     for sym,rows in available.items():
         h1=resample_1h(rows);ends=[x["time"]+H1 for x in h1]
+        hs,ls,hkeys,lkeys,hpivots,lpivots=pivot_arrays(h1)
+        ema20=ema_series([x["close"] for x in h1],20);ema50=ema_series([x["close"] for x in h1],50)
+        hs15,ls15,hkeys15,lkeys15,_,_=pivot_arrays(rows);state_cache={}
         for i in range(240,len(rows)-1):
             decision=rows[i]["time"]+IV
             if decision<start:continue
             hi=bisect.bisect_right(ends,decision)-1
             if hi<80:continue
-            st=h1_state(h1,hi)
+            if hi not in state_cache:state_cache[hi]=h1_state(h1,hi,hs,ls,hkeys,lkeys,hpivots,lpivots,ema20,ema50)
+            st=state_cache[hi]
             if not st:continue
             counts["h1_trend"]+=1
             touched,zone_name,zone_i=zone_touched(rows,i,st,4)
             if not touched:continue
             counts["zone_touch"]+=1
-            ok,ichi15,bos=ichimoku_bos_15m(rows,i,st["side"])
+            ok,ichi15,bos=ichimoku_bos_15m(rows,i,st["side"],hs15,ls15,hkeys15,lkeys15)
             if not ok:continue
             counts["15m_confirmation"]+=1
             entrybar=rows[i+1];entry=entrybar["open"];side=st["side"];sign=1 if side=="LONG" else -1
