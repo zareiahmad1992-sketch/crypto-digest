@@ -153,9 +153,13 @@ def fetch_funding_history(exchange, symbol, start_ms, end_ms, limit=100, max_pag
             cursor = next_cursor
             page_rows = page
             has_more = prev_flag if direction == "PREV" else next_flag
+        reached_requested_window = within_window()
+        if reached_requested_window:
+            has_more = False
         direction_state[direction] = {
             "pages": direction_pages, "has_more": bool(has_more),
             "stalled": stalled, "cursor": cursor,
+            "reached_requested_window": reached_requested_window,
             "max_pages_reached": bool(has_more and direction_pages >= max_pages),
         }
 
