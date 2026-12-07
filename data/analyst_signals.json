@@ -1684,5 +1684,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T16:01:20.390631+00:00"
+  },
+  {
+    "key": "6bae7c8d4f84edeb2d996c69896cf63c9a9110995659dc50bee628fd4749e9e1",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3092",
+    "url": "https://t.me/vebinar1404/3092",
+    "published_text": "DXY\nشاخص دلار هم رسیده به سطوح مورد نظر\nقبلا تحلیلشو گذاشته بودیم و سطوح رسم شده نواحی عرضه ما بودن و الان اولین فشار های عرضه رو میبینیم\nاگر دیدگاه فدرال رزرو بره به سمتی که افزایش نرخ دیگه نخواهیم داشت\nبازار ها تماما در کف هستند\nو یک همچین خبری میتونه شدیدا برای بازار ها خوب باشه",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T16:05:37.125725+00:00"
   }
 ]
