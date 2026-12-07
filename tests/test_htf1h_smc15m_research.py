@@ -1,10 +1,32 @@
 import unittest
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline
 from strategy_experiments import simulate_custom
 
 
 class Htf1hSmcTests(unittest.TestCase):
+    def test_confirmed_rising_support_trendline(self):
+        rows = []
+        lows = [10, 10, 8, 10, 10, 10, 10, 9, 10, 10, 10, 10]
+        for i, low in enumerate(lows):
+            rows.append({"time": i * 3600000, "open": 11.0, "high": 13.0,
+                         "low": float(low), "close": 12.0, "volume": 1.0})
+        line = confirmed_trendline(rows, len(rows) - 1, "LONG")
+        self.assertIsNotNone(line)
+        self.assertEqual(line["kind"], "rising_support")
+        self.assertGreater(line["projected_price"], 9.0)
+
+    def test_confirmed_falling_resistance_trendline(self):
+        highs = [20, 20, 22, 20, 20, 20, 20, 21, 20, 20, 20, 20]
+        rows = []
+        for i, high in enumerate(highs):
+            rows.append({"time": i * 3600000, "open": 15.0, "high": float(high),
+                         "low": 12.0, "close": 14.0, "volume": 1.0})
+        line = confirmed_trendline(rows, len(rows) - 1, "SHORT")
+        self.assertIsNotNone(line)
+        self.assertEqual(line["kind"], "falling_resistance")
+        self.assertLess(line["projected_price"], 21.0)
+
     def test_resample_only_complete_four_15m_bars(self):
         rows = []
         for i in range(4):
