@@ -138,7 +138,7 @@ def run(days=90,symbols_count=50,out="reports/momentum_volume_timeframes.json",c
       "limitations":["30m bars are aggregated only from complete 15m bars; no 5m data is fetched.",
        "MACD, RSI and OBV are computed from closed entry-timeframe candles; enter next bar open.",
        "The two 1h regime filters must agree for the asset and independently for BTC; asset direction is not forced to equal BTC.",
-       "Costs and exit rules are held constant across variants; historical actual fills/funding are unavailable.",
+       "Costs and exit rules are held constant across variants; timestamped funding history is used only with proven full-window coverage, while historical fills and L2 slippage are unavailable.",
        "Current liquid-symbol universe may introduce survivorship bias; multiple-testing correction and untouched holdout are still required."]}
     os.makedirs(os.path.dirname(out) or ".",exist_ok=True)
     with open(out,"w") as f:json.dump(report,f,indent=2)
