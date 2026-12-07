@@ -118,3 +118,16 @@ No tested strategy has met the minimum acceptance gate. The best historical raw 
 
 - TradingView Pine Script strategy documentation: https://in.tradingview.com/pine-script-docs/faq/strategies/
 - Community strategy concepts reviewed: Donchian/EMA/ATR breakout, adaptive EMA/ADX/RSI/volume pullback, and volatility squeeze release. Third-party published backtests are treated as idea sources only, not evidence of profitability.
+
+
+## XT cost / stop / take-profit controlled A/B batch (90-day window)
+
+- Implementation commit: `e7e905aaf1cc4de27468737d831928776233a115`
+- Research workflow: [XT Parallel Research Lanes](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47808397501) (run # status pending at registration; waits behind earlier queued work).
+- Regression workflow: [Python Reliability Tests](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47808397322) — passed after fixing the two-target exit simulator.
+- The exits-and-costs lane is pinned to 90 days; same accepted live-entry candidate stream, 1.5x ATR stop, XT taker fees, two-sided slippage reserve, historical funding where coverage is complete, and configured reserve fallback.
+- Controlled variants: A0 baseline TP 1.2/2.5/4.0 (50/25/25); B1 minimum stop-distance filter 0.8% (plus 0.6% sensitivity); B2 two targets 1.5R/3.0R (50/50) with and without BE after TP1; B3 combines the 0.8% minimum stop filter with the two-target ladder (with and without BE), plus 0.6% sensitivity.
+- Important interpretation: `MIN_STOP_PCT` rejects candidates whose ATR-derived stop is too tight; it does not widen or move the stop. This isolates the selection effect from a stop-distance change.
+- Reports now include average taker-fee R, slippage R, funding R, total cost / gross winning R, early SL exits within the first three 15m candles, BE-stop rate, and raw plus correlation/position-capped OOS metrics.
+- Two-target exit allocation is explicitly implemented as 50% at 1.5R and 50% at 3R; the simulator no longer routes this configuration through the old three-target split.
+- No profitability result is available until the Actions backtest lane completes. No live signal thresholds or order execution were changed.
