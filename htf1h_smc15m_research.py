@@ -102,6 +102,9 @@ def build_h1_state(h1, index):
         swing_start = float(history[ob["index"]]["high"])
         swing_end = min(float(x["low"]) for x in impulse)
 
+    if (side == "LONG" and swing_end <= swing_start) or (side == "SHORT" and swing_end >= swing_start):
+        return None
+
     return {
         "side": side,
         "ob": lifecycle,
