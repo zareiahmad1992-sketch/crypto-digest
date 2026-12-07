@@ -1040,5 +1040,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T07:35:36.078856+00:00"
+  },
+  {
+    "key": "dd4991931822847e05de23806eb78eb195e0ed5c6488e7ae9f9f9e7cbd8315e1",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3074",
+    "url": "https://t.me/vebinar1404/3074",
+    "published_text": "LTC\nFULL\n⚡️\n❤️‍🔥",
+    "extracted": {
+      "symbol": "LTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T07:40:49.104119+00:00"
   }
 ]
