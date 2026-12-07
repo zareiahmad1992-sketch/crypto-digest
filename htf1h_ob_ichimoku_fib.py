@@ -286,41 +286,28 @@ def stop_distance_ok(distance_pct: float, minimum: float = 0.008,
     return minimum <= distance_pct <= maximum
 
 
-def fibonacci_targets(swing_start: float, swing_end: float, side: str,
-                      mode: str = "extension"):
-    """Return ascending-in-profit targets for execution.
-
-    mode='extension': 0.382/0.500/0.618 extensions beyond swing_end; monotonic.
-    mode='retracement': exact 0.382/0.500/0.618 retracement price levels,
-    returned by ratio (these are NOT a valid TP1->TP3 execution ladder).
-    """
-    span = abs(float(swing_end) - float(swing_start))
-    if span <= 0:
-        raise ValueError("swing span must be positive")
+def fibonacci_targets(swing_start: float, swing_end: float, side: str):
+    """Trend-continuation extensions 1.382/1.500/1.618 from the OB-creating impulse."""
+    start, end = float(swing_start), float(swing_end)
     side = side.upper()
     if side not in ("LONG", "SHORT"):
         raise ValueError("side must be LONG or SHORT")
-    ratios = (0.382, 0.500, 0.618)
+    if (side == "LONG" and end <= start) or (side == "SHORT" and end >= start):
+        raise ValueError("swing anchors must follow the trade direction")
+    span = abs(end - start)
+    ratios = (1.382, 1.500, 1.618)
     sign = 1 if side == "LONG" else -1
-    if mode == "extension":
-        return {r: float(swing_end) + sign * span * r for r in ratios}
-    if mode == "retracement":
-        # A bullish impulse low->high retraces downward; bearish high->low upward.
-        low, high = sorted((float(swing_start), float(swing_end)))
-        if side == "LONG":
-            return {r: high - span * r for r in ratios}
-        return {r: low + span * r for r in ratios}
-    raise ValueError("mode must be 'extension' or 'retracement'")
+    return {r: end + sign * span * (r - 1.0) for r in ratios}
 
 
 def fib_tp1_gate(entry: float, stop: float, targets: dict, side: str,
-                 fee_rate: float, slippage_rate: float, min_net_r: float = 1.1):
+                 fee_rate: float, slippage_rate: float, min_net_r: float = 1.1,\n                 cost_multiplier: float = 1.0):
     """TP1 net reward/R after round-trip taker fees and slippage."""
     risk = abs(float(entry) - float(stop))
     if risk <= 0:
         return False, None
-    tp1 = targets[0.382]
+    tp1 = targets[1.382]
     gross = (tp1 - entry) if side.upper() == "LONG" else (entry - tp1)
-    round_trip_cost = (2 * float(fee_rate) + 2 * float(slippage_rate)) * float(entry)
+    round_trip_cost = (2 * float(fee_rate) + 2 * float(slippage_rate)) * float(entry) * float(cost_multiplier)
     net_r = (gross - round_trip_cost) / risk
     return net_r >= min_net_r, net_r
