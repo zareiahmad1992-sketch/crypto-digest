@@ -2,7 +2,8 @@ import unittest
 
 from htf1h_ob_ichimoku_fib import (
     COHORT_15, entry_distance_ok, fibonacci_targets, fib_tp1_gate,
-    stop_distance_ok, structural_stop, update_ob_lifecycle, volume_confirmed,
+    ichimoku_values, stop_distance_ok, structural_stop,
+    update_ob_lifecycle, volume_confirmed,
 )
 
 
@@ -55,6 +56,21 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
         self.assertAlmostEqual(long[0.382], 106.18)
         self.assertAlmostEqual(long[0.5], 105.0)
         self.assertAlmostEqual(long[0.618], 103.82)
+
+    def test_kumo_uses_values_from_26_bars_earlier(self):
+        candles = []
+        for i in range(110):
+            base = 100.0 + i * 0.1
+            candles.append({"time": i, "open": base, "high": base + 2,
+                            "low": base - 2, "close": base + 0.5, "volume": 100})
+        before = ichimoku_values(candles)
+        altered = [dict(x) for x in candles]
+        for i in range(84, 110):
+            altered[i]["high"] += 50
+            altered[i]["low"] -= 50
+        after = ichimoku_values(altered)
+        self.assertAlmostEqual(before["senkou_a"], after["senkou_a"])
+        self.assertAlmostEqual(before["senkou_b"], after["senkou_b"])
 
     def test_volume_baseline_excludes_signal_bar(self):
         candles = [{"volume": 100.0} for _ in range(20)] + [{"volume": 111.0}]
