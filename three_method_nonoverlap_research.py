@@ -325,21 +325,30 @@ def select_nonoverlap(trades):
     return selected, rejected
 
 
-def stats_bundle(rows, split_ms, candles):
+def stats_bundle(rows, split_ms, portfolio_rows=None):
     train = [t for t in rows if t["entry_ms"] < split_ms]
     oos = [t for t in rows if t["entry_ms"] >= split_ms]
-    portfolio = bt.portfolio_filter(rows, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)
-    p_train = [t for t in portfolio if t["entry_ms"] < split_ms]
-    p_oos = [t for t in portfolio if t["entry_ms"] >= split_ms]
-    oos_metrics = bt.metrics(p_oos)
-    return {
-        "all": bt.metrics(rows), "train": bt.metrics(train), "oos": bt.metrics(oos),
-        "portfolio_capped_all": bt.metrics(portfolio),
-        "portfolio_capped_train": bt.metrics(p_train),
-        "portfolio_capped_oos": oos_metrics,
-        "oos_gate": bool(oos_metrics["n"] >= 30 and oos_metrics["expectancy_r"] > 0
-                         and oos_metrics["profit_factor"] >= 1.20),
-    }
+    result = {"all": bt.metrics(rows), "train": bt.metrics(train), "oos": bt.metrics(oos)}
+    if portfolio_rows is None:
+        gate_metrics = bt.metrics(oos)
+        result.update({
+            "portfolio_capped_all": None, "portfolio_capped_train": None,
+            "portfolio_capped_oos": None, "portfolio_cap_applied": False,
+        })
+    else:
+        p_train = [t for t in portfolio_rows if t["entry_ms"] < split_ms]
+        p_oos = [t for t in portfolio_rows if t["entry_ms"] >= split_ms]
+        gate_metrics = bt.metrics(p_oos)
+        result.update({
+            "portfolio_capped_all": bt.metrics(portfolio_rows),
+            "portfolio_capped_train": bt.metrics(p_train),
+            "portfolio_capped_oos": gate_metrics, "portfolio_cap_applied": True,
+        })
+    result["oos_gate"] = bool(
+        gate_metrics["n"] >= 30 and gate_metrics["expectancy_r"] > 0
+        and gate_metrics["profit_factor"] >= 1.20
+    )
+    return result
 
 
 def run(days=360, symbols_count=50, out="reports/three_method_nonoverlap.json",
@@ -393,7 +402,7 @@ def run(days=360, symbols_count=50, out="reports/three_method_nonoverlap.json",
         sym = candidate["symbol"]
         rows = downloaded[sym]
         entry_idx = candidate["entry_idx"]
-        future_rows = rows[entry_idx:]
+        future_rows = rows[entry_idx:entry_idx + 193]
         fee = fee_for_symbol(sym, fee_rates, fa.TAKER_FEE)
         funding_diag = funding_diagnostics.get("per_symbol", {}).get(sym, {})
         sim_candidate = dict(candidate)
@@ -427,30 +436,45 @@ def run(days=360, symbols_count=50, out="reports/three_method_nonoverlap.json",
         base_trades = by_variant[target_r][1.0]
         combined, overlap_rejected = select_nonoverlap(base_trades)
         selected_ids = {t["signal_id"] for t in combined}
+        # Portfolio max-position and correlation selection is computed once at 1x.
+        # Exit timestamps are cost-invariant because this experiment has no BE/trailing rule.
+        combined_portfolio, portfolio_rejected = bt.portfolio_filter(
+            combined, downloaded, max_positions=fa.MAX_FULL_RISK_POSITIONS
+        )
+        portfolio_ids = {t["signal_id"] for t in combined_portfolio}
         for cost in COSTS:
             cost_trades = by_variant[target_r][cost]
-            # Same setup IDs are selected at both cost levels; only costs are repriced.
             selected = [t for t in cost_trades if t["signal_id"] in selected_ids]
+            portfolio_selected = [t for t in selected if t["signal_id"] in portfolio_ids]
             standalone = {}
             for method in METHOD_PRIORITY:
                 method_rows = [t for t in cost_trades if t["strategy"] == method]
                 method_selected, _ = select_nonoverlap(method_rows)
-                standalone[method] = stats_bundle(method_selected, split_ms, downloaded)
+                standalone[method] = stats_bundle(method_selected, split_ms)
             combined_by_method = {
-                method: stats_bundle([t for t in selected if t["strategy"] == method], split_ms, downloaded)
+                method: stats_bundle(
+                    [t for t in selected if t["strategy"] == method], split_ms,
+                    [t for t in portfolio_selected if t["strategy"] == method]
+                )
                 for method in METHOD_PRIORITY
             }
             overlap_counts = {
                 method: sum(t["strategy"] == method for t in overlap_rejected)
                 for method in METHOD_PRIORITY
             }
+            portfolio_rejected_counts = {
+                method: sum(t["strategy"] == method for t in portfolio_rejected)
+                for method in METHOD_PRIORITY
+            }
             all_results[f"TP{target_r:g}R_{cost:g}x"] = {
                 "standalone_by_method": standalone,
-                "combined_symbol_exclusive": stats_bundle(selected, split_ms, downloaded),
+                "combined_symbol_exclusive": stats_bundle(selected, split_ms, portfolio_selected),
                 "combined_by_method_after_exclusivity": combined_by_method,
                 "combined_exclusive_trade_count": len(selected),
                 "overlap_rejected_count": len(overlap_rejected),
                 "overlap_rejected_by_method": overlap_counts,
+                "portfolio_rejected_count": len(portfolio_rejected),
+                "portfolio_rejected_by_method": portfolio_rejected_counts,
                 "portfolio_max_positions": fa.MAX_FULL_RISK_POSITIONS,
                 "correlation_threshold": fa.CORRELATION_THRESHOLD,
             }
@@ -458,6 +482,7 @@ def run(days=360, symbols_count=50, out="reports/three_method_nonoverlap.json",
                 csv_rows.append({
                     **t, "combined_symbol_exclusive": t["signal_id"] in selected_ids,
                     "overlap_rejected": t["signal_id"] not in selected_ids,
+                    "combined_portfolio_selected": t["signal_id"] in portfolio_ids,
                 })
 
     report = {
