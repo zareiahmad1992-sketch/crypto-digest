@@ -100,6 +100,107 @@ def passes_vwap(candidate, features):
     return features["close"] < features["vwap_utc_day"] and features["ema50"] < features["ema200"] and 30 <= features["rsi14"] <= 50
 
 
+
+def _signal_index(candidate, rows):
+    return max((i for i, row in enumerate(rows)
+                if row["time"] <= candidate["trigger_ms"]), default=-1)
+
+
+def _ema(values, period):
+    if len(values) < period:
+        return None
+    value = sum(values[:period]) / period
+    alpha = 2.0 / (period + 1)
+    for price in values[period:]:
+        value = price * alpha + value * (1.0 - alpha)
+    return value
+
+
+def passes_donchian_ema200(candidate, rows, length=20):
+    """Confirmed close outside prior Donchian channel, aligned with EMA200."""
+    i = _signal_index(candidate, rows)
+    if i < max(length, 200) or i >= len(rows):
+        return False
+    prior = rows[i-length:i]
+    closes = [x["close"] for x in rows[:i+1]]
+    ema200 = _ema(closes[-250:], 200)
+    if ema200 is None:
+        return False
+    c = rows[i]
+    if candidate["side"] == "LONG":
+        return c["close"] > max(x["high"] for x in prior) and c["close"] > ema200
+    return c["close"] < min(x["low"] for x in prior) and c["close"] < ema200
+
+
+def passes_squeeze_release(candidate, rows, lookback=5, bb_period=20,
+                           bb_mult=2.0, kc_mult=1.5):
+    """Prior BB-inside-Keltner squeeze followed by a confirmed directional release."""
+    i = _signal_index(candidate, rows)
+    if i < bb_period + 2 or i >= len(rows):
+        return False
+    import math
+    release = rows[i]
+    for j in range(max(bb_period, i-lookback), i):
+        window = rows[j-bb_period+1:j+1]
+        wc = [x["close"] for x in window]
+        mid = sum(wc) / bb_period
+        sd = math.sqrt(sum((x-mid)**2 for x in wc) / bb_period)
+        atr_value = se.atr(rows[max(0, j-19):j+1])
+        if not atr_value:
+            continue
+        kc_mid = _ema(wc, bb_period)
+        if kc_mid is None:
+            continue
+        squeeze = (mid-bb_mult*sd > kc_mid-kc_mult*atr_value and
+                   mid+bb_mult*sd < kc_mid+kc_mult*atr_value)
+        if not squeeze:
+            continue
+        current = rows[i-bb_period+1:i+1]
+        cc = [x["close"] for x in current]
+        bmid = sum(cc) / bb_period
+        bsd = math.sqrt(sum((x-bmid)**2 for x in cc) / bb_period)
+        upper, lower = bmid+bb_mult*bsd, bmid-bb_mult*bsd
+        if candidate["side"] == "LONG" and release["close"] > upper:
+            return True
+        if candidate["side"] == "SHORT" and release["close"] < lower:
+            return True
+    return False
+
+
+def passes_adaptive_momentum(candidate, rows, adx_floor=20.0,
+                             volume_mult=1.2, min_body_atr=0.5):
+    """EMA21/50/200 stack, ADX, RSI band, relative volume and candle strength."""
+    i = _signal_index(candidate, rows)
+    if i < 205 or i >= len(rows):
+        return False
+    history = rows[:i+1]
+    closes = [x["close"] for x in history]
+    c = history[-1]
+    ema21, ema50, ema200 = (_ema(closes[-250:], p) for p in (21, 50, 200))
+    if not all((ema21, ema50, ema200)):
+        return False
+    rsi = rsi_value(closes[-50:], 14)
+    a = se.atr(history[-20:])
+    if rsi is None or not a or a <= 0:
+        return False
+    vol_avg = sum(x["volume"] for x in history[-21:-1]) / 20
+    if vol_avg <= 0 or c["volume"] < vol_avg * volume_mult:
+        return False
+    if abs(c["close"]-c["open"]) < min_body_atr*a:
+        return False
+    atr_pct = 100*a/c["close"] if c["close"] else 0
+    if not 0.15 <= atr_pct <= 3.0:
+        return False
+    hourly = [x for x in bt.resample_1h(history)
+              if x["time"] + 3_600_000 <= c["time"] + bt.IV]
+    adx_value = se.adx(hourly[-80:]) if len(hourly) >= 30 else None
+    if adx_value is None or adx_value < adx_floor:
+        return False
+    if candidate["side"] == "LONG":
+        return c["close"] > ema21 > ema50 > ema200 and 50 <= rsi <= 70
+    return c["close"] < ema21 < ema50 < ema200 and 30 <= rsi <= 50
+
+
 def passes_rr(candidate, fee_rate):
     risk = abs(candidate["entry"] - candidate["sl"])
     reward = abs(candidate["tp2"] - candidate["entry"])
