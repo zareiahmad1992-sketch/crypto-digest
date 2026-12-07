@@ -1,1 +1,63 @@
-{}
+{
+  "bome_usdt": {
+    "id": "T1796679068186-11-BOME",
+    "symbol": "bome_usdt",
+    "side": "LONG",
+    "entry": 0.000426,
+    "sl": 0.00042105,
+    "initial_sl": 0.00042105,
+    "tp1": 0.00043194,
+    "tp2": 0.00043837,
+    "tp3": 0.0004458,
+    "risk_usd": 2.0,
+    "margin": 14.47,
+    "leverage": 10,
+    "notional": 144.74,
+    "stage": "OPEN",
+    "be_applied": false,
+    "open_time": "2026-12-08 01:01",
+    "open_ms": 1796679068186,
+    "last_check_ms": 1796679068186,
+    "last_price": 0.000426,
+    "remaining": 1.0,
+    "realized_r": 0.0,
+    "legs": [],
+    "mfe_r": 0.0,
+    "mae_r": 0.0,
+    "warned_flip": false,
+    "features": {
+      "rsi": 59.5,
+      "vol_ratio": 1.5,
+      "ext_atr": 1.42,
+      "atr_pct": 0.775,
+      "stop_pct": 1.162,
+      "close_loc": 0.94,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 0.00042564,
+      "bb_middle": 0.00042124,
+      "bb_lower": 0.00041683,
+      "macd_histogram": 5.4e-07,
+      "ichimoku_cloud": "above",
+      "fib_382": 0.00042616,
+      "fib_618": 0.00042144,
+      "order_blocks": [
+        {
+          "type": "bullish",
+          "low": 0.0004212,
+          "high": 0.0004232,
+          "index": 74
+        }
+      ],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 85,
+      "confirmation_count": 5,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
+  }
+}
