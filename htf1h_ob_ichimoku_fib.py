@@ -1,0 +1,269 @@
+"""Deterministic 1H OB + 15m Ichimoku/BOS + Fibonacci helpers.
+
+Research-only primitives. All functions consume CLOSED candles only.
+Candle schema: time (ms), open, high, low, close, volume.
+"""
+from __future__ import annotations
+
+from dataclasses import dataclass
+from typing import Sequence
+
+COHORT_15 = (
+    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt",
+    "ada_usdt", "ltc_usdt", "doge_usdt", "link_usdt", "avax_usdt",
+    "stx_usdt", "1000pepe_usdt", "pendle_usdt", "sui_usdt", "near_usdt",
+)
+
+
+def _tr(candles: Sequence[dict], i: int) -> float:
+    c = candles[i]
+    prev_close = float(candles[i - 1]["close"]) if i else float(c["open"])
+    return max(float(c["high"]) - float(c["low"]),
+               abs(float(c["high"]) - prev_close),
+               abs(float(c["low"]) - prev_close))
+
+
+def atr(candles: Sequence[dict], period: int = 14, end: int | None = None) -> float | None:
+    """Simple mean of the last period true ranges ending at end (inclusive)."""
+    end = len(candles) - 1 if end is None else end
+    if period < 1 or end + 1 < period:
+        return None
+    return sum(_tr(candles, i) for i in range(end - period + 1, end + 1)) / period
+
+
+def confirmed_swings(candles: Sequence[dict], left: int = 2, right: int = 2):
+    """Return (index, price) swing highs/lows; index is usable only at i+right."""
+    highs, lows = [], []
+    for i in range(left, len(candles) - right):
+        h, l = float(candles[i]["high"]), float(candles[i]["low"])
+        window = candles[i-left:i+right+1]
+        if h >= max(float(x["high"]) for x in window) and any(
+                h > float(x["high"]) for x in window if x is not candles[i]):
+            highs.append((i, h, i + right))
+        if l <= min(float(x["low"]) for x in window) and any(
+                l < float(x["low"]) for x in window if x is not candles[i]):
+            lows.append((i, l, i + right))
+    return highs, lows
+
+
+def latest_order_block(candles: Sequence[dict], side: str, lookback: int = 40,
+                       atr_period: int = 14, impulse_body_atr: float = 1.8,
+                       min_impulse_bars: int = 2, zone: str = "full"):
+    """Find latest OB: last opposite candle before >=2-bar impulse that closes
+    through the latest already-confirmed swing. Impulse bodies sum > 1.8*ATR.
+    """
+    side = side.upper()
+    if side not in ("LONG", "SHORT"):
+        raise ValueError("side must be LONG or SHORT")
+    if not 30 <= lookback <= 50:
+        raise ValueError("lookback must be between 30 and 50")
+    if zone not in ("full", "body"):
+        raise ValueError("zone must be 'full' or 'body'")
+    n = len(candles)
+    if n < max(lookback, atr_period + min_impulse_bars + 5):
+        return None
+    start = max(0, n - lookback)
+    highs, lows = confirmed_swings(candles[:n], 2, 2)
+    direction = 1 if side == "LONG" else -1
+    for end in range(n - 1, start + min_impulse_bars - 1, -1):
+        # Candidate displacement ends at end; all candles are closed.
+        run_start = end
+        while run_start > start:
+            c = candles[run_start]
+            body_dir = 1 if float(c["close"]) > float(c["open"]) else -1 if float(c["close"]) < float(c["open"]) else 0
+            if body_dir != direction:
+                break
+            run_start -= 1
+        first_impulse = run_start + 1
+        run_len = end - first_impulse + 1
+        if run_len < min_impulse_bars or first_impulse <= start:
+            continue
+        impulse_body = sum(abs(float(candles[j]["close"]) - float(candles[j]["open"]))
+                           for j in range(first_impulse, end + 1))
+        a = atr(candles, atr_period, end)
+        if not a or impulse_body <= impulse_body_atr * a:
+            continue
+        # Require a close beyond a swing that was confirmed before the impulse.
+        pivots = highs if side == "LONG" else lows
+        prior = [p for p in pivots if p[0] < first_impulse and p[2] < first_impulse]
+        if not prior:
+            continue
+        level = prior[-1][1]
+        close = float(candles[end]["close"])
+        if (side == "LONG" and close <= level) or (side == "SHORT" and close >= level):
+            continue
+        ob_i = first_impulse - 1
+        ob = candles[ob_i]
+        ob_dir = 1 if float(ob["close"]) > float(ob["open"]) else -1 if float(ob["close"]) < float(ob["open"]) else 0
+        if ob_dir != -direction:
+            continue
+        if zone == "body":
+            low, high = sorted((float(ob["open"]), float(ob["close"])))
+        else:
+            low, high = float(ob["low"]), float(ob["high"])
+        return {
+            "side": side, "index": ob_i, "time": int(ob["time"]),
+            "low": low, "high": high, "zone_type": zone,
+            "impulse_start_index": first_impulse, "impulse_end_index": end,
+            "impulse_body_sum": impulse_body, "atr_1h": a,
+            "broken_swing": level, "detected_at_index": end,
+            "touched": False, "invalidated": False,
+        }
+    return None
+
+
+def update_ob_lifecycle(ob: dict, candle: dict) -> dict:
+    """Mark first zone touch; invalidate only after a touch and a full close
+    beyond the distal edge (LONG below OB low; SHORT above OB high).
+    """
+    state = dict(ob)
+    if state.get("invalidated"):
+        return state
+    lo, hi = float(state["low"]), float(state["high"])
+    touched_now = float(candle["low"]) <= hi and float(candle["high"]) >= lo
+    state["touched"] = bool(state.get("touched")) or touched_now
+    close = float(candle["close"])
+    broken = close < lo if state["side"] == "LONG" else close > hi
+    if state["touched"] and broken:
+        state["invalidated"] = True
+        state["invalidated_at"] = int(candle["time"])
+    return state
+
+
+def ichimoku_filter_1h(candles: Sequence[dict], side: str, previous: dict | None = None):
+    """Cloud regime: above/below cloud OR confirmed directional cloud exit."""
+    from technical_indicators import ichimoku
+    if len(candles) < 52:
+        return False
+    side = side.upper()
+    c = candles[-1]
+    ichi = ichimoku([x["high"] for x in candles], [x["low"] for x in candles],
+                    [x["close"] for x in candles])
+    if not ichi:
+        return False
+    close = float(c["close"])
+    if side == "LONG":
+        above = close > ichi["cloud_top"]
+        exited = bool(previous and float(previous["close"]) <= float(previous["cloud_top"])
+                      and close > ichi["cloud_top"] and ichi["senkou_a"] > ichi["senkou_b"])
+        return above or exited
+    if side == "SHORT":
+        below = close < ichi["cloud_bottom"]
+        exited = bool(previous and float(previous["close"]) >= float(previous["cloud_bottom"])
+                      and close < ichi["cloud_bottom"] and ichi["senkou_a"] < ichi["senkou_b"])
+        return below or exited
+    raise ValueError("side must be LONG or SHORT")
+
+
+def ichimoku_filter_15m(candles: Sequence[dict], side: str):
+    """Momentum only; deliberately does not require price outside the 15m cloud."""
+    from technical_indicators import ichimoku
+    if len(candles) < 52:
+        return False
+    ichi = ichimoku([x["high"] for x in candles], [x["low"] for x in candles],
+                    [x["close"] for x in candles])
+    if not ichi:
+        return False
+    close = float(candles[-1]["close"])
+    if side.upper() == "LONG":
+        return ichi["tenkan"] > ichi["kijun"] and close > ichi["kijun"]
+    if side.upper() == "SHORT":
+        return ichi["tenkan"] < ichi["kijun"] and close < ichi["kijun"]
+    raise ValueError("side must be LONG or SHORT")
+
+
+def volume_confirmed(candles: Sequence[dict], multiple: float = 1.1, period: int = 20):
+    """Signal candle volume >= multiple * mean of the preceding period bars."""
+    if len(candles) < period + 1:
+        return False
+    baseline = sum(float(x["volume"]) for x in candles[-period-1:-1]) / period
+    return baseline > 0 and float(candles[-1]["volume"]) >= multiple * baseline
+
+
+def local_bos_15m(candles: Sequence[dict], side: str, left: int = 2, right: int = 2):
+    """Latest already-confirmed minor swing; BOS requires a close crossing it."""
+    if len(candles) < left + right + 3:
+        return False, None
+    highs, lows = confirmed_swings(candles[:-1], left, right)
+    if side.upper() == "LONG":
+        eligible = [p for p in highs if p[2] <= len(candles) - 2]
+        if not eligible:
+            return False, None
+        level = eligible[-1][1]
+        return (float(candles[-1]["close"]) > level and
+                float(candles[-2]["close"]) <= level), level
+    if side.upper() == "SHORT":
+        eligible = [p for p in lows if p[2] <= len(candles) - 2]
+        if not eligible:
+            return False, None
+        level = eligible[-1][1]
+        return (float(candles[-1]["close"]) < level and
+                float(candles[-2]["close"]) >= level), level
+    raise ValueError("side must be LONG or SHORT")
+
+
+def entry_distance_ok(entry: float, ob: dict, side: str, atr_15m: float,
+                      max_atr: float = 0.5) -> bool:
+    if atr_15m <= 0:
+        return False
+    edge = float(ob["high"]) if side.upper() == "LONG" else float(ob["low"])
+    return abs(float(entry) - edge) <= max_atr * atr_15m
+
+
+def structural_stop(entry: float, ob: dict, side: str, atr_1h: float,
+                    buffer_atr: float = 0.25):
+    if atr_1h <= 0:
+        raise ValueError("atr_1h must be positive")
+    if side.upper() == "LONG":
+        stop = float(ob["low"]) - buffer_atr * atr_1h
+    elif side.upper() == "SHORT":
+        stop = float(ob["high"]) + buffer_atr * atr_1h
+    else:
+        raise ValueError("side must be LONG or SHORT")
+    distance_pct = abs(float(entry) - stop) / float(entry)
+    return stop, distance_pct
+
+
+def stop_distance_ok(distance_pct: float, minimum: float = 0.008,
+                     maximum: float = 0.035) -> bool:
+    return minimum <= distance_pct <= maximum
+
+
+def fibonacci_targets(swing_start: float, swing_end: float, side: str,
+                      mode: str = "extension"):
+    """Return ascending-in-profit targets for execution.
+
+    mode='extension': 0.382/0.500/0.618 extensions beyond swing_end; monotonic.
+    mode='retracement': exact 0.382/0.500/0.618 retracement price levels,
+    returned by ratio (these are NOT a valid TP1->TP3 execution ladder).
+    """
+    span = abs(float(swing_end) - float(swing_start))
+    if span <= 0:
+        raise ValueError("swing span must be positive")
+    side = side.upper()
+    if side not in ("LONG", "SHORT"):
+        raise ValueError("side must be LONG or SHORT")
+    ratios = (0.382, 0.500, 0.618)
+    sign = 1 if side == "LONG" else -1
+    if mode == "extension":
+        return {r: float(swing_end) + sign * span * r for r in ratios}
+    if mode == "retracement":
+        # A bullish impulse low->high retraces downward; bearish high->low upward.
+        low, high = sorted((float(swing_start), float(swing_end)))
+        if side == "LONG":
+            return {r: high - span * r for r in ratios}
+        return {r: low + span * r for r in ratios}
+    raise ValueError("mode must be 'extension' or 'retracement'")
+
+
+def fib_tp1_gate(entry: float, stop: float, targets: dict, side: str,
+                 fee_rate: float, slippage_rate: float, min_net_r: float = 1.1):
+    """TP1 net reward/R after round-trip taker fees and slippage."""
+    risk = abs(float(entry) - float(stop))
+    if risk <= 0:
+        return False, None
+    tp1 = targets[0.382]
+    gross = (tp1 - entry) if side.upper() == "LONG" else (entry - tp1)
+    round_trip_cost = (2 * float(fee_rate) + 2 * float(slippage_rate)) * float(entry)
+    net_r = (gross - round_trip_cost) / risk
+    return net_r >= min_net_r, net_r
