@@ -438,10 +438,12 @@ def run(days=360, symbols_count=50, out="reports/three_method_nonoverlap.json",
         selected_ids = {t["signal_id"] for t in combined}
         # Portfolio max-position and correlation selection is computed once at 1x.
         # Exit timestamps are cost-invariant because this experiment has no BE/trailing rule.
-        combined_portfolio, portfolio_rejected = bt.portfolio_filter(
+        # The shared engine returns only accepted trades (not an (accepted, rejected) tuple).
+        combined_portfolio = bt.portfolio_filter(
             combined, downloaded, max_positions=fa.MAX_FULL_RISK_POSITIONS
         )
         portfolio_ids = {t["signal_id"] for t in combined_portfolio}
+        portfolio_rejected = [t for t in combined if t["signal_id"] not in portfolio_ids]
         for cost in COSTS:
             cost_trades = by_variant[target_r][cost]
             selected = [t for t in cost_trades if t["signal_id"] in selected_ids]
