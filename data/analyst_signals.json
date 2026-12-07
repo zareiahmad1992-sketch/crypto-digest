@@ -1060,5 +1060,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T07:40:49.104119+00:00"
+  },
+  {
+    "key": "c34eecc841bc4f700d580efc09719e976588717ed79556eca784735fe56cd482",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3075",
+    "url": "https://t.me/vebinar1404/3075",
+    "published_text": "OIL\nنفت همچنان درگیر بین این دو سطح\nطبیعی هم هست که گیر افتاده باشه\nچون هرکدوم از این سطوح رو بزنه محکوم به ادامه در جهت ساختار تشکیل شده هست\nو بدون افتادن اتفاق خاصی نمیتونه نقدینگی کافی رو داشته باشه برای انجام حرکتش",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T07:46:14.861294+00:00"
+  },
+  {
+    "key": "3968b6cab6c072ae1aabea949d5596fb97f53995cb67fbc55fa197122a207f40",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11053",
+    "url": "https://t.me/hamyar_crypto/11053",
+    "published_text": "📊\nترس شدید همچنان بر بازار کریپتو حاکم است!\n📊\nآخرین وضعیت شاخص ترس و طمع کوین‌مارکت‌کپ:\nامروز:\n۳ (ترس شدید)\nدیروز: ۳\nهفته گذشته: ۱۰\nماه گذشته: ۳۲\nبالاترین مقدار سالانه: ۸۲ (۲۷ آگوست)\nپایین‌ترین مقدار سالانه: ۲ (۵ دسامبر)\n🔍\nتحلیل:\nباوجود بازگشت نسبی قیمت بیت‌کوین، شاخص ترس و طمع همچنان نزدیک کف تاریخی خود قرار دارد. این موضوع نشان می‌دهد اعتماد سرمایه‌گذاران هنوز بازنگشته و احتمال ادامه نوسانات بالاست.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T07:46:18.776344+00:00"
   }
 ]
