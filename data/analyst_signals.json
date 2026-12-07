@@ -1704,5 +1704,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T16:05:37.125725+00:00"
+  },
+  {
+    "key": "44a857ae440a4d5cfa8bae9226a0c3a45f9d3a6c6c484eb8baa974f89998faed",
+    "channel": "bitfa",
+    "post_id": "bitfa/26070",
+    "url": "https://t.me/bitfa/26070",
+    "published_text": "وبینار “چطور از رشد و ریزش بازار سود بسازیم؟”\nآموزش معاملات فیوچرز و آشنایی با لايه چهارم تريد؛ دنياى هایپرلیکویید\n⏰\nزمان برگزاری :\nسه‌شنبه (۱۷ آذر) | ساعت ۲۰\nشرکت در این وبینار، رایگانه\nبرای ورود اینجا کلیک کن\nمناسب برای افراد مبتدی تا حرفه‌ایی\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T16:35:32.560911+00:00"
   }
 ]
