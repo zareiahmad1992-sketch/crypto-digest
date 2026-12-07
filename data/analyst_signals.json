@@ -1644,5 +1644,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T14:46:19.814442+00:00"
+  },
+  {
+    "key": "6bdf0c83724454afb53d597991a13ec92a9c9056c639851e5d93addaf1fd60b5",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3090",
+    "url": "https://t.me/vebinar1404/3090",
+    "published_text": "eth\ntp2\nنوش جانتون\n❤️",
+    "extracted": {
+      "symbol": "ETH",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T15:35:33.291492+00:00"
   }
 ]
