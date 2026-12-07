@@ -1020,5 +1020,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T07:15:47.354440+00:00"
+  },
+  {
+    "key": "62bcd13a891477b96165a16334ba417ca722025bcbae4b17bf78596a330bafb7",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7657",
+    "url": "https://t.me/drarashamini/7657",
+    "published_text": "بریم یک نگاه جامعی به صندوق فارمانی با هم داشته باشیم.  یادتون باشه در محدوده 3200 عرض شد که از نظر ریسک به ریواردی خرید این صندوق منطقی به نظر میرسه.  الان هم بعد از شکست سقف مینور، شاهد پولبک به اون سقف هستیم و به نظر میتونیم انتظار ادامه روند صعودی رو داشته…",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T07:35:36.078856+00:00"
   }
 ]
