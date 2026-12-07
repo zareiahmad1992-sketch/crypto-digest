@@ -244,3 +244,13 @@ Run #15 largely reproduces the same research hypotheses and overlapping 180-day 
 - Keep all strategies and symbol choices research-only; no A/A+ promotion and no live order execution.
 - Do not narrow the live scanner based on the STX/1000PEPE observations yet.
 - Wait for Run #29 to finish; inspect each artifact and append its metrics here. It is especially relevant because the earlier Run #18 and #23 were cancelled and emitted no artifacts.
+
+### Run #29 — 180-day broad research refresh (in progress at 2026-12-07 12:23 UTC)
+
+Run 47809868385 now has five successful research jobs and one remaining TradingView-ideas job in progress. Artifacts received and inspected for walk-forward, exits/costs, regime/entry, SMC, and momentum/timeframes. All five report 50 downloaded symbols and complete XT funding-history coverage for all 50 (no reserve-fallback symbols); the TradingView artifact is still pending. The walk-forward A profile remains negative in OOS: 1,477 trades, expectancy -0.2618R, PF 0.6303; A+ is -0.3279R / PF 0.5503. The prior STX/PEPE per-symbol observations remain too small for acceptance. Do not treat this run as an independent holdout.
+
+### Fixed 12-symbol cohort validation — frozen and launched
+
+Added `cohort_research.py` and `.github/workflows/xt-cohort-validation.yml`. Run 47819315084 uses a frozen 12-contract cohort: BTC, ETH, SOL, BNB, XRP, DOGE, ADA, AVAX, LINK, SUI (core liquidity group), plus STX and 1000PEPE (separately labelled exploratory watchlist). Four independent lanes are scheduled with a maximum of two concurrent jobs: walk-forward, regime/entry, exits/costs, and TradingView-inspired variants. At the last status check, regression tests passed in both active jobs and the walk-forward and regime/entry backtests were running; exits/costs and TradingView were queued.
+
+The cohort is a diagnostic on overlapping historical data, not an untouched final holdout. The selection list and parameters are frozen before the run; no symbol substitutions will be made after seeing results. A prospective untouched holdout must be collected after this strategy/cohort freeze. The live 50-symbol scanner is unchanged; no live execution or grade promotion is authorized by this experiment.
