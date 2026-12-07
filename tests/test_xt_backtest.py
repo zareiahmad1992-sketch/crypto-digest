@@ -110,6 +110,35 @@ class XtBacktestTests(unittest.TestCase):
         stable = bt.symbol_stability(trades, start, start + 100 * 86_400_000)
         self.assertTrue(stable["A"]["btc_usdt"]["oos_qualified"])
 
+    def test_cost_sensitivity_scales_execution_costs_but_not_historical_funding(self):
+        trade = {
+            "r_net": 0.75, "r_gross": 1.0, "fee_cost_r": 0.1,
+            "slippage_cost_r": 0.1, "funding_cost_r": 0.05,
+            "funding_reserve_r": 0.0, "funding_source": "historical_xt",
+        }
+        result = bt.cost_sensitivity([trade])
+        self.assertAlmostEqual(result["1.0x"]["expectancy_r"], 0.75)
+        self.assertAlmostEqual(result["1.5x"]["expectancy_r"], 0.65)
+        self.assertAlmostEqual(result["2.0x"]["expectancy_r"], 0.55)
+
+    def test_loss_attribution_splits_side_regime_and_hour(self):
+        start = 1_700_000_000_000
+        trades = [
+            {"symbol": "btc_usdt", "side": "LONG", "entry_ms": start,
+             "r_net": -0.2, "r_gross": 0.1, "fee_cost_r": 0.1,
+             "slippage_cost_r": 0.1, "funding_cost_r": 0.0,
+             "sym_trend": "BULLISH", "btc_trend": "BULLISH", "exit_reason": "SL"},
+            {"symbol": "eth_usdt", "side": "SHORT", "entry_ms": start + 3_600_000,
+             "r_net": 0.3, "r_gross": 0.5, "fee_cost_r": 0.1,
+             "slippage_cost_r": 0.1, "funding_cost_r": 0.0,
+             "sym_trend": "BEARISH", "btc_trend": "BEARISH", "exit_reason": "TP3"},
+        ]
+        result = bt.loss_attribution(trades)
+        self.assertEqual(result["side"]["LONG"]["n"], 1)
+        self.assertEqual(result["market_regime"]["BEARISH"]["n"], 1)
+        self.assertIn("00", result["hour_utc"])
+        self.assertEqual(result["symbol"]["btc_usdt"]["gross_expectancy_r"], 0.1)
+
     def test_b_watch_profile_is_not_a_live_walk_forward_choice(self):
         trades = []
         start = 1_700_000_000_000
