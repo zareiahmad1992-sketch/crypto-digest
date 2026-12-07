@@ -1,4 +1,5 @@
 name: XT 1H SMC + 15m Ichimoku BOS Research
+run-name: Research diagnostics and controlled entry/exit comparison
 on:
   push:
     branches: [main]
@@ -18,7 +19,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: xt-1h-smc15m-research-v6
+  group: xt-1h-smc15m-research-v7
   cancel-in-progress: false
 jobs:
   backtest:
