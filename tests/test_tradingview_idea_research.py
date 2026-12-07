@@ -26,6 +26,28 @@ class TradingViewIdeaResearchTests(unittest.TestCase):
     def test_rsi_rising_series(self):
         self.assertEqual(tv.rsi_value(list(range(1, 20)), 14), 100.0)
 
+    def test_donchian_breakout_uses_prior_channel_and_ema200(self):
+        rows = candles(210, start=100.0, step=0.05)
+        rows[-1]["close"] = 130.0
+        rows[-1]["open"] = 129.0
+        rows[-1]["high"] = 131.0
+        candidate = {"side": "LONG", "trigger_ms": rows[-1]["time"]}
+        self.assertTrue(tv.passes_donchian_ema200(candidate, rows))
+
+    def test_donchian_does_not_use_future_candles(self):
+        rows = candles(210, start=100.0, step=0.05)
+        rows[-1]["close"] = 130.0
+        rows[-1]["high"] = 131.0
+        candidate = {"side": "LONG", "trigger_ms": rows[-2]["time"]}
+        self.assertFalse(tv.passes_donchian_ema200(candidate, rows))
+
+    def test_new_filters_reject_insufficient_history(self):
+        rows = candles(40)
+        candidate = {"side": "LONG", "trigger_ms": rows[-1]["time"]}
+        self.assertFalse(tv.passes_donchian_ema200(candidate, rows))
+        self.assertFalse(tv.passes_squeeze_release(candidate, rows))
+        self.assertFalse(tv.passes_adaptive_momentum(candidate, rows))
+
     def test_limit_buy_waits_for_touch_and_fills_at_limit(self):
         rows = [
             {"time": 100, "open": 101, "high": 102, "low": 100.5, "close": 101, "volume": 1},
