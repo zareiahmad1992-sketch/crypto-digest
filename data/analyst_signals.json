@@ -1562,5 +1562,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T13:56:05.572047+00:00"
+  },
+  {
+    "key": "cb6f900cee35e4869ec43e0d2cb935437387f733648f1c617d7407aab284e7e6",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3086",
+    "url": "https://t.me/vebinar1404/3086",
+    "published_text": "SPX\nTP 1\nنوش جان",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T14:35:36.135704+00:00"
+  },
+  {
+    "key": "0e788b0f82becebec2836732556d701fb46e44f8f67487e0074f0d6a709a0abc",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3087",
+    "url": "https://t.me/vebinar1404/3087",
+    "published_text": "SPX",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T14:35:38.937116+00:00"
   }
 ]
