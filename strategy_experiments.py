@@ -208,13 +208,30 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
 
 def summarize(trades, start_ms, end_ms):
     def stats(rows):
-        return bt.metrics(rows)
+        result = bt.metrics(rows)
+        if not rows:
+            return {**result, "avg_taker_fee_r": 0.0, "avg_slippage_r": 0.0,
+                    "avg_funding_r": 0.0, "cost_to_gross_win": None,
+                    "early_stop_out_rate_pct": 0.0, "be_exit_rate_pct": 0.0}
+        n = len(rows)
+        costs = sum(float(t.get("fee_r", 0.0)) for t in rows)
+        gross_wins = sum(max(0.0, float(t.get("r_gross", 0.0))) for t in rows)
+        return {**result,
+            "avg_taker_fee_r": round(sum(float(t.get("fee_cost_r", 0.0)) for t in rows) / n, 4),
+            "avg_slippage_r": round(sum(float(t.get("slippage_cost_r", 0.0)) for t in rows) / n, 4),
+            "avg_funding_r": round(sum(float(t.get("funding_cost_r", 0.0)) for t in rows) / n, 4),
+            "cost_to_gross_win": round(costs / gross_wins, 4) if gross_wins > 0 else None,
+            "early_stop_out_rate_pct": round(100 * sum(
+                t.get("exit_reason") == "SL" and
+                0 <= t.get("close_ms", 0) - t.get("entry_ms", 0) <= 3 * bt.IV
+                for t in rows) / n, 2),
+            "be_exit_rate_pct": round(100 * sum(t.get("exit_reason") == "BE_STOP" for t in rows) / n, 2)}
     split = start_ms + int((end_ms - start_ms) * 0.6)
     selected = bt.non_overlapping(trades)
     oos = [t for t in selected if t["entry_ms"] >= split]
+    capped = bt.portfolio_filter(oos, CANDLES, max_positions=fa.MAX_FULL_RISK_POSITIONS)
     return {"all": stats(selected), "train": stats([t for t in selected if t["entry_ms"] < split]),
-            "out_of_sample": stats(oos),
-            "oos_corr_capped": stats(bt.portfolio_filter(oos, CANDLES, max_positions=fa.MAX_FULL_RISK_POSITIONS))}
+            "out_of_sample": stats(oos), "oos_corr_capped": stats(capped)}
 
 
 CANDLES = {}
@@ -268,6 +285,27 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
 
     for c in candidates:
         rows, fee = CANDLES[c["symbol"]], fee_for_symbol(c["symbol"], fees, fa.TAKER_FEE)
+        # Controlled A/B matrix: same accepted signal stream and ATR stop.
+        add("A0_baseline", c, rows, fee, stop_atr_mult=1.5,
+            tp1_r=1.2, tp2_r=2.5, tp3_r=4.0, tp_count=3)
+        add("B1_min_stop_0.8pct", c, rows, fee, stop_atr_mult=1.5,
+            tp1_r=1.2, tp2_r=2.5, tp3_r=4.0, tp_count=3, min_stop_pct=0.008)
+        add("B1_min_stop_0.6pct_sensitivity", c, rows, fee, stop_atr_mult=1.5,
+            tp1_r=1.2, tp2_r=2.5, tp3_r=4.0, tp_count=3, min_stop_pct=0.006)
+        add("B2_tp_1.5_3.0_be", c, rows, fee, stop_atr_mult=1.5,
+            tp1_r=1.5, tp2_r=3.0, tp3_r=3.0, tp_count=2, tp1_fraction=0.5)
+        add("B2_tp_1.5_3.0_no_be", c, rows, fee, stop_atr_mult=1.5,
+            tp1_r=1.5, tp2_r=3.0, tp3_r=3.0, tp_count=2,
+            tp1_fraction=0.5, move_be=False)
+        add("B3_min_stop_0.8pct_tp_1.5_3.0_be", c, rows, fee,
+            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
+            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.008)
+        add("B3_min_stop_0.8pct_tp_1.5_3.0_no_be", c, rows, fee,
+            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
+            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.008, move_be=False)
+        add("B3_min_stop_0.6pct_tp_1.5_3.0_be", c, rows, fee,
+            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
+            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.006)
         add("baseline_ATR1.5_TP1.2_2.5_4_BE", c, rows, fee,
             stop_atr_mult=1.5, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
         if c.get("adx_1h") is not None and c["adx_1h"] >= 20:
