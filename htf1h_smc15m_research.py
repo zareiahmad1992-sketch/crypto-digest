@@ -21,7 +21,7 @@ from htf1h_ob_ichimoku_fib import (
     COHORT_15, atr, confirmed_swings, latest_order_block, update_ob_lifecycle,
     ichimoku_filter_1h, ichimoku_filter_15m, volume_confirmed, local_bos_15m,
     entry_distance_ok, confirm_15m_entry, structural_stop, stop_distance_ok,
-    fibonacci_targets, fib_tp1_gate, excursion_metrics,
+    fibonacci_targets, fib_tp1_gate, excursion_metrics, path_event_metrics,
 )
 
 COHORT = list(COHORT_15)
@@ -126,6 +126,55 @@ def empty_metrics():
 
 def summarize_rows(rows):
     return bt.metrics(rows)
+
+
+def make_entry_variant(candidate, rows, model, wait_bars=4):
+    """Create a causal execution variant from one already-approved signal setup."""
+    times = [int(r["time"]) for r in rows]
+    start = bisect.bisect_left(times, int(candidate["entry_ms"]))
+    if start >= len(rows) or times[start] != int(candidate["entry_ms"]):
+        return None, "missing_entry_bar", 0
+    side = candidate["side"]
+    if model == "B_delay_1bar":
+        idx = start + 1
+        if idx >= len(rows):
+            return None, "no_delayed_bar", 0
+        variant = dict(candidate)
+        variant.update(entry_ms=int(rows[idx]["time"]), entry=float(rows[idx]["open"]),
+                       entry_type=model, entry_wait_bars=1)
+        return variant, "filled", 1
+    if model != "C_OB_limit":
+        raise ValueError("unknown entry model")
+    ob = candidate["ob"]
+    limit_price = float(ob["high"] if side == "LONG" else ob["low"])
+    h1 = resample_1h(rows)
+    for offset in range(wait_bars):
+        idx = start + offset
+        if idx >= len(rows):
+            break
+        bar = rows[idx]
+        invalidated = any(
+            int(hour["time"]) + H1 > int(candidate["entry_ms"])
+            and int(hour["time"]) + H1 <= int(bar["time"])
+            and ((side == "LONG" and float(hour["close"]) < float(ob["low"]))
+                 or (side == "SHORT" and float(hour["close"]) > float(ob["high"])))
+            for hour in h1
+        )
+        if invalidated:
+            return None, "cancelled_ob_invalidated", offset
+        opened = float(bar["open"])
+        if side == "LONG":
+            touched = float(bar["low"]) <= limit_price
+            fill = min(opened, limit_price) if opened <= limit_price else limit_price
+        else:
+            touched = float(bar["high"]) >= limit_price
+            fill = max(opened, limit_price) if opened >= limit_price else limit_price
+        if touched:
+            variant = dict(candidate)
+            variant.update(entry_ms=int(bar["time"]), entry=fill,
+                           entry_type=model, entry_wait_bars=offset, limit_price=limit_price)
+            return variant, "filled", offset
+    return None, "unfilled_timeout", wait_bars
 
 
 def run(days=360, out="reports/htf1h_smc15m_research.json",
@@ -334,6 +383,11 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 rows, candidate["entry"], candidate["structural_stop"],
                 candidate["side"], candidate["entry_ms"], trade["close_ms"],
             ))
+            trade.update(path_event_metrics(
+                rows, candidate["entry"], candidate["structural_stop"], candidate["side"],
+                candidate["entry_ms"], trade["close_ms"],
+                [candidate["fib_tp1"], candidate["fib_tp2"], candidate["fib_tp3"]],
+            ))
             trade.update({
                 "initial_stop_price": candidate["structural_stop"],
                 "fib_tp1": candidate["fib_tp1"], "fib_tp2": candidate["fib_tp2"],
@@ -350,13 +404,97 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 "entry_edge_distance_atr": candidate["entry_edge_distance_atr"],
                 "net_tp1_rr_1x": candidate["net_tp1_rr_1x"],
                 "net_tp1_rr_1_5x": candidate["net_tp1_rr_1_5x"],
+                "entry_model": "A_next_open", "setup_id": f"{symbol}:{candidate['trigger_ms']}",
+                "entry_wait_bars": 0,
             })
             trades_by_cost[f"{multiplier:.1f}x"].append(trade)
 
     split_ms = start_ms + int((end_ms - start_ms) * 0.6)
+    all_trades_for_csv = []
+    variant_models = ("A_next_open", "B_delay_1bar", "C_OB_limit")
+    variant_stats = {m: {"setups": len(candidates), "filled": 0, "unfilled": 0,
+                         "cancelled_ob_invalidated": 0, "rejected_stop_distance": 0,
+                         "rejected_tp1_rr": 0, "simulated": 0, "wait_bars": []}
+                     for m in variant_models}
+    variant_trades = {m: {f"{cost:.1f}x": [] for cost in COST_MULTIPLIERS}
+                      for m in variant_models}
+    for candidate in candidates:
+        symbol = candidate["symbol"]
+        rows = available[symbol]
+        fee = fee_for_symbol(symbol, fees, fa.TAKER_FEE)
+        funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
+        for model in ("B_delay_1bar", "C_OB_limit"):
+            variant, status, wait_bars = make_entry_variant(candidate, rows, model, wait_bars=4)
+            if status != "filled" or variant is None:
+                if status == "cancelled_ob_invalidated":
+                    variant_stats[model]["cancelled_ob_invalidated"] += 1
+                else:
+                    variant_stats[model]["unfilled"] += 1
+                continue
+            variant_stats[model]["filled"] += 1
+            variant_stats[model]["wait_bars"].append(wait_bars)
+            new_stop, new_stop_pct = structural_stop(
+                variant["entry"], variant["ob"], variant["side"], variant["atr_1h"], buffer_atr=0.25
+            )
+            if not stop_distance_ok(new_stop_pct, 0.008, 0.035):
+                variant_stats[model]["rejected_stop_distance"] += 1
+                continue
+            targets_map = {1.382: variant["fib_tp1"], 1.500: variant["fib_tp2"], 1.618: variant["fib_tp3"]}
+            _, net_rr_1x = fib_tp1_gate(variant["entry"], new_stop, targets_map, variant["side"],
+                                        fee, fa.SLIPPAGE_RESERVE, min_net_r=MIN_NET_TP1_R, cost_multiplier=1.0)
+            gate_ok_15, net_rr_15x = fib_tp1_gate(variant["entry"], new_stop, targets_map, variant["side"],
+                                                  fee, fa.SLIPPAGE_RESERVE, min_net_r=MIN_NET_TP1_R, cost_multiplier=1.5)
+            if not gate_ok_15:
+                variant_stats[model]["rejected_tp1_rr"] += 1
+                continue
+            variant.update({"structural_stop": new_stop, "net_tp1_rr_1x": net_rr_1x,
+                            "net_tp1_rr_1_5x": net_rr_15x, "entry_model": model,
+                            "setup_id": f"{symbol}:{candidate['trigger_ms']}", "entry_wait_bars": wait_bars})
+            for multiplier in COST_MULTIPLIERS:
+                trade = simulate_custom(
+                    variant, rows, fee, stop_atr_mult=1.5, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                    tp_count=3, tp1_fraction=0.5, exit_policy="be_after_tp1", max_hold_hours=48,
+                    cost_multiplier=multiplier, funding_records=funding.get(symbol, []),
+                    funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                    structural_stop_price=new_stop,
+                    target_prices=[variant["fib_tp1"], variant["fib_tp2"], variant["fib_tp3"]],
+                    min_stop_pct=0.008,
+                )
+                if trade is None:
+                    continue
+                trade.update(excursion_metrics(rows, variant["entry"], new_stop, variant["side"],
+                                               variant["entry_ms"], trade["close_ms"]))
+                trade.update(path_event_metrics(rows, variant["entry"], new_stop, variant["side"],
+                                                variant["entry_ms"], trade["close_ms"],
+                                                [variant["fib_tp1"], variant["fib_tp2"], variant["fib_tp3"]]))
+                trade.update({"entry_model": model, "setup_id": variant["setup_id"],
+                              "entry_wait_bars": wait_bars, "limit_price": variant.get("limit_price"),
+                              "trigger_ms": candidate["trigger_ms"],
+                              "fib_tp1": variant["fib_tp1"], "fib_tp2": variant["fib_tp2"],
+                              "fib_tp3": variant["fib_tp3"], "initial_stop_price": new_stop,
+                              "net_tp1_rr_1x": net_rr_1x, "net_tp1_rr_1_5x": net_rr_15x})
+                variant_trades[model][f"{multiplier:.1f}x"].append(trade)
+                if multiplier == 1.0:
+                    variant_stats[model]["simulated"] += 1
+                all_trades_for_csv.append({**trade, "cost_scenario": f"{multiplier:.1f}x"})
+
+    entry_model_comparison = {}
+    for model in variant_models:
+        by_cost = {}
+        for cost in COST_MULTIPLIERS:
+            label = f"{cost:.1f}x"
+            raw = trades_by_cost[label] if model == "A_next_open" else variant_trades[model][label]
+            selected = bt.non_overlapping(raw)
+            train = [x for x in selected if x["entry_ms"] < split_ms]
+            oos = [x for x in selected if x["entry_ms"] >= split_ms]
+            capped = bt.portfolio_filter(oos, available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+            by_cost[label] = {"all": summarize_rows(selected), "train": summarize_rows(train),
+                              "oos_uncapped": summarize_rows(oos), "oos_corr_capped": summarize_rows(capped),
+                              "oos_mae_mfe": bt.excursion_summary(capped)}
+        entry_model_comparison[model] = {"execution": variant_stats[model], "by_cost": by_cost}
+
     portfolio_summary = {}
     symbol_summary = {}
-    all_trades_for_csv = []
     for cost_label, raw_trades in trades_by_cost.items():
         selected = bt.non_overlapping(raw_trades)
         train = [t for t in selected if t["entry_ms"] < split_ms]
@@ -439,7 +577,24 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 } for sym in COHORT
             },
         },
-        "diagnostic_version": "v2_mae_mfe_funnel_funding",
+        "entry_model_comparison": entry_model_comparison,
+        "oos_trade_forensics_1x": [
+            {k: x.get(k) for k in ("symbol", "side", "entry_ms", "close_ms", "entry", "initial_stop_price",
+             "fib_tp1", "fib_tp2", "fib_tp3", "exit_reason", "r_gross", "r_net", "mae_r", "mfe_r",
+             "mae_time_ms", "mfe_time_ms", "initial_stop_touch_ms", "tp1_touch_ms", "tp2_touch_ms",
+             "tp3_touch_ms", "tp1_vs_stop_order", "funding_source")}
+            for x in bt.portfolio_filter([z for z in trades_by_cost["1.0x"] if z["entry_ms"] >= split_ms],
+                                         available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+        ],
+        "entry_model_protocol": {
+            "A_next_open": "Next 15m candle open after BOS.",
+            "B_delay_1bar": "Open after one additional complete 15m candle; no new signal.",
+            "C_OB_limit": "Limit at proximal OB edge (LONG=OB high, SHORT=OB low), wait at most four 15m bars; gap-through fills at open; cancel on a fully closed 1H OB invalidation or timeout.",
+            "same_setups": "All models start from identical approved setups; stop-distance and TP1 net RR gates are recalculated at the variant execution price.",
+            "fill_assumption": "OHLC touch counts as fill; queue position is unavailable. Fill-candle stop-first treatment is conservative where intrabar order is unknown.",
+            "unfilled": "Unfilled/cancelled limits are counted separately and excluded from trade expectancy.",
+        },
+        "diagnostic_version": "v3_entry_models_path_timing_funding",
         "mae_mfe_definition": "Positive initial-risk R magnitudes; LONG adverse=low/favorable=high; SHORT adverse=high/favorable=low; entry-to-close candles only.",
         "definitions": {
             "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
