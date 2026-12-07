@@ -1,0 +1,100 @@
+# Backtest & Research History
+
+Last updated: 2026-12-07 (UTC)
+Repository: `zareiahmad1992-sketch/crypto-digest`
+Purpose: durable experiment log. Every run is research-only; none of these results authorizes live trading.
+
+## Decision rules
+
+- Never select a strategy on win rate alone.
+- Primary selection metrics: net OOS expectancy (R/trade), profit factor, drawdown, sample size, stability across symbols/windows, and correlation/portfolio-capped OOS.
+- Current research gate: at least 30 OOS trades, expectancy > 0R, PF >= 1.20, then confirm on a later untouched holdout and stress transaction costs.
+- Costs include configured XT taker fees and slippage/funding reserves; where exact historical fills/L2 are unavailable, these are estimates.
+- A successful GitHub Actions run means the code completed, not that the strategy is profitable.
+- Live XT order execution remains disabled.
+
+## Latest parallel research batch — XT Parallel Research Lanes #10
+
+- Workflow run: [#10](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47797513278)
+- Run ID: `47797513278`; commit: `0ed88c0f029a399b3eda561eb7a6594b74a6acee`
+- Completed: 2026-12-07 10:55 UTC; status: success.
+- Common market scope for these lanes: XT USDT-M public futures, 180 days, up to 50 symbols (50 downloaded). Historical funding coverage was reported complete for 50 symbols in the SMC lane; each lane has its own coverage/assumptions.
+- Five artifacts were emitted. GitHub Actions artifacts are temporary (30-day expiry); the durable conclusions and metrics below are committed here.
+
+### Lane A — staged regime + entry pairs
+
+Artifact: `xt-parallel-regime-and-entry-10` (artifact ID `16050242312`; `staged_signal_research.json`)
+
+- Tested 4 regime pairs × 3 entry pairs = 12 combinations.
+- Common exit: ATR 1.5 stop; TP1/2/3 = 1R/2R/3R; 50/25/25 scale-out; BE after TP1; conservative stop-first intrabar; 48h max hold.
+- Best raw OOS combination: `ICHIMOKU + ADX20/DI` with `BREAKOUT + VOLUME`.
+  - OOS: 2,687 trades; win rate 54.89%; expectancy -0.0980R; PF 0.8233; max DD 480.32R.
+  - OOS with correlation/portfolio cap: 652 trades; win rate 45.40%; expectancy -0.2656R; PF 0.6066; max DD 217.90R.
+- Result: best relative combination in this lane, but still net-negative; not qualified.
+
+### Lane B — management, ADX and cost stress
+
+Artifact: `xt-parallel-exits-and-costs-10` (artifact ID `16050941777`; `strategy_experiments.json`)
+
+- Tested 10 base management/entry variants and 1.5x/2.0x cost stress cases (30 variants total).
+- Best correlation-capped OOS result: `ADX25 + EMA20 Pullback + ATR2 + TP1/BE`.
+  - OOS capped: 290 trades; win rate 50.69%; expectancy -0.1669R; PF 0.7166; max DD 52.14R.
+- Result: best relative candidate in this lane, but still negative after costs and below PF gate.
+
+### Lane C — walk-forward profile and filter attribution
+
+Artifact: `xt-parallel-walk-forward-10` (artifact ID `16051260232`; `xt_walk_forward.json`)
+
+- XT 15m entry / 1h regime, 180 days, 50 symbols; 141,010 raw structural candidates, 10,852 base-gate candidates and 10,845 completed outcomes.
+- Profile A OOS: 1,477 trades; win rate 44.62%; expectancy -0.2598R; PF 0.6328; max DD 424.61R.
+- Profile A portfolio/correlation-capped: 1,366 trades; win rate 43.12%; expectancy -0.3496R; PF 0.5366; max DD 481.22R.
+- Best tested filter combination by capped OOS expectancy: `short_volume15_close75_stop08`.
+  - 216 trades; win rate 50.00%; expectancy -0.0793R; PF 0.8678; max DD 29.33R.
+- Loss attribution for Profile A OOS: LONG 324 trades, net expectancy -0.5543R, PF 0.349; SHORT 1,153 trades, net expectancy -0.1771R, PF 0.7345.
+- Result: short-side filter is the least-bad candidate in this sweep, but still loses; do not turn off longs or enable this filter in production based on this single exploratory window.
+
+### Lane D — SMC / market structure
+
+Artifact: `xt-parallel-smc-structure-10` (artifact ID `16051436645`; `smc_structure_research.json`)
+
+- 16 structure variants × 3 regime comparisons = 48 combinations; pivot/BOS-CHoCH, liquidity sweep, Order Block/Fibonacci, and EMA/ADX or Ichimoku/Supertrend regimes.
+- Best non-empty OOS combination: `pivot3 + close-based sweep + Fibonacci + EMA20/50/ADX20-DI`.
+  - OOS: 399 trades; win rate 43.36%; expectancy -0.5170R; PF 0.3605; max DD 212.99R.
+  - OOS portfolio-capped: 261 trades; win rate 41.76%; expectancy -0.5629R; PF 0.3240; max DD 151.87R.
+- Result: SMC definitions as tested are strongly negative after modeled costs; do not advance this version. Some variants produced zero OOS trades and are not rankable.
+
+### Lane E — momentum, volume and timeframe
+
+Artifact: `xt-parallel-momentum-timeframes-10` (artifact ID `16052152655`; `momentum_volume_timeframes.json`)
+
+- 12 combinations: 15m/30m, EMA20/50+ADX20/DI or Ichimoku+Supertrend, and MACD/RSI/OBV confirmation combinations.
+- Best raw OOS combination: `30m + ICHIMOKU/SUPERTREND + MACD/OBV`.
+  - OOS: 6,769 trades; win rate 45.16%; expectancy -0.2530R; PF 0.6092; max DD 1,897.81R.
+  - OOS portfolio-capped: 939 trades; win rate 31.42%; expectancy -0.5071R; PF 0.3738; max DD 512.94R.
+- Result: no profitable combination; increasing timeframe to 30m did not solve the cost/edge problem.
+
+## Earlier completed research
+
+### XT walk-forward baseline — Run #17
+
+- Workflow result: successful; 90-day research, up to 50 USDT-M symbols, 15m/1h.
+- Base Profile A OOS: 874 trades; win rate 46.91%; expectancy -0.1986R; PF 0.7079; max DD 213.89R.
+- Matrix leader reported earlier: `ICHIMOKU + ADX20/DI` with `BREAKOUT + VOLUME`: 1,541 trades; win rate 59.96%; expectancy -0.0073R; PF 0.986.
+- With correlation constraint: expectancy -0.3162R; PF 0.562.
+- Interpretation: near breakeven before portfolio constraint, not profitable or qualified.
+
+### XT walk-forward baseline — Run #16
+
+- Overall: 1,905 trades; win rate 45.67%; expectancy -0.2421R; PF 0.651; max DD 502.80R.
+- OOS: 874 trades; win rate 46.91%; expectancy -0.1984R; PF 0.708; max DD 213.68R.
+- Best relative candidate then: `ADX25 + EMA20 Pullback + ATR2 + TP1/BE`: 921 trades; win rate 55.48%; expectancy -0.0961R; PF 0.828; OOS 375 trades, win rate 53.33%, expectancy -0.0867R, PF 0.854.
+- No symbol passed the confirmation gate.
+
+## Current conclusion
+
+No tested strategy has met the minimum acceptance gate. The best historical raw candidate in Run #17 was close to breakeven, while the newest batch's best capped candidate is still negative (-0.0793R, PF 0.8678). Treat all candidates as research-only. Preserve these experiment definitions and outcomes to prevent repeating failed parameter combinations without a specific hypothesis.
+
+## Active / queued work
+
+- XT Parallel Research Lanes run #15 (run ID `47803600560`) was still queued when this history was written; no result is recorded for it yet.
+- Add each later run as a new dated section. Keep original artifacts where possible, but never rely on temporary Actions artifacts as the only historical record.
