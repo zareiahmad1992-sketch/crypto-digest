@@ -59,8 +59,8 @@ class Htf1hSmcTests(unittest.TestCase):
 
     def test_ob_limit_cancelled_if_stop_touched_before_or_same_bar_fill(self):
         rows = [
-            {"time": 0, "open": 102.0, "high": 103.0, "low": 101.0, "close": 102.0, "volume": 1.0},
-            {"time": 900000, "open": 101.0, "high": 102.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            {"time": 0, "open": 102.0, "high": 103.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            {"time": 900000, "open": 101.0, "high": 102.0, "low": 100.0, "close": 100.5, "volume": 1.0},
             {"time": 1800000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
             {"time": 2700000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
         ]
