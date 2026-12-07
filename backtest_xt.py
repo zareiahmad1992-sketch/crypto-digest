@@ -479,6 +479,17 @@ def main():
     windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades, candles)
     sweeps = filter_sweeps(all_trades, start_ms, end_ms, candles)
     stability = symbol_stability(all_trades, start_ms, end_ms)
+    oos_cutoff_ms = start_ms + int(args.days * 0.6) * 86_400_000
+    oos_all = [t for t in all_trades if t["entry_ms"] >= oos_cutoff_ms]
+    a_oos = non_overlapping([t for t in filter_profile(all_trades, "A") if t["entry_ms"] >= oos_cutoff_ms])
+    a_plus_oos = non_overlapping([t for t in filter_profile(all_trades, "A_plus") if t["entry_ms"] >= oos_cutoff_ms])
+    a_oos_portfolio = portfolio_filter(a_oos, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+    attribution = {
+        "all_candidates_oos": loss_attribution(oos_all),
+        "A_profile_oos": loss_attribution(a_oos),
+        "A_plus_profile_oos": loss_attribution(a_plus_oos),
+        "A_profile_oos_portfolio_capped": loss_attribution(a_oos_portfolio),
+    }
     soft_rejection_counts = {}
     grade_counts = {"A+": 0, "A": 0, "B": 0, "C": 0}
     for candidate in candidates:
@@ -501,7 +512,7 @@ def main():
         "fee_schedule": fee_diagnostics, "funding_history": funding_diagnostics,
         "profiles": profile_results, "walk_forward": windows,
         "feature_filter_sweeps": sweeps,
-        "loss_attribution": loss_attribution(all_trades),
+        "loss_attribution": attribution,
         "symbol_stability": stability,
         "oos_qualified_symbols_A": [sym for sym, values in stability["A"].items() if values["oos_qualified"]],
         "oos_qualified_symbols_A_plus": [sym for sym, values in stability["A_plus"].items() if values["oos_qualified"]],
