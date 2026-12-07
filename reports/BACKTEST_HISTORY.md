@@ -305,3 +305,13 @@ Added `reports/HOLDOUT_DEMO_PROTOCOL.md` with the eligibility gate, untouched-wi
 - Historical Funding coverage was complete for all 12 symbols. Historical OI and historical spread/depth remain unavailable; no backfill or inference is permitted.
 - MAE/MFE paths and counterfactual delayed/pullback fills are not present in the current export. The next controlled increment is to instrument MAE/MFE and compare baseline next-open, one-bar delayed, and conservative pullback-limit entries with explicit fill-rate accounting.
 - Decision: no side, symbol, hour filter, or strategy is promoted. Holdout remains blocked and auto execution disabled.
+
+
+### 4H structure + 15m Ichimoku/Fibonacci — Fixed Cohort Run #1 (2026-12-07)
+
+- Workflow [47853340356](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47853340356); detailed report [HTF4H_ICHIMOKU15M_COHORT1.md](HTF4H_ICHIMOKU15M_COHORT1.md).
+- Frozen 15-symbol cohort: BTC, ETH, BNB, SOL, XRP, ADA, DOGE, AVAX, LINK, LTC, BCH, TRX, SUI, NEAR, APT. All 15 downloaded; XT fee metadata matched all 15 and historical funding coverage complete for all 15.
+- 4H closed-candle regime uses Ichimoku cloud, Tenkan/Kijun, EMA20/50 and confirmed HH/HL or LH/LL pivots; 4H OB/swing levels define structural SL. Closed 15m Ichimoku and directional break confirm entry; Fib extensions 1.000/1.272/1.618 define TP ladder.
+- 80 non-overlapping trades overall; Train n=37, -0.0722R / PF0.8007; OOS n=43, +0.3611R / PF2.0663; OOS portfolio/correlation-capped n=18, +0.2351R / PF1.7236. OOS remained positive at 1.5x and 2x modeled costs (+0.3292R and +0.2972R).
+- OOS direction concentration: 39 SHORT (mean +0.4389R), only 4 LONG (mean -0.3971R). Training negative, capped sample below 30, OOS sample below preferred 100.
+- **Decision:** promising exploratory candidate only; no live promotion, no side/symbol tuning, no Holdout/Demo. Complete paired entry timing and MAE/MFE attribution before any forward paper test. Retrospective split is not an untouched holdout.
