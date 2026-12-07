@@ -22,6 +22,21 @@ class XTFeeScheduleTests(unittest.TestCase):
         })
         self.assertEqual(fees, {"btc_usdt": 0.0007, "eth_usdt": 0.0009})
 
+    def test_nested_result_object_with_items(self):
+        fees, diag = normalize_fee_schedule({
+            "returnCode": 0,
+            "result": {
+                "total": 2,
+                "items": [
+                    {"symbol": "BTC_USDT", "takerFee": "0.0008"},
+                    {"symbol": "ETH_USDT", "takerFee": "0.0007"},
+                ],
+                "extra": {"source": "cache"},
+            },
+        }, requested_symbols=["btc_usdt", "eth_usdt"])
+        self.assertEqual(fees, {"btc_usdt": 0.0008, "eth_usdt": 0.0007})
+        self.assertEqual(diag["matched_symbols"], 2)
+
     def test_rejects_bad_or_failed_payload(self):
         fees, diag = normalize_fee_schedule({"returnCode": 1001, "result": []})
         self.assertEqual(fees, {})
