@@ -16,7 +16,7 @@ class RahavardImportTests(unittest.TestCase):
             path = os.path.join(tmp, "rahavard.csv")
             with open(path, "w", encoding="utf-8") as handle:
                 handle.write("symbol,date,open,high,low,close,volume\n")
-                handle.write("FOLD,2026-12-07T04:40:47.902Z,100,110,95,105,1000\n")
+                handle.write("FOLD," + (datetime.now(timezone.utc) - timedelta(hours=1)).isoformat() + ",100,110,95,105,1000\\n")
             result = load_rahavard_export(path)
             self.assertEqual(result["usable_rows"], 1)
             self.assertEqual(result["rows"][0]["symbol"], "FOLD")
