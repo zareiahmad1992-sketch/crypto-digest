@@ -15,7 +15,7 @@ class Htf1hSmcTests(unittest.TestCase):
         rows=[
           {"time":0,"open":100,"high":101,"low":99,"close":100,"volume":1},
           {"time":900000,"open":100,"high":101,"low":99.5,"close":100,"volume":1},
-          {"time":1800000,"open":100,"high":101,"low":99,"close":100,"volume":1},
+          {"time":1800000,"open":100,"high":101,"low":99.5,"close":100,"volume":1},
           {"time":2700000,"open":100,"high":101,"low":98.8,"close":100,"volume":1}]
         st={"side":"LONG","zone_ob":(98.5,99.2),"zone_sr":(95,96)}
         touched,name,idx=zone_touched(rows,3,st,2)
