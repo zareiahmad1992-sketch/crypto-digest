@@ -1100,5 +1100,67 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T07:46:18.776344+00:00"
+  },
+  {
+    "key": "0f6371ad1bb48daad95359d44ca6c3d2e58664a3735ea892bbdf6179cf8b8982",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3076",
+    "url": "https://t.me/vebinar1404/3076",
+    "published_text": "Eth\nSHORT Market\nLev 15\nTp\n1467\n1449\n1420\n1390\n1359\nSl\n1519\nALI",
+    "extracted": {
+      "symbol": "ETH",
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": 1519.0,
+      "take_profits": [
+        467.0
+      ],
+      "timeframe": null,
+      "confidence": 58,
+      "candidate": true,
+      "field_count": 4,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T08:01:32.431732+00:00"
+  },
+  {
+    "key": "84937423dc66efddb4237fec715650d9828b47c54200cc8e88d58301539801ec",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3077",
+    "url": "https://t.me/vebinar1404/3077",
+    "published_text": "Eth",
+    "extracted": {
+      "symbol": "ETH",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T08:01:35.139468+00:00"
+  },
+  {
+    "key": "f89a63c35b4d7128c5fe70534c98384ea2a163b937a064d6417847e194af7a0a",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11054",
+    "url": "https://t.me/hamyar_crypto/11054",
+    "published_text": "🎼\nتحلیل بیت‌کوین | تایم‌فریم هفتگی و ۱ ساعته\n😄\nتایم‌فریم هفتگی:\nبیت‌کوین کندل هفته گذشته را به شکل مطلوبی نبسته و با وجود بازگشت قیمت از کف اخیر، بازار همچنان سردرگم است. شاخص RSI نیز در محدوده ۲۸ و در ناحیه اشباع فروش قرار دارد.\n😃\nتایم‌فریم ۱ ساعته:\nبیت‌کوین توانسته از ابر کومو عبور کند و محدوده مقاومتی ۴۷٬۴۰۰ دلار را بشکند. در صورت تثبیت بالای این محدوده، احتمال ادامه رشد تا مقاومت ۵۰٬۵۰۰ دلار وجود دارد.\nشاخص RSI نیز به محدوده ۶۴ رسیده که نشان‌دهنده افزایش قدرت خریداران در کوتاه‌مدت است.\n• حمایت‌های مهم: ۴۷٬۴۰۰، ۴۵٬۵۰۰ و ۴۱٬۹۰۰ دلار\n• مقاومت‌های مهم: ۵۰٬۵۰۰ و ۵۵٬۰۰۰ دلار\n🤩\nبا وجود بهبود شرایط در تایم‌فریم یک‌ساعته، ساختار کلی بازار همچنان نزولی است و رشد اخیر فعلاً یک اصلاح صعودی در دل روند نزولی محسوب می‌شود.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T08:01:38.859007+00:00"
   }
 ]
