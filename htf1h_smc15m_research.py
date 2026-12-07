@@ -55,7 +55,9 @@ def h1_state(h1,i):
     side="LONG" if bull else "SHORT"
     zones=ti.detect_order_blocks(hist,lookback=40,impulse_atr=1.5)
     ztype="bullish" if bull else "bearish"
-    zones=[z for z in zones if z["type"]==ztype and z["index"]<len(hist)-1]
+    zones=[z for z in zones if z["type"]==ztype and z["index"]<len(hist)-1
+      and not any((x["close"]<z["low"] if ztype=="bullish" else x["close"]>z["high"])
+                  for x in hist[z["index"]+1:])]
     if not zones:return None
     ob=zones[-1]
     # ATR from hourly true ranges; fallback to mean range.
@@ -176,7 +178,7 @@ def run(days=360,out="reports/htf1h_smc15m_research.json",csv_path="reports/htf1
             if path:
                 trade["mfe_r"]=max(sign*(x["high"]-entry)/distance for x in path)
                 trade["mae_r"]=min(sign*(x["low"]-entry)/distance for x in path)
-            trade.update({"structural_stop":stop,"fib_tp1":targets[0],"fib_tp2":targets[1],
+            trade.update({"initial_stop_price":stop,"fib_tp1":targets[0],"fib_tp2":targets[1],
               "fib_tp3":targets[2],"ob_low_1h":st["ob"]["low"],"ob_high_1h":st["ob"]["high"],
               "support_1h":st["support"],"resistance_1h":st["resistance"],
               "trend_structure_1h":st["trendline"],"ichimoku_1h":st["ichi"],
