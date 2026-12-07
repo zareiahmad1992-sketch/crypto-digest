@@ -18,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: xt-1h-smc15m-research-v5
+  group: xt-1h-smc15m-research-v6
   cancel-in-progress: false
 jobs:
   backtest:
