@@ -139,8 +139,20 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         idx = start + 1
         if idx >= len(rows):
             return None, "no_delayed_bar", 0
+        bar = rows[idx]
+        ob = candidate["ob"]
+        h1 = resample_1h(rows)
+        invalidated = any(
+            int(hour["time"]) + H1 > int(candidate["entry_ms"])
+            and int(hour["time"]) + H1 <= int(bar["time"])
+            and ((side == "LONG" and float(hour["close"]) < float(ob["low"]))
+                 or (side == "SHORT" and float(hour["close"]) > float(ob["high"])))
+            for hour in h1
+        )
+        if invalidated:
+            return None, "cancelled_ob_invalidated", 1
         variant = dict(candidate)
-        variant.update(entry_ms=int(rows[idx]["time"]), entry=float(rows[idx]["open"]),
+        variant.update(entry_ms=int(bar["time"]), entry=float(bar["open"]),
                        entry_type=model, entry_wait_bars=1)
         return variant, "filled", 1
     if model != "C_OB_limit":
@@ -478,6 +490,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                     variant_stats[model]["simulated"] += 1
                 all_trades_for_csv.append({**trade, "cost_scenario": f"{multiplier:.1f}x"})
 
+    variant_stats["A_next_open"].update({"filled": len(candidates), "simulated": len(trades_by_cost["1.0x"])})
+    for model in variant_models:
+        variant_stats[model]["fill_rate_pct"] = round(100.0 * variant_stats[model]["filled"] / max(1, variant_stats[model]["setups"]), 2)
+        variant_stats[model]["mean_wait_bars"] = (sum(variant_stats[model]["wait_bars"]) / len(variant_stats[model]["wait_bars"])) if variant_stats[model]["wait_bars"] else None
     entry_model_comparison = {}
     for model in variant_models:
         by_cost = {}
