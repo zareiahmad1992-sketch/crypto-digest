@@ -599,8 +599,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
              "fib_tp1", "fib_tp2", "fib_tp3", "exit_reason", "r_gross", "r_net", "mae_r", "mfe_r",
              "mae_time_ms", "mfe_time_ms", "initial_stop_touch_ms", "tp1_touch_ms", "tp2_touch_ms",
              "tp3_touch_ms", "tp1_vs_stop_order", "funding_source")}
-            for x in bt.portfolio_filter([z for z in trades_by_cost["1.0x"] if z["entry_ms"] >= split_ms],
-                                         available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
+            for x in bt.portfolio_filter(
+                bt.non_overlapping([z for z in trades_by_cost["1.0x"] if z["entry_ms"] >= split_ms]),
+                available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
         ],
         "entry_model_protocol": {
             "A_next_open": "Next 15m candle open after BOS.",
