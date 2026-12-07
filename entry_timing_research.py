@@ -58,7 +58,12 @@ def run(days=180,out="reports/entry_timing_research.json",csv_path="reports/entr
     btc=candles["btc_usdt"]; candidates=[]
     for sym,rows in candles.items():
         for c in bt.candidate_signals(sym,rows,btc):
-            if c["trigger_ms"]>=start_ms and not c["soft_rejects"] and c["score"]>=bt.PROFILES["A"]["score"] and c["ratio"]>=bt.PROFILES["A"]["ratio"]:
+            f=c.get("features",{})
+            score=int(f.get("confluence_score",0))
+            confirmations=int(f.get("confirmation_count",0))
+            available=int(f.get("available_confirmation_count",0))
+            ratio=confirmations/max(1,available)
+            if c["trigger_ms"]>=start_ms and not c["soft_rejects"] and score>=bt.PROFILES["A"]["score"] and ratio>=bt.PROFILES["A"]["ratio"]:
                 candidates.append(c)
     fees,fee_diag=load_fee_schedule(fa,candles.keys())
     funding,funding_diag=fetch_funding_universe(fa,candles.keys(),start_ms,end_ms)
