@@ -7,7 +7,7 @@ class EntryTimingTests(unittest.TestCase):
                 "sl":98.0,"tp1":102.0,"tp2":104.0,"tp3":106.0}
 
     def test_pullback_limit_records_fill(self):
-        rows=[{"time":0,"open":100.0,"high":101.0,"low":99.0,"close":100.0}]
+        rows=[{"time":0,"open":100.0,"high":101.0,"low":99.8,"close":100.0}]
         # ATR=2/1.5, limit=99.6667; no SL/TP touched.
         rows += [{"time":900000,"open":100.0,"high":100.5,"low":99.5,"close":100.1}]
         rows += [{"time":1800000,"open":100.1,"high":100.8,"low":99.8,"close":100.2}]
