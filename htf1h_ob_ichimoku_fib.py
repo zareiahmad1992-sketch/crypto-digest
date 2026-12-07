@@ -130,24 +130,45 @@ def update_ob_lifecycle(ob: dict, candle: dict) -> dict:
     return state
 
 
+def _midpoint(candles: Sequence[dict], end: int, period: int):
+    start = end - period + 1
+    if start < 0:
+        return None
+    hi = max(float(x["high"]) for x in candles[start:end+1])
+    lo = min(float(x["low"]) for x in candles[start:end+1])
+    return (hi + lo) / 2.0
+
+
+def ichimoku_values(candles: Sequence[dict]):
+    """Current Tenkan/Kijun and Kumo aligned with its 26-bar displacement."""
+    i = len(candles) - 1
+    if i < 77:  # Senkou B's 52-bar window ends 26 candles before current
+        return None
+    tenkan = _midpoint(candles, i, 9)
+    kijun = _midpoint(candles, i, 26)
+    tenkan_at_cloud = _midpoint(candles, i - 26, 9)
+    kijun_at_cloud = _midpoint(candles, i - 26, 26)
+    span_b = _midpoint(candles, i - 26, 52)
+    if None in (tenkan, kijun, tenkan_at_cloud, kijun_at_cloud, span_b):
+        return None
+    span_a = (tenkan_at_cloud + kijun_at_cloud) / 2.0
+    return {"tenkan": tenkan, "kijun": kijun, "senkou_a": span_a,
+            "senkou_b": span_b, "cloud_top": max(span_a, span_b),
+            "cloud_bottom": min(span_a, span_b)}
+
+
 def ichimoku_filter_1h(candles: Sequence[dict], side: str, previous: dict | None = None):
-    """Cloud regime: above/below cloud OR confirmed directional cloud exit."""
-    from technical_indicators import ichimoku
-    if len(candles) < 52:
-        return False
-    side = side.upper()
-    c = candles[-1]
-    ichi = ichimoku([x["high"] for x in candles], [x["low"] for x in candles],
-                    [x["close"] for x in candles])
+    """1H regime with properly time-aligned Kumo; no Chikou condition."""
+    ichi = ichimoku_values(candles)
     if not ichi:
         return False
-    close = float(c["close"])
-    if side == "LONG":
+    close = float(candles[-1]["close"])
+    if side.upper() == "LONG":
         above = close > ichi["cloud_top"]
         exited = bool(previous and float(previous["close"]) <= float(previous["cloud_top"])
                       and close > ichi["cloud_top"] and ichi["senkou_a"] > ichi["senkou_b"])
         return above or exited
-    if side == "SHORT":
+    if side.upper() == "SHORT":
         below = close < ichi["cloud_bottom"]
         exited = bool(previous and float(previous["close"]) >= float(previous["cloud_bottom"])
                       and close < ichi["cloud_bottom"] and ichi["senkou_a"] < ichi["senkou_b"])
@@ -156,12 +177,8 @@ def ichimoku_filter_1h(candles: Sequence[dict], side: str, previous: dict | None
 
 
 def ichimoku_filter_15m(candles: Sequence[dict], side: str):
-    """Momentum only; deliberately does not require price outside the 15m cloud."""
-    from technical_indicators import ichimoku
-    if len(candles) < 52:
-        return False
-    ichi = ichimoku([x["high"] for x in candles], [x["low"] for x in candles],
-                    [x["close"] for x in candles])
+    """15m momentum only; deliberately does not require price outside Kumo."""
+    ichi = ichimoku_values(candles)
     if not ichi:
         return False
     close = float(candles[-1]["close"])
