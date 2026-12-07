@@ -31,7 +31,7 @@ class Htf1hSmcTests(unittest.TestCase):
              "low": 99.0 + i, "close": 101.0 + i, "volume": 1.0}
             for i in range(5)
         ]
-        candidate = {"entry_ms": 0, "entry": 100.0, "side": "LONG", "ob": {"low": 95.0, "high": 98.0}}
+        candidate = {"entry_ms": 0, "entry": 100.0, "side": "LONG", "atr_1h": 1.0, "ob": {"low": 95.0, "high": 98.0}}
         variant, status, waited = make_entry_variant(candidate, rows, "B_delay_1bar")
         self.assertEqual(status, "filled")
         self.assertEqual(waited, 1)
@@ -86,8 +86,10 @@ class Htf1hSmcTests(unittest.TestCase):
 
     def test_delayed_entry_cancelled_when_stop_touched(self):
         rows = [
-            {"time": 0, "open": 102.0, "high": 103.0, "low": 101.0, "close": 102.0, "volume": 1.0},
-            {"time": 900000, "open": 101.0, "high": 102.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            # The first bar is the actual one-bar waiting period; its low
+            # touches the structural stop, so the delayed order must cancel.
+            {"time": 0, "open": 102.0, "high": 103.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            {"time": 900000, "open": 101.0, "high": 102.0, "low": 100.0, "close": 100.5, "volume": 1.0},
             {"time": 1800000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
         ]
         candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "atr_1h": 1.0,
