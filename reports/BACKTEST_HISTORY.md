@@ -98,3 +98,23 @@ No tested strategy has met the minimum acceptance gate. The best historical raw 
 
 - XT Parallel Research Lanes run #15 (run ID `47803600560`) was still queued when this history was written; no result is recorded for it yet.
 - Add each later run as a new dated section. Keep original artifacts where possible, but never rely on temporary Actions artifacts as the only historical record.
+
+
+## Next TradingView-inspired experiment batch — XT Parallel Research Lanes #18
+
+- Commit under test: `ef6210ffcfb9b83b7fb018df0ecdf44753263c38`
+- Workflow run: [#18](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47806009740)
+- Reliability tests: [Python Reliability Tests #292](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47806009819)
+- Status at queue registration: research workflow pending; reliability workflow in progress.
+- Existing TradingView lane expanded from 6 to 9 variants; the 3 new variants are:
+  1. `F_donchian20_ema200_breakout`: confirmed close outside the prior 20-candle Donchian range, aligned with EMA200.
+  2. `G_bollinger_squeeze_release`: prior Bollinger(20,2) squeeze inside Keltner(20,1.5 ATR), followed by a confirmed band release.
+  3. `H_adaptive_ema_adx_rsi_volume`: EMA21/50/200 stack, 1h ADX>=20, directional RSI band, volume>=1.2x prior 20-bar average, candle body>=0.5 ATR, and ATR% between 0.15 and 3.0.
+- All new filters use only data available at or before the signal candle. The common XT fee, slippage, historical-funding/reserve logic, ATR exit engine, chronological train/OOS split, correlation cap, and 1x/1.5x/2x cost sensitivity remain in place.
+- Added regression tests for Donchian prior-channel handling, no future-candle use, and insufficient-history behavior.
+- No performance result is available until run #18 completes. These are research candidates, not accepted strategies.
+
+### TradingView research references
+
+- TradingView Pine Script strategy documentation: https://in.tradingview.com/pine-script-docs/faq/strategies/
+- Community strategy concepts reviewed: Donchian/EMA/ATR breakout, adaptive EMA/ADX/RSI/volume pullback, and volatility squeeze release. Third-party published backtests are treated as idea sources only, not evidence of profitability.
