@@ -5,7 +5,6 @@ Candle schema: time (ms), open, high, low, close, volume.
 """
 from __future__ import annotations
 
-from dataclasses import dataclass
 from typing import Sequence
 
 COHORT_15 = (
@@ -234,6 +233,7 @@ def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
     prior_touches = [
         i for i, c in enumerate(candles[:-1])
         if int(c["time"]) > int(ob["time"])
+        and (valid_from_ms is None or int(c["time"]) >= valid_from_ms)
         and float(c["low"]) <= float(ob["high"])
         and float(c["high"]) >= float(ob["low"])
     ]
