@@ -1422,5 +1422,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T12:16:13.953330+00:00"
+  },
+  {
+    "key": "bd380a9447e9acd7fe9a37bdc58f524ecca4582ea7cc0f9284a14b065d7de397",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3082",
+    "url": "https://t.me/vebinar1404/3082",
+    "published_text": "Spx",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T12:21:16.590775+00:00"
   }
 ]
