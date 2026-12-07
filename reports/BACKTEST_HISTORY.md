@@ -150,3 +150,47 @@ No tested strategy has met the minimum acceptance gate. The best historical raw 
 - Formal accept/reject checklist: [docs/STRATEGY_ACCEPTANCE_GATE.md](../docs/STRATEGY_ACCEPTANCE_GATE.md).
 - Current architecture, completed components, known gaps, and priorities: [docs/FUTURES_ARCHITECTURE_STATUS.md](../docs/FUTURES_ARCHITECTURE_STATUS.md).
 - Key remaining caveats: A+ can currently be reached using only five price-derived confirmations when external data is unavailable; historical OI/Depth/Spread snapshots are not yet joined to candles; and the 90-day exit experiment has no untouched holdout period.
+
+## Retrospective symbol stability review (2026-12-07)
+
+Scope: existing 180-day XT walk-forward artifacts from runs #10 and #15, the 12-combination staged regime/entry matrix, and the completed 90-day exit-policy factorial. No new backtest was launched for this review.
+
+### Symbol-level findings
+
+The 180-day walk-forward symbol tables (symbol_stability) contain no symbol that passes the full gate (at least 30 OOS trades, positive net OOS expectancy, PF >= 1.20). The closest candidates in Profile A were:
+
+| Symbol | Profile A OOS trades | OOS expectancy | OOS PF | All-period expectancy | Assessment |
+|---|---:|---:|---:|---:|---|
+| STX/USDT | 29 | +0.1415R | 1.2780 | +0.1858R | Best relative candidate; one trade short of minimum OOS sample |
+| 1000PEPE/USDT | 20 | +0.1503R | 1.2906 | -0.0549R | Positive OOS but small sample and negative all-period result |
+| KAS/USDT | 32 | +0.0154R | 1.0264 | -0.1958R | Sample sufficient, but PF below 1.20 and all-period loss |
+| FET/USDT | 31 | +0.0301R | 1.0561 | -0.0914R | Sample sufficient, but PF below 1.20 and all-period loss |
+
+Profile A+ does not validate these as robust winners: STX had 13 OOS trades and 1000PEPE had 10, both below the sample threshold. The high A+ results for 1000PEPE (+0.3525R, PF 1.7677) and STX (+0.1715R, PF 1.3580) are therefore small-sample observations, not acceptance evidence.
+
+### Cross-combination consistency
+
+Across the 12 staged regime/entry combinations, the most repeatably positive symbol-level observations (OOS samples with at least 20 trades) were:
+
+| Symbol | Positive combinations | Combinations with sufficient sample | Mean OOS expectancy across those combinations | Cross-check |
+|---|---:|---:|---:|---|
+| GALA/USDT | 8 | 11 | +0.093R | Rejected as a broad-universe winner: Profile A OOS -0.3305R, PF 0.5369 |
+| 1000PEPE/USDT | 6 | 10 | +0.090R | Candidate only; Profile A OOS n=20, all-period expectancy -0.0549R |
+| STX/USDT | 6 | 9 | +0.032R | Strongest cross-check: Profile A all-period +0.1858R, OOS +0.1415R, but OOS n=29 |
+| WIF/USDT | 5 | 9 | +0.022R | Rejected: Profile A OOS -0.0894R, PF 0.8594 |
+| OP/USDT | 5 | 11 | +0.007R | Rejected: Profile A OOS -0.1542R, PF 0.7782 |
+
+GALA illustrates why choosing a symbol from the best few variants alone creates selection bias: it ranked highly across the staged matrix but lost materially in the broader Profile A walk-forward. STX and 1000PEPE are the only names worth retaining as a provisional research watchlist, not as approved trading symbols. KAS and FET are secondary observations only; their PF and all-period results fail the gate.
+
+### Repeated runs and exit-policy cross-check
+
+- Runs #10 and #15 produced near-identical 180-day symbol-level results and staged-matrix rankings. They use essentially the same historical window/universe and must not be counted as two independent holdout confirmations.
+- The completed 90-day BE factorial artifact (run #1, artifact ID 16055452221) reports aggregate strategy/exit-policy results, not a per-symbol breakdown. Its best raw OOS cell was MIN_STOP_PCT ON + no_be at -0.0586R expectancy and PF 0.9098; portfolio-capped it was -0.1241R and PF 0.8136. Thus no exit policy provides an aggregate profitability confirmation for any symbol.
+- The current evidence does not justify narrowing the live scanner or relaxing A/A+ rules. Preserve the 50-symbol research universe until a dedicated, pre-registered symbol-focused validation and later untouched holdout are completed.
+
+### Review decision
+
+- **Provisional research watchlist only:** STX/USDT, 1000PEPE/USDT.
+- **Do not promote:** GALA, WIF, OP, KAS, FET on the evidence above.
+- **Accepted/proven profitable symbols:** none.
+- Next symbol-specific experiment, if approved later, should freeze this two-symbol shortlist before testing, retain the same signal/exit/cost model, report raw and portfolio-capped OOS, and use a later untouched time window. No live trading eligibility is implied.
