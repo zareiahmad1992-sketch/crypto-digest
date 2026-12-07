@@ -127,13 +127,6 @@ def build_h1_state(h1, index):
         return None
     resistance, support = last_confirmed_sr(h1, index)
     trendline = confirmed_trendline(h1, index, side)
-    if trendline is None:
-        return None
-    if side == "LONG" and support is None:
-        return None
-    if side == "SHORT" and resistance is None:
-        return None
-
     impulse = history[ob["impulse_start_index"]:ob["impulse_end_index"] + 1]
     if side == "LONG":
         swing_start = float(history[ob["index"]]["low"])
@@ -259,7 +252,8 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
             break
         bar = rows[idx]
         pending_stop, _ = structural_stop(
-            limit_price, ob, side, candidate["atr_1h"], buffer_atr=0.25
+            limit_price, ob, side, candidate["atr_1h"], buffer_atr=0.25,
+            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h")
         )
         opened = float(bar["open"])
         # A stop-level touch before or in the same candle as a limit touch cancels
@@ -303,7 +297,24 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
 
     with ThreadPoolExecutor(max_workers=5) as pool:
         downloaded = dict(pool.map(download, COHORT))
-    available = {s: rows for s, rows in downloaded.items() if len(rows) >= 500}
+    expected_bars = int(days * 24 * 4)
+    minimum_coverage = 0.90
+    history_coverage = {}
+    available = {}
+    for symbol, rows in downloaded.items():
+        in_period = [x for x in rows if start_ms <= int(x["time"]) < end_ms]
+        coverage = len(in_period) / max(1, expected_bars)
+        first_ok = bool(in_period) and int(in_period[0]["time"]) <= start_ms + int(days * 86400000 * 0.10)
+        last_ok = bool(in_period) and int(in_period[-1]["time"]) + IV >= end_ms - int(days * 86400000 * 0.10)
+        eligible = coverage >= minimum_coverage and first_ok and last_ok
+        history_coverage[symbol] = {
+            "bars_in_period": len(in_period), "expected_bars": expected_bars,
+            "coverage_ratio": round(coverage, 6), "first_bar_ms": int(in_period[0]["time"]) if in_period else None,
+            "last_bar_ms": int(in_period[-1]["time"]) if in_period else None,
+            "eligible_90pct": eligible,
+        }
+        if eligible:
+            available[symbol] = rows
     missing = [s for s in COHORT if s not in available]
     if "btc_usdt" not in available:
         raise SystemExit("Insufficient XT BTC history")
@@ -352,7 +363,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 continue
             counts["closed_1h_regime"] += 1
             counts["valid_1h_ob"] += 1
-            if not state.get("trendline_1h"):
+            if (not state.get("trendline_1h")
+                    or (state["side"] == "LONG" and state.get("support_1h") is None)
+                    or (state["side"] == "SHORT" and state.get("resistance_1h") is None)):
                 rejects["no_1h_trendline_or_sr"] += 1
                 continue
             counts["trendline_sr_pass"] += 1
@@ -756,6 +769,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         },
         "symbols_downloaded": len(available),
         "symbols_missing_or_insufficient_history": missing,
+        "history_coverage": history_coverage,
+        "minimum_history_coverage_ratio": minimum_coverage,
         "cost_scenarios": list(COST_MULTIPLIERS),
         "entry_stream_identical_across_cost_scenarios": True,
         "conservative_rr_gate_cost_multiplier": 1.5,
