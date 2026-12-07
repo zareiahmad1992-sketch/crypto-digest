@@ -122,7 +122,7 @@ class XtBacktestTests(unittest.TestCase):
         self.assertAlmostEqual(result["2.0x"]["expectancy_r"], 0.55)
 
     def test_loss_attribution_splits_side_regime_and_hour(self):
-        start = 1_700_000_000_000
+        start = 1_700_006_400_000
         trades = [
             {"symbol": "btc_usdt", "side": "LONG", "entry_ms": start,
              "r_net": -0.2, "r_gross": 0.1, "fee_cost_r": 0.1,
