@@ -30,6 +30,8 @@ on:
       - "tests/test_momentum_volume_timeframe_research.py"
       - "tests/test_xt_fee_schedule.py"
       - "tests/test_xt_funding_history.py"
+      - "tradingview_idea_research.py"
+      - "tests/test_tradingview_idea_research.py"
 
 permissions:
   contents: read
@@ -74,6 +76,11 @@ jobs:
             script: momentum_volume_timeframe_research.py
             test: test_momentum_volume_timeframe_research.py
             report: momentum_volume_timeframes.json
+            extra_args: ""
+          - lane: tradingview-ideas
+            script: tradingview_idea_research.py
+            test: test_tradingview_idea_research.py
+            report: tradingview_ideas_research.json
             extra_args: ""
     env:
       ACCOUNT_EQUITY_USD: "200"
