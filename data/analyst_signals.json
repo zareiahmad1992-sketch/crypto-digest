@@ -900,5 +900,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T05:35:35.976438+00:00"
+  },
+  {
+    "key": "14f24fa253e9db98856d1801cf004f91446b2aff8f4e80da4f16b7bdb3580447",
+    "channel": "bitfa",
+    "post_id": "bitfa/26064",
+    "url": "https://t.me/bitfa/26064",
+    "published_text": "ویتالیک بوترین اعلام کرد که اتریوم روند مقاوم‌سازی شبکه خود در برابر تهدیدات کامپیوترهای کوانتومی را تسریع خواهد کرد.\nهمچنین انتظار می‌رود طی ۴۸ ساعت آینده، یک آزمایش امنیتی گسترده با مشارکت ۶۵,۵۳۶ اعتبارسنج برای بررسی مقاومت شبکه در برابر تهدیدات کوانتومی انجام شود.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T06:10:47.301570+00:00"
+  },
+  {
+    "key": "fca6ba256fe21eb4e36a81696a1227453bb7d8fe9d66c3232d2353dd0d3e426f",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11051",
+    "url": "https://t.me/hamyar_crypto/11051",
+    "published_text": "🌤️\nسلام به یک صبح تازه و فرصت‌های بی‌پایان زندگی\n🍂\nروزتون به زیبایی رنگ‌های پاییز، دلتون گرم و مسیرتون پر از موفقیت.\n🗓️\nدوشنبه ۱۶ آذر ۱۴۰۵\\\n۷ دسامبر ۲۰۲۶\n💎\nآینده از آنِ کسانی است که به‌جای ترسیدن از سختی‌های مسیر، هر روز قدمی برای ساختن رؤیاهایشان برمی‌دارند.\n🕊️\nبراتون روزی سرشار از آرامش، برکت، معاملات موفق و تصمیم‌های هوشمندانه آرزو می‌کنم.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T06:10:50.369275+00:00"
   }
 ]
