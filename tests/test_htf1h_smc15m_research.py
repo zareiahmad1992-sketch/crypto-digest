@@ -30,11 +30,11 @@ class Htf1hSmcTests(unittest.TestCase):
         t=simulate_custom(c,rows,0.0004,stop_atr_mult=1.5,tp1_r=1,tp2_r=2,tp3_r=3,
           tp_count=3,exit_policy="be_after_tp1",max_hold_hours=48,
           funding_records=[],funding_coverage_complete=False,
-          structural_stop_price=98.0,target_prices=[102.0,104.0,106.0])
+          structural_stop_price=98.0,target_prices=[103.0,105.0,108.0])
         self.assertIsNotNone(t)
         self.assertAlmostEqual(t["stop_pct"],0.02,places=6)
-        self.assertAlmostEqual(t["tp1_r"],1.0,places=6)
-        self.assertAlmostEqual(t["tp2_r"],2.0,places=6)
-        self.assertAlmostEqual(t["tp3_r"],3.0,places=6)
+        self.assertAlmostEqual(t["tp1_r"],1.5,places=6)
+        self.assertAlmostEqual(t["tp2_r"],2.5,places=6)
+        self.assertAlmostEqual(t["tp3_r"],4.0,places=6)
 
 if __name__=="__main__":unittest.main()
