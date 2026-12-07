@@ -4,8 +4,10 @@ on:
     branches: [main]
     paths:
       - "htf1h_smc15m_research.py"
+      - "htf1h_ob_ichimoku_fib.py"
       - "strategy_experiments.py"
       - "tests/test_htf1h_smc15m_research.py"
+      - "tests/test_htf1h_ob_ichimoku_fib.py"
       - ".github/workflows/xt-htf1h-smc15m.yml"
   workflow_dispatch:
     inputs:
@@ -16,7 +18,7 @@ on:
 permissions:
   contents: read
 concurrency:
-  group: xt-1h-smc15m-research-v2
+  group: xt-1h-smc15m-research-v3
   cancel-in-progress: false
 jobs:
   backtest:
@@ -37,6 +39,7 @@ jobs:
       - name: Regression tests
         run: |
           python -m unittest discover -s tests -p "test_htf1h_smc15m_research.py"
+          python -m unittest discover -s tests -p "test_htf1h_ob_ichimoku_fib.py"
           python -m unittest discover -s tests -p "test_xt_fee_schedule.py"
           python -m unittest discover -s tests -p "test_xt_funding_history.py"
       - name: Run fixed 15-symbol 1H/15m backtest
