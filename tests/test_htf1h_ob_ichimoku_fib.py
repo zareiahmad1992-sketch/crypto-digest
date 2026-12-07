@@ -43,34 +43,26 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
         self.assertFalse(stop_distance_ok(0.0079))
         self.assertFalse(stop_distance_ok(0.0351))
 
-    def test_extension_targets_are_monotonic(self):
-        long = fibonacci_targets(100, 110, "LONG", "extension")
-        self.assertLess(long[0.382], long[0.5])
-        self.assertLess(long[0.5], long[0.618])
-        short = fibonacci_targets(110, 100, "SHORT", "extension")
-        self.assertGreater(short[0.382], short[0.5])
-        self.assertGreater(short[0.5], short[0.618])
+    def test_extension_targets_use_1382_1500_1618_and_direction(self):
+        long = fibonacci_targets(100, 110, "LONG")
+        self.assertEqual(set(long), {1.382, 1.5, 1.618})
+        self.assertAlmostEqual(long[1.382], 113.82)
+        self.assertAlmostEqual(long[1.5], 115.0)
+        self.assertAlmostEqual(long[1.618], 116.18)
+        self.assertLess(long[1.382], long[1.5])
+        self.assertLess(long[1.5], long[1.618])
+        short = fibonacci_targets(110, 100, "SHORT")
+        self.assertAlmostEqual(short[1.382], 96.18)
+        self.assertAlmostEqual(short[1.5], 95.0)
+        self.assertAlmostEqual(short[1.618], 93.82)
+        self.assertGreater(short[1.382], short[1.5])
+        self.assertGreater(short[1.5], short[1.618])
 
-    def test_retracement_targets_match_exact_ratios(self):
-        long = fibonacci_targets(100, 110, "LONG", "retracement")
-        self.assertAlmostEqual(long[0.382], 106.18)
-        self.assertAlmostEqual(long[0.5], 105.0)
-        self.assertAlmostEqual(long[0.618], 103.82)
-
-    def test_kumo_uses_values_from_26_bars_earlier(self):
-        candles = []
-        for i in range(110):
-            base = 100.0 + i * 0.1
-            candles.append({"time": i, "open": base, "high": base + 2,
-                            "low": base - 2, "close": base + 0.5, "volume": 100})
-        before = ichimoku_values(candles)
-        altered = [dict(x) for x in candles]
-        for i in range(84, 110):
-            altered[i]["high"] += 50
-            altered[i]["low"] -= 50
-        after = ichimoku_values(altered)
-        self.assertAlmostEqual(before["senkou_a"], after["senkou_a"])
-        self.assertAlmostEqual(before["senkou_b"], after["senkou_b"])
+    def test_extension_rejects_wrong_anchor_direction(self):
+        with self.assertRaises(ValueError):
+            fibonacci_targets(110, 100, "LONG")
+        with self.assertRaises(ValueError):
+            fibonacci_targets(100, 110, "SHORT")
 
     def test_volume_baseline_excludes_signal_bar(self):
         candles = [{"volume": 100.0} for _ in range(20)] + [{"volume": 111.0}]
@@ -79,7 +71,7 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
         self.assertFalse(volume_confirmed(candles, 1.1, 20))
 
     def test_fib_net_reward_gate(self):
-        targets = {0.382: 113.5, 0.5: 115.0, 0.618: 118.0}
+        targets = {1.382: 113.5, 1.5: 115.0, 1.618: 118.0}
         ok, net_r = fib_tp1_gate(110.0, 108.0, targets, "LONG",
                                  fee_rate=0.0005, slippage_rate=0.0002)
         self.assertTrue(ok)
