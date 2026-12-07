@@ -51,7 +51,8 @@ class Htf1hSmcTests(unittest.TestCase):
         self.assertEqual(status, "filled")
         self.assertEqual(waited, 1)
         self.assertEqual(variant["entry"], 100.0)
-        rows[1]["low"] = 100.5
+        for bar in rows:
+            bar["low"] = max(bar["low"], 100.5)
         variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
         self.assertIsNone(variant)
         self.assertEqual(status, "unfilled_timeout")
