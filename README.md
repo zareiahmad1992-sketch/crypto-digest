@@ -320,3 +320,8 @@ All completed strategy experiments, tested parameter families, OOS metrics, port
 ### Next TradingView-inspired batch (2026-12-07)
 
 The TradingView research lane now includes three additional independent filters: Donchian-20 + EMA200 breakout, Bollinger/Keltner squeeze release, and adaptive EMA21/50/200 + ADX + RSI + relative-volume momentum. These are being tested alongside the existing six variants with the same XT costs, funding treatment, OOS split, correlation cap, and cost sensitivity. See [the queued batch and exact rules](reports/BACKTEST_HISTORY.md#next-tradingview-inspired-experiment-batch--xt-parallel-research-lanes-18). No result should be assumed before the workflow completes.
+
+
+### XT execution-cost and exit A/B batch (2026-12-07)
+
+The exits-and-costs lane now runs a controlled 90-day A/B matrix for the baseline TP ladder, 0.8%/0.6% minimum stop-distance filters, two-target 1.5R/3R exits, and BE versus no-BE handling. Reports split taker fees, slippage, and funding and include early-stop, BE-exit, and cost-to-gross-win diagnostics. The matrix is research-only and does not modify live signal thresholds or execution. [See the full experiment definition and status](reports/BACKTEST_HISTORY.md#xt-cost--stop--take-profit-controlled-ab-batch-90-day-window).
