@@ -24,7 +24,7 @@ def page(items, has_prev=False, has_next=False):
 
 
 def row(record_id, timestamp_ms):
-    return {"id": record_id, "createdTime": timestamp_ms, "fundingRate": "0.0001",
+    return {"id": record_id, "createdTime": timestamp_ms // 1000, "fundingRate": "0.0001",
             "symbol": "btc_usdt", "collectionInternal": 1}
 
 
