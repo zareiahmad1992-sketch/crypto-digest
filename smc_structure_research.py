@@ -11,6 +11,7 @@ from concurrent.futures import ThreadPoolExecutor
 
 import futures_alerts as fa
 from xt_fee_schedule import normalize_fee_schedule as _normalize_fee_schedule, load_fee_schedule, fee_for_symbol
+from xt_funding_history import fetch_funding_universe
 import backtest_xt as bt
 from staged_signal_research import regimes
 from strategy_experiments import simulate_custom, atr
@@ -117,6 +118,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
     regime_cache = {s:regimes(v) for s,v in hourly.items()}
     # XT taker fee schedule; use configured minimum fee plus reserved slippage/funding.
     fees, fee_diagnostics = load_fee_schedule(fa, candles.keys())
+    funding_records, funding_diagnostics = fetch_funding_universe(fa, candles.keys(), start_ms, end_ms)
     variants = {}
     all_rows = []
     for strength in PIVOT_STRENGTHS:
@@ -161,9 +163,12 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
              "entry_ms":entry_bar["time"],"entry":entry,"atr_15m":dist/1.5,
              "adx_1h":state.get("adx"),"entry_type":zone_mode,"structure":ev["kind"]}
            fee = fee_for_symbol(sym, fees, fa.TAKER_FEE)
+           funding_diag = funding_diagnostics["per_symbol"].get(sym, {})
            trade = simulate_custom(candidate, rows, fee, stop_atr_mult=1.5,
              tp1_r=1.0,tp2_r=2.0,tp3_r=3.0,tp1_fraction=0.5,
-             move_be=True,max_hold_hours=48)
+             move_be=True,max_hold_hours=48,
+             funding_records=funding_records.get(sym, []),
+             funding_coverage_complete=funding_diag.get("coverage_complete", False))
            if trade:
             trade.update({"pivot_strength":strength,"break_mode":break_mode,
               "liquidity_sweep_required":require_sweep,"zone_mode":zone_mode,
@@ -198,7 +203,7 @@ def run(days=90, symbols_count=50, out="reports/smc_structure_research.json", cs
     ranked=sorted(expanded.items(),key=lambda kv:kv[1]["oos_portfolio_corr_capped"]["expectancy_r"],reverse=True)
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
       "period_days":days,"symbols_requested":symbols_count,"symbols_downloaded":len(candles),
-      "fee_schedule":fee_diagnostics,
+      "fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,
       "structure_variants":len(variants),"regime_comparisons":len(REGIME_MODES),
       "total_combinations":len(expanded),"variants":expanded,
       "definitions":{"pivot":"local high/low requiring left and right closed bars; usable only at confirmation index",

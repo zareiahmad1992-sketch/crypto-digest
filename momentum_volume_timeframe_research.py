@@ -5,6 +5,7 @@ from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 import futures_alerts as fa
 from xt_fee_schedule import load_fee_schedule, fee_for_symbol
+from xt_funding_history import fetch_funding_universe
 import backtest_xt as bt
 from staged_signal_research import regimes, closed_hour_index
 from strategy_experiments import atr, simulate_custom
@@ -77,6 +78,7 @@ def run(days=90,symbols_count=50,out="reports/momentum_volume_timeframes.json",c
     frames={s:{15:v,30:resample(v,30)} for s,v in data.items()}
     votes={s:{tf:vote_features(rows) for tf,rows in frames[s].items()} for s in data}
     fee_map, fee_diagnostics = load_fee_schedule(fa, data.keys())
+    funding_records, funding_diagnostics = fetch_funding_universe(fa, data.keys(), start, end)
     configs=[("EMA20_50","ADX20_DI",("MACD","OBV"),2),
              ("EMA20_50","ADX20_DI",("RSI","OBV"),2),
              ("EMA20_50","ADX20_DI",("MACD","RSI","OBV"),2),
@@ -111,8 +113,11 @@ def run(days=90,symbols_count=50,out="reports/momentum_volume_timeframes.json",c
                 c={"symbol":sym,"side":"LONG" if side==1 else "SHORT","trigger_ms":decision,
                    "entry_ms":rows[i+1]["time"],"entry":entry,"atr_15m":a,
                    "adx_1h":rr[si].get("adx"),"entry_type":"+".join(indicators)}
+                funding_diag = funding_diagnostics["per_symbol"].get(sym, {})
                 t=simulate_custom(c,rows,fee_for_symbol(sym,fee_map,fa.TAKER_FEE),
-                    stop_atr_mult=1.5,tp1_r=1,tp2_r=2,tp3_r=3,max_hold_hours=48)
+                    stop_atr_mult=1.5,tp1_r=1,tp2_r=2,tp3_r=3,max_hold_hours=48,
+                    funding_records=funding_records.get(sym, []),
+                    funding_coverage_complete=funding_diag.get("coverage_complete", False))
                 if t:trades.append(t)
         trades=bt.non_overlapping(trades);split=start+int((end-start)*.6)
         train=[t for t in trades if t["entry_ms"]<split];oos=[t for t in trades if t["entry_ms"]>=split]
@@ -124,7 +129,7 @@ def run(days=90,symbols_count=50,out="reports/momentum_volume_timeframes.json",c
         trade_rows.extend({"variant":name,**t} for t in trades)
     ranked=sorted(results.items(),key=lambda kv:kv[1]["oos_corr_capped"]["expectancy_r"],reverse=True)
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
-      "period_days":days,"fee_schedule":fee_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(data),
+      "period_days":days,"fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(data),
       "variant_count":len(results),"timeframes_minutes":[15,30],
       "cost_model":"XT taker fee (configured fallback when unavailable) + existing slippage/funding reserves; fixed across variants",
       "exit_model":"ATR1.5; TP1/2/3=1R/2R/3R; 50/25/25; BE after TP1; stop-first; 48h max hold",
