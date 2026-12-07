@@ -292,3 +292,16 @@ TradingView-inspired:
 **Decision:** OOS gate failed. Do not launch Holdout, do not promote STX/1000PEPE, and do not choose a new symbol subset by removing the weaker symbols after seeing these results. Preserve the 12-symbol cohort as the frozen retrospective record. A 10-symbol forward cohort, if adopted, must be frozen using only point-in-time turnover/spread/depth and category diversification; it cannot be retrospectively presented as an untouched test on this already-inspected period.
 
 Added `reports/HOLDOUT_DEMO_PROTOCOL.md` with the eligibility gate, untouched-window rules, record template, live/backtest parity checklist, and Demo abort/hold/pass criteria. Holdout and Demo remain blocked until a candidate passes OOS.
+
+
+## Loss attribution — Fixed 12-symbol cohort Run #1 (2026-12-07)
+
+- Source: fixed-cohort workflow run [47819315084](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/47819315084), walk-forward artifact `16059341983`; report: [LOSS_ATTRIBUTION_FIXED_COHORT_RUN1.md](LOSS_ATTRIBUTION_FIXED_COHORT_RUN1.md).
+- Profile A OOS: 409 trades; gross expectancy +0.0640R; average modeled cost 0.3676R; net expectancy -0.3036R; PF 0.5910; max drawdown 134.9641R.
+- Direction split: LONG 85 trades, gross -0.1716R / net -0.6431R / PF 0.2842; SHORT 324 trades, gross +0.1258R / net -0.2145R / PF 0.6941. This is diagnostic only; do not disable a side based on this retrospective split.
+- Exit attribution: 221/409 (54.0%) ended at SL; 95 BE_STOP; 38 TP1_STOP; 55 TP3. Profitable exit paths were positive after modeled costs, but SL frequency and loss magnitude dominated.
+- Largest cost burdens in Profile A OOS were BTC (0.5787R average total cost) and BNB (0.6394R); funding contribution was much smaller than modeled fees/slippage. These are modeled costs, not exchange fill records.
+- Regime and direction splits are not independent: this strategy requires BTC and symbol 1H trends to agree, and side follows the trend. The identical BULLISH/LONG and BEARISH/SHORT counts must not be double-counted as evidence.
+- Historical Funding coverage was complete for all 12 symbols. Historical OI and historical spread/depth remain unavailable; no backfill or inference is permitted.
+- MAE/MFE paths and counterfactual delayed/pullback fills are not present in the current export. The next controlled increment is to instrument MAE/MFE and compare baseline next-open, one-bar delayed, and conservative pullback-limit entries with explicit fill-rate accounting.
+- Decision: no side, symbol, hour filter, or strategy is promoted. Holdout remains blocked and auto execution disabled.
