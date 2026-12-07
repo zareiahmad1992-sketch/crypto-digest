@@ -1664,5 +1664,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T15:35:33.291492+00:00"
+  },
+  {
+    "key": "d1da1286f8a6fe4ad052c03c511a54d8be3039ca0931764e9c514de123ac607e",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3091",
+    "url": "https://t.me/vebinar1404/3091",
+    "published_text": "چهارشنبه اخبار مهمی داریم\nمهمتر از همشون هم نرخ بهره و جلسه فدرال رزرو هست\nکه باید ببینیم چی به سر بازار میاد\nاحتمالا همون یک پله افزایش رو داشته باشیم\nاما مهمتر دیدگاه برای دور بعدیست\nیعنی اگر بیان بگن تورم حدودا کنترل شده و دیگه به فکر افزایش بیشتر نرخ نیستیم\nاونوقت بازارها دیدنی خواهند بود",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T16:01:20.390631+00:00"
   }
 ]
