@@ -1602,5 +1602,27 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T14:35:38.937116+00:00"
+  },
+  {
+    "key": "6b4244a5ac95793ae72d4555ad55fd1c94ec31341efb406f0ad35fa6334bddba",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3088",
+    "url": "https://t.me/vebinar1404/3088",
+    "published_text": "Ltc\nShort market\nMaxLev10\nTp\n33.82\n32.95\n31.86\n30.76\n29.67\nSl\n35.67\nMeysam",
+    "extracted": {
+      "symbol": "LTC",
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": 35.67,
+      "take_profits": [
+        3.82
+      ],
+      "timeframe": null,
+      "confidence": 58,
+      "candidate": true,
+      "field_count": 4,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T14:41:17.512736+00:00"
   }
 ]
