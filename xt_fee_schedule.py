@@ -76,7 +76,15 @@ def normalize_fee_schedule(payload, fallback=0.0006, requested_symbols=None):
                     record_count += 1
                 else:
                     stack.append(value)
-            elif isinstance(value, (list, tuple, str)):
+            elif isinstance(value, str):
+                # Preserve the supported symbol -> numeric fee map form.
+                mapped_fee = _valid_fee(value)
+                if mapped_fee is not None and "_" in str(key):
+                    fees[str(key).strip().lower()] = mapped_fee
+                    record_count += 1
+                else:
+                    stack.append(value)
+            elif isinstance(value, (list, tuple)):
                 stack.append(value)
 
     requested = sorted({str(s).strip().lower() for s in (requested_symbols or []) if str(s).strip()})
