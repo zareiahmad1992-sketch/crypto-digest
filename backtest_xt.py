@@ -221,6 +221,77 @@ def metrics(trades):
     }
 
 
+def cost_sensitivity(trades, multipliers=(1.0, 1.5, 2.0)):
+    """Reprice recorded outcomes; stress fees/slippage/reserve, not realized historical funding."""
+    out = {}
+    for multiplier in multipliers:
+        repriced = []
+        for trade in trades:
+            row = dict(trade)
+            gross = float(row.get("r_gross", row.get("r_net", 0.0)))
+            fee = float(row.get("fee_cost_r", 0.0))
+            slippage = float(row.get("slippage_cost_r", 0.0))
+            funding = float(row.get("funding_cost_r", 0.0))
+            source = row.get("funding_source", "configured_reserve")
+            reserve = float(row.get("funding_reserve_r", 0.0))
+            if source == "historical_xt":
+                net = gross - multiplier * (fee + slippage) - funding
+            else:
+                reserve_cost = reserve if reserve else funding
+                net = gross - multiplier * (fee + slippage + reserve_cost)
+            row["r_net"] = net
+            row["fee_r"] = gross - net
+            repriced.append(row)
+        out[f"{multiplier:.1f}x"] = metrics(repriced)
+    return out
+
+
+def _attribution_stats(rows):
+    if not rows:
+        return {"n": 0, "gross_expectancy_r": 0.0, "net_expectancy_r": 0.0,
+                "profit_factor": 0.0, "win_rate_pct": 0.0, "avg_fee_r": 0.0,
+                "avg_slippage_r": 0.0, "avg_funding_r": 0.0, "avg_total_cost_r": 0.0,
+                "sample_qualified_30": False}
+    gross = [float(t.get("r_gross", t.get("r_net", 0.0))) for t in rows]
+    net = [float(t.get("r_net", 0.0)) for t in rows]
+    wins, losses = sum(x for x in net if x > 0), -sum(x for x in net if x < 0)
+    fees = [float(t.get("fee_cost_r", 0.0)) for t in rows]
+    slips = [float(t.get("slippage_cost_r", 0.0)) for t in rows]
+    funding = [float(t.get("funding_cost_r", 0.0)) for t in rows]
+    return {
+        "n": len(rows),
+        "gross_expectancy_r": round(sum(gross) / len(rows), 4),
+        "net_expectancy_r": round(sum(net) / len(rows), 4),
+        "profit_factor": round(wins / losses, 4) if losses else (999.0 if wins else 0.0),
+        "win_rate_pct": round(100 * sum(x > 0 for x in net) / len(net), 2),
+        "avg_fee_r": round(sum(fees) / len(rows), 4),
+        "avg_slippage_r": round(sum(slips) / len(rows), 4),
+        "avg_funding_r": round(sum(funding) / len(rows), 4),
+        "avg_total_cost_r": round(sum(g - n for g, n in zip(gross, net)) / len(rows), 4),
+        "sample_qualified_30": len(rows) >= 30,
+    }
+
+
+def loss_attribution(trades):
+    """Explain gross edge and net losses by independent trade dimensions."""
+    dimensions = {
+        "side": lambda t: str(t.get("side", "UNKNOWN")),
+        "symbol": lambda t: str(t.get("symbol", "UNKNOWN")),
+        "market_regime": lambda t: str(t.get("sym_trend", "UNKNOWN")),
+        "btc_regime": lambda t: str(t.get("btc_trend", "UNKNOWN")),
+        "exit_reason": lambda t: str(t.get("exit_reason", "UNKNOWN")),
+        "hour_utc": lambda t: str(datetime.fromtimestamp(int(t.get("entry_ms", 0)) / 1000, timezone.utc).hour).zfill(2),
+        "side_x_regime": lambda t: str(t.get("side", "UNKNOWN")) + "|" + str(t.get("sym_trend", "UNKNOWN")),
+    }
+    result = {}
+    for dimension, key_fn in dimensions.items():
+        groups = {}
+        for trade in trades:
+            groups.setdefault(key_fn(trade), []).append(trade)
+        rows = {key: _attribution_stats(group) for key, group in groups.items()}
+        result[dimension] = dict(sorted(rows.items(), key=lambda item: (item[1]["net_expectancy_r"], -item[1]["n"])))
+    return result
+
 def filter_profile(trades, name):
     cfg = PROFILES[name]
     return [t for t in trades if not t["soft_rejects"]
@@ -333,7 +404,9 @@ def walk_forward(all_trades, start_ms, end_ms, train_days, test_days, min_train,
             "train_start": train_start, "test_start": cursor, "test_end": test_end,
             "selected_profile": selected, "train_metrics": metrics(train_rows[selected]),
             "test_metrics": metrics(test_rows),
+            "test_cost_sensitivity": cost_sensitivity(test_rows),
             "test_portfolio_corr_capped": metrics(test_portfolio),
+            "test_portfolio_cost_sensitivity": cost_sensitivity(test_portfolio),
             "selection_reason": "best training expectancy with PF>=1.2" if viable else "fallback A: insufficient positive training evidence",
         })
         cursor += test_days * 86_400_000
@@ -401,6 +474,7 @@ def main():
             "train": metrics([x for x in selected if x["entry_ms"] < start_ms + int(args.days * 0.6) * 86_400_000]),
             "out_of_sample": metrics([x for x in selected if x["entry_ms"] >= start_ms + int(args.days * 0.6) * 86_400_000]),
             "portfolio_corr_capped": metrics(portfolio_filter(selected, candles, max_positions=fa.MAX_FULL_RISK_POSITIONS)),
+            "cost_sensitivity": cost_sensitivity([x for x in selected if x["entry_ms"] >= start_ms + int(args.days * 0.6) * 86_400_000]),
         }
     windows = walk_forward(all_trades, start_ms, end_ms, args.train_days, args.test_days, args.min_train_trades, candles)
     sweeps = filter_sweeps(all_trades, start_ms, end_ms, candles)
@@ -427,6 +501,7 @@ def main():
         "fee_schedule": fee_diagnostics, "funding_history": funding_diagnostics,
         "profiles": profile_results, "walk_forward": windows,
         "feature_filter_sweeps": sweeps,
+        "loss_attribution": loss_attribution(all_trades),
         "symbol_stability": stability,
         "oos_qualified_symbols_A": [sym for sym, values in stability["A"].items() if values["oos_qualified"]],
         "oos_qualified_symbols_A_plus": [sym for sym, values in stability["A_plus"].items() if values["oos_qualified"]],
