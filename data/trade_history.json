@@ -3562,5 +3562,141 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796658363300-9-ETC",
+    "symbol": "etc_usdt",
+    "side": "LONG",
+    "open_ms": 1796658363300,
+    "close_ms": 1796660820000,
+    "open_time": "2026-12-07 19:16",
+    "close_time": "2026-12-07 19:57",
+    "entry": 4.776,
+    "initial_sl": 4.706,
+    "tp1": 4.86,
+    "tp2": 4.951,
+    "tp3": 5.056,
+    "exit_price": 4.706,
+    "exit_reason": "SL",
+    "legs": [
+      {
+        "name": "SL",
+        "price": 4.706,
+        "frac": 1.0,
+        "r": -1.0
+      }
+    ],
+    "r_gross": -1.0,
+    "fee_r": 0.1842,
+    "r_net": -1.1842,
+    "pnl_usd": -2.37,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 11.86,
+    "hold_min": 40.9,
+    "mfe_r": 0.014,
+    "mae_r": -1.043,
+    "features": {
+      "rsi": 59.8,
+      "vol_ratio": 1.86,
+      "ext_atr": 1.48,
+      "atr_pct": 0.753,
+      "stop_pct": 1.466,
+      "close_loc": 0.78,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 4.82016479,
+      "bb_middle": 4.73395,
+      "bb_lower": 4.64773521,
+      "macd_histogram": 0.00292128,
+      "ichimoku_cloud": "above",
+      "fib_382": 4.735668,
+      "fib_618": 4.682332,
+      "order_blocks": [
+        {
+          "type": "bullish",
+          "low": 4.71,
+          "high": 4.723,
+          "index": 97
+        }
+      ],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 85,
+      "confirmation_count": 5,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
+  },
+  {
+    "id": "T1796658668851-10-XRP",
+    "symbol": "xrp_usdt",
+    "side": "LONG",
+    "open_ms": 1796658668851,
+    "close_ms": 1796660820000,
+    "open_time": "2026-12-07 19:21",
+    "close_time": "2026-12-07 19:57",
+    "entry": 0.7981,
+    "initial_sl": 0.787,
+    "tp1": 0.81142,
+    "tp2": 0.82585,
+    "tp3": 0.8425,
+    "exit_price": 0.787,
+    "exit_reason": "SL",
+    "legs": [
+      {
+        "name": "SL",
+        "price": 0.787,
+        "frac": 1.0,
+        "r": -1.0
+      }
+    ],
+    "r_gross": -1.0,
+    "fee_r": 0.1941,
+    "r_net": -1.1941,
+    "pnl_usd": -2.39,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 12.42,
+    "hold_min": 35.9,
+    "mfe_r": 0.171,
+    "mae_r": -1.072,
+    "features": {
+      "rsi": 59.3,
+      "vol_ratio": 1.83,
+      "ext_atr": 1.15,
+      "atr_pct": 0.894,
+      "stop_pct": 1.391,
+      "close_loc": 0.7,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 0.80652667,
+      "bb_middle": 0.790615,
+      "bb_lower": 0.77470333,
+      "macd_histogram": 0.00028472,
+      "ichimoku_cloud": "above",
+      "fib_382": 0.7957596,
+      "fib_618": 0.7834404,
+      "order_blocks": [
+        {
+          "type": "bullish",
+          "low": 0.7873,
+          "high": 0.7874,
+          "index": 97
+        }
+      ],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 80,
+      "confirmation_count": 4,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]

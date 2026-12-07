@@ -2,7 +2,10 @@
   "BTC": "up",
   "TON": "up",
   "counter": 10,
-  "cooldowns": {},
+  "cooldowns": {
+    "etc_usdt": 1796671883729,
+    "xrp_usdt": 1796671883729
+  },
   "last_signal": {
     "inj_usdt": 1796495400000,
     "stx_usdt": 1796498100000,
@@ -18,6 +21,8 @@
   "outbox": [],
   "daily_loss_lock": {
     "day": "2026-12-07",
-    "locked": false
+    "locked": true,
+    "triggered_at_ms": 1796661085024,
+    "r_at_lock": -3.636
   }
 }
