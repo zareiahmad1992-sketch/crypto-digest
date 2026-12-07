@@ -7,10 +7,11 @@ Evaluation: 360-day retrospective, chronological 60/40 Train/OOS. Holdout is not
 
 The exact 15-symbol cohort is frozen before the test:
 
-- Core 10: `btc_usdt`, `eth_usdt`, `sol_usdt`, `bnb_usdt`, `xrp_usdt`, `ada_usdt`, `ltc_usdt`, `doge_usdt`, `link_usdt`, `avax_usdt`.
-- Additional 5: `stx_usdt`, `1000pepe_usdt`, `pendle_usdt`, `sui_usdt`, `near_usdt`.
+- Frozen large-cap cohort: `btc_usdt`, `eth_usdt`, `sol_usdt`, `bnb_usdt`, `xrp_usdt`, `ada_usdt`, `ltc_usdt`, `doge_usdt`, `link_usdt`, `avax_usdt`, `bch_usdt`, `trx_usdt`, `dot_usdt`, `uni_usdt`, `xlm_usdt`.
+- Selection is ex ante: major assets with large market capitalization and sustained liquidity, active XT USDT-M perpetual contracts, and established trading history. Selection is not based on strategy performance or OOS results.
+- A symbol is fully eligible only if at least 90% of expected 15m bars across the requested 360-day window are present and data reach within 10% of both window boundaries. Ineligible symbols are reported; no replacement is made after results are observed.
 
-No symbol is dropped or replaced after seeing results. Missing/insufficient history is reported explicitly.
+No symbol is dropped or replaced after seeing results. The exact cohort is frozen for reproducibility. Current XT listing availability is not proof of historical listing continuity.
 
 ## 2. Data clock and leakage controls
 
@@ -60,12 +61,16 @@ A valid entry requires all of the following in sequence:
 5. Entry is the next 15m candle open.
 6. Distance from entry to the near edge of the OB (upper edge for LONG, lower edge for SHORT) is at most 0.5 × ATR(14) on 15m.
 
-## 6. Structural stop
+## 6. 1H trendline, support/resistance and structural stop
 
-- LONG: `SL = OB_low - 0.25 × ATR(14)_1H`.
-- SHORT: `SL = OB_high + 0.25 × ATR(14)_1H`.
+- Use only 1H swing pivots confirmed by two right-side closed candles.
+- LONG requires the latest two confirmed swing lows to form a rising support trendline; the latest closed 1H candle must close above the trendline's projected value.
+- SHORT requires the latest two confirmed swing highs to form a falling resistance trendline; the latest closed 1H candle must close below the projected value.
+- If the required trendline or directional support/resistance pivot is unavailable, reject the setup.
+- LONG: `SL = min(OB_low, latest_confirmed_1H_support) - 0.25 × ATR(14)_1H`.
+- SHORT: `SL = max(OB_high, latest_confirmed_1H_resistance) + 0.25 × ATR(14)_1H`.
 - Reject if stop distance is outside the inclusive 0.8%–3.5% of entry.
-- The stop is not widened or moved to a nearby support/resistance level. Latest confirmed 1H swing S/R is recorded as context only.
+- Trendline projection and S/R pivots are recomputed from closed candles only; no future pivot is used.
 
 ## 7. Fibonacci extension anchors and targets
 
