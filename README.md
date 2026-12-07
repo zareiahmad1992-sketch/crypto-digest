@@ -322,6 +322,12 @@ All completed strategy experiments, tested parameter families, OOS metrics, port
 The TradingView research lane now includes three additional independent filters: Donchian-20 + EMA200 breakout, Bollinger/Keltner squeeze release, and adaptive EMA21/50/200 + ADX + RSI + relative-volume momentum. These are being tested alongside the existing six variants with the same XT costs, funding treatment, OOS split, correlation cap, and cost sensitivity. See [the queued batch and exact rules](reports/BACKTEST_HISTORY.md#next-tradingview-inspired-experiment-batch--xt-parallel-research-lanes-18). No result should be assumed before the workflow completes.
 
 
-### XT execution-cost and exit A/B batch (2026-12-07)
+### XT execution-cost and exit-policy research (2026-12-07)
 
-The exits-and-costs lane now runs a controlled 90-day A/B matrix for the baseline TP ladder, 0.8%/0.6% minimum stop-distance filters, two-target 1.5R/3R exits, and BE versus no-BE handling. Reports split taker fees, slippage, and funding and include early-stop, BE-exit, and cost-to-gross-win diagnostics. The matrix is research-only and does not modify live signal thresholds or execution. [See the full experiment definition and status](reports/BACKTEST_HISTORY.md#xt-cost--stop--take-profit-controlled-ab-batch-90-day-window).
+The current dedicated 90-day lane tests the 2x3 factorial of MIN_STOP_PCT OFF/0.8% against be_after_tp1 / be_after_tp2 / no_be, with the same 1.2R/2.5R/4R three-target ladder. It runs only the exits-and-costs lane to avoid repeating unrelated research. The policy matrix and implementation status are in [Backtest History](reports/BACKTEST_HISTORY.md#be-exit-policy-factorial-follow-up-2026-12-07).
+
+
+### Futures architecture and strategy promotion
+
+- [Current futures architecture status and remaining gaps](docs/FUTURES_ARCHITECTURE_STATUS.md)
+- [Formal OOS / walk-forward / untouched-holdout acceptance gate](docs/STRATEGY_ACCEPTANCE_GATE.md)
