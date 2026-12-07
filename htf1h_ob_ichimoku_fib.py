@@ -10,7 +10,7 @@ from typing import Sequence
 COHORT_15 = (
     "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt",
     "ada_usdt", "ltc_usdt", "doge_usdt", "link_usdt", "avax_usdt",
-    "stx_usdt", "1000pepe_usdt", "pendle_usdt", "sui_usdt", "near_usdt",
+    "bch_usdt", "trx_usdt", "dot_usdt", "uni_usdt", "xlm_usdt",
 )
 
 
@@ -284,13 +284,22 @@ def entry_distance_ok(entry: float, ob: dict, side: str, atr_15m: float,
 
 
 def structural_stop(entry: float, ob: dict, side: str, atr_1h: float,
-                    buffer_atr: float = 0.25):
+                    buffer_atr: float = 0.25, support: float | None = None,
+                    resistance: float | None = None):
+    """Place stop beyond the more protective 1H OB/SR boundary plus ATR buffer."""
     if atr_1h <= 0:
         raise ValueError("atr_1h must be positive")
-    if side.upper() == "LONG":
-        stop = float(ob["low"]) - buffer_atr * atr_1h
-    elif side.upper() == "SHORT":
-        stop = float(ob["high"]) + buffer_atr * atr_1h
+    side = side.upper()
+    if side == "LONG":
+        levels = [float(ob["low"])]
+        if support is not None and float(support) < float(entry):
+            levels.append(float(support))
+        stop = min(levels) - buffer_atr * atr_1h
+    elif side == "SHORT":
+        levels = [float(ob["high"])]
+        if resistance is not None and float(resistance) > float(entry):
+            levels.append(float(resistance))
+        stop = max(levels) + buffer_atr * atr_1h
     else:
         raise ValueError("side must be LONG or SHORT")
     distance_pct = abs(float(entry) - stop) / float(entry)
