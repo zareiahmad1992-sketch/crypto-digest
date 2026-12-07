@@ -241,7 +241,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
        "BTC market regime and each coin's own regime must each be confirmed by two tools, but the coin is not forced to copy BTC direction.",
        "Per-symbol candidate counts and Train/OOS trade metrics are included for every variant.",
        "Fixed exit model across all variants to isolate regime and entry stages.",
-       "Costs include XT taker fee, configured slippage reserve and funding reserve; historical fill/slippage/funding unavailable.",
+       "Costs include XT taker fees and slippage reserve; timestamped historical funding is used when 180-day symbol coverage is proven, otherwise the funding reserve fallback remains. Historical fills and L2 slippage are unavailable.",
        "Current XT symbol universe introduces survivorship bias; use archived point-in-time universe for stronger validation.",
        "Four regime pairs and three entry pairs are exploratory; require untouched further period and multiple-testing correction before live adoption."]}
     os.makedirs(os.path.dirname(out) or ".",exist_ok=True)
