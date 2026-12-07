@@ -1462,5 +1462,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T12:25:36.674555+00:00"
+  },
+  {
+    "key": "91630e645dc326c8315fabc23943cda08998b371d06af33a12676d434aab068b",
+    "channel": "bitfa",
+    "post_id": "bitfa/26067",
+    "url": "https://t.me/bitfa/26067",
+    "published_text": "📊\nبرآیند هفتگی\nکانال سیگنال بیتفا\nفیوچرز و لایو ترید\n-\nسیگنال‌های فیوچرز:\n۱۰ سیگنال با\nوین‌ریت ۸۰٪\n۸\nتارگت و ۲ استاپ\n-\nلایو ترید:\n+۴۳.۴۰٪\nسود هفتگی\n۴ روز معامله و هر ۴ روز سبز، با ریسک ۰.۵٪ برای هر معامله\nهفته‌ی بعدی رو همراه ما باشید\n👇🏻\n👆\nعضویت رایگان",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T12:40:49.429800+00:00"
   }
 ]
