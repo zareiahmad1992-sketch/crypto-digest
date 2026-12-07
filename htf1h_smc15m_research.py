@@ -19,8 +19,9 @@ from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 from xt_funding_history import fetch_funding_universe
 from htf1h_ob_ichimoku_fib import (
     COHORT_15, atr, confirmed_swings, latest_order_block, update_ob_lifecycle,
-    ichimoku_filter_1h, confirm_15m_entry, structural_stop, stop_distance_ok,
-    fibonacci_targets, fib_tp1_gate,
+    ichimoku_filter_1h, ichimoku_filter_15m, volume_confirmed, local_bos_15m,
+    entry_distance_ok, confirm_15m_entry, structural_stop, stop_distance_ok,
+    fibonacci_targets, fib_tp1_gate, excursion_metrics,
 )
 
 COHORT = list(COHORT_15)
@@ -149,6 +150,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
     candidates = []
     counts = {
         "closed_1h_regime": 0, "valid_1h_ob": 0, "prior_15m_ob_touch": 0,
+        "15m_prior_touch": 0, "15m_ichimoku_pass": 0,
+        "15m_volume_pass": 0, "15m_bos_pass": 0,
         "15m_ichimoku_bos_volume": 0, "entry_distance_pass": 0,
         "stop_distance_pass": 0, "fib_rr_gate_pass": 0,
     }
@@ -156,7 +159,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "no_regime_or_ob": 0, "no_prior_ob_touch": 0, "no_15m_trigger": 0,
         "entry_too_far": 0, "invalid_stop": 0, "stop_outside_0.8_3.5pct": 0,
         "wrong_side_or_ordered_targets": 0, "net_tp1_rr_below_1.1_at_1.5x": 0,
-        "simulation_rejected": 0,
+        "simulation_rejected": 0, "no_15m_ichimoku": 0,
+        "no_15m_volume": 0, "no_15m_bos": 0,
     }
 
     for symbol, rows in available.items():
@@ -206,12 +210,32 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
 
             prior_touch_time = touch_cache[ob_key]
             recent_15m = rows[max(0, i - 79):i + 1]
-            signal = confirm_15m_entry(
-                recent_15m, state["ob"], side, entry, atr15,
-                volume_multiple=1.1, volume_period=20,
-                valid_from_ms=state["ob_available_ms"],
-                prior_touch_time=prior_touch_time,
-            )
+            signal = None
+            if prior_touch_time is not None:
+                counts["15m_prior_touch"] += 1
+                if not ichimoku_filter_15m(recent_15m, side):
+                    rejects["no_15m_ichimoku"] += 1
+                else:
+                    counts["15m_ichimoku_pass"] += 1
+                    if not volume_confirmed(recent_15m, 1.1, 20):
+                        rejects["no_15m_volume"] += 1
+                    else:
+                        counts["15m_volume_pass"] += 1
+                        bos_ok, _ = local_bos_15m(recent_15m, side)
+                        if not bos_ok:
+                            rejects["no_15m_bos"] += 1
+                        else:
+                            counts["15m_bos_pass"] += 1
+                            if not entry_distance_ok(entry, state["ob"], side, atr15, 0.5):
+                                rejects["entry_too_far"] += 1
+                            else:
+                                counts["15m_ichimoku_bos_volume"] += 1
+                                signal = confirm_15m_entry(
+                                    recent_15m, state["ob"], side, entry, atr15,
+                                    volume_multiple=1.1, volume_period=20,
+                                    valid_from_ms=state["ob_available_ms"],
+                                    prior_touch_time=prior_touch_time,
+                                )
             # The current signal candle's touch may only qualify a later BOS candle.
             current = rows[i]
             if (touch_cache[ob_key] is None
@@ -227,7 +251,6 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                     rejects["no_15m_trigger"] += 1
                 continue
             counts["prior_15m_ob_touch"] += 1
-            counts["15m_ichimoku_bos_volume"] += 1
             counts["entry_distance_pass"] += 1
 
             stop, stop_pct = structural_stop(
@@ -307,12 +330,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             if trade is None:
                 rejects["simulation_rejected"] += 1
                 continue
-            sign = 1 if candidate["side"] == "LONG" else -1
-            distance = abs(candidate["entry"] - candidate["structural_stop"])
-            path = [x for x in rows if candidate["entry_ms"] <= x["time"] <= trade["close_ms"]]
-            if path:
-                trade["mfe_r"] = max(sign * (x["high"] - candidate["entry"]) / distance for x in path)
-                trade["mae_r"] = min(sign * (x["low"] - candidate["entry"]) / distance for x in path)
+            trade.update(excursion_metrics(
+                rows, candidate["entry"], candidate["structural_stop"],
+                candidate["side"], candidate["entry_ms"], trade["close_ms"],
+            ))
             trade.update({
                 "initial_stop_price": candidate["structural_stop"],
                 "fib_tp1": candidate["fib_tp1"], "fib_tp2": candidate["fib_tp2"],
@@ -404,6 +425,22 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "portfolio_gate_both_costs": "PASS" if portfolio_gate else "FAIL",
         "fee_schedule": fee_diagnostics,
         "funding_history": funding_diagnostics,
+        "funding_coverage_summary": {
+            "requested_symbols": len(COHORT),
+            "complete_symbols": funding_diagnostics.get("symbols_with_complete_coverage", 0),
+            "fallback_symbols": funding_diagnostics.get("symbols_using_reserve_fallback", []),
+            "per_symbol": {
+                sym: {
+                    "coverage_complete": funding_diagnostics.get("per_symbol", {}).get(sym, {}).get("coverage_complete", False),
+                    "records_in_requested_window": funding_diagnostics.get("per_symbol", {}).get(sym, {}).get("records_in_requested_window", 0),
+                    "coverage_start_ms": funding_diagnostics.get("per_symbol", {}).get(sym, {}).get("coverage_start_ms"),
+                    "coverage_end_ms": funding_diagnostics.get("per_symbol", {}).get(sym, {}).get("coverage_end_ms"),
+                    "error": funding_diagnostics.get("per_symbol", {}).get(sym, {}).get("error"),
+                } for sym in COHORT
+            },
+        },
+        "diagnostic_version": "v2_mae_mfe_funnel_funding",
+        "mae_mfe_definition": "Positive initial-risk R magnitudes; LONG adverse=low/favorable=high; SHORT adverse=high/favorable=low; entry-to-close candles only.",
         "definitions": {
             "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
             "1h_ob": "Latest opposite candle in the previous 40 closed 1H bars before at least two consecutive directional impulse candles; total impulse bodies >1.8*ATR14; final impulse close breaks a swing confirmed before impulse; full-candle OB zone.",
