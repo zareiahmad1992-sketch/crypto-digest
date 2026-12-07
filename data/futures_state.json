@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 7,
+  "counter": 8,
   "cooldowns": {},
   "last_signal": {
     "inj_usdt": 1796495400000,
@@ -10,7 +10,8 @@
     "fil_usdt": 1796531400000,
     "render_usdt": 1796531400000,
     "dot_usdt": 1796615100000,
-    "sol_usdt": 1796630400000
+    "sol_usdt": 1796630400000,
+    "kas_usdt": 1796639400000
   },
   "outbox": [],
   "daily_loss_lock": {
