@@ -183,8 +183,10 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
             fill = max(opened, limit_price) if opened >= limit_price else limit_price
         if touched:
             variant = dict(candidate)
+            filled_at_open = (opened <= limit_price) if side == "LONG" else (opened >= limit_price)
             variant.update(entry_ms=int(bar["time"]), entry=fill,
-                           entry_type=model, entry_wait_bars=offset, limit_price=limit_price)
+                           entry_type=model, entry_wait_bars=offset, limit_price=limit_price,
+                           limit_filled_at_open=filled_at_open)
             return variant, "filled", offset
     return None, "unfilled_timeout", wait_bars
 
@@ -462,9 +464,20 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             variant.update({"structural_stop": new_stop, "net_tp1_rr_1x": net_rr_1x,
                             "net_tp1_rr_1_5x": net_rr_15x, "entry_model": model,
                             "setup_id": f"{symbol}:{candidate['trigger_ms']}", "entry_wait_bars": wait_bars})
+            sim_rows = rows
+            if model == "C_OB_limit" and not variant.get("limit_filled_at_open", False):
+                # The fill candle's favorable extreme may have occurred before the limit fill.
+                # Preserve adverse extreme for stop-first risk, suppress same-bar favorable credit.
+                sim_rows = [dict(bar) for bar in rows]
+                fill_idx = bisect.bisect_left([int(bar["time"]) for bar in sim_rows], int(variant["entry_ms"]))
+                if fill_idx < len(sim_rows):
+                    if variant["side"] == "LONG":
+                        sim_rows[fill_idx]["high"] = min(float(sim_rows[fill_idx]["high"]), float(variant["entry"]))
+                    else:
+                        sim_rows[fill_idx]["low"] = max(float(sim_rows[fill_idx]["low"]), float(variant["entry"]))
             for multiplier in COST_MULTIPLIERS:
                 trade = simulate_custom(
-                    variant, rows, fee, stop_atr_mult=1.5, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+                    variant, sim_rows, fee, stop_atr_mult=1.5, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                     tp_count=3, tp1_fraction=0.5, exit_policy="be_after_tp1", max_hold_hours=48,
                     cost_multiplier=multiplier, funding_records=funding.get(symbol, []),
                     funding_coverage_complete=funding_diag.get("coverage_complete", False),
@@ -474,9 +487,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 )
                 if trade is None:
                     continue
-                trade.update(excursion_metrics(rows, variant["entry"], new_stop, variant["side"],
+                trade.update(excursion_metrics(sim_rows, variant["entry"], new_stop, variant["side"],
                                                variant["entry_ms"], trade["close_ms"]))
-                trade.update(path_event_metrics(rows, variant["entry"], new_stop, variant["side"],
+                trade.update(path_event_metrics(sim_rows, variant["entry"], new_stop, variant["side"],
                                                 variant["entry_ms"], trade["close_ms"],
                                                 [variant["fib_tp1"], variant["fib_tp2"], variant["fib_tp3"]]))
                 trade.update({"entry_model": model, "setup_id": variant["setup_id"],
@@ -608,7 +621,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "B_delay_1bar": "Open after one additional complete 15m candle; no new signal.",
             "C_OB_limit": "Limit at proximal OB edge (LONG=OB high, SHORT=OB low), wait at most four 15m bars; gap-through fills at open; cancel on a fully closed 1H OB invalidation or timeout.",
             "same_setups": "All models start from identical approved setups; stop-distance and TP1 net RR gates are recalculated at the variant execution price.",
-            "fill_assumption": "OHLC touch counts as fill; queue position is unavailable. Fill-candle stop-first treatment is conservative where intrabar order is unknown.",
+            "fill_assumption": "OHLC touch counts as a fill (optimistic upper-bound fill assumption because queue position is unavailable). Gap-through fills use the open. For intrabar limit fills, favorable movement in the fill candle is not credited; adverse movement is retained and stop-first handling is used.",
             "unfilled": "Unfilled/cancelled limits are counted separately and excluded from trade expectancy.",
         },
         "diagnostic_version": "v3_entry_models_path_timing_funding",
