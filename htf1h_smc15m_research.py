@@ -183,11 +183,14 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         if idx >= len(rows):
             return None, "no_delayed_bar", 0
         bar = rows[idx]
+        wait_bar = rows[start]
         ob = candidate["ob"]
         pending_stop, _ = structural_stop(
             candidate["entry"], ob, side, candidate["atr_1h"], buffer_atr=0.25
         )
-        stop_touched = (float(bar["low"]) <= pending_stop) if side == "LONG" else (float(bar["high"]) >= pending_stop)
+        # The first candle is the waiting period; only its range can invalidate
+        # the delayed entry before the next candle opens.
+        stop_touched = (float(wait_bar["low"]) <= pending_stop) if side == "LONG" else (float(wait_bar["high"]) >= pending_stop)
         if stop_touched:
             return None, "cancelled_stop_touched", 1
         h1 = resample_1h(rows)
