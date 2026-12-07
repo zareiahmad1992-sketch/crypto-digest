@@ -1784,5 +1784,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T19:34:20.263855+00:00"
+  },
+  {
+    "key": "20e4c9b6acdee383c97e0ead6435194cfd0a6da599e2e1772f85eba5efe519cb",
+    "channel": "bitfa",
+    "post_id": "bitfa/26073",
+    "url": "https://t.me/bitfa/26073",
+    "published_text": "فشار خرید در بازار اسپات کوین‌بیس افزایش یافته است. به نظر می‌رسد قیمت‌های زیر ۵۰,۰۰۰ دلار بیت‌کوین، توجه سرمایه‌گذاران نهادی را به خود جلب کرده‌ است.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T20:16:34.542123+00:00"
   }
 ]
