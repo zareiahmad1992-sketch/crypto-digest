@@ -1322,5 +1322,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T10:15:48.930637+00:00"
+  },
+  {
+    "key": "1e97ff8df8cf49355bc5aac09d5bf211c450c4a17fcb3c9ca33a95cbea999c0c",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3079",
+    "url": "https://t.me/vebinar1404/3079",
+    "published_text": "PENDLE/USDT\nLONG Market\nLev 20X\nTp\n0.9919\n0.9969\n1.0134\n1.0299\n1.0446\nSl\n0.9639\nMarzieh",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": 0.9639,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 35,
+      "candidate": false,
+      "field_count": 2,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T11:31:24.654267+00:00"
+  },
+  {
+    "key": "75a16388eff51fa1fb94febc4b0db1ef986e3e8e346231df8b8c53366c869d57",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3080",
+    "url": "https://t.me/vebinar1404/3080",
+    "published_text": "PENDLE",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T11:31:27.329244+00:00"
   }
 ]
