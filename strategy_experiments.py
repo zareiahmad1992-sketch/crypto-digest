@@ -107,12 +107,21 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
                     max_hold_hours=None, cost_multiplier=1.0,
                     funding_records=None, funding_coverage_complete=False,
-                    tp_count=3, min_stop_pct=0.0, exit_policy=None):
+                    tp_count=3, min_stop_pct=0.0, exit_policy=None,
+                    structural_stop_price=None, target_prices=None):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
         return None
-    distance = stop_atr_mult * a
+    sign = 1 if side == "LONG" else -1
+    if structural_stop_price is not None:
+        sl = float(structural_stop_price)
+        distance = (entry - sl) if side == "LONG" else (sl - entry)
+        if distance <= 0:
+            return None
+    else:
+        distance = stop_atr_mult * a
+        sl = entry - sign * distance
     stop_pct = distance / entry
     if stop_pct >= 0.5 or stop_pct + 1e-12 < float(min_stop_pct):
         return None
@@ -124,10 +133,16 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         raise ValueError("invalid exit_policy")
     if exit_policy == "be_after_tp2" and tp_count != 3:
         raise ValueError("be_after_tp2 requires three targets so runner remains after TP2")
-    sign = 1 if side == "LONG" else -1
-    sl = entry - sign * distance
     target_rs = (tp1_r, tp2_r) if tp_count == 2 else (tp1_r, tp2_r, tp3_r)
-    targets = [entry + sign * distance * x for x in target_rs]
+    if target_prices is not None:
+        targets = [float(x) for x in target_prices]
+        if len(targets) != tp_count or any(sign * (x-entry) <= 0 for x in targets):
+            return None
+        if any(sign * (targets[i+1]-targets[i]) <= 0 for i in range(len(targets)-1)):
+            return None
+        target_rs = tuple(abs(x-entry)/distance for x in targets)
+    else:
+        targets = [entry + sign * distance * x for x in target_rs]
     fractions = (tp1_fraction, 1.0 - tp1_fraction) if tp_count == 2 else (
         tp1_fraction, (1.0 - tp1_fraction) / 2, (1.0 - tp1_fraction) / 2)
     remaining, realized, stage = 1.0, 0.0, 0
