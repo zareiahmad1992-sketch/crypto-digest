@@ -1262,5 +1262,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T09:21:23.894843+00:00"
+  },
+  {
+    "key": "c9c64519edf794b2df90cac408372069537c6bd33dde91382ed89305bc3af954",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7659",
+    "url": "https://t.me/drarashamini/7659",
+    "published_text": "حزب آیزنکوت:\n🔹\nنخست‌وزیر منتخب از هرگونه اقدام با آمریکا علیه ایران حمایت خواهد کرد.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T09:40:44.202241+00:00"
+  },
+  {
+    "key": "a8dee4deaf57b945c73aa3eac0e07af36de7153f3696e3a504db411afa5085ba",
+    "channel": "bitfa",
+    "post_id": "bitfa/26066",
+    "url": "https://t.me/bitfa/26066",
+    "published_text": "🧭\nسفر در بازار | قسمت ۵\n▶️\nتماشا در یوتیوب:\nhttps://youtu.be/XTpXBL8drT4",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T09:40:47.211011+00:00"
   }
 ]
