@@ -107,7 +107,7 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
                     max_hold_hours=None, cost_multiplier=1.0,
                     funding_records=None, funding_coverage_complete=False,
-                    tp_count=3, min_stop_pct=0.0):
+                    tp_count=3, min_stop_pct=0.0, exit_policy=None):
     entry, side = float(candidate["entry"]), candidate["side"]
     a = candidate.get("atr_15m") or atr([r for r in rows if r["time"] <= candidate["trigger_ms"]][-60:])
     if not a or a <= 0:
@@ -118,6 +118,12 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         return None
     if tp_count not in (2, 3):
         raise ValueError("tp_count must be 2 or 3")
+    if exit_policy is None:
+        exit_policy = "be_after_tp1" if move_be else "no_be"
+    if exit_policy not in ("be_after_tp1", "be_after_tp2", "no_be"):
+        raise ValueError("invalid exit_policy")
+    if exit_policy == "be_after_tp2" and tp_count != 3:
+        raise ValueError("be_after_tp2 requires three targets so runner remains after TP2")
     sign = 1 if side == "LONG" else -1
     sl = entry - sign * distance
     target_rs = (tp1_r, tp2_r) if tp_count == 2 else (tp1_r, tp2_r, tp3_r)
@@ -168,13 +174,26 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
             realized += fraction * (sign * (target - entry) / distance)
             remaining -= fraction
             stage += 1
-            if stage == 1 and move_be:
+            if stage == 1 and exit_policy == "be_after_tp1":
                 sl = entry + sign * (fee_rate_total * entry)
+            elif stage == 2 and exit_policy == "be_after_tp2":
+                sl = targets[0]
             elif stage == 2 and trailing_after_tp2:
                 sl = targets[0]
             if stage == len(targets) or remaining <= 1e-9:
                 remaining = 0.0
                 close_ms, reason, exit_value = c["time"], f"TP{stage}", target
+                break
+            # Conservative OHLC handling: if a stop activated by this TP is
+            # also touched in this candle, close the remainder at that stop.
+            tightened_stop_hit = lo <= sl if side == "LONG" else hi >= sl
+            if tightened_stop_hit and stage > 0:
+                realized += remaining * (sign * (sl - entry) / distance)
+                remaining = 0.0
+                reason = ("BE_STOP" if exit_policy == "be_after_tp1" and stage >= 1
+                          else "TP1_LOCK_STOP" if exit_policy == "be_after_tp2" and stage >= 2
+                          else "POST_TP1_FULL_SL")
+                close_ms, exit_value = c["time"], sl
                 break
         if close_ms is not None:
             break
@@ -208,8 +227,8 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         "stop_atr_mult": stop_atr_mult, "stop_pct": stop_pct,
         "min_stop_pct": float(min_stop_pct), "tp_count": tp_count,
         "tp1_r": tp1_r, "tp2_r": tp2_r, "tp3_r": tp3_r,
-        "tp1_fraction": tp1_fraction, "move_be": move_be,
-        "trailing_after_tp2": trailing_after_tp2,
+        "tp1_fraction": tp1_fraction, "move_be": exit_policy == "be_after_tp1",
+        "exit_policy": exit_policy, "trailing_after_tp2": trailing_after_tp2,
     }
 
 
@@ -301,20 +320,14 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
             tp1_r=1.2, tp2_r=2.5, tp3_r=4.0, tp_count=3, min_stop_pct=0.008)
         add("B1_min_stop_0.6pct_sensitivity", c, rows, fee, stop_atr_mult=1.5,
             tp1_r=1.2, tp2_r=2.5, tp3_r=4.0, tp_count=3, min_stop_pct=0.006)
-        add("B2_tp_1.5_3.0_be", c, rows, fee, stop_atr_mult=1.5,
-            tp1_r=1.5, tp2_r=3.0, tp3_r=3.0, tp_count=2, tp1_fraction=0.5)
-        add("B2_tp_1.5_3.0_no_be", c, rows, fee, stop_atr_mult=1.5,
-            tp1_r=1.5, tp2_r=3.0, tp3_r=3.0, tp_count=2,
-            tp1_fraction=0.5, move_be=False)
-        add("B3_min_stop_0.8pct_tp_1.5_3.0_be", c, rows, fee,
-            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
-            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.008)
-        add("B3_min_stop_0.8pct_tp_1.5_3.0_no_be", c, rows, fee,
-            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
-            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.008, move_be=False)
-        add("B3_min_stop_0.6pct_tp_1.5_3.0_be", c, rows, fee,
-            stop_atr_mult=1.5, tp1_r=1.5, tp2_r=3.0, tp3_r=3.0,
-            tp_count=2, tp1_fraction=0.5, min_stop_pct=0.006)
+        # Factorial test: fixed 1.2/2.5/4R ladder (50/25/25), crossing
+        # MIN_STOP_PCT OFF/0.8% with all three independent exit policies.
+        for stop_label, min_stop in (("OFF", 0.0), ("ON_0.8pct", 0.008)):
+            for policy in ("be_after_tp1", "be_after_tp2", "no_be"):
+                add(f"BE_FACTORIAL_{stop_label}_{policy}", c, rows, fee,
+                    stop_atr_mult=1.5, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0,
+                    tp_count=3, tp1_fraction=0.5, min_stop_pct=min_stop,
+                    exit_policy=policy)
         add("baseline_ATR1.5_TP1.2_2.5_4_BE", c, rows, fee,
             stop_atr_mult=1.5, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
         if c.get("adx_1h") is not None and c["adx_1h"] >= 20:
@@ -333,11 +346,6 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
                 add("ADX20_EMA20_PULLBACK_ATR1.5_TP1_BE", pb, rows, fee, stop_atr_mult=1.5)
             if pb.get("adx_1h") is not None and pb["adx_1h"] >= 25:
                 add("ADX25_EMA20_PULLBACK_ATR2_TP1_BE", pb, rows, fee, stop_atr_mult=2.0)
-        add("TP1_0.8R_BE", c, rows, fee, tp1_r=0.8, tp2_r=1.8, tp3_r=3.0)
-        add("TP1_1.0R_BE", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0)
-        add("TP1_1.2R_BE", c, rows, fee, tp1_r=1.2, tp2_r=2.5, tp3_r=4.0)
-        add("TP1_1.0R_NO_BE", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0, move_be=False)
-        add("TP1_1.0R_TRAIL_AFTER_TP2", c, rows, fee, tp1_r=1.0, tp2_r=2.0, tp3_r=3.0, trailing_after_tp2=True)
 
     results = {name: summarize(trades, start_ms, end_ms) for name, trades in variants.items()}
     report = {
