@@ -11,7 +11,7 @@ on:
       days:
         description: Historical days
         required: false
-        default: "180"
+        default: "360"
 permissions:
   contents: read
 concurrency:
@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 60
     env:
       ACCOUNT_EQUITY_USD: "200"
-      DAYS: ${{ github.event.inputs.days || '180' }}
+      DAYS: ${{ github.event.inputs.days || '360' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
