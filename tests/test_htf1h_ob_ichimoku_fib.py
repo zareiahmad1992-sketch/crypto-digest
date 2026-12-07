@@ -3,7 +3,7 @@ import unittest
 from htf1h_ob_ichimoku_fib import (
     COHORT_15, entry_distance_ok, fibonacci_targets, fib_tp1_gate,
     ichimoku_values, stop_distance_ok, structural_stop,
-    update_ob_lifecycle, volume_confirmed,
+    update_ob_lifecycle, volume_confirmed, excursion_metrics,
 )
 
 
@@ -76,6 +76,29 @@ class TestOBIchimokuFibHelpers(unittest.TestCase):
                                  fee_rate=0.0005, slippage_rate=0.0002)
         self.assertTrue(ok)
         self.assertGreater(net_r, 1.1)
+
+    def test_excursion_metrics_long(self):
+        result = excursion_metrics([{"time": 10, "high": 112.0, "low": 97.0}],
+                                   100.0, 95.0, "LONG", 10, 10)
+        self.assertAlmostEqual(result["mae_r"], 0.6)
+        self.assertAlmostEqual(result["mfe_r"], 2.4)
+
+    def test_excursion_metrics_short(self):
+        result = excursion_metrics([{"time": 10, "high": 106.0, "low": 88.0}],
+                                   100.0, 105.0, "SHORT", 10, 10)
+        self.assertAlmostEqual(result["mae_r"], 1.2)
+        self.assertAlmostEqual(result["mfe_r"], 2.4)
+
+    def test_excursion_metrics_respects_entry_close_window(self):
+        rows = [
+            {"time": 9, "high": 150.0, "low": 50.0},
+            {"time": 10, "high": 102.0, "low": 99.0},
+            {"time": 11, "high": 200.0, "low": 1.0},
+        ]
+        result = excursion_metrics(rows, 100.0, 95.0, "LONG", 10, 10)
+        self.assertAlmostEqual(result["mae_r"], 0.2)
+        self.assertAlmostEqual(result["mfe_r"], 0.4)
+        self.assertEqual(result["excursion_candles"], 1)
 
 
 if __name__ == "__main__":
