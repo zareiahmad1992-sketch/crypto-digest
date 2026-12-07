@@ -221,7 +221,7 @@ def local_bos_15m(candles: Sequence[dict], side: str, left: int = 2, right: int 
 
 def confirm_15m_entry(candles: Sequence[dict], ob: dict, side: str,
                       next_open: float, atr_15m: float,
-                      volume_multiple: float = 1.1, volume_period: int = 20):
+                      volume_multiple: float = 1.1, volume_period: int = 20,\n                      valid_from_ms: int | None = None):
     """Return a confirmed next-open entry only when OB was touched BEFORE BOS.
 
     candles must end at the just-closed 15m signal candle. next_open is the
