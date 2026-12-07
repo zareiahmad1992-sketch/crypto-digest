@@ -79,6 +79,7 @@ def _make_candidate(symbol, rows, i, side, strategy, stop, atr15, level_time=Non
     candidate.update(extra or {})
     candidate["signal_id"] = (
         f"{symbol}|{strategy}|{side}|{trigger_ms}|{candidate.get('level_time_ms') or 0}"
+        f"|{candidate.get('ob_available_ms') or 0}|{candidate.get('break_ms') or 0}"
     )
     return candidate
 
