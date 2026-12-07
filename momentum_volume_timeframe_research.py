@@ -131,7 +131,7 @@ def run(days=90,symbols_count=50,out="reports/momentum_volume_timeframes.json",c
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
       "period_days":days,"fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(data),
       "variant_count":len(results),"timeframes_minutes":[15,30],
-      "cost_model":"XT taker fee (configured fallback when unavailable) + existing slippage/funding reserves; fixed across variants",
+      "cost_model":"XT taker fee (configured fallback when unavailable) + slippage reserve + timestamped historical funding when full requested-window coverage is proven, otherwise funding reserve; fixed across variants",
       "exit_model":"ATR1.5; TP1/2/3=1R/2R/3R; 50/25/25; BE after TP1; stop-first; 48h max hold",
       "split":"chronological 60% train / 40% OOS; OOS is exploratory, reserve a later untouched holdout before final selection",
       "variants":results,"ranked":[{"variant":n,**v} for n,v in ranked],
