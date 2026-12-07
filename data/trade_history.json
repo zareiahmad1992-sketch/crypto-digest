@@ -3354,5 +3354,66 @@
       "confluence_score": 70,
       "confirmation_count": 4
     }
+  },
+  {
+    "id": "T1796616357366-6-DOT",
+    "symbol": "dot_usdt",
+    "side": "SHORT",
+    "open_ms": 1796616357366,
+    "close_ms": 1796620200000,
+    "open_time": "2026-12-07 07:35",
+    "close_time": "2026-12-07 08:40",
+    "entry": 0.52,
+    "initial_sl": 0.52509848,
+    "tp1": 0.51388182,
+    "tp2": 0.5072538,
+    "tp3": 0.49960608,
+    "exit_price": 0.52509848,
+    "exit_reason": "SL",
+    "legs": [
+      {
+        "name": "SL",
+        "price": 0.52509848,
+        "frac": 1.0,
+        "r": -1.0
+      }
+    ],
+    "r_gross": -1.0,
+    "fee_r": 0.2754,
+    "r_net": -1.2754,
+    "pnl_usd": -2.55,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 16.66,
+    "hold_min": 64.0,
+    "mfe_r": 0.275,
+    "mae_r": -1.157,
+    "features": {
+      "rsi": 39.8,
+      "vol_ratio": 1.83,
+      "ext_atr": 1.06,
+      "atr_pct": 0.654,
+      "stop_pct": 0.98,
+      "close_loc": 1.0,
+      "btc_trend": "BEARISH",
+      "sym_trend": "BEARISH",
+      "bb_upper": 0.52563166,
+      "bb_middle": 0.52177,
+      "bb_lower": 0.51790834,
+      "macd_histogram": -0.00027396,
+      "ichimoku_cloud": "below",
+      "fib_382": 0.5242602,
+      "fib_618": 0.5292398,
+      "order_blocks": [],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 85,
+      "confirmation_count": 5,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
