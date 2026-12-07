@@ -1,0 +1,67 @@
+name: Combined Three-Method Non-Overlapping XT Backtest
+
+on:
+  push:
+    branches:
+      - research/three-methods-nonoverlap-20261208
+    paths:
+      - "three_method_nonoverlap_research.py"
+      - "tests/test_three_method_nonoverlap_research.py"
+      - ".github/workflows/three-methods-nonoverlap.yml"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: Historical test period in days
+        required: true
+        default: "360"
+      symbols:
+        description: Maximum XT USDT-M perpetual symbols
+        required: true
+        default: "50"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xt-three-methods-mutually-exclusive
+  cancel-in-progress: false
+
+jobs:
+  combined-backtest:
+    name: 50-symbol combined allocation test
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      ACCOUNT_EQUITY_USD: "200"
+      DAYS: \${{ github.event.inputs.days || '360' }}
+      SYMBOLS: \${{ github.event.inputs.symbols || '50' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Compile and unit tests
+        run: |
+          python -m py_compile three_method_nonoverlap_research.py
+          python -m unittest discover -s tests -p "test_three_method_nonoverlap_research.py"
+          python -m unittest discover -s tests -p "test_xt_fee_schedule.py"
+          python -m unittest discover -s tests -p "test_xt_funding_history.py"
+      - name: Run combined non-overlapping backtest
+        run: |
+          python three_method_nonoverlap_research.py \
+            --days "$DAYS" \
+            --symbols "$SYMBOLS"
+      - name: Upload combined report and trades
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-three-methods-nonoverlap-\${{ github.run_number }}
+          path: |
+            reports/three_method_nonoverlap.json
+            reports/three_method_nonoverlap_trades.csv
+          if-no-files-found: warn
+          retention-days: 30
