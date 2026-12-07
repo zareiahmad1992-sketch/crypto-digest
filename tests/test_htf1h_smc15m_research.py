@@ -46,7 +46,7 @@ class Htf1hSmcTests(unittest.TestCase):
             {"time": 2700000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
             {"time": 3600000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
         ]
-        candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "ob": {"low": 95.0, "high": 100.0}}
+        candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "atr_1h": 1.0, "ob": {"low": 95.0, "high": 100.0}}
         variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
         self.assertEqual(status, "filled")
         self.assertEqual(waited, 1)
@@ -56,6 +56,20 @@ class Htf1hSmcTests(unittest.TestCase):
         variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
         self.assertIsNone(variant)
         self.assertEqual(status, "unfilled_timeout")
+
+    def test_ob_limit_cancelled_if_stop_touched_before_or_same_bar_fill(self):
+        rows = [
+            {"time": 0, "open": 102.0, "high": 103.0, "low": 101.0, "close": 102.0, "volume": 1.0},
+            {"time": 900000, "open": 101.0, "high": 102.0, "low": 94.0, "close": 99.0, "volume": 1.0},
+            {"time": 1800000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
+            {"time": 2700000, "open": 100.5, "high": 101.0, "low": 100.0, "close": 100.5, "volume": 1.0},
+        ]
+        candidate = {"entry_ms": 0, "entry": 102.0, "side": "LONG", "atr_1h": 1.0,
+                     "ob": {"low": 95.0, "high": 100.0}}
+        variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
+        self.assertIsNone(variant)
+        self.assertEqual(status, "cancelled_stop_touched")
+        self.assertEqual(waited, 1)
 
     def test_custom_backtest_honors_structural_stop_and_fib_prices(self):
         rows = [
