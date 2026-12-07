@@ -960,5 +960,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T06:15:44.954151+00:00"
+  },
+  {
+    "key": "bcc59602f4f6a3e5615241e59e2a1fd2148b54806a28b9bc9bf2af5a6ec16118",
+    "channel": "bitfa",
+    "post_id": "bitfa/26065",
+    "url": "https://t.me/bitfa/26065",
+    "published_text": "بیت‌کوین به بالای ۴۸٫۰۰۰ دلار رسید !\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T06:20:48.106681+00:00"
   }
 ]
