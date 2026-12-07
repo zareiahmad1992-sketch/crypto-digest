@@ -315,3 +315,8 @@ python -m playwright install chromium
 All completed strategy experiments, tested parameter families, OOS metrics, portfolio/correlation-capped results, and current decisions are tracked in [`reports/BACKTEST_HISTORY.md`](reports/BACKTEST_HISTORY.md). Update this log after every completed backtest so the same unsuccessful variants are not repeated without a new hypothesis. The log distinguishes raw OOS from portfolio-capped OOS and records the run ID, commit, artifact IDs, test scope, best relative variant, and why it was or was not accepted.
 
 **Current research status (2026-12-07):** none of the tested variants meets the acceptance gate (at least 30 OOS trades, positive net expectancy, PF >= 1.20, followed by a later untouched holdout). The newest five-lane XT research batch #10 is complete; its best capped candidate remains negative. Parallel run #15 was queued at the time of the latest check. All experiments are research-only; live XT order execution remains disabled.
+
+
+### Next TradingView-inspired batch (2026-12-07)
+
+The TradingView research lane now includes three additional independent filters: Donchian-20 + EMA200 breakout, Bollinger/Keltner squeeze release, and adaptive EMA21/50/200 + ADX + RSI + relative-volume momentum. These are being tested alongside the existing six variants with the same XT costs, funding treatment, OOS split, correlation cap, and cost sensitivity. See [the queued batch and exact rules](reports/BACKTEST_HISTORY.md#next-tradingview-inspired-experiment-batch--xt-parallel-research-lanes-18). No result should be assumed before the workflow completes.
