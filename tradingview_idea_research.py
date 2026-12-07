@@ -299,6 +299,9 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
         "C_vwap_ema50_200_rsi": [],
         "D_net_reward_risk_gate": [],
         "E_passive_limit_trigger_close": [],
+        "F_donchian20_ema200_breakout": [],
+        "G_bollinger_squeeze_release": [],
+        "H_adaptive_ema_adx_rsi_volume": [],
     }
     selected_counts = {name: 0 for name in variants}
     for candidate in candidates:
@@ -314,6 +317,18 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
 
         variants["baseline_next_open"].append((candidate, rows, fee, kwargs))
         selected_counts["baseline_next_open"] += 1
+
+        if passes_donchian_ema200(candidate, rows):
+            variants["F_donchian20_ema200_breakout"].append((candidate, rows, fee, kwargs))
+            selected_counts["F_donchian20_ema200_breakout"] += 1
+
+        if passes_squeeze_release(candidate, rows):
+            variants["G_bollinger_squeeze_release"].append((candidate, rows, fee, kwargs))
+            selected_counts["G_bollinger_squeeze_release"] += 1
+
+        if passes_adaptive_momentum(candidate, rows):
+            variants["H_adaptive_ema_adx_rsi_volume"].append((candidate, rows, fee, kwargs))
+            selected_counts["H_adaptive_ema_adx_rsi_volume"] += 1
 
         regime = regime_features(candidate, rows)
         if regime and regime["trend_votes"] >= 2:
@@ -388,6 +403,9 @@ def run(days=180, symbols_count=50, out="reports/tradingview_ideas_research.json
             "C_vwap": "UTC-day VWAP, EMA50/200 direction, RSI14 band; all computed from data available at trigger close",
             "D_rr": "TP2 gross reward/risk>=1.5 and estimated post-fee/slippage reward/risk>=1.25",
             "E_limit": "passive limit at trigger close, up to four 15m candles; gap-through fills at open, otherwise touch fills at limit; unfilled orders excluded",
+            "F_donchian": "confirmed 20-candle Donchian close breakout aligned with EMA200; prior channel excludes signal candle",
+            "G_squeeze": "prior Bollinger(20,2) inside Keltner(20,1.5 ATR) within five bars, then confirmed close outside Bollinger band",
+            "H_adaptive": "EMA21/50/200 stack, 1h ADX>=20, RSI directional band, volume>=1.2x prior-20 average, candle body>=0.5 ATR and ATR% 0.15-3.0",
             "execution": "same ATR1.5 / TP1=1R, TP2=2R, TP3=3R exit engine; conservative stop-first; same XT fee, slippage and historical funding accounting",
             "cost_stress": "1x/1.5x/2x repricing; historical realized funding is not scaled",
             "limitations": "Limit queue position, partial fills, maker rebates, and adverse selection are not historically observable; limit results are optimistic on fill mechanics and must not be treated as executable performance. Current-symbol survivorship bias remains.",
