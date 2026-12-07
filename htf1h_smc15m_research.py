@@ -247,8 +247,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             if signal is None:
                 if prior_touch_time is None:
                     rejects["no_prior_ob_touch"] += 1
-                else:
-                    rejects["no_15m_trigger"] += 1
+                # With a prior touch, the precise failed 15m stage was
+                # already counted above; do not double-count it generically.
                 continue
             counts["prior_15m_ob_touch"] += 1
             counts["entry_distance_pass"] += 1
