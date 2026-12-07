@@ -3476,5 +3476,91 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796640381535-8-KAS",
+    "symbol": "kas_usdt",
+    "side": "LONG",
+    "open_ms": 1796640381535,
+    "close_ms": 1796650620000,
+    "open_time": "2026-12-07 14:16",
+    "close_time": "2026-12-07 17:07",
+    "entry": 0.0263,
+    "initial_sl": 0.02594382,
+    "tp1": 0.02672741,
+    "tp2": 0.02719044,
+    "tp3": 0.0277247,
+    "exit_price": 0.02664,
+    "exit_reason": "TP1_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.02672741,
+        "frac": 0.5,
+        "r": 0.5999915772923778
+      },
+      {
+        "name": "TP2",
+        "price": 0.02719044,
+        "frac": 0.25,
+        "r": 0.6249929810769812
+      },
+      {
+        "name": "TP1_STOP",
+        "price": 0.02664,
+        "frac": 0.25,
+        "r": 0.2386433825593794
+      }
+    ],
+    "r_gross": 1.4636,
+    "fee_r": 0.1994,
+    "r_net": 1.2643,
+    "pnl_usd": 2.53,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 12.7,
+    "hold_min": 170.6,
+    "mfe_r": 3.481,
+    "mae_r": -0.225,
+    "features": {
+      "rsi": 57.3,
+      "vol_ratio": 1.5,
+      "ext_atr": 0.93,
+      "atr_pct": 0.903,
+      "stop_pct": 1.354,
+      "close_loc": 0.67,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 0.02644727,
+      "bb_middle": 0.025987,
+      "bb_lower": 0.02552673,
+      "macd_histogram": 4.236e-05,
+      "ichimoku_cloud": "above",
+      "fib_382": 0.02617048,
+      "fib_618": 0.02584952,
+      "order_blocks": [
+        {
+          "type": "bullish",
+          "low": 0.02601,
+          "high": 0.02612,
+          "index": 95
+        },
+        {
+          "type": "bearish",
+          "low": 0.02601,
+          "high": 0.02661,
+          "index": 96
+        }
+      ],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 80,
+      "confirmation_count": 4,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
