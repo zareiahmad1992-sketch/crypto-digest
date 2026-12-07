@@ -1402,5 +1402,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T11:50:44.789753+00:00"
+  },
+  {
+    "key": "93cd3b726735b34b699be06fdf7c8e7d0b264d9fddfbf66c4d8e1f66f1c279a0",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3081",
+    "url": "https://t.me/vebinar1404/3081",
+    "published_text": "SPX\nSHORT Market\nLev 10\nTp\n0.2564\n0.2496\n0.2431\n0.2342\n0.2233\nSl\n0.2732\nMOHAMMAD",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": 0.2732,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 35,
+      "candidate": false,
+      "field_count": 2,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T12:16:13.953330+00:00"
   }
 ]
