@@ -165,6 +165,15 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         if idx >= len(rows):
             break
         bar = rows[idx]
+        pending_stop, _ = structural_stop(
+            limit_price, ob, side, candidate["atr_1h"], buffer_atr=0.25
+        )
+        opened = float(bar["open"])
+        # A stop-level touch before or in the same candle as a limit touch cancels
+        # the order; OHLC cannot establish a favorable intrabar sequence.
+        stop_touched = (float(bar["low"]) <= pending_stop) if side == "LONG" else (float(bar["high"]) >= pending_stop)
+        if stop_touched:
+            return None, "cancelled_stop_touched", offset
         invalidated = any(
             int(hour["time"]) + H1 > int(candidate["entry_ms"])
             and int(hour["time"]) + H1 <= int(bar["time"])
@@ -174,7 +183,6 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         )
         if invalidated:
             return None, "cancelled_ob_invalidated", offset
-        opened = float(bar["open"])
         if side == "LONG":
             touched = float(bar["low"]) <= limit_price
             fill = min(opened, limit_price) if opened <= limit_price else limit_price
@@ -427,7 +435,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
     all_trades_for_csv = []
     variant_models = ("A_next_open", "B_delay_1bar", "C_OB_limit")
     variant_stats = {m: {"setups": len(candidates), "filled": 0, "unfilled": 0,
-                         "cancelled_ob_invalidated": 0, "rejected_stop_distance": 0,
+                         "cancelled_ob_invalidated": 0, "cancelled_stop_touched": 0, "rejected_stop_distance": 0,
                          "rejected_tp1_rr": 0, "simulated": 0, "wait_bars": []}
                      for m in variant_models}
     variant_trades = {m: {f"{cost:.1f}x": [] for cost in COST_MULTIPLIERS}
@@ -442,6 +450,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             if status != "filled" or variant is None:
                 if status == "cancelled_ob_invalidated":
                     variant_stats[model]["cancelled_ob_invalidated"] += 1
+                elif status == "cancelled_stop_touched":
+                    variant_stats[model]["cancelled_stop_touched"] += 1
                 else:
                     variant_stats[model]["unfilled"] += 1
                 continue
@@ -610,8 +620,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "oos_trade_forensics_1x": [
             {k: x.get(k) for k in ("symbol", "side", "entry_ms", "close_ms", "entry", "initial_stop_price",
              "fib_tp1", "fib_tp2", "fib_tp3", "exit_reason", "r_gross", "r_net", "mae_r", "mfe_r",
-             "mae_time_ms", "mfe_time_ms", "initial_stop_touch_ms", "tp1_touch_ms", "tp2_touch_ms",
-             "tp3_touch_ms", "tp1_vs_stop_order", "funding_source")}
+             "mae_time_ms", "mfe_time_ms", "mae_bars_from_entry", "mfe_bars_from_entry",
+             "initial_stop_touch_ms", "tp1_touch_ms", "tp2_touch_ms", "tp3_touch_ms",
+             "tp1_vs_stop_order", "ambiguous_same_bar", "funding_source")}
             for x in bt.portfolio_filter(
                 bt.non_overlapping([z for z in trades_by_cost["1.0x"] if z["entry_ms"] >= split_ms]),
                 available, max_positions=fa.MAX_FULL_RISK_POSITIONS)
