@@ -48,9 +48,7 @@ def confirmed_swings(candles: Sequence[dict], left: int = 2, right: int = 2):
 def latest_order_block(candles: Sequence[dict], side: str, lookback: int = 40,
                        atr_period: int = 14, impulse_body_atr: float = 1.8,
                        min_impulse_bars: int = 2, zone: str = "full"):
-    """Find latest OB: last opposite candle before >=2-bar impulse that closes
-    through the latest already-confirmed swing. Impulse bodies sum > 1.8*ATR.
-    """
+    """Find the latest OB in the last 30-50 bars using a confirmed BOS impulse."""
     side = side.upper()
     if side not in ("LONG", "SHORT"):
         raise ValueError("side must be LONG or SHORT")
@@ -58,54 +56,66 @@ def latest_order_block(candles: Sequence[dict], side: str, lookback: int = 40,
         raise ValueError("lookback must be between 30 and 50")
     if zone not in ("full", "body"):
         raise ValueError("zone must be 'full' or 'body'")
-    n = len(candles)
-    if n < max(lookback, atr_period + min_impulse_bars + 5):
+    total = len(candles)
+    if total < max(lookback, atr_period + min_impulse_bars + 5):
         return None
-    start = max(0, n - lookback)
-    highs, lows = confirmed_swings(candles[:n], 2, 2)
+
+    offset = total - lookback
+    window = candles[offset:]
+    n = len(window)
+    highs, lows = confirmed_swings(window, 2, 2)
     direction = 1 if side == "LONG" else -1
-    for end in range(n - 1, start + min_impulse_bars - 1, -1):
-        # Candidate displacement ends at end; all candles are closed.
-        run_start = end
-        while run_start > start:
-            c = candles[run_start]
-            body_dir = 1 if float(c["close"]) > float(c["open"]) else -1 if float(c["close"]) < float(c["open"]) else 0
+
+    for end_local in range(n - 1, min_impulse_bars, -1):
+        run_start = end_local
+        while run_start > 0:
+            c = window[run_start]
+            body_dir = (1 if float(c["close"]) > float(c["open"])
+                        else -1 if float(c["close"]) < float(c["open"]) else 0)
             if body_dir != direction:
                 break
             run_start -= 1
-        first_impulse = run_start + 1
-        run_len = end - first_impulse + 1
-        if run_len < min_impulse_bars or first_impulse <= start:
+        first_local = run_start + 1
+        run_len = end_local - first_local + 1
+        if run_len < min_impulse_bars or first_local <= 0:
             continue
-        impulse_body = sum(abs(float(candles[j]["close"]) - float(candles[j]["open"]))
-                           for j in range(first_impulse, end + 1))
-        a = atr(candles, atr_period, end)
+
+        impulse_body = sum(
+            abs(float(window[j]["close"]) - float(window[j]["open"]))
+            for j in range(first_local, end_local + 1)
+        )
+        end_absolute = offset + end_local
+        a = atr(candles, atr_period, end_absolute)
         if not a or impulse_body <= impulse_body_atr * a:
             continue
-        # Require a close beyond a swing that was confirmed before the impulse.
+
         pivots = highs if side == "LONG" else lows
-        prior = [p for p in pivots if p[0] < first_impulse and p[2] < first_impulse]
+        prior = [p for p in pivots if p[0] < first_local and p[2] < first_local]
         if not prior:
             continue
         level = prior[-1][1]
-        close = float(candles[end]["close"])
+        close = float(window[end_local]["close"])
         if (side == "LONG" and close <= level) or (side == "SHORT" and close >= level):
             continue
-        ob_i = first_impulse - 1
-        ob = candles[ob_i]
-        ob_dir = 1 if float(ob["close"]) > float(ob["open"]) else -1 if float(ob["close"]) < float(ob["open"]) else 0
+
+        ob_local = first_local - 1
+        ob = window[ob_local]
+        ob_dir = (1 if float(ob["close"]) > float(ob["open"])
+                  else -1 if float(ob["close"]) < float(ob["open"]) else 0)
         if ob_dir != -direction:
             continue
         if zone == "body":
             low, high = sorted((float(ob["open"]), float(ob["close"])))
         else:
             low, high = float(ob["low"]), float(ob["high"])
+
         return {
-            "side": side, "index": ob_i, "time": int(ob["time"]),
+            "side": side, "index": offset + ob_local, "time": int(ob["time"]),
             "low": low, "high": high, "zone_type": zone,
-            "impulse_start_index": first_impulse, "impulse_end_index": end,
+            "impulse_start_index": offset + first_local,
+            "impulse_end_index": end_absolute,
             "impulse_body_sum": impulse_body, "atr_1h": a,
-            "broken_swing": level, "detected_at_index": end,
+            "broken_swing": level, "detected_at_index": end_absolute,
             "touched": False, "invalidated": False,
         }
     return None
