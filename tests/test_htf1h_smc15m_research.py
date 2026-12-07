@@ -69,7 +69,9 @@ class Htf1hSmcTests(unittest.TestCase):
         variant, status, waited = make_entry_variant(candidate, rows, "C_OB_limit", wait_bars=4)
         self.assertIsNone(variant)
         self.assertEqual(status, "cancelled_stop_touched")
-        self.assertEqual(waited, 1)
+        # Stop and limit are both touched in the first pending candle;
+        # conservative same-bar handling cancels immediately (offset 0).
+        self.assertEqual(waited, 0)
 
     def test_overlap_diagnostics_deduplicates_cost_rows_and_counts_pairs(self):
         trades = [
