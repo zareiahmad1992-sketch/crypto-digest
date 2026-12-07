@@ -1382,5 +1382,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T11:45:47.106270+00:00"
+  },
+  {
+    "key": "4e8d4162535b5cab27c2e95962b412e37ba8cbd506a49144db1f24c306777451",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11000",
+    "url": "https://t.me/rtmyashtrader/11000",
+    "published_text": "▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\n▶️\nلایو ترید در پلتفرم rtmroom شروع  شد\n✅\nپشتیبانی اتاق ترید\n@RTMYASHTRADER_BOOK",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T11:50:44.789753+00:00"
   }
 ]
