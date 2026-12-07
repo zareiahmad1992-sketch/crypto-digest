@@ -1242,5 +1242,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T09:10:45.955281+00:00"
+  },
+  {
+    "key": "4c8a74fe39c1db5152be5c62ce902dce38fbb6ce1af26269567b3179eb064deb",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7658",
+    "url": "https://t.me/drarashamini/7658",
+    "published_text": "خوب بریم یک نگاهی به صندوق رز بندازیم که بعد از اصلاحی که در دلار داشتیم شاهد اصلاح محدودی در قیمت طلا و صندوق طلای رز هستیم.  قیمت به نواحی مهمی حمایتی فیبو اصلاحی و همچنین حمایت داینامیک قدرتمند ما رسیده. اگه نگاهی به کندل ها و لگهای صعودی بندازیم و اون…",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-07T09:21:23.894843+00:00"
   }
 ]
