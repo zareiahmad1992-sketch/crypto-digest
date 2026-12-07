@@ -170,7 +170,9 @@ def simulate(candidate, rows, fee_rate, funding_records=None, funding_coverage_c
         "symbol": candidate["symbol"], "side": candidate["side"],
         "trigger_ms": candidate["trigger_ms"], "entry_ms": entry_ms,
         "close_ms": int(pos["close_ms"]), "r_net": float(pos["r_net"]),
-        "r_gross": float(pos["realized_r"]), "fee_r": float(pos["fee_r"]),
+        "r_gross": float(pos["realized_r"]),
+        "mfe_r": float(pos.get("mfe_r", 0.0)), "mae_r": float(pos.get("mae_r", 0.0)),
+        "fee_r": float(pos["fee_r"]),
         "fee_cost_r": float(pos.get("fee_cost_r", 0.0)),
         "slippage_cost_r": float(pos.get("slippage_cost_r", 0.0)),
         "funding_reserve_r": float(pos.get("funding_reserve_r", 0.0)),
@@ -531,7 +533,7 @@ def main():
         json.dump(report, handle, indent=2, ensure_ascii=False)
     os.makedirs(os.path.dirname(args.csv) or ".", exist_ok=True)
     with open(args.csv, "w", newline="", encoding="utf-8") as handle:
-        fields = ["symbol", "side", "trigger_ms", "entry_ms", "close_ms", "r_net", "r_gross", "fee_r",
+        fields = ["symbol", "side", "trigger_ms", "entry_ms", "close_ms", "r_net", "r_gross", "mfe_r", "mae_r", "fee_r",
                   "fee_cost_r", "slippage_cost_r", "funding_reserve_r", "funding_cost_r", "funding_source",
                   "exit_reason", "score", "confirmations", "available", "ratio", "rsi",
                   "vol_ratio", "ext_atr", "atr_pct", "stop_pct", "close_loc", "btc_trend",
