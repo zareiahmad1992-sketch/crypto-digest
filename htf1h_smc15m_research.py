@@ -338,7 +338,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         if eligible:
             # Keep the strategy's original 55h pre-roll even when an opt-in
             # snapshot download fetched additional earlier candles.
-            available[symbol] = strategy_rows_for_backtest(rows, start_ms)
+            available[symbol] = (
+                strategy_rows_for_backtest(rows, start_ms) if snapshot_enabled else rows
+            )
     missing = [s for s in COHORT if s not in available]
     if "btc_usdt" not in available:
         raise SystemExit("Insufficient XT BTC history")
