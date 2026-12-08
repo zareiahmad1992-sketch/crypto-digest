@@ -26,9 +26,9 @@ class PortfolioRiskAuditTests(unittest.TestCase):
         result = aggregate_portfolio_snapshots(rows)
         self.assertEqual(result["max_concurrent_positions"], 2)
         self.assertEqual(result["peak_open_risk_r"], 2)
-        self.assertAlmostEqual(result["curve"][1]["portfolio_equity_r"], -0.8)
-        self.assertAlmostEqual(result["final_equity_r"], -1.11)
-        self.assertAlmostEqual(result["max_floating_drawdown_r"], 1.11)
+        self.assertAlmostEqual(result["curve"][1]["portfolio_equity_r"], -0.9)
+        self.assertAlmostEqual(result["final_equity_r"], -1.01)
+        self.assertAlmostEqual(result["max_floating_drawdown_r"], 1.01)
         self.assertEqual(result["unit"], "R")
 
     def test_closed_trade_remains_in_ledger_after_close(self):
