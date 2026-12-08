@@ -18,7 +18,7 @@ def main():
     old=read(ad/"selected_30_samples.csv")
     impact=read(dd/"sample_selection_impact.csv")
     full=read(dd/"selected_1_5r_exit_candle_diagnostic.csv")
-    oldids={(x["strategy"],x["signal_id"]) for x in old}
+    oldids={(x["strategy"],x["sample_group"],x["signal_id"]) for x in old}
     byid={x["signal_id"]:x for x in full}
     if len(impact)!=30 or len({x["signal_id"] for x in impact})!=30: raise ValueError("corrected list must be 30 unique trades")
     rows=[]
@@ -27,13 +27,15 @@ def main():
         t=dict(byid[x["signal_id"]])
         if t["strategy"]!=x["strategy"] or t["symbol"]!=x["symbol"]: raise ValueError("identity mismatch")
         t["sample_group"]=x["sample_group"]
-        t["selection_status"]="retained" if (x["strategy"],x["signal_id"]) in oldids else "replaced"
+        t["selection_status"]="retained" if (x["strategy"],x["sample_group"],x["signal_id"]) in oldids else "replaced"
         rows.append(t)
     for method in audit.METHODS:
         subset=[x for x in rows if x["strategy"]==method]
         if len(subset)!=15 or len({x["signal_id"] for x in subset})!=15: raise ValueError(method+" count/uniqueness")
         for group in ("CLEAN_WIN","IMMEDIATE_STOP","NEAR_MISS"):
             if sum(x["sample_group"]==group for x in subset)!=5: raise ValueError(method+" "+group+" count")
+    counts={k:sum(x["selection_status"]==k for x in rows) for k in ("retained","replaced")}
+    if counts!={"retained":10,"replaced":20}: raise ValueError(f"retained/replaced gate failed: {counts}")
     fet=[x for x in rows if "fet" in x["symbol"].lower() and x["strategy"]=="ORDER_BLOCK" and x["side"]=="SHORT"]
     if not any(x["selection_status"]=="replaced" and x["sample_group"]=="IMMEDIATE_STOP" for x in fet):
         raise ValueError("FET short replaced IMMEDIATE_STOP validation failed")
@@ -66,7 +68,7 @@ def main():
     first=[m for m in m2 if lookup[m["trade_id"]]["strategy"]=="BREAKOUT_RETEST" and m["sample_group"]=="CLEAN_WIN"]
     if len(first)!=5: raise ValueError("first group must contain five charts")
     (out/"group_01_review.txt").write_text("\n".join(x["image_path"]+" | "+x["trade_id"] for x in first)+"\n")
-    summary={"locked_rows":30,"manifest_rows":30,"new_charts":30,"manifest_gate":"PASS","first_group":"BREAKOUT_RETEST / CLEAN_WIN","first_group_count":5,"labels_pending":True,"manual_labels_assigned":0,"holdout_used":False,"strategy_files_modified":False}
+    summary={"locked_rows":30,"manifest_rows":30,"new_charts":30,"manifest_gate":"PASS","first_group":"BREAKOUT_RETEST / CLEAN_WIN","first_group_count":5,"retained_count":counts["retained"],"replaced_count":counts["replaced"],"labels_pending":True,"manual_labels_assigned":0,"holdout_used":False,"strategy_files_modified":False}
     (out/"chart_lock_summary.json").write_text(json.dumps(summary,indent=2))
     print(json.dumps(summary,indent=2))
 if __name__=="__main__": main()
