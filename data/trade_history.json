@@ -3833,5 +3833,85 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796699772922-14-SEI",
+    "symbol": "sei_usdt",
+    "side": "LONG",
+    "open_ms": 1796699772922,
+    "close_ms": 1796707980000,
+    "open_time": "2026-12-08 06:46",
+    "close_time": "2026-12-08 09:03",
+    "entry": 0.03119,
+    "initial_sl": 0.03091917,
+    "tp1": 0.03151499,
+    "tp2": 0.03186707,
+    "tp3": 0.03227331,
+    "exit_price": 0.03151499,
+    "exit_reason": "TP1_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.03151499,
+        "frac": 0.5,
+        "r": 0.599988922940592
+      },
+      {
+        "name": "TP2",
+        "price": 0.03186707,
+        "frac": 0.25,
+        "r": 0.6249953845585784
+      },
+      {
+        "name": "TP1_STOP",
+        "price": 0.03151499,
+        "frac": 0.25,
+        "r": 0.299994461470296
+      }
+    ],
+    "r_gross": 1.525,
+    "fee_r": 0.3109,
+    "r_net": 1.214,
+    "pnl_usd": 2.43,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 18.38,
+    "hold_min": 136.8,
+    "mfe_r": 2.511,
+    "mae_r": 0.0,
+    "features": {
+      "rsi": 60.6,
+      "vol_ratio": 1.41,
+      "ext_atr": 1.48,
+      "atr_pct": 0.579,
+      "stop_pct": 0.868,
+      "close_loc": 0.86,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 0.0312895,
+      "bb_middle": 0.0309565,
+      "bb_lower": 0.0306235,
+      "macd_histogram": 3.385e-05,
+      "ichimoku_cloud": "above",
+      "fib_382": 0.0309207,
+      "fib_618": 0.0306493,
+      "order_blocks": [
+        {
+          "type": "bullish",
+          "low": 0.03084,
+          "high": 0.03095,
+          "index": 93
+        }
+      ],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 80,
+      "confirmation_count": 4,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
