@@ -153,18 +153,23 @@ def parse_xt_page(payload: Any):
     if not isinstance(payload, dict):
         return [], [], None, None, None, "PayloadRootNotDict"
     code = payload.get("returnCode")
-    if not is_success_return_code(code):
-        message = payload.get("msg") or payload.get("message") or ""
-        return [], [], None, None, code, f"XTNonSuccessReturnCode: returnCode={code!r}, msg={message}"
     result = payload.get("result")
     if not isinstance(result, dict):
-        return [], [], None, None, code, "MissingOrInvalidResultDict"
+        message = payload.get("msg") or payload.get("message") or ""
+        error = None if is_success_return_code(code) else f"XTNonSuccessReturnCode: returnCode={code!r}, msg={message}"
+        return [], [], None, None, code, error or "MissingOrInvalidResultDict"
     raw_items = result.get("items")
     prev = parse_flag(result.get("hasPrev"))
     nxt = parse_flag(result.get("hasNext"))
     if not isinstance(raw_items, list):
-        return [], [], prev, nxt, code, "ResultItemsNotList"
-    return raw_items, [row for row in raw_items if isinstance(row, dict)], prev, nxt, code, None
+        message = payload.get("msg") or payload.get("message") or ""
+        error = None if is_success_return_code(code) else f"XTNonSuccessReturnCode: returnCode={code!r}, msg={message}"
+        return [], [], prev, nxt, code, error or "ResultItemsNotList"
+    dict_rows = [row for row in raw_items if isinstance(row, dict)]
+    if not is_success_return_code(code):
+        message = payload.get("msg") or payload.get("message") or ""
+        return raw_items, dict_rows, prev, nxt, code, f"XTNonSuccessReturnCode: returnCode={code!r}, msg={message}"
+    return raw_items, dict_rows, prev, nxt, code, None
 
 
 def classify_order(timestamps: list[int]) -> str:
