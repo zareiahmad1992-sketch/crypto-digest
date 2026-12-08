@@ -1,0 +1,117 @@
+name: Issue 42 OOS cost and concurrency stress
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "portfolio_risk_stress.py"
+      - "tests/test_portfolio_risk_stress.py"
+      - ".github/workflows/issue42-portfolio-stress.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  stress-immutable-oos-artifacts:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-issue42-stress]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download immutable XT funding probe
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-funding-read-only-probe-3
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48110822612
+          path: input/funding
+
+      - name: Download baseline artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-1h-smc-15m-ichimoku-60
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48153261291
+          path: input/baseline
+
+      - name: Download controlled ablation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_on_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_on_ob_stop
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_ob_stop
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_sr_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_sr_stop
+
+      - name: Package source artifacts
+        run: |
+          for name in funding baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            zip -qr "input/${name}.zip" "input/${name}"
+          done
+          mkdir -p reports/issue42_stress
+
+      - name: Run 48 read-only stress scenarios
+        run: |
+          for variant in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            for cost in 1.0 1.5 2.0 3.0; do
+              for cap in none 1 2; do
+                args=()
+                if [ "$cap" != "none" ]; then args+=(--max-concurrent "$cap"); fi
+                python portfolio_risk_stress.py \
+                  --run-artifact "input/${variant}.zip" \
+                  --funding-artifact input/funding.zip \
+                  --cost-multiplier "$cost" "${args[@]}" \
+                  --out "reports/issue42_stress/${variant}_${cost}x_cap${cap}.json"
+              done
+            done
+          done
+
+      - name: Assert every source trade replay reconciles and Holdout stays untouched
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          files = sorted(Path("reports/issue42_stress").glob("*.json"))
+          assert len(files) == 48, len(files)
+          for path in files:
+              result = json.loads(path.read_text())
+              assert result["source_trade_terminal_checks_passed"] is True, path
+              assert result["holdout_accessed"] is False, path
+              assert result["live_trading_enabled"] is False, path
+              assert result["accepted_trade_count"] + len(result["skipped_setups"]) == len(result["source_trade_checks"]), path
+              assert result["portfolio"]["max_concurrent_positions"] <= (result["max_concurrent_positions_cap"] or 99), path
+              print(path.name, "PASS", result["portfolio"]["max_floating_drawdown_r"])
+          PY
+
+      - name: Upload stress curves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue42-oos-stress-${{ github.run_id }}
+          path: reports/issue42_stress/
+          if-no-files-found: error
+          retention-days: 30
