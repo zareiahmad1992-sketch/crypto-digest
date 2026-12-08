@@ -75,9 +75,10 @@ def resolve_stop_mode():
 def universe_history_requirement(days):
     """Describe the actual requested study window, not a hard-coded 360 days."""
     return (
-        f"Minimum {int(days)}-day candle history is required for a fully eligible "
-        "symbol; insufficient symbols remain explicitly reported and are not "
-        "replaced after results are observed."
+        f"Requested study window: {int(days)} days. Symbol eligibility requires "
+        "at least 90% candle coverage plus first/last-bar checks within the "
+        "10% window-edge tolerance; insufficient symbols remain explicitly "
+        "reported and are not replaced after results are observed."
     )
 
 
