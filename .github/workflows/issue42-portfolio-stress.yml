@@ -1,6 +1,14 @@
 name: Issue 42 OOS cost and concurrency stress
 
 on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "portfolio_risk_stress.py"
+      - "portfolio_risk_audit.py"
+      - "portfolio_risk_replay.py"
+      - "tests/test_portfolio_risk_stress.py"
+      - ".github/workflows/issue42-portfolio-stress.yml"
   push:
     branches: [main]
     paths:
@@ -14,6 +22,17 @@ permissions:
   actions: read
 
 jobs:
+  unit-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run portfolio stress unit tests
+        run: python -m unittest discover -s tests -p 'test_portfolio_risk_stress.py' -v
+
   stress-immutable-oos-artifacts:
     if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-issue42-stress]')
     runs-on: ubuntu-latest
