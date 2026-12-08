@@ -185,10 +185,30 @@ def extract_oos_trades(artifact_path):
                     "side": row["side"].upper(),
                     "entry_ms": int(row["entry_ms"]),
                     "close_ms": int(row["close_ms"]),
+                    "exit_reason": str(row["exit_reason"]),
                 })
         if len(trades) != len(selected):
             raise ValueError(f"OOS A_next_open trade mismatch: {len(trades)} vs {len(selected)}")
         return trades
+
+
+def trade_window(trade):
+    """Return the 1m interval needed to cover the complete observed trade.
+
+    TIME_EXIT close_ms is the closing boundary of the last included 15m bar.
+    For SL/TP exits, close_ms identifies the open time of the 15m exit bar,
+    so the entire 15m bar must be fetched.
+    """
+    start_ms = (int(trade["entry_ms"]) // INTERVAL_MS) * INTERVAL_MS
+    close_ms = int(trade["close_ms"])
+    if str(trade["exit_reason"]).upper() == "TIME_EXIT":
+        end_ms = close_ms
+    else:
+        end_ms = close_ms + 15 * INTERVAL_MS
+    end_ms = int(math.ceil(end_ms / INTERVAL_MS) * INTERVAL_MS)
+    if end_ms <= start_ms:
+        raise ValueError(f"invalid trade window for {trade.get('setup_id')}")
+    return start_ms, end_ms
 
 
 def sha256_file(path):
@@ -205,8 +225,7 @@ def run_probe(artifact_path, output_dir, opener=urllib.request.urlopen):
     trades = extract_oos_trades(artifact_path)
     results = []
     for trade in trades:
-        start_ms = (trade["entry_ms"] // INTERVAL_MS) * INTERVAL_MS
-        end_ms = ((trade["close_ms"] // INTERVAL_MS) + 1) * INTERVAL_MS
+        start_ms, end_ms = trade_window(trade)
         fetched = fetch_window(trade["symbol"], start_ms, end_ms, opener=opener)
         stem = "".join(ch if ch.isalnum() or ch in "-_" else "_" for ch in trade["setup_id"])
         csv_path = output_dir / f"{stem}_1m.csv"
@@ -230,6 +249,7 @@ def run_probe(artifact_path, output_dir, opener=urllib.request.urlopen):
             "expected_minute_count": fetched["expected_minute_count"],
             "observed_minute_count": fetched["observed_minute_count"],
             "missing_minute_count": fetched["missing_minute_count"],
+            "missing_timestamps_ms": fetched["missing_timestamps_ms"],
             "coverage_ratio": fetched["coverage_ratio"],
             "page_count": len(fetched["raw_pages"]),
             "normalized_csv": csv_path.name,
