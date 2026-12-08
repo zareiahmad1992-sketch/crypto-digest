@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 22,
+  "counter": 23,
   "cooldowns": {
     "btc_usdt": 1796735159373,
     "op_usdt": 1796731544542
@@ -25,7 +25,8 @@
     "bch_usdt": 1796714100000,
     "op_usdt": 1796715000000,
     "tao_usdt": 1796716800000,
-    "btc_usdt": 1796719500000
+    "btc_usdt": 1796719500000,
+    "hbar_usdt": 1796729400000
   },
   "outbox": [],
   "daily_loss_lock": {
