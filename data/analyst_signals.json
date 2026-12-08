@@ -2364,5 +2364,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T13:16:21.689248+00:00"
+  },
+  {
+    "key": "6bc47d3d00b41014326269cfae5c853ec408d97a31d612a65fd4b44850af1fd6",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3096",
+    "url": "https://t.me/vebinar1404/3096",
+    "published_text": "Btc\nLONG Market\nLev 10\nTp\n48491\n49527\n50448\n52135\n53319\nSl\n46024\nMOHAMMAD",
+    "extracted": {
+      "symbol": "BTC",
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": 46024.0,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 50,
+      "candidate": true,
+      "field_count": 3,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T14:10:59.480765+00:00"
+  },
+  {
+    "key": "abbc97b6ce6c53bb93a37562a2da5b6976c55719ec4da4062120a99cb5fd28c9",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7670",
+    "url": "https://t.me/drarashamini/7670",
+    "published_text": "🔹\nاحتمال افزایش نرخ بهره فدرال رزرو پیش از نشست چهارشنبه به ۹۸ درصد رسید\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T14:11:02.324757+00:00"
   }
 ]
