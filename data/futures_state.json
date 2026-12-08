@@ -2,9 +2,7 @@
   "BTC": "up",
   "TON": "up",
   "counter": 17,
-  "cooldowns": {
-    "sei_usdt": 1796711736255
-  },
+  "cooldowns": {},
   "last_signal": {
     "inj_usdt": 1796495400000,
     "stx_usdt": 1796498100000,
