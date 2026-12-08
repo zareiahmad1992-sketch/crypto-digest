@@ -1,0 +1,140 @@
+name: Issue 42 artifact-driven portfolio risk replay
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "portfolio_risk_replay.py"
+      - "portfolio_risk_audit.py"
+      - ".github/workflows/issue42-artifact-risk-replay.yml"
+      - "reports/issue42_artifact_replay_validation.json"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  replay-immutable-oos-artifacts:
+    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-issue42-risk-audit]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Download immutable XT funding probe artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-funding-read-only-probe-3
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48110822612
+          path: input/funding
+
+      - name: Download Run 60 baseline artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-1h-smc-15m-ichimoku-60
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48153261291
+          path: input/baseline
+
+      - name: Download controlled ablation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_on_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_on_ob_stop
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_ob_stop
+
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_sr_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_sr_stop
+
+      - name: Package downloaded artifact contents
+        run: |
+          for name in funding baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            zip -qr "input/${name}.zip" "input/${name}"
+          done
+          mkdir -p reports/issue42_replay
+
+      - name: Replay all four OOS portfolios at both cost scenarios
+        run: |
+          for variant in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            for cost in 1.0x 1.5x; do
+              python portfolio_risk_replay.py \
+                --run-artifact "input/${variant}.zip" \
+                --funding-artifact input/funding.zip \
+                --cost-scenario "${cost}" \
+                --out "reports/issue42_replay/${variant}_${cost}.json"
+            done
+          done
+
+      - name: Assert terminal reconciliation and frozen reference metrics
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+
+          expected = {
+              "baseline": {
+                  "trades": 2,
+                  "1.0x": (2.103137751512597, -1.3346975101852592),
+                  "1.5x": (2.1031377515125973, -1.507200904453146),
+              },
+              "trendline_on_ob_stop": {
+                  "trades": 2,
+                  "1.0x": (2.103137751512597, -1.3346975101852592),
+                  "1.5x": (2.1031377515125973, -1.507200904453146),
+              },
+              "trendline_off_ob_stop": {
+                  "trades": 5,
+                  "1.0x": (5.87655838614437, -4.78474917882502),
+                  "1.5x": (6.004973233268878, -5.182278407412787),
+              },
+              "trendline_off_sr_stop": {
+                  "trades": 5,
+                  "1.0x": (5.861102746950338, -4.778968262267852),
+                  "1.5x": (5.989517594074845, -5.173607032577034),
+              },
+          }
+          for variant, scenarios in expected.items():
+              for cost in ("1.0x", "1.5x"):
+                  path = Path(f"reports/issue42_replay/{variant}_{cost}.json")
+                  result = json.loads(path.read_text())
+                  assert result["trade_terminal_checks_passed"] is True, path
+                  assert result["trade_count"] == scenarios["trades"], path
+                  dd, final = scenarios[cost]
+                  actual = result["portfolio"]
+                  assert abs(actual["max_floating_drawdown_r"] - dd) < 1e-6, path
+                  assert abs(actual["final_equity_r"] - final) < 1e-6, path
+                  assert result["holdout_accessed"] is False, path
+                  assert result["live_trading_enabled"] is False, path
+                  print(variant, cost, "PASS", actual["max_floating_drawdown_r"], actual["final_equity_r"])
+          PY
+
+      - name: Upload reproducible risk curves
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue42-portfolio-risk-replay-${{ github.run_id }}
+          path: reports/issue42_replay/
+          if-no-files-found: error
+          retention-days: 30
