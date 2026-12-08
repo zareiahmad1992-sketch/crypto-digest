@@ -50,12 +50,7 @@ jobs:
       - name: Compile and run exit-candle diagnostic
         run: |
           python -m py_compile offline_exit_candle_diagnostic.py
-          python offline_exit_candle_diagnostic.py \\
-            --csv source-artifact/three_method_nonoverlap_trades.csv \\
-            --json source-artifact/three_method_nonoverlap.json \\
-            --audit-dir reports/offline_audit \\
-            --cache reports/xt_kline_cache \\
-            --out reports/exit_candle_diagnostic
+          python offline_exit_candle_diagnostic.py --csv source-artifact/three_method_nonoverlap_trades.csv --json source-artifact/three_method_nonoverlap.json --audit-dir reports/offline_audit --cache reports/xt_kline_cache --out reports/exit_candle_diagnostic
       - name: Upload MAE MFE tables and 30 charts
         if: always()
         uses: actions/upload-artifact@v4
