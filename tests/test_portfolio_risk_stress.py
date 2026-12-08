@@ -53,6 +53,11 @@ class PortfolioRiskStressTests(unittest.TestCase):
             with self.subTest(value=value), self.assertRaises(ValueError):
                 apply_stress([row(1, "A", opened=False)], value)
 
+    def test_concurrency_cap_must_be_positive_integer(self):
+        for value in (0, -1, 1.5, True):
+            with self.subTest(value=value), self.assertRaises(ValueError):
+                apply_stress([row(1, "A", opened=False)], 1.0, value)
+
 
 if __name__ == "__main__":
     unittest.main()
