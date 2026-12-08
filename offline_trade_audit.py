@@ -233,8 +233,8 @@ def make_chart(t, market, out_dir, group):
     rows15 = [x for x in all_rows if left <= x["time"] <= right]
     rows1h = [x for x in resample_complete_1h(rows15) if left <= x["time"] <= right]
     fig, (ax1, ax2) = plt.subplots(2, 1, figsize=(15, 10))
-    draw_candle_chart(ax1, rows1h, f'{t["symbol"]} 1H | {t["strategy"]} | {group}')
-    draw_candle_chart(ax2, rows15, f'{t["symbol"]} 15m | {t["side"]} | {t["exit_reason"]}')
+    draw_candle_chart(ax1, rows1h, f'{t["signal_id"]} | {t["symbol"]} {t["side"]} 1H | {t["strategy"]} | {group}')
+    draw_candle_chart(ax2, rows15, f'{t["signal_id"]} | {t["symbol"]} {t["side"]} 15m | {t["exit_reason"]}')
     for ax in (ax1, ax2):
         ax.axvline(mdates.date2num(datetime.fromtimestamp(entry/1000, timezone.utc)), linestyle="--", linewidth=1, label="Entry")
         ax.axvline(mdates.date2num(datetime.fromtimestamp(close/1000, timezone.utc)), linestyle="-.", linewidth=1, label="Exit")
