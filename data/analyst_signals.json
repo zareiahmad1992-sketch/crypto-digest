@@ -2084,5 +2084,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T08:15:47.387418+00:00"
+  },
+  {
+    "key": "d8d0ea2d3ee8960ba4b814c944f86673a43a0f9f916009c41e72721bf6b0a161",
+    "channel": "bitfa",
+    "post_id": "bitfa/26076",
+    "url": "https://t.me/bitfa/26076",
+    "published_text": "🧭\nسفر در بازار | قسمت ۶\n🚀\nحواست به این ۳ ارز باشه!\n🔹\nزتا (ZETA) از ویدیوی دیروز نزدیک ۸۰٪ رشد کرد\n🔹\nپایورس (PIEVERSE) و فایت (FIGHT) نزدیک نقطه‌ی ورود\n🔹\n۲ موقعیت شورت پشت ولتی با ۲۸ میلیون دلار سود\n🔹\nتحلیل بیت‌کوین قبل از نرخ بهره‌ی فردا\n▶️\nتماشا در یوتیوب:\nhttps://youtu.be/TSuynrpmo8E",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T08:31:09.020280+00:00"
   }
 ]
