@@ -109,6 +109,22 @@ class FundingProbeV14Tests(unittest.TestCase):
         self.assertEqual(result["prev_stop_reason"], "max_pages_reached")
         self.assertEqual(result["pages_fetched"], 2)
 
+    def test_record_declared_16_hour_interval_is_not_a_missing_settlement(self):
+        first = probe.parse_utc_ms("2026-07-19T16:00:00Z")
+        second = probe.parse_utc_ms("2026-07-20T08:00:00Z")
+        rows = [row(1, first, 28800), row(2, second, 57600)]
+        gaps = probe.find_time_gaps([first, second], 8 * 60 * 60 * 1000, rows)
+        self.assertEqual(gaps, [])
+
+    def test_16_hour_delta_is_gap_when_destination_record_declares_8_hours(self):
+        first = probe.parse_utc_ms("2026-07-19T16:00:00Z")
+        second = probe.parse_utc_ms("2026-07-20T08:00:00Z")
+        rows = [row(1, first, 28800), row(2, second, 28800)]
+        gaps = probe.find_time_gaps([first, second], 8 * 60 * 60 * 1000, rows)
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["expected_step_hours"], 8.0)
+        self.assertEqual(gaps[0]["expected_interval_source"], "record_collectionInternal")
+
     def test_16_hour_gap_is_detected_with_15_minute_tolerance(self):
         base = probe.parse_utc_ms("2026-07-19T16:00:00Z")
         gaps = probe.find_time_gaps(

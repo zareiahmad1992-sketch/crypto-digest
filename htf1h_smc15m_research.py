@@ -29,6 +29,25 @@ IV = bt.IV
 H1 = 3_600_000
 COST_MULTIPLIERS = (1.0, 1.5)
 MIN_NET_TP1_R = 1.1
+STRATEGY_PREROLL_MS = 220 * IV
+SNAPSHOT_MARGIN_H1 = 120
+SNAPSHOT_PREROLL_MS = (SNAPSHOT_MARGIN_H1 + 55) * H1
+
+
+def strategy_rows_for_backtest(rows, start_ms):
+    """Keep the exact historical 55h strategy warm-up window.
+
+    Snapshot-only extra pre-roll stays in downloaded memory and is not fed into
+    the strategy, preserving the original signal/backtest input window.
+    """
+    cutoff = int(start_ms) - STRATEGY_PREROLL_MS
+    return [row for row in rows if int(row["time"]) >= cutoff]
+
+
+def candle_snapshot_enabled():
+    return os.environ.get("CANDLE_SNAPSHOT_ENABLED", "false").strip().lower() in {
+        "1", "true", "yes", "on"
+    }
 
 
 def resample_1h(rows):
@@ -292,8 +311,11 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
     end_ms = fa.now_ms()
     start_ms = end_ms - int(days) * 86_400_000
 
+    snapshot_enabled = candle_snapshot_enabled()
+    download_preroll_ms = SNAPSHOT_PREROLL_MS if snapshot_enabled else STRATEGY_PREROLL_MS
+
     def download(symbol):
-        return symbol, bt.fetch_klines_range(symbol, start_ms - 220 * IV, end_ms)
+        return symbol, bt.fetch_klines_range(symbol, start_ms - download_preroll_ms, end_ms)
 
     with ThreadPoolExecutor(max_workers=5) as pool:
         downloaded = dict(pool.map(download, COHORT))
@@ -314,7 +336,11 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "eligible_90pct": eligible,
         }
         if eligible:
-            available[symbol] = rows
+            # Keep the strategy's original 55h pre-roll even when an opt-in
+            # snapshot download fetched additional earlier candles.
+            available[symbol] = (
+                strategy_rows_for_backtest(rows, start_ms) if snapshot_enabled else rows
+            )
     missing = [s for s in COHORT if s not in available]
     if "btc_usdt" not in available:
         raise SystemExit("Insufficient XT BTC history")
@@ -546,6 +572,29 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             })
             trades_by_cost[f"{multiplier:.1f}x"].append(trade)
 
+    candle_snapshot_results = []
+    if snapshot_enabled:
+        from candle_memory_snapshot import build_trade_snapshot
+
+        snapshot_dir = os.environ.get("CANDLE_SNAPSHOT_DIR", "reports/candle_snapshots")
+        run_id = os.environ.get("GITHUB_RUN_ID", "local")
+        backtest_commit = os.environ.get("GITHUB_SHA", "unknown")
+        snapshot_commit = os.environ.get("CANDLE_SNAPSHOT_COMMIT", backtest_commit)
+        for trade in trades_by_cost["1.0x"]:
+            candle_snapshot_results.append(build_trade_snapshot(
+                downloaded=downloaded,
+                available={},
+                symbol=trade["symbol"],
+                ob_time_1h_ms=int(trade["ob_time_1h"]),
+                trade_end_ms=int(trade["close_ms"]),
+                out_dir=snapshot_dir,
+                resample_1h_fn=resample_1h,
+                run_id=run_id,
+                backtest_commit=backtest_commit,
+                snapshot_commit=snapshot_commit,
+                setup_id=trade.get("setup_id"),
+            ))
+
     split_ms = start_ms + int((end_ms - start_ms) * 0.6)
     all_trades_for_csv = []
     variant_models = ("A_next_open", "B_delay_1bar", "C_OB_limit")
@@ -770,6 +819,14 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "symbols_downloaded": len(available),
         "symbols_missing_or_insufficient_history": missing,
         "history_coverage": history_coverage,
+        "candle_snapshot": {
+            "enabled": snapshot_enabled,
+            "trade_count": len(candle_snapshot_results),
+            "margin_1h_candles": SNAPSHOT_MARGIN_H1,
+            "download_preroll_hours": download_preroll_ms // H1,
+            "strategy_preroll_hours": STRATEGY_PREROLL_MS // H1,
+            "manifests": [item["manifest_file"] for item in candle_snapshot_results],
+        },
         "minimum_history_coverage_ratio": minimum_coverage,
         "cost_scenarios": list(COST_MULTIPLIERS),
         "entry_stream_identical_across_cost_scenarios": True,

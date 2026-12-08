@@ -212,19 +212,43 @@ def expected_interval_ms(rows: list[dict[str, Any]], unique_ts: list[int]) -> in
     return diffs[len(diffs) // 2] if diffs else 8 * 60 * 60 * 1000
 
 
-def find_time_gaps(unique_ts: list[int], expected_ms: int) -> list[dict[str, Any]]:
+def find_time_gaps(
+    unique_ts: list[int], expected_ms: int,
+    rows: list[dict[str, Any]] | None = None,
+) -> list[dict[str, Any]]:
+    """Detect gaps against the billing interval reported by the destination record.
+
+    XT records may change collectionInternal between settlements. A 16-hour
+    timestamp delta is not a missing 8-hour settlement when the destination
+    record itself declares a 16-hour collection interval. If that field is
+    absent, use the dataset-level expected interval as a conservative fallback.
+    """
     timestamps = sorted(set(unique_ts))
-    tolerance = min(900_000, max(60_000, expected_ms // 4))
+    intervals_by_timestamp: dict[int, list[int]] = {}
+    for row_item in rows or []:
+        timestamp = extract_ts(row_item)
+        interval = collection_interval_ms([row_item])
+        if timestamp is not None and interval is not None:
+            intervals_by_timestamp.setdefault(timestamp, []).append(interval)
+
     gaps = []
     for previous, current in zip(timestamps, timestamps[1:]):
         delta = current - previous
-        if delta > expected_ms + tolerance:
+        observed = sorted(intervals_by_timestamp.get(current, []))
+        row_interval_ms = observed[len(observed) // 2] if observed else None
+        step_ms = row_interval_ms or expected_ms
+        tolerance = min(900_000, max(60_000, step_ms // 4))
+        if delta > step_ms + tolerance:
             gaps.append({
                 "from_utc": iso_utc(previous),
                 "to_utc": iso_utc(current),
                 "gap_ms": delta,
                 "gap_hours": round(delta / 3_600_000, 3),
-                "expected_step_hours": round(expected_ms / 3_600_000, 3),
+                "expected_step_hours": round(step_ms / 3_600_000, 3),
+                "expected_interval_source": (
+                    "record_collectionInternal" if row_interval_ms
+                    else "dataset_median_fallback"
+                ),
             })
     return gaps
 
@@ -420,7 +444,7 @@ def probe_symbol(
     all_ts = sorted({ts for _, ts in all_records.values()})
     in_window = [ts for ts in all_ts if start_ms <= ts <= end_ms]
     expected_ms = expected_interval_ms(all_rows, all_ts)
-    gaps = find_time_gaps(all_ts, expected_ms)
+    gaps = find_time_gaps(all_ts, expected_ms, all_rows)
     earliest = all_ts[0] if all_ts else None
     latest = all_ts[-1] if all_ts else None
     coverage_start = bool(earliest is not None and earliest <= start_ms)
