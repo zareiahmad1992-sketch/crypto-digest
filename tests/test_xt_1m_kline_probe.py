@@ -56,16 +56,23 @@ class KlineProbeTests(unittest.TestCase):
 
         def opener(request, timeout=30):
             params = parse_qs(urlparse(request.full_url).query)
-            cursor = int(params["startTime"][0])
+            start_param = int(params["startTime"][0])
             end = int(params["endTime"][0])
             limit = int(params["limit"][0])
-            calls.append(cursor)
-            page = [x for x in bars if cursor <= x["t"] < end][:limit]
+            calls.append(end)
+            # Model XT's newest-first pages: startTime does not constrain
+            # the first page; endTime is the reliable backward cursor.
+            page = sorted(
+                [x for x in bars if start_param <= x["t"] <= end],
+                key=lambda x: x["t"], reverse=True
+            )[:limit]
             return FakeResponse({"returnCode": 0, "result": page})
 
         with patch.object(probe, "PAGE_LIMIT", 2):
             result = probe.fetch_window("xrp_usdt", start, start + 3 * probe.INTERVAL_MS, opener=opener)
         self.assertEqual(len(calls), 2)
+        self.assertGreater(calls[1], 0)
+        self.assertLess(calls[1], calls[0])
         self.assertEqual([x["timestamp_ms"] for x in result["rows"]],
                          [start, start + probe.INTERVAL_MS, start + 2 * probe.INTERVAL_MS])
         self.assertEqual(result["missing_minute_count"], 0)
