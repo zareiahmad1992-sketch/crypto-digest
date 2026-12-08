@@ -2424,5 +2424,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T14:16:24.667182+00:00"
+  },
+  {
+    "key": "db694bf90c79d8262331af0326751412530d9ae8218c93203535883902616756",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3098",
+    "url": "https://t.me/vebinar1404/3098",
+    "published_text": "",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T14:20:45.036085+00:00"
   }
 ]
