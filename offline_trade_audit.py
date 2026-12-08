@@ -149,7 +149,6 @@ def enrich(trade, rows):
     else:
         t["exit_price_in_last_candle_range"] = (
             float(last["low"]) - 1e-8 <= exit_px <= float(last["high"]) + 1e-8)
-        )
         t["exit_close_abs_error"] = None
     t["same_bar_tp_sl_conflict"] = (
         t["exit_reason"] == "SL" and mfe >= float(t["target_r"]))
