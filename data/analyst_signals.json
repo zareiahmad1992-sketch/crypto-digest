@@ -1824,5 +1824,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T04:41:18.312548+00:00"
+  },
+  {
+    "key": "c29ad3ebd72f89363d4ec6ac0138f77f6f6c83e9c9cacea3d9b65975b234bc1b",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7663",
+    "url": "https://t.me/drarashamini/7663",
+    "published_text": "اگه انتظار داشتید شاخص کل به راحتی بتونه محدوده 10 میلیون رو رد کنه سخت در اشتباهید. باز با این وضعیت بازار خوب داره معامله میشه.\n16 همت اوردر خرید و مثبت بودن بیشتر از 60 درصد از بازار میشه گفت وضعیت خوبیه.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T05:55:31.394818+00:00"
   }
 ]
