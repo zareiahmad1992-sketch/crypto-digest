@@ -18,7 +18,7 @@ OHLC CSVs, and hashes source archives and normalized CSVs.
 ## Scope and limits
 
 - Only OOS `A_next_open` trades at the original 1.0x source scenario are selected.
-- Requests cover each trade's entry minute through its exit minute.
+- Requests cover each trade's entry minute through the complete 15m exit candle for SL/TP exits. TIME_EXIT uses the prior 15m candle's close boundary.
 - Gaps are reported, not silently interpolated. An absent minute may be a no-trade
   interval; it still prevents claiming a complete minute-by-minute price path.
 - XT's Kline response contains OHLC and volume. The endpoint is not documented
