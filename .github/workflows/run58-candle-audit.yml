@@ -1,0 +1,62 @@
+name: Run 58 Read-Only Candle Audit
+run-name: Read-only OHLCV reconstruction for Run 58 baseline setups
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "audit_run58_candles.py"
+      - ".github/workflows/run58-candle-audit.yml"
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+concurrency:
+  group: run58-readonly-candle-audit
+  cancel-in-progress: false
+
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+
+      - name: Download immutable Run 58 report and trade log
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-1h-smc-15m-ichimoku-58
+          repository: ${{ github.repository }}
+          run-id: 48058049556
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          path: run58_artifact
+
+      - name: Reconstruct four baseline setups from historical OHLCV
+        run: |
+          python audit_run58_candles.py \
+            --csv run58_artifact/htf1h_smc15m_trades.csv \
+            --out reports/run58_candle_audit.json \
+            --candles-out reports/run58_15m_candles.csv \
+            --hourly-out reports/run58_1h_candles.csv
+
+      - name: Upload candle audit evidence
+        uses: actions/upload-artifact@v4
+        with:
+          name: run58-read-only-candle-audit
+          path: |
+            reports/run58_candle_audit.json
+            reports/run58_15m_candles.csv
+            reports/run58_1h_candles.csv
+          if-no-files-found: error
+          retention-days: 30
