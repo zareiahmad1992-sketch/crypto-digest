@@ -1,0 +1,54 @@
+name: XT Funding History Read-only Probe
+run-name: XT funding pagination audit (read-only)
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Space-separated XT symbols"
+        required: false
+        default: "BTC/USDT XRP/USDT LINK/USDT"
+      start_utc:
+        description: "Requested coverage start (UTC ISO-8601)"
+        required: false
+        default: "2025-12-13T00:00:00Z"
+      end_utc:
+        description: "Requested coverage end (UTC ISO-8601)"
+        required: false
+        default: "2026-12-08T08:00:00Z"
+      max_pages:
+        description: "Safety cap per direction and symbol"
+        required: false
+        default: "100"
+permissions:
+  contents: read
+concurrency:
+  group: xt-funding-read-only-probe
+  cancel-in-progress: false
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p "test_xt_funding_probe.py" -v
+      - name: Run public XT funding probe (GET only)
+        run: |
+          python xt_funding_probe.py \
+            --symbols ${{ inputs.symbols }} \
+            --start-utc "${{ inputs.start_utc }}" \
+            --end-utc "${{ inputs.end_utc }}" \
+            --max-pages "${{ inputs.max_pages }}" \
+            --raw-dir probe_artifacts/raw_pages \
+            --output probe_artifacts/xt_funding_probe.json
+      - name: Upload raw pages and summary
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-funding-read-only-probe-${{ github.run_number }}
+          path: probe_artifacts/
+          if-no-files-found: warn
+          retention-days: 30
