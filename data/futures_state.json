@@ -4,7 +4,8 @@
   "counter": 23,
   "cooldowns": {
     "etc_usdt": 1796737247861,
-    "render_usdt": 1796739935461
+    "render_usdt": 1796739935461,
+    "tao_usdt": 1796740565043
   },
   "last_signal": {
     "inj_usdt": 1796495400000,
