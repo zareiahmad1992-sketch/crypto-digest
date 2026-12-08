@@ -17,6 +17,11 @@ on:
         description: Historical days
         required: false
         default: "360"
+      candle_snapshot_enabled:
+        description: Save read-only in-memory 15m and derived 1H candle snapshots
+        required: false
+        type: boolean
+        default: false
 permissions:
   contents: read
 concurrency:
@@ -24,11 +29,15 @@ concurrency:
   cancel-in-progress: false
 jobs:
   backtest:
+    # Avoid surprise backtests on merge/push. Run manually, or deliberately
+    # opt in on a push commit whose message contains [run-backtest].
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-backtest]'))
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
       ACCOUNT_EQUITY_USD: "200"
       DAYS: ${{ github.event.inputs.days || '360' }}
+      CANDLE_SNAPSHOT_ENABLED: ${{ github.event.inputs.candle_snapshot_enabled || 'false' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -54,5 +63,6 @@ jobs:
           path: |
             reports/htf1h_smc15m_research.json
             reports/htf1h_smc15m_trades.csv
+            reports/candle_snapshots/**
           if-no-files-found: warn
           retention-days: 30
