@@ -60,3 +60,12 @@ Attach the Run #3 audit reference when submitting:
 - Audit report: `docs/audit_run3_funding_coverage.md`
 
 Do not merge archive data into the research dataset until the file passes `verify_archive_pre_2026_02_20.py`, its provenance is confirmed by XT, and any reported gaps or interval changes are reconciled. A clean validator result alone does not authenticate the source or prove completeness before the first supplied row.
+
+
+## Important distinction confirmed by XT's UI guide
+
+XT describes the market-wide Funding Rate History view separately from each user's personal funding-payment entries. The requested archive must be the **market-wide settled rate series**, not an account-specific fee ledger or transaction export. XT's guide mentions recent multi-day settlement windows but does not guarantee how far back the UI can display.
+
+Official guide: https://www.xt.com/en/blog/post/reading-the-funding-rate-history
+
+The public support form is available at https://xtsupport.zendesk.com/hc/en-us/requests/new. Submit the request while signed in and attach the Run #3 audit report or quote its artifact SHA-256. Do not treat a personal funding-fee export as a successful response to this request.

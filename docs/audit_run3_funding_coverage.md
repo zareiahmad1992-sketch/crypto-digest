@@ -35,3 +35,30 @@ The common earliest timestamp across all symbols, despite clean pagination and n
 Request XT's realized historical funding records for all 15 symbols for `2025-12-13T00:00:00Z` through `2026-02-20T00:00:00Z`, including `symbol`, `timestamp`, `fundingRate`, and `collectionInternal`, preferably as original CSV or JSON. Ask XT to confirm whether the archive is complete and whether any symbol's settlement interval changed during the period.
 
 The companion validator `verify_archive_pre_2026_02_20.py` checks schema, timestamps, required symbols, duplicates, numeric fields, requested-window bounds, overlaps at/after the Run #3 cutoff, and interval-aware gaps. It is a standalone audit utility and is not imported by or connected to the backtest engine.
+
+
+## Follow-up source review (2026-12-09)
+
+### CCXT is not an alternate historical archive
+
+The CCXT XT adapter exposes a `since` argument for `fetchFundingRateHistory`, but the current adapter implementation does not pass `since` to XT's funding-record request. It fetches a page using `symbol` and `limit`, parses the returned rows, sorts them, and then applies `filterBySymbolSinceLimit(..., since, limit)` locally. Its optional cursor pagination still calls the same XT funding-record endpoint. Therefore, the presence of CCXT's `since` parameter is not evidence of a server-side historical time-range query and cannot recover records that the XT endpoint does not return.
+
+- XT endpoint documentation: https://doc.xt.com/docs/futures/MarketData/get-funding-rate-records
+- CCXT adapter source reviewed at commit `5fe8da9f1d418b62e0641331cbfd5ac7af12b91b`: https://github.com/ccxt/ccxt/blob/5fe8da9f1d418b62e0641331cbfd5ac7af12b91b/js/src/xt.js
+- Relevant adapter behavior: cursor pagination is optional; without it, one page is fetched; `since` filtering is applied after response parsing and sorting.
+
+### What the official UI documentation establishes
+
+XT's guide published 2026-09-21 says the futures market page has a dedicated Funding Rate History view organized by contract and settlement window, with examples of recent multi-day periods. It separately identifies account-level funding payments as a different record from market-wide rates. The guide does not state a guaranteed lookback period, an oldest available timestamp, or a downloadable market-wide archive. The public BTC/USDT futures page currently renders a dynamic loading state to text-only inspection, so the actual oldest UI record remains unverified and must be checked in a signed-in browser session.
+
+- XT UI guide: https://www.xt.com/en/blog/post/reading-the-funding-rate-history
+- BTC/USDT market page: https://www.xt.com/en/futures/trade/btc_usdt
+- Official support request form: https://xtsupport.zendesk.com/hc/en-us/requests/new
+
+### Distinguish market-wide rates from personal funding ledger
+
+XT's UI guide explicitly distinguishes market-wide funding-rate history from a user's own funding payments. An account-level endpoint or export may help reconcile a specific account's realized fees, but it is not a substitute for the market-wide `fundingRate` series required for this backtest. Do not use account-ledger exports to fill the missing 69-day market-wide history.
+
+### Follow-up decision
+
+No newly verified public source in this review closes the pre-`2026-02-20T00:00:00Z` gap. Continue to request an XT-provided market-wide archive and perform the authenticated UI check. Keep `configured_reserve`, the backtest lock, Holdout, strategy logic, SL/TP, and live execution (`OFF`) unchanged.
