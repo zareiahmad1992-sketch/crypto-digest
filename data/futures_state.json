@@ -3,8 +3,6 @@
   "TON": "up",
   "counter": 22,
   "cooldowns": {
-    "sui_usdt": 1796725246647,
-    "dot_usdt": 1796725246647,
     "bch_usdt": 1796725895310,
     "btc_usdt": 1796735159373
   },
