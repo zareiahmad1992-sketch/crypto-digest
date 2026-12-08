@@ -1804,5 +1804,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-07T20:16:34.542123+00:00"
+  },
+  {
+    "key": "2a82565f610b37da3143e085b70935ccfe4d6648fcbcae370842b2e52daabc7c",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7662",
+    "url": "https://t.me/drarashamini/7662",
+    "published_text": "دلار حواله 199990\nچه نازی میکنه\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T04:41:18.312548+00:00"
   }
 ]
