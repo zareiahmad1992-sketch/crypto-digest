@@ -2064,5 +2064,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T08:06:06.790440+00:00"
+  },
+  {
+    "key": "235d6a1dbfef5d9f8511334b9437e1c187d5bb108bbc3f59fb1c01a7a03d6c02",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11001",
+    "url": "https://t.me/rtmyashtrader/11001",
+    "published_text": "دوستان تحلیل اماده هست اما برق ساعت 12 میره اینجا احتمالا نتونم بارگزاری کنم . ساعت 2 براتون قرار میدم",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T08:15:47.387418+00:00"
   }
 ]
