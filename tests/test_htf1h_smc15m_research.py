@@ -1,6 +1,6 @@
 import unittest
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest
 from strategy_experiments import simulate_custom
 
 
@@ -26,6 +26,17 @@ class Htf1hSmcTests(unittest.TestCase):
         self.assertIsNotNone(line)
         self.assertEqual(line["kind"], "falling_resistance")
         self.assertLess(line["projected_price"], 21.0)
+
+    def test_snapshot_extra_preroll_is_not_fed_into_strategy_rows(self):
+        start_ms = 1_800_000_000_000
+        rows = [
+            {"time": start_ms - 175 * 3_600_000 + i * 900_000,
+             "open": 1, "high": 1, "low": 1, "close": 1, "volume": 1}
+            for i in range(175 * 4 + 1)
+        ]
+        selected = strategy_rows_for_backtest(rows, start_ms)
+        self.assertEqual(selected[0]["time"], start_ms - 55 * 3_600_000)
+        self.assertEqual(len(selected), 55 * 4 + 1)
 
     def test_resample_only_complete_four_15m_bars(self):
         rows = []
