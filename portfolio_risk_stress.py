@@ -128,7 +128,7 @@ def main():
         "source_trade_checks": checks,
         "method": "Observed immutable OOS trades; scale recorded costs; chronological entry admission; 15m OHLC close marks",
     })
-    Path(args.out).write_text(json.dumps(result, indent=2, sort_keys=True) + "\\n", encoding="utf-8")
+    Path(args.out).write_text(json.dumps(result, indent=2, sort_keys=True) + "\n", encoding="utf-8")
     print(json.dumps({k: result[k] for k in (
         "cost_multiplier", "max_concurrent_positions_cap", "accepted_trade_count",
         "skipped_setups", "portfolio"
