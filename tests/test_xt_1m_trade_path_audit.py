@@ -28,6 +28,19 @@ class XT1mTradePathAuditTests(unittest.TestCase):
         self.assertAlmostEqual(result["replay_gross_r"],0.5075)
         self.assertTrue(result["passed"])
 
+
+    def test_tp1_and_new_break_even_stop_same_minute_is_ambiguous(self):
+        trade=self.trade("BE_STOP",900000)
+        trade.update({"r_gross":"0.5075"})
+        bars=[{"time":i*MINUTE_MS,"open":100.0,
+               "high":111.0 if i==1 else 101.0,
+               "low":100.1 if i==1 else 100.2,"close":100.5}
+              for i in range(15)]
+        result=replay_1m(trade,bars)
+        self.assertFalse(result["passed"])
+        self.assertEqual(result["same_minute_stop_target_conflicts"][0]["event"],
+            "target_and_post_TP1_break_even_stop_same_minute")
+
     def test_same_minute_stop_target_is_flagged(self):
         trade=self.trade()
         bars=[{"time":i*MINUTE_MS,"open":100.0,"high":111.0,"low":89.0,"close":100.0}
