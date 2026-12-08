@@ -2124,5 +2124,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T08:45:46.436986+00:00"
+  },
+  {
+    "key": "346c399f36cadc21450adb35adfb17b83204ef6dab94421abcd6c306a8d33f35",
+    "channel": "bitfa",
+    "post_id": "bitfa/26078",
+    "url": "https://t.me/bitfa/26078",
+    "published_text": "ارز #ITA از زمان تحلیل به حدود ۱۱۸٪ رشد رسید و ۲ برابر شد !  نقاط ورود و خروج دقیق برای فیوچرز\n👇🏻\nدر کانال سیگنال رایگان  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T08:55:46.933697+00:00"
   }
 ]
