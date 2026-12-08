@@ -112,6 +112,7 @@ class CandleMemorySnapshotTests(unittest.TestCase):
                 resample_1h_fn=resample_1h,
                 run_id="test",
                 backtest_commit="abc123",
+                setup_id="setup-A",
             )
             first_path = Path(first["timeframes"]["15m"]["csv_file"])
             first_bytes = first_path.read_bytes()
@@ -120,11 +121,12 @@ class CandleMemorySnapshotTests(unittest.TestCase):
                 available={"btc_usdt": self.rows},
                 symbol="BTC/USDT",
                 ob_time_1h_ms=ob_time,
-                trade_end_ms=ob_time + 3 * 3_600_000,
+                trade_end_ms=ob_time + 2 * 3_600_000,
                 out_dir=tmp,
                 resample_1h_fn=resample_1h,
                 run_id="test",
                 backtest_commit="abc123",
+                setup_id="setup-B",
             )
             self.assertNotEqual(first["snapshot_id"], second["snapshot_id"])
             self.assertTrue(first_path.exists())
