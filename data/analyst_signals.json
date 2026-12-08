@@ -2464,5 +2464,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T14:55:48.071159+00:00"
+  },
+  {
+    "key": "320f1cbab115ca9a44c6a51921aa8f512fff0ded3c721d7a8719ef098ce9486c",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11004",
+    "url": "https://t.me/rtmyashtrader/11004",
+    "published_text": "https://www.instagram.com/reel/DgsRUSfObEA/?avpt=dTVhY3FyM2dmYXpj\n👆\n👆\n👆\n👆\n👆\nپکیج ۲۰ ساعته رایگان",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T15:10:56.379176+00:00"
   }
 ]
