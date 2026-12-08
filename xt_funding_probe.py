@@ -303,8 +303,14 @@ def probe_symbol(
                 target[key] = (row, ts)
         return duplicate_count
 
+    primary_duplicate_count = 0
+    next_duplicate_count = 0
+    primary_valid_record_count = 0
     initial, has_prev, has_next, error = request("initial", None, None)
-    initial_duplicate_count = add_rows(primary, initial)
+    primary_valid_record_count += len(initial)
+    initial_duplicates = add_rows(primary, initial)
+    primary_duplicate_count += initial_duplicates
+    pages[-1]["duplicate_record_count"] = initial_duplicates
     prev_stop = "not_run"
     next_stop = "not_run"
     prev_pages = 0
@@ -340,7 +346,10 @@ def probe_symbol(
                 if not rows:
                     prev_stop = "empty_page"
                     break
-                add_rows(primary, rows)
+                primary_valid_record_count += len(rows)
+                page_duplicates = add_rows(primary, rows)
+                primary_duplicate_count += page_duplicates
+                pages[-1]["duplicate_record_count"] = page_duplicates
                 if pflag is False:
                     prev_stop = "has_prev_false"
                     break
@@ -357,7 +366,7 @@ def probe_symbol(
     primary_ts = sorted({ts for _, ts in primary.values()})
     primary_covers_start = bool(primary_ts and primary_ts[0] <= start_ms)
     primary_covers_end = bool(primary_ts and primary_ts[-1] >= end_ms)
-    if error:
+    if errors:
         next_stop = "not_run_due_to_error"
     elif primary_covers_start and primary_covers_end:
         next_stop = "not_needed_primary_coverage_complete"
@@ -387,7 +396,9 @@ def probe_symbol(
                 if not rows:
                     next_stop = "empty_page"
                     break
-                add_rows(exploratory_next, rows)
+                page_duplicates = add_rows(exploratory_next, rows)
+                next_duplicate_count += page_duplicates
+                pages[-1]["duplicate_record_count"] = page_duplicates
                 if nflag is False:
                     next_stop = "has_next_false"
                     break
@@ -407,26 +418,16 @@ def probe_symbol(
     gaps = find_time_gaps(primary_ts, expected_ms)
     earliest = primary_ts[0] if primary_ts else None
     latest = primary_ts[-1] if primary_ts else None
-    duplicate_count = initial_duplicate_count + sum(
-        int(page.get("duplicate_record_count", 0)) for page in []
-    )
-    # Recompute duplicates against the page trace without conflating NEXT exploration.
-    primary_keys_seen: set[str] = set()
-    primary_valid_count = 0
-    primary_duplicate_count = 0
-    for phase in ("initial", "prev"):
-        for page in pages:
-            if page["phase"] != phase:
-                continue
-            # Per-page raw rows are represented in the primary map; page-level duplicate
-            # count is derived during insertion below in the final implementation/tests.
     coverage_start = bool(earliest is not None and earliest <= start_ms)
     coverage_end = bool(latest is not None and latest >= end_ms)
     return {
         "symbol": symbol, "xt_symbol": xt_symbol,
         "primary_raw_item_count": sum(p["raw_item_count"] for p in pages if p["phase"] in {"initial", "prev"}),
         "exploratory_next_raw_item_count": sum(p["raw_item_count"] for p in pages if p["phase"] == "next_probe"),
+        "primary_valid_record_count": primary_valid_record_count,
+        "primary_duplicate_record_count": primary_duplicate_count,
         "primary_unique_record_count": len(primary),
+        "exploratory_next_duplicate_record_count": next_duplicate_count,
         "exploratory_next_unique_record_count": len(exploratory_next),
         "in_requested_window_unique_count": len(in_window),
         "pages_fetched": len(pages), "prev_pages": prev_pages, "next_pages": next_pages,
