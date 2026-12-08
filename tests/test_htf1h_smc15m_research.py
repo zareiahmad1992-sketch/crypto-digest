@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled, resolve_end_ms
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled, resolve_end_ms, trendline_filter_enabled, resolve_stop_mode, structural_stop_for_mode
 from strategy_experiments import simulate_custom
 
 
@@ -35,6 +35,34 @@ class Htf1hSmcTests(unittest.TestCase):
     def test_backtest_end_timestamp_defaults_to_exchange_clock(self):
         with patch.dict("os.environ", {}, clear=True), patch("htf1h_smc15m_research.fa.now_ms", return_value=123456):
             self.assertEqual(resolve_end_ms(), 123456)
+
+
+    def test_ablation_defaults_preserve_frozen_baseline(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertTrue(trendline_filter_enabled())
+            self.assertEqual(resolve_stop_mode(), "sr")
+
+    def test_trendline_filter_can_be_disabled_for_isolated_ablation(self):
+        with patch.dict("os.environ", {"TRENDLINE_FILTER_ENABLED": "false"}):
+            self.assertFalse(trendline_filter_enabled())
+        with patch.dict("os.environ", {"TRENDLINE_FILTER_ENABLED": "true"}):
+            self.assertTrue(trendline_filter_enabled())
+
+    def test_stop_mode_is_validated(self):
+        with patch.dict("os.environ", {"STOP_MODE": "ob"}):
+            self.assertEqual(resolve_stop_mode(), "ob")
+        with patch.dict("os.environ", {"STOP_MODE": "invalid"}):
+            with self.assertRaises(ValueError):
+                resolve_stop_mode()
+
+    def test_ob_only_stop_ignores_confirmed_sr(self):
+        ob = {"low": 100.0, "high": 105.0}
+        sr_stop, _ = structural_stop_for_mode(103.0, ob, "LONG", 4.0,
+                                               support=98.0, mode="sr")
+        ob_stop, _ = structural_stop_for_mode(103.0, ob, "LONG", 4.0,
+                                               support=98.0, mode="ob")
+        self.assertAlmostEqual(sr_stop, 97.0)
+        self.assertAlmostEqual(ob_stop, 99.0)
 
     def test_candle_snapshot_is_disabled_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
