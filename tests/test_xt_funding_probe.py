@@ -56,7 +56,7 @@ class FundingProbeTests(unittest.TestCase):
         self.assertEqual(mocked.call_args_list[1].args[1]["direction"],"NEXT")
         self.assertEqual(mocked.call_args_list[1].args[1]["id"],21)
         self.assertEqual(result["direction_state"]["NEXT"]["last_cursor"],23)
-        self.assertFalse(result["direction_state"]["NEXT"]["has_more")
+        self.assertFalse(result["direction_state"]["NEXT"]["has_more"]
 
     def test_http_error_not_empty_success(self):
         start=p.parse_utc_ms("2025-12-13T00:00:00Z"); end=p.parse_utc_ms("2026-12-08T08:00:00Z")
