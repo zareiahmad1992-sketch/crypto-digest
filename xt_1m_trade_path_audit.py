@@ -136,6 +136,10 @@ def replay_1m(trade,candles):
                 remaining,exit_time=0.0,c["time"]; break
             tightened_hit=lo<=stop if side=="LONG" else hi>=stop
             if tightened_hit:
+                if target_hits:
+                    conflicts.append({"timestamp_ms":c["time"],
+                        "event":"target_and_post_TP1_break_even_stop_same_minute",
+                        "target_stages":target_hits})
                 realized+=remaining*sign*(stop-entry)/risk
                 remaining,exit_time=0.0,c["time"]; break
         if exit_time is not None: break
@@ -180,9 +184,10 @@ def audit(run_zip,probe_zip,variant):
                 diffs.extend(abs(one15[c["time"]][k]-c[k]) for k in ("open","high","low","close"))
             maximum=max(diffs,default=0.0)
             candle_results.append({"setup_id":sid,"complete_15m_bars_compared":compared,
-                "max_ohlc_abs_diff":maximum,"passed":maximum<=TOL})
+                "max_ohlc_abs_diff":maximum,"passed":compared>0 and maximum<=TOL})
+        selected_setup_ids={t["setup_id"] for t in trades}
         missing={sid:x["manifest"]["missing_timestamps_ms"] for sid,x in windows.items()
-                 if x["manifest"]["missing_minute_count"]}
+                 if sid in selected_setup_ids and x["manifest"]["missing_minute_count"]}
         return {"schema_version":"issue42_xt_1m_trade_path_audit_v1","variant":variant,
             "holdout_accessed":False,"live_trading_enabled":False,
             "price_basis":"XT public traded-price Kline OHLC; not historical mark price",
