@@ -143,8 +143,15 @@ def probe_symbol(symbol,start_ms,end_ms,*,base_url=BASE_URL,page_limit=100,max_p
     ordered=sorted(by_id.values(),key=lambda x:(x["time_ms"],x["id"]))
     in_window=[r for r in ordered if start_ms<=r["time_ms"]<=end_ms]
     earliest=ordered[0]["time_ms"] if ordered else None; latest=ordered[-1]["time_ms"] if ordered else None
-    complete=bool(ordered and earliest<=start_ms+28_800_000 and latest>=end_ms-28_800_000 and not errors and all(not s.get("stalled") and not s.get("max_pages_reached") and not s.get("has_more") for s in states.values()))
-    return {"symbol":symbol,"xt_symbol":xt_symbol,"raw_record_count":sum(p["raw_record_count"] for p in pages),"valid_record_count":len(ordered),"in_requested_window_count":len(in_window),"pages_fetched":len(pages),"error_count":len(errors),"errors":errors,"earliest_record_utc":iso_utc(earliest),"latest_record_utc":iso_utc(latest),"earliest_in_window_utc":iso_utc(in_window[0]["time_ms"] if in_window else None),"latest_in_window_utc":iso_utc(in_window[-1]["time_ms"] if in_window else None),"covers_requested_start":bool(earliest is not None and earliest<=start_ms+28_800_000),"covers_requested_end":bool(latest is not None and latest>=end_ms-28_800_000),"coverage_complete":complete,"direction_state":states,"http_status_counts":status_counts,"stop_reason":"error" if errors else "requested_window_covered" if complete else "max_pages_or_stalled" if any(s.get("stalled") or s.get("max_pages_reached") for s in states.values()) else "history_boundary_or_incomplete_coverage","pages":pages}
+    intervals=[]
+    for row in ordered:
+        try:
+            value=int(row.get("collection_interval_seconds") or 0)*1000
+            if 0<value<=86_400_000: intervals.append(value)
+        except (TypeError,ValueError): pass
+    coverage_tolerance=max(intervals,default=28_800_000)
+    complete=bool(ordered and earliest<=start_ms+coverage_tolerance and latest>=end_ms-coverage_tolerance and not errors and all(not s.get("stalled") and not s.get("max_pages_reached") and not s.get("has_more") for s in states.values()))
+    return {"symbol":symbol,"xt_symbol":xt_symbol,"raw_record_count":sum(p["raw_record_count"] for p in pages),"valid_record_count":len(ordered),"in_requested_window_count":len(in_window),"pages_fetched":len(pages),"error_count":len(errors),"errors":errors,"earliest_record_utc":iso_utc(earliest),"latest_record_utc":iso_utc(latest),"earliest_in_window_utc":iso_utc(in_window[0]["time_ms"] if in_window else None),"latest_in_window_utc":iso_utc(in_window[-1]["time_ms"] if in_window else None),"coverage_tolerance_ms":coverage_tolerance,"covers_requested_start":bool(earliest is not None and earliest<=start_ms+coverage_tolerance),"covers_requested_end":bool(latest is not None and latest>=end_ms-coverage_tolerance),"coverage_complete":complete,"direction_state":states,"http_status_counts":status_counts,"stop_reason":"error" if errors else "requested_window_covered" if complete else "max_pages_or_stalled" if any(s.get("stalled") or s.get("max_pages_reached") for s in states.values()) else "history_boundary_or_incomplete_coverage","pages":pages}
 
 def main():
     p=argparse.ArgumentParser(description="Read-only XT funding history probe; no strategy/backtest execution.")
