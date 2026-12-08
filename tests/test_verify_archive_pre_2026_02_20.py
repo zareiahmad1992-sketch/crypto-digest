@@ -1,7 +1,7 @@
 import csv
 import tempfile
 import unittest
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timedelta
 from pathlib import Path
 
 from verify_archive_pre_2026_02_20 import (
@@ -76,8 +76,7 @@ class FundingArchiveValidatorTests(unittest.TestCase):
             r for r in rows
             if not (
                 r["symbol"] == "BTC_USDT"
-                and r["timestamp"] == DEFAULT_START
-                    .replace("T00:00:00", "T08:00:00")
+                and r["timestamp"] == "2025-12-13T08:00:00Z"
             )
         ]
         result = validate_archive_csv(self.write_csv(rows))
