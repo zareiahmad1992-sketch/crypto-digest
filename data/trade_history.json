@@ -4322,5 +4322,72 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796724966244-22-ETC",
+    "symbol": "etc_usdt",
+    "side": "LONG",
+    "open_ms": 1796724966244,
+    "close_ms": 1796733540000,
+    "open_time": "2026-12-08 13:46",
+    "close_time": "2026-12-08 16:09",
+    "entry": 4.807,
+    "initial_sl": 4.771,
+    "tp1": 4.8502,
+    "tp2": 4.897,
+    "tp3": 4.951,
+    "exit_price": 4.8142105,
+    "exit_reason": "BE_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 4.8502,
+        "frac": 0.5,
+        "r": 0.5999999999999877
+      },
+      {
+        "name": "BE_STOP",
+        "price": 4.8142105,
+        "frac": 0.5,
+        "r": 0.10014583333332287
+      }
+    ],
+    "r_gross": 0.7001,
+    "fee_r": 0.3605,
+    "r_net": 0.3396,
+    "pnl_usd": 0.68,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 20.64,
+    "hold_min": 142.9,
+    "mfe_r": 1.389,
+    "mae_r": -0.5,
+    "features": {
+      "rsi": 60.6,
+      "vol_ratio": 1.87,
+      "ext_atr": 1.4,
+      "atr_pct": 0.462,
+      "stop_pct": 0.749,
+      "close_loc": 1.0,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 4.81119709,
+      "bb_middle": 4.77,
+      "bb_lower": 4.72880291,
+      "macd_histogram": 0.00340623,
+      "ichimoku_cloud": "above",
+      "fib_382": 4.766216,
+      "fib_618": 4.739784,
+      "order_blocks": [],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 85,
+      "confirmation_count": 5,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
