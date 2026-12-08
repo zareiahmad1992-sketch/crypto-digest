@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 01:31",
     "open_ms": 1796680879210,
-    "last_check_ms": 1796728560000,
-    "last_price": 1.104,
+    "last_check_ms": 1796728860000,
+    "last_price": 1.107,
     "remaining": 0.25,
     "realized_r": 1.2249995283735022,
     "legs": [
@@ -91,8 +91,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:51",
     "open_ms": 1796718070225,
-    "last_check_ms": 1796728560000,
-    "last_price": 155.76,
+    "last_check_ms": 1796728860000,
+    "last_price": 155.74,
     "remaining": 0.5,
     "realized_r": 0.599999999999985,
     "legs": [
@@ -103,7 +103,7 @@
         "r": 0.599999999999985
       }
     ],
-    "mfe_r": 1.8889532074513233,
+    "mfe_r": 2.144932847713413,
     "mae_r": -0.47665174393633636,
     "warned_flip": false,
     "features": {
@@ -152,12 +152,12 @@
     "be_applied": false,
     "open_time": "2026-12-08 13:46",
     "open_ms": 1796724966244,
-    "last_check_ms": 1796728560000,
-    "last_price": 4.823,
+    "last_check_ms": 1796728860000,
+    "last_price": 4.831,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.4999999999999877,
+    "mfe_r": 0.91666666666664,
     "mae_r": -0.5000000000000123,
     "warned_flip": false,
     "features": {
