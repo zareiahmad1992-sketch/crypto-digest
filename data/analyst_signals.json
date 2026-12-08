@@ -1984,5 +1984,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T07:35:38.585003+00:00"
+  },
+  {
+    "key": "5e9468bb2178e2f1c774dfdd3adad79c837a767cb9f9ea646d2fa6ff71c2a73e",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11067",
+    "url": "https://t.me/hamyar_crypto/11067",
+    "published_text": "🤩\nبنیان‌گذار بایننس در ریزش بازار بیت‌کوین خریده است\n!\nچانگ‌پنگ ژائو (CZ) اعلام کرد که طی یک ماه گذشته تقریباً هر روز به‌صورت پله‌ای (DCA) بیت‌کوین خریده است.\nاو تأکید کرد که هیچ فروشی انجام نداده، از اهرم استفاده نکرده و تمام خریدهایش در بازار اسپات بوده است.\nCZ همچنین اعلام کرد که موجودی استیبل‌کوین‌هایش تمام شده است.\n❗️\nاین رفتار نشان‌دهنده دیدگاه مثبت بلندمدت او نسبت به بیت‌کوین است؛ اما لزوماً به معنای پایان ریزش بازار نیست.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T07:38:26.649490+00:00"
   }
 ]
