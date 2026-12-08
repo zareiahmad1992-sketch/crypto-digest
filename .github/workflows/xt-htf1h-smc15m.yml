@@ -22,6 +22,17 @@ on:
         required: false
         type: boolean
         default: false
+      trendline_filter_enabled:
+        description: Keep the frozen 1H trendline filter enabled
+        required: false
+        type: boolean
+        default: true
+      stop_mode:
+        description: S/R structural stop (baseline) or OB-only stop (ablation)
+        required: false
+        type: choice
+        options: [sr, ob]
+        default: sr
 permissions:
   contents: read
 concurrency:
@@ -39,6 +50,8 @@ jobs:
       DAYS: ${{ github.event.inputs.days || (contains(github.event.head_commit.message, '[run-backtest-292]') && '292' || '360') }}
       CANDLE_SNAPSHOT_ENABLED: ${{ github.event.inputs.candle_snapshot_enabled || (contains(github.event.head_commit.message, '[snapshot-candles]') && 'true' || 'false') }}
       BACKTEST_END_MS: ${{ contains(github.event.head_commit.message, '[run-backtest-292]') && '1796774400000' || '' }}
+      TRENDLINE_FILTER_ENABLED: ${{ github.event.inputs.trendline_filter_enabled || (contains(github.event.head_commit.message, '[trendline-off]') && 'false' || 'true') }}
+      STOP_MODE: ${{ github.event.inputs.stop_mode || (contains(github.event.head_commit.message, '[stop-ob]') && 'ob' || 'sr') }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
