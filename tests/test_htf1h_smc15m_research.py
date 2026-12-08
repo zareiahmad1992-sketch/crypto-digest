@@ -1,7 +1,7 @@
 import unittest
 from unittest.mock import patch
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled, resolve_end_ms
 from strategy_experiments import simulate_custom
 
 
@@ -27,6 +27,14 @@ class Htf1hSmcTests(unittest.TestCase):
         self.assertIsNotNone(line)
         self.assertEqual(line["kind"], "falling_resistance")
         self.assertLess(line["projected_price"], 21.0)
+
+    def test_fixed_backtest_end_timestamp_is_respected(self):
+        with patch.dict("os.environ", {"BACKTEST_END_MS": "1796774400000"}):
+            self.assertEqual(resolve_end_ms(), 1796774400000)
+
+    def test_backtest_end_timestamp_defaults_to_exchange_clock(self):
+        with patch.dict("os.environ", {}, clear=True), patch("htf1h_smc15m_research.fa.now_ms", return_value=123456):
+            self.assertEqual(resolve_end_ms(), 123456)
 
     def test_candle_snapshot_is_disabled_by_default(self):
         with patch.dict("os.environ", {}, clear=True):
