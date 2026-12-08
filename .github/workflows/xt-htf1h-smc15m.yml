@@ -36,8 +36,9 @@ jobs:
     timeout-minutes: 75
     env:
       ACCOUNT_EQUITY_USD: "200"
-      DAYS: ${{ github.event.inputs.days || '360' }}
-      CANDLE_SNAPSHOT_ENABLED: ${{ github.event.inputs.candle_snapshot_enabled || 'false' }}
+      DAYS: ${{ github.event.inputs.days || (contains(github.event.head_commit.message, '[run-backtest-292]') && '292' || '360') }}
+      CANDLE_SNAPSHOT_ENABLED: ${{ github.event.inputs.candle_snapshot_enabled || (contains(github.event.head_commit.message, '[snapshot-candles]') && 'true' || 'false') }}
+      BACKTEST_END_MS: ${{ contains(github.event.head_commit.message, '[run-backtest-292]') && '1796774400000' || '' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
