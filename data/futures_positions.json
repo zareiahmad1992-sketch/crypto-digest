@@ -4,7 +4,7 @@
     "symbol": "render_usdt",
     "side": "LONG",
     "entry": 1.081,
-    "sl": 1.0826215,
+    "sl": 1.09435802,
     "initial_sl": 1.06986831,
     "tp1": 1.09435802,
     "tp2": 1.10882922,
@@ -13,23 +13,29 @@
     "margin": 16.0,
     "leverage": 10,
     "notional": 160.03,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-08 01:31",
     "open_ms": 1796680879210,
-    "last_check_ms": 1796721660000,
-    "last_price": 1.106,
-    "remaining": 0.5,
-    "realized_r": 0.5999996406655256,
+    "last_check_ms": 1796721960000,
+    "last_price": 1.11,
+    "remaining": 0.25,
+    "realized_r": 1.2249995283735022,
     "legs": [
       {
         "name": "TP1",
         "price": 1.09435802,
         "frac": 0.5,
         "r": 0.5999996406655256
+      },
+      {
+        "name": "TP2",
+        "price": 1.10882922,
+        "frac": 0.25,
+        "r": 0.6249998877079768
       }
     ],
-    "mfe_r": 2.4255077171570596,
+    "mfe_r": 2.6051749554649892,
     "mae_r": -0.9881698106936029,
     "warned_flip": false,
     "features": {
@@ -85,8 +91,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:06",
     "open_ms": 1796715360055,
-    "last_check_ms": 1796721660000,
-    "last_price": 191.64,
+    "last_check_ms": 1796721960000,
+    "last_price": 192.66,
     "remaining": 0.25,
     "realized_r": 1.2249999971949386,
     "legs": [
@@ -103,7 +109,7 @@
         "r": 0.6249999984416326
       }
     ],
-    "mfe_r": 3.147890736799765,
+    "mfe_r": 3.9769391882737732,
     "mae_r": -0.049867576028519094,
     "warned_flip": false,
     "features": {
@@ -152,8 +158,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:16",
     "open_ms": 1796715972053,
-    "last_check_ms": 1796721660000,
-    "last_price": 0.06492,
+    "last_check_ms": 1796721960000,
+    "last_price": 0.06522,
     "remaining": 0.5,
     "realized_r": 0.6000019352091978,
     "legs": [
@@ -200,7 +206,7 @@
     "symbol": "tao_usdt",
     "side": "LONG",
     "entry": 153.8,
-    "sl": 152.6670974,
+    "sl": 154.0307,
     "initial_sl": 152.6670974,
     "tp1": 155.15948312,
     "tp2": 156.6322565,
@@ -209,16 +215,23 @@
     "margin": 20.91,
     "leverage": 10,
     "notional": 209.07,
-    "stage": "OPEN",
-    "be_applied": false,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-08 11:51",
     "open_ms": 1796718070225,
-    "last_check_ms": 1796721660000,
-    "last_price": 154.89,
-    "remaining": 1.0,
-    "realized_r": 0.0,
-    "legs": [],
-    "mfe_r": 1.0945336342241212,
+    "last_check_ms": 1796721960000,
+    "last_price": 155.4,
+    "remaining": 0.5,
+    "realized_r": 0.599999999999985,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 155.15948312,
+        "frac": 0.5,
+        "r": 0.599999999999985
+      }
+    ],
+    "mfe_r": 1.491743420837735,
     "mae_r": -0.47665174393633636,
     "warned_flip": false,
     "features": {
@@ -267,12 +280,12 @@
     "be_applied": false,
     "open_time": "2026-12-08 12:36",
     "open_ms": 1796720783116,
-    "last_check_ms": 1796721660000,
-    "last_price": 47888.6,
+    "last_check_ms": 1796721960000,
+    "last_price": 47957.2,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.44340456572042597,
+    "mfe_r": 0.5946328465244055,
     "mae_r": -0.23238835994743684,
     "warned_flip": false,
     "features": {
