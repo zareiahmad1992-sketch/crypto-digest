@@ -50,6 +50,12 @@ def candle_snapshot_enabled():
     }
 
 
+def resolve_end_ms():
+    """Use a fixed UTC cutoff when supplied; otherwise use current exchange time."""
+    configured = os.environ.get("BACKTEST_END_MS", "").strip()
+    return int(configured) if configured else fa.now_ms()
+
+
 def resample_1h(rows):
     """Build only complete 1H bars from four consecutive closed 15m bars."""
     buckets = {}
@@ -308,7 +314,7 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
 def run(days=360, out="reports/htf1h_smc15m_research.json",
         csv_path="reports/htf1h_smc15m_trades.csv"):
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
-    end_ms = fa.now_ms()
+    end_ms = resolve_end_ms()
     start_ms = end_ms - int(days) * 86_400_000
 
     snapshot_enabled = candle_snapshot_enabled()
