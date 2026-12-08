@@ -1,0 +1,56 @@
+name: Offline MAE MFE and Chart Audit
+on:
+  push:
+    branches:
+      - research/offline-trade-audit-20261208
+    paths:
+      - "offline_trade_audit.py"
+      - ".github/workflows/offline-trade-audit.yml"
+  workflow_dispatch:
+permissions:
+  actions: read
+  contents: read
+concurrency:
+  group: offline-trade-audit-run6
+  cancel-in-progress: false
+jobs:
+  audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install audit dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3 matplotlib
+      - name: Download immutable Run #6 source artifact
+        uses: actions/download-artifact@v4
+        with:
+          repository: ${{ github.repository }}
+          run-id: 47933293612
+          name: xt-three-methods-nonoverlap-6
+          path: source-artifact
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+      - name: Verify source files
+        run: |
+          test -s source-artifact/three_method_nonoverlap_trades.csv
+          test -s source-artifact/three_method_nonoverlap.json
+      - name: Compile and run offline audit
+        run: |
+          python -m py_compile offline_trade_audit.py
+          python offline_trade_audit.py \
+            --csv source-artifact/three_method_nonoverlap_trades.csv \
+            --json source-artifact/three_method_nonoverlap.json \
+            --out reports/offline_audit \
+            --cache reports/xt_kline_cache
+      - name: Upload MAE MFE tables and 30 charts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: run6-offline-visual-audit
+          path: reports/offline_audit/
+          if-no-files-found: warn
+          retention-days: 30
