@@ -1,3 +1,4 @@
+# Manual research run trigger; no strategy or workflow behavior changed.
 name: XT 1H SMC + 15m Ichimoku BOS Research
 run-name: Large-cap 15-symbol 1H/15m SMC trendline and Fibonacci research
 on:
