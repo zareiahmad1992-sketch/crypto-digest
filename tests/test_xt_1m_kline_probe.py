@@ -77,6 +77,22 @@ class KlineProbeTests(unittest.TestCase):
                          [start, start + probe.INTERVAL_MS, start + 2 * probe.INTERVAL_MS])
         self.assertEqual(result["missing_minute_count"], 0)
 
+    def test_trade_window_includes_full_exit_bar_except_time_exit(self):
+        entry = 1_786_804_200_000
+        close = entry + 60 * probe.INTERVAL_MS
+        start, end = probe.trade_window({
+            "setup_id": "xrp_usdt:1", "entry_ms": entry,
+            "close_ms": close, "exit_reason": "SL"
+        })
+        self.assertEqual(start, entry)
+        self.assertEqual(end, close + 15 * probe.INTERVAL_MS)
+        start, end = probe.trade_window({
+            "setup_id": "xrp_usdt:1", "entry_ms": entry,
+            "close_ms": close, "exit_reason": "TIME_EXIT"
+        })
+        self.assertEqual(start, entry)
+        self.assertEqual(end, close)
+
     def test_extract_oos_trades_selects_only_a_next_open_1x(self):
         report = {"split": {"holdout_accessed": False}, "oos_trade_forensics_1x": [
             {"symbol": "xrp_usdt", "side": "LONG", "entry_ms": 1000}
@@ -95,6 +111,7 @@ class KlineProbeTests(unittest.TestCase):
             trades = probe.extract_oos_trades(archive_path)
         self.assertEqual(len(trades), 1)
         self.assertEqual(trades[0]["setup_id"], "xrp_usdt:1000")
+        self.assertEqual(trades[0]["exit_reason"], "TIME_EXIT")
 
     def test_extract_rejects_holdout_access(self):
         report = {"split": {"holdout_accessed": True}, "oos_trade_forensics_1x": []}
