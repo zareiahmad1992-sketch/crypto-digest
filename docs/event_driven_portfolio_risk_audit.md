@@ -22,7 +22,7 @@ Required fields:
 - `open_risk_r`: current positive risk to active stop in R units.
 - `is_open`: whether the position remains open after this event.
 
-Every value is cumulative for that setup, not an increment. A closed terminal
+Every value is cumulative for that setup, not an increment. Each timestamp row replaces the prior state for that setup; it must therefore carry forward cumulative costs and realized PnL, not just the latest interval's increment. A closed terminal
 row must have zero `unrealized_r` and `open_risk_r`.
 The latest state for each setup is carried forward when other positions emit
 events, so overlapping trades are combined on one chronological portfolio
