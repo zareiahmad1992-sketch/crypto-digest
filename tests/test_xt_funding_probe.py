@@ -41,6 +41,15 @@ class FundingProbeV14Tests(unittest.TestCase):
         self.assertEqual(len(raw), 3)
         self.assertEqual(len(dictionaries), 2)
 
+    def test_non_success_xt_code_still_preserves_raw_items_for_audit(self):
+        raw, dictionaries, _, _, code, error = probe.parse_xt_page(
+            payload([row(7, 1760000000000)], return_code=1001)
+        )
+        self.assertEqual(len(raw), 1)
+        self.assertEqual(len(dictionaries), 1)
+        self.assertEqual(code, 1001)
+        self.assertIn("XTNonSuccessReturnCode", error)
+
     def test_collection_internal_28800_is_eight_hours_in_seconds(self):
         interval = probe.collection_interval_ms([row(1, 1760000000000, 28800)])
         self.assertEqual(interval, 28_800_000)
