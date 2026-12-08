@@ -2524,5 +2524,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T16:36:06.947724+00:00"
+  },
+  {
+    "key": "43f544e43fdb7bd1a46faefac395103f66056563ce802291b3729fdd5bcd74f3",
+    "channel": "bitfa",
+    "post_id": "bitfa/26084",
+    "url": "https://t.me/bitfa/26084",
+    "published_text": "شرکت Anthropic استفاده از هوش مصنوعی Claude برای یافتن راه‌های جدید شکستن سیستم‌های رمزنگاری، حتی سیستم‌های مقاوم در برابر کامپیوترهای کوانتومی را ممنوع کرد!\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T19:21:17.260007+00:00"
   }
 ]
