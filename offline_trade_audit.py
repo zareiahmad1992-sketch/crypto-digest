@@ -225,6 +225,8 @@ def make_chart(t, market, out_dir, group):
     import matplotlib
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
+    import matplotlib.dates as mdates
+    from datetime import datetime, timezone
     entry, close = int(t["entry_ms"]), int(t["close_ms"])
     all_rows = market[t["symbol"]]
     left, right = entry - 72*HOUR, close + 4*HOUR
