@@ -42,8 +42,8 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: issue42-xt-1m-kline-probe-48165244182
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 48165244182
           path: input/probe
       - name: Package 1m probe
@@ -52,46 +52,46 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xt-1h-smc-15m-ichimoku-60
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 48153261291
           path: input/baseline
       - name: Download controlled ablation source artifacts
         uses: actions/download-artifact@v4
         with:
           name: xt-smc-ablation-trendline_on_ob_stop
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 48155101221
           path: input/trendline_on_ob_stop
       - uses: actions/download-artifact@v4
         with:
           name: xt-smc-ablation-trendline_off_ob_stop
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 48155101221
           path: input/trendline_off_ob_stop
       - uses: actions/download-artifact@v4
         with:
           name: xt-smc-ablation-trendline_off_sr_stop
-          github-token: \${{ github.token }}
-          repository: \${{ github.repository }}
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
           run-id: 48155101221
           path: input/trendline_off_sr_stop
       - name: Package source artifacts
         run: |
           mkdir -p reports/issue42_1m_trade_path
           for name in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
-            zip -qr "input/\${name}.zip" "input/\${name}"
+            zip -qr "input/${name}.zip" "input/${name}"
           done
       - name: Replay all immutable OOS variants
         run: |
           for variant in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
             python xt_1m_trade_path_audit.py \\
-              --run-artifact "input/\${variant}.zip" \\
+              --run-artifact "input/${variant}.zip" \\
               --probe-artifact input/probe.zip \\
-              --variant "\${variant}" \\
-              --out "reports/issue42_1m_trade_path/\${variant}.json"
+              --variant "${variant}" \\
+              --out "reports/issue42_1m_trade_path/${variant}.json"
           done
       - name: Enforce audit contract
         run: |
@@ -117,7 +117,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: issue42-xt-1m-trade-path-audit-\${{ github.run_id }}
+          name: issue42-xt-1m-trade-path-audit-${{ github.run_id }}
           path: reports/issue42_1m_trade_path/
           if-no-files-found: error
           retention-days: 30
