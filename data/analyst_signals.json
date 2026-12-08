@@ -2184,5 +2184,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T09:01:27.293619+00:00"
+  },
+  {
+    "key": "ad2758764708a7d6d11d4e6929162bd129cd69e79073f6187951cef3336c83bb",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11002",
+    "url": "https://t.me/rtmyashtrader/11002",
+    "published_text": "https://youtu.be/0sCIJTPK-ew\n👆\n👆\n👆\n👆\n👆\n👆\n👆\n👆\nبرق نرفت و تونستم براتون بارگزرای کنم\nنظرات و پیشنهادات در کامنت برام بنویسید",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T09:26:42.973997+00:00"
   }
 ]
