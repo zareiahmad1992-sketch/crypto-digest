@@ -87,10 +87,10 @@ jobs:
       - name: Replay all immutable OOS variants
         run: |
           for variant in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
-            python xt_1m_trade_path_audit.py \\
-              --run-artifact "input/${variant}.zip" \\
-              --probe-artifact input/probe.zip \\
-              --variant "${variant}" \\
+            python xt_1m_trade_path_audit.py \
+              --run-artifact "input/${variant}.zip" \
+              --probe-artifact input/probe.zip \
+              --variant "${variant}" \
               --out "reports/issue42_1m_trade_path/${variant}.json"
           done
       - name: Enforce audit contract
