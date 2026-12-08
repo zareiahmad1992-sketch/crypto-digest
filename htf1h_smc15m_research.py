@@ -56,6 +56,33 @@ def resolve_end_ms():
     return int(configured) if configured else fa.now_ms()
 
 
+
+
+def trendline_filter_enabled():
+    """Keep the frozen trendline gate on unless an isolated ablation opts out."""
+    value = os.environ.get("TRENDLINE_FILTER_ENABLED", "true").strip().lower()
+    return value not in {"0", "false", "no", "off"}
+
+
+def resolve_stop_mode():
+    """Return the selected research stop mode; production baseline remains S/R."""
+    value = os.environ.get("STOP_MODE", "sr").strip().lower()
+    if value not in {"sr", "ob"}:
+        raise ValueError("STOP_MODE must be 'sr' or 'ob'")
+    return value
+
+
+def structural_stop_for_mode(entry, ob, side, atr_1h, support=None, resistance=None, mode=None):
+    """Calculate either the frozen OB+S/R stop or the isolated OB-only stop."""
+    selected = resolve_stop_mode() if mode is None else str(mode).strip().lower()
+    if selected not in {"sr", "ob"}:
+        raise ValueError("stop mode must be 'sr' or 'ob'")
+    if selected == "ob":
+        support = resistance = None
+    return structural_stop(entry, ob, side, atr_1h, buffer_atr=0.25,
+                           support=support, resistance=resistance)
+
+
 def resample_1h(rows):
     """Build only complete 1H bars from four consecutive closed 15m bars."""
     buckets = {}
@@ -229,7 +256,7 @@ def overlap_diagnostics(trades):
     }
 
 
-def make_entry_variant(candidate, rows, model, wait_bars=4):
+def make_entry_variant(candidate, rows, model, wait_bars=4, stop_mode="sr"):
     """Create a causal execution variant from one already-approved signal setup."""
     times = [int(r["time"]) for r in rows]
     start = bisect.bisect_left(times, int(candidate["entry_ms"]))
@@ -243,9 +270,10 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         bar = rows[idx]
         wait_bar = rows[start]
         ob = candidate["ob"]
-        pending_stop, _ = structural_stop(
-            candidate["entry"], ob, side, candidate["atr_1h"], buffer_atr=0.25,
-            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h")
+        pending_stop, _ = structural_stop_for_mode(
+            candidate["entry"], ob, side, candidate["atr_1h"],
+            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h"),
+            mode=stop_mode,
         )
         # The first candle is the waiting period; only its range can invalidate
         # the delayed entry before the next candle opens.
@@ -276,9 +304,10 @@ def make_entry_variant(candidate, rows, model, wait_bars=4):
         if idx >= len(rows):
             break
         bar = rows[idx]
-        pending_stop, _ = structural_stop(
-            limit_price, ob, side, candidate["atr_1h"], buffer_atr=0.25,
-            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h")
+        pending_stop, _ = structural_stop_for_mode(
+            limit_price, ob, side, candidate["atr_1h"],
+            support=candidate.get("support_1h"), resistance=candidate.get("resistance_1h"),
+            mode=stop_mode,
         )
         opened = float(bar["open"])
         # A stop-level touch before or in the same candle as a limit touch cancels
@@ -318,6 +347,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
     start_ms = end_ms - int(days) * 86_400_000
 
     snapshot_enabled = candle_snapshot_enabled()
+    use_trendline_filter = trendline_filter_enabled()
+    selected_stop_mode = resolve_stop_mode()
     download_preroll_ms = SNAPSHOT_PREROLL_MS if snapshot_enabled else STRATEGY_PREROLL_MS
 
     def download(symbol):
@@ -395,9 +426,9 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 continue
             counts["closed_1h_regime"] += 1
             counts["valid_1h_ob"] += 1
-            if (not state.get("trendline_1h")
-                    or (state["side"] == "LONG" and state.get("support_1h") is None)
-                    or (state["side"] == "SHORT" and state.get("resistance_1h") is None)):
+            if ((use_trendline_filter and not state.get("trendline_1h"))
+                    or (selected_stop_mode == "sr" and state["side"] == "LONG" and state.get("support_1h") is None)
+                    or (selected_stop_mode == "sr" and state["side"] == "SHORT" and state.get("resistance_1h") is None)):
                 rejects["no_1h_trendline_or_sr"] += 1
                 continue
             counts["trendline_sr_pass"] += 1
@@ -468,9 +499,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             counts["prior_15m_ob_touch"] += 1
             counts["entry_distance_pass"] += 1
 
-            stop, stop_pct = structural_stop(
-                entry, state["ob"], side, state["atr_1h"], buffer_atr=0.25,
-                support=state["support_1h"], resistance=state["resistance_1h"]
+            stop, stop_pct = structural_stop_for_mode(
+                entry, state["ob"], side, state["atr_1h"],
+                support=state["support_1h"], resistance=state["resistance_1h"],
+                mode=selected_stop_mode,
             )
             if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
                 rejects["invalid_stop"] += 1
@@ -616,7 +648,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         fee = fee_for_symbol(symbol, fees, fa.TAKER_FEE)
         funding_diag = funding_diagnostics["per_symbol"].get(symbol, {})
         for model in ("B_delay_1bar", "C_OB_limit"):
-            variant, status, wait_bars = make_entry_variant(candidate, rows, model, wait_bars=4)
+            variant, status, wait_bars = make_entry_variant(candidate, rows, model, wait_bars=4, stop_mode=selected_stop_mode)
             if status != "filled" or variant is None:
                 if status == "cancelled_ob_invalidated":
                     variant_stats[model]["cancelled_ob_invalidated"] += 1
@@ -627,9 +659,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 continue
             variant_stats[model]["filled"] += 1
             variant_stats[model]["wait_bars"].append(wait_bars)
-            new_stop, new_stop_pct = structural_stop(
-                variant["entry"], variant["ob"], variant["side"], variant["atr_1h"], buffer_atr=0.25,
-                support=variant.get("support_1h"), resistance=variant.get("resistance_1h")
+            new_stop, new_stop_pct = structural_stop_for_mode(
+                variant["entry"], variant["ob"], variant["side"], variant["atr_1h"],
+                support=variant.get("support_1h"), resistance=variant.get("resistance_1h"),
+                mode=selected_stop_mode,
             )
             if not stop_distance_ok(new_stop_pct, 0.008, 0.035):
                 variant_stats[model]["rejected_stop_distance"] += 1
@@ -887,6 +920,11 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "unfilled": "Unfilled/cancelled limits are counted separately and excluded from trade expectancy.",
         },
         "diagnostic_version": "v4_largecap_trendline_sr_stops",
+        "experiment_configuration": {
+            "trendline_filter_enabled": use_trendline_filter,
+            "stop_mode": selected_stop_mode,
+            "baseline_configuration": {"trendline_filter_enabled": True, "stop_mode": "sr"},
+        },
         "mae_mfe_definition": "Positive initial-risk R magnitudes; LONG adverse=low/favorable=high; SHORT adverse=high/favorable=low; entry-to-close candles only.",
         "definitions": {
             "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
