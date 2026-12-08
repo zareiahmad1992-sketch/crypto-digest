@@ -44,6 +44,19 @@ class Htf1hSmcTests(unittest.TestCase):
         self.assertEqual(last_completed_hour_open_ms(14 * hour + 30 * 60_000), 13 * hour)
         self.assertEqual(last_completed_hour_open_ms(15 * hour), 14 * hour)
 
+    def test_report_metadata_tracks_actual_history_window_and_ablation(self):
+        from htf1h_smc15m_research import (
+            universe_history_requirement, trendline_definition, selected_stop_definition,
+        )
+        self.assertIn("292-day", universe_history_requirement(292))
+        self.assertNotIn("360-day", universe_history_requirement(292))
+        self.assertIn("DISABLED", trendline_definition(False))
+        self.assertIn("rising support", trendline_definition(True))
+        self.assertIn("OB-only", selected_stop_definition("ob"))
+        self.assertIn("confirmed 1H swing support", selected_stop_definition("sr"))
+        with self.assertRaises(ValueError):
+            selected_stop_definition("unknown")
+
     def test_ablation_defaults_preserve_frozen_baseline(self):
         with patch.dict("os.environ", {}, clear=True):
             self.assertTrue(trendline_filter_enabled())
