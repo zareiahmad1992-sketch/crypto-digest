@@ -98,5 +98,41 @@ class CandleMemorySnapshotTests(unittest.TestCase):
                 )
 
 
+    def test_same_symbol_trades_do_not_overwrite_prior_snapshot(self):
+        ob_time = self.start + 120 * 3_600_000
+        with tempfile.TemporaryDirectory() as tmp:
+            first = build_trade_snapshot(
+                downloaded={"btc_usdt": self.rows},
+                available={"btc_usdt": self.rows},
+                symbol="BTC/USDT",
+                ob_time_1h_ms=ob_time,
+                trade_end_ms=ob_time + 2 * 3_600_000,
+                out_dir=tmp,
+                resample_1h_fn=resample_1h,
+                run_id="test",
+                backtest_commit="abc123",
+            )
+            first_path = Path(first["timeframes"]["15m"]["csv_file"])
+            first_bytes = first_path.read_bytes()
+            second = build_trade_snapshot(
+                downloaded={"btc_usdt": self.rows},
+                available={"btc_usdt": self.rows},
+                symbol="BTC/USDT",
+                ob_time_1h_ms=ob_time,
+                trade_end_ms=ob_time + 3 * 3_600_000,
+                out_dir=tmp,
+                resample_1h_fn=resample_1h,
+                run_id="test",
+                backtest_commit="abc123",
+            )
+            self.assertNotEqual(first["snapshot_id"], second["snapshot_id"])
+            self.assertTrue(first_path.exists())
+            self.assertEqual(first_path.read_bytes(), first_bytes)
+            manifest_path = Path(first["manifest_file"])
+            self.assertTrue(manifest_path.exists())
+            import json
+            manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+            self.assertEqual(manifest["manifest_file"], str(manifest_path))
+
 if __name__ == "__main__":
     unittest.main()
