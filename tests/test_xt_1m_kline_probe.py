@@ -98,10 +98,10 @@ class KlineProbeTests(unittest.TestCase):
             {"symbol": "xrp_usdt", "side": "LONG", "entry_ms": 1000}
         ]}
         csv_text = (
-            "symbol,side,entry_ms,close_ms,entry_model,cost_scenario,setup_id\n"
-            "xrp_usdt,LONG,1000,70000,A_next_open,1.0x,xrp_usdt:1000\n"
-            "xrp_usdt,LONG,1000,70000,C_OB_limit,1.0x,xrp_usdt:1000\n"
-            "xrp_usdt,LONG,1000,70000,A_next_open,1.5x,xrp_usdt:1000\n"
+            "symbol,side,entry_ms,close_ms,exit_reason,entry_model,cost_scenario,setup_id\n"
+            "xrp_usdt,LONG,1000,70000,TIME_EXIT,A_next_open,1.0x,xrp_usdt:1000\n"
+            "xrp_usdt,LONG,1000,70000,TIME_EXIT,C_OB_limit,1.0x,xrp_usdt:1000\n"
+            "xrp_usdt,LONG,1000,70000,TIME_EXIT,A_next_open,1.5x,xrp_usdt:1000\n"
         )
         with tempfile.TemporaryDirectory() as directory:
             archive_path = Path(directory) / "source.zip"
