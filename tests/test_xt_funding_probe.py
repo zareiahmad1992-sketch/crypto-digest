@@ -109,6 +109,45 @@ class FundingProbeV14Tests(unittest.TestCase):
         self.assertEqual(result["prev_stop_reason"], "max_pages_reached")
         self.assertEqual(result["pages_fetched"], 2)
 
+    def test_16_hour_gap_is_detected_with_15_minute_tolerance(self):
+        base = probe.parse_utc_ms("2026-07-19T16:00:00Z")
+        gaps = probe.find_time_gaps(
+            [base, base + 16 * 60 * 60 * 1000],
+            8 * 60 * 60 * 1000,
+        )
+        self.assertEqual(len(gaps), 1)
+        self.assertEqual(gaps[0]["from_utc"], "2026-07-19T16:00:00Z")
+        self.assertEqual(gaps[0]["to_utc"], "2026-07-20T08:00:00Z")
+        self.assertEqual(gaps[0]["gap_hours"], 16.0)
+
+    def test_next_history_is_included_in_overall_coverage_and_gap_audit(self):
+        start = probe.parse_utc_ms("2025-12-13T00:00:00Z")
+        end = probe.parse_utc_ms("2026-12-08T08:00:00Z")
+        t = probe.parse_utc_ms("2026-07-20T08:00:00Z")
+        replies = [
+            (200, {}, "{}", payload(
+                [row(100, t + 8 * 60 * 60 * 1000), row(99, t)],
+                False, True
+            ), None),
+            (200, {}, "{}", payload(
+                [row(98, t - 16 * 60 * 60 * 1000)],
+                True, False
+            ), None),
+        ]
+        with tempfile.TemporaryDirectory() as directory, patch.object(
+            probe, "http_get_raw", side_effect=replies
+        ):
+            result = probe.probe_symbol(
+                "BTC/USDT", start, end, raw_dir=Path(directory), sleep_sec=0
+            )
+        self.assertEqual(result["primary_earliest_record_utc"], "2026-07-20T08:00:00Z")
+        self.assertEqual(result["earliest_record_utc"], "2026-07-19T16:00:00Z")
+        self.assertEqual(result["time_gap_count"], 1)
+        self.assertEqual(
+            result["time_gaps"][0]["to_utc"], "2026-07-20T08:00:00Z"
+        )
+        self.assertEqual(result["next_stop_reason"], "has_next_false")
+
     def test_raw_response_is_saved_verbatim(self):
         with tempfile.TemporaryDirectory() as directory:
             raw = '{ "returnCode": 0 }\n'
