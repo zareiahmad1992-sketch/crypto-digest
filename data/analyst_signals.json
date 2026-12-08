@@ -2144,5 +2144,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T08:55:46.933697+00:00"
+  },
+  {
+    "key": "17a5bdb4c488b8144cbf3c393caae6188f8e8d7689e30452120f7779fd23f55c",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7667",
+    "url": "https://t.me/drarashamini/7667",
+    "published_text": "📣\n📣\nویس مهم راجب وضعیت دلار، طلا و بررسی صندوق رز ترنج\nحتما این ویس رو کامل گوش بدید و برای دوستان بفرستید.\nتاریخ 17 آذر ماه\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T09:01:24.402641+00:00"
+  },
+  {
+    "key": "1bae5d6f1fc4e1e8f919565be5defbe24d89b32b66a16f9cd94388dc58b556a7",
+    "channel": "bitfa",
+    "post_id": "bitfa/26079",
+    "url": "https://t.me/bitfa/26079",
+    "published_text": "آپدیت تحلیل #دامیننس BTC:  دامیننس بیت‌کوین مطابق تحلیل قبلی، پس از برخورد به محدوده مقاومتی ۶۱٪ وارد روند نزولی شده و اکنون به ۵۷.۱٪ رسیده است.   در صورت ادامه فشار نزولی، همچنان محدوده‌های ۵۴.۸٪ و ۴۹.۵٪ اهداف بعدی دامیننس خواهند بود؛ اتفاقی که می‌تواند به…",
+    "extracted": {
+      "symbol": "BTC",
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 30,
+      "candidate": false,
+      "field_count": 2,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T09:01:27.293619+00:00"
   }
 ]
