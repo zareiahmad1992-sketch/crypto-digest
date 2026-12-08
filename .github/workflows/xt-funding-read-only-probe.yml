@@ -36,12 +36,18 @@ jobs:
       - name: Unit tests
         run: python -m unittest discover -s tests -p "test_xt_funding_probe.py" -v
       - name: Run public XT funding probe (GET only)
+        env:
+          SYMBOLS_INPUT: ${{ inputs.symbols }}
+          START_UTC: ${{ inputs.start_utc }}
+          END_UTC: ${{ inputs.end_utc }}
+          MAX_PAGES: ${{ inputs.max_pages }}
         run: |
+          read -r -a SYMBOLS <<< "$SYMBOLS_INPUT"
           python xt_funding_probe.py \
-            --symbols ${{ inputs.symbols }} \
-            --start-utc "${{ inputs.start_utc }}" \
-            --end-utc "${{ inputs.end_utc }}" \
-            --max-pages "${{ inputs.max_pages }}" \
+            --symbols "${SYMBOLS[@]}" \
+            --start-utc "$START_UTC" \
+            --end-utc "$END_UTC" \
+            --max-pages "$MAX_PAGES" \
             --raw-dir probe_artifacts/raw_pages \
             --output probe_artifacts/xt_funding_probe.json
       - name: Upload raw pages and summary
