@@ -234,7 +234,8 @@ def make_chart(t, market, out_dir, group):
     draw_candle_chart(ax1, rows1h, f'{t["symbol"]} 1H | {t["strategy"]} | {group}')
     draw_candle_chart(ax2, rows15, f'{t["symbol"]} 15m | {t["side"]} | {t["exit_reason"]}')
     for ax in (ax1, ax2):
-        ax.axvline(mdates.date2num(datetime.fromtimestamp(entry/1000, timezone.utc)), linestyle="--", linewidth=1, label="Entry")\n        ax.axvline(mdates.date2num(datetime.fromtimestamp(close/1000, timezone.utc)), linestyle="-.", linewidth=1, label="Exit")
+        ax.axvline(mdates.date2num(datetime.fromtimestamp(entry/1000, timezone.utc)), linestyle="--", linewidth=1, label="Entry")
+        ax.axvline(mdates.date2num(datetime.fromtimestamp(close/1000, timezone.utc)), linestyle="-.", linewidth=1, label="Exit")
         ax.axhline(float(t["entry"]), linestyle="-", linewidth=.9, label="Entry price")
         ax.axhline(float(t["sl_reconstructed"]), linestyle=":", linewidth=1, label="SL")
         ax.axhline(float(t["tp_reconstructed"]), linestyle=":", linewidth=1, label="TP")
