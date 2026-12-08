@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest
+from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled
 from strategy_experiments import simulate_custom
 
 
@@ -26,6 +27,16 @@ class Htf1hSmcTests(unittest.TestCase):
         self.assertIsNotNone(line)
         self.assertEqual(line["kind"], "falling_resistance")
         self.assertLess(line["projected_price"], 21.0)
+
+    def test_candle_snapshot_is_disabled_by_default(self):
+        with patch.dict("os.environ", {}, clear=True):
+            self.assertFalse(candle_snapshot_enabled())
+
+    def test_candle_snapshot_requires_explicit_opt_in(self):
+        with patch.dict("os.environ", {"CANDLE_SNAPSHOT_ENABLED": "true"}):
+            self.assertTrue(candle_snapshot_enabled())
+        with patch.dict("os.environ", {"CANDLE_SNAPSHOT_ENABLED": "false"}):
+            self.assertFalse(candle_snapshot_enabled())
 
     def test_snapshot_extra_preroll_is_not_fed_into_strategy_rows(self):
         start_ms = 1_800_000_000_000
