@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 01:31",
     "open_ms": 1796680879210,
-    "last_check_ms": 1796721960000,
-    "last_price": 1.11,
+    "last_check_ms": 1796722260000,
+    "last_price": 1.108,
     "remaining": 0.25,
     "realized_r": 1.2249995283735022,
     "legs": [
@@ -73,73 +73,6 @@
       "correlation_with": null
     }
   },
-  "bch_usdt": {
-    "id": "T1796715360055-18-BCH",
-    "symbol": "bch_usdt",
-    "side": "LONG",
-    "entry": 186.65,
-    "sl": 188.57509858,
-    "initial_sl": 185.04575118,
-    "tp1": 188.57509858,
-    "tp2": 190.66062204,
-    "tp3": 193.06699527,
-    "risk_usd": 2.0,
-    "margin": 18.53,
-    "leverage": 10,
-    "notional": 185.27,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-08 11:06",
-    "open_ms": 1796715360055,
-    "last_check_ms": 1796721960000,
-    "last_price": 192.66,
-    "remaining": 0.25,
-    "realized_r": 1.2249999971949386,
-    "legs": [
-      {
-        "name": "TP1",
-        "price": 188.57509858,
-        "frac": 0.5,
-        "r": 0.5999999987533061
-      },
-      {
-        "name": "TP2",
-        "price": 190.66062204,
-        "frac": 0.25,
-        "r": 0.6249999984416326
-      }
-    ],
-    "mfe_r": 3.9769391882737732,
-    "mae_r": -0.049867576028519094,
-    "warned_flip": false,
-    "features": {
-      "rsi": 59.8,
-      "vol_ratio": 1.29,
-      "ext_atr": 1.18,
-      "atr_pct": 0.573,
-      "stop_pct": 0.859,
-      "close_loc": 0.99,
-      "btc_trend": "BULLISH",
-      "sym_trend": "BULLISH",
-      "bb_upper": 187.58153048,
-      "bb_middle": 185.2355,
-      "bb_lower": 182.88946952,
-      "macd_histogram": 0.30512583,
-      "ichimoku_cloud": "above",
-      "fib_382": 186.76046,
-      "fib_618": 185.46954,
-      "order_blocks": [],
-      "coinglass": {},
-      "tabdeal": {},
-      "confluence_score": 80,
-      "confirmation_count": 4,
-      "available_confirmation_count": 5,
-      "required_confirmation_count": 4,
-      "gate_reasons": [],
-      "correlation_blocked": false,
-      "correlation_with": null
-    }
-  },
   "op_usdt": {
     "id": "T1796715972053-19-OP",
     "symbol": "op_usdt",
@@ -158,8 +91,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:16",
     "open_ms": 1796715972053,
-    "last_check_ms": 1796721960000,
-    "last_price": 0.06522,
+    "last_check_ms": 1796722260000,
+    "last_price": 0.06527,
     "remaining": 0.5,
     "realized_r": 0.6000019352091978,
     "legs": [
@@ -170,7 +103,7 @@
         "r": 0.6000019352091978
       }
     ],
-    "mfe_r": 2.1287301157255105,
+    "mfe_r": 2.2254905755312047,
     "mae_r": -0.09676045980569403,
     "warned_flip": false,
     "features": {
@@ -219,8 +152,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:51",
     "open_ms": 1796718070225,
-    "last_check_ms": 1796721960000,
-    "last_price": 155.4,
+    "last_check_ms": 1796722260000,
+    "last_price": 155.5,
     "remaining": 0.5,
     "realized_r": 0.599999999999985,
     "legs": [
@@ -231,7 +164,7 @@
         "r": 0.599999999999985
       }
     ],
-    "mfe_r": 1.491743420837735,
+    "mfe_r": 1.5623584940134716,
     "mae_r": -0.47665174393633636,
     "warned_flip": false,
     "features": {
@@ -280,12 +213,12 @@
     "be_applied": false,
     "open_time": "2026-12-08 12:36",
     "open_ms": 1796720783116,
-    "last_check_ms": 1796721960000,
-    "last_price": 47957.2,
+    "last_check_ms": 1796722260000,
+    "last_price": 47911.6,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.5946328465244055,
+    "mfe_r": 0.5970676488986935,
     "mae_r": -0.23238835994743684,
     "warned_flip": false,
     "features": {
