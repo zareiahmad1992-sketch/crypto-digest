@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 01:31",
     "open_ms": 1796680879210,
-    "last_check_ms": 1796717100000,
-    "last_price": 1.094,
+    "last_check_ms": 1796717400000,
+    "last_price": 1.096,
     "remaining": 0.5,
     "realized_r": 0.5999996406655256,
     "legs": [
@@ -29,7 +29,7 @@
         "r": 0.5999996406655256
       }
     ],
-    "mfe_r": 1.2576706681555072,
+    "mfe_r": 1.5271715256174117,
     "mae_r": -0.9881698106936029,
     "warned_flip": false,
     "features": {
@@ -85,8 +85,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 08:46",
     "open_ms": 1796706989602,
-    "last_check_ms": 1796717100000,
-    "last_price": 0.1201,
+    "last_check_ms": 1796717400000,
+    "last_price": 0.1197,
     "remaining": 0.25,
     "realized_r": 1.2249967489271494,
     "legs": [
@@ -139,7 +139,7 @@
     "symbol": "bch_usdt",
     "side": "LONG",
     "entry": 186.65,
-    "sl": 185.04575118,
+    "sl": 186.929975,
     "initial_sl": 185.04575118,
     "tp1": 188.57509858,
     "tp2": 190.66062204,
@@ -148,16 +148,23 @@
     "margin": 18.53,
     "leverage": 10,
     "notional": 185.27,
-    "stage": "OPEN",
-    "be_applied": false,
+    "stage": "TP1_HIT",
+    "be_applied": true,
     "open_time": "2026-12-08 11:06",
     "open_ms": 1796715360055,
-    "last_check_ms": 1796717100000,
-    "last_price": 188.48,
-    "remaining": 1.0,
-    "realized_r": 0.0,
-    "legs": [],
-    "mfe_r": 1.140720801652186,
+    "last_check_ms": 1796717400000,
+    "last_price": 187.65,
+    "remaining": 0.5,
+    "realized_r": 0.5999999987533061,
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 188.57509858,
+        "frac": 0.5,
+        "r": 0.5999999987533061
+      }
+    ],
+    "mfe_r": 1.22798905970209,
     "mae_r": -0.049867576028519094,
     "warned_flip": false,
     "features": {
@@ -206,12 +213,12 @@
     "be_applied": false,
     "open_time": "2026-12-08 11:16",
     "open_ms": 1796715972053,
-    "last_check_ms": 1796717100000,
-    "last_price": 0.06439,
+    "last_check_ms": 1796717400000,
+    "last_price": 0.0644,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
-    "mfe_r": 0.4838022990285239,
+    "mfe_r": 0.6192669427565116,
     "mae_r": -0.09676045980569403,
     "warned_flip": false,
     "features": {
