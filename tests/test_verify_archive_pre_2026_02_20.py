@@ -1,6 +1,7 @@
 import csv
 import tempfile
 import unittest
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 
 from verify_archive_pre_2026_02_20 import (
@@ -25,25 +26,29 @@ class FundingArchiveValidatorTests(unittest.TestCase):
         return Path(tmp.name)
 
     def complete_rows(self):
-        # Two records eight hours apart for each symbol, wholly before cutoff.
-        return [
-            {
-                "symbol": symbol + "_USDT",
-                "timestamp": ts,
-                "fundingRate": "0.0001",
-                "collectionInternal": "28800",
-            }
-            for symbol in EXPECTED_SYMBOLS
-            for ts in ("2025-12-13T00:00:00Z", "2025-12-13T08:00:00Z")
-        ]
+        start = datetime.fromisoformat(DEFAULT_START.replace("Z", "+00:00"))
+        cutoff = datetime.fromisoformat(DEFAULT_CUTOFF.replace("Z", "+00:00"))
+        rows = []
+        for symbol in EXPECTED_SYMBOLS:
+            stamp = start
+            while stamp < cutoff:
+                rows.append({
+                    "symbol": symbol + "_USDT",
+                    "timestamp": stamp.isoformat().replace("+00:00", "Z"),
+                    "fundingRate": "0.0001",
+                    "collectionInternal": "28800",
+                })
+                stamp += timedelta(hours=8)
+        return rows
 
     def test_accepts_complete_clean_archive(self):
-        path = self.write_csv(self.complete_rows())
-        result = validate_archive_csv(path)
+        result = validate_archive_csv(self.write_csv(self.complete_rows()))
         self.assertTrue(result["passed"])
         self.assertEqual(result["symbols_present"], 15)
-        self.assertEqual(result["valid_in_window_rows"], 30)
+        self.assertEqual(result["valid_in_window_rows"], 15 * 207)
         self.assertEqual(result["duplicate_symbol_timestamps"], [])
+        self.assertEqual(result["missing_prefix_coverage"], [])
+        self.assertEqual(result["missing_suffix_coverage"], [])
 
     def test_rejects_duplicate_symbol_timestamp(self):
         rows = self.complete_rows()
@@ -69,18 +74,28 @@ class FundingArchiveValidatorTests(unittest.TestCase):
         rows = self.complete_rows()
         rows = [
             r for r in rows
-            if not (r["symbol"] == "BTC_USDT" and r["timestamp"].startswith("2025-12-13T08:"))
+            if not (
+                r["symbol"] == "BTC_USDT"
+                and r["timestamp"] == DEFAULT_START
+                    .replace("T00:00:00", "T08:00:00")
+            )
         ]
-        rows.append({
-            "symbol": "BTC_USDT",
-            "timestamp": "2025-12-13T16:00:00Z",
-            "fundingRate": "0.0001",
-            "collectionInternal": "28800",
-        })
         result = validate_archive_csv(self.write_csv(rows))
         self.assertFalse(result["passed"])
         self.assertEqual(len(result["unexplained_interval_gaps"]), 1)
         self.assertEqual(result["unexplained_interval_gaps"][0]["symbol"], "BTC")
+
+    def test_rejects_missing_prefix_and_suffix_coverage(self):
+        rows = self.complete_rows()
+        btc_first = next(r for r in rows if r["symbol"] == "BTC_USDT")
+        eth_rows = [r for r in rows if r["symbol"] == "ETH_USDT"]
+        eth_last = eth_rows[-1]
+        rows.remove(btc_first)
+        rows.remove(eth_last)
+        result = validate_archive_csv(self.write_csv(rows))
+        self.assertFalse(result["passed"])
+        self.assertEqual([x["symbol"] for x in result["missing_prefix_coverage"]], ["BTC"])
+        self.assertEqual([x["symbol"] for x in result["missing_suffix_coverage"]], ["ETH"])
 
     def test_rejects_missing_required_column(self):
         path = self.write_csv([], fieldnames=["symbol", "timestamp", "fundingRate"])
