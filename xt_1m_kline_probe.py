@@ -90,11 +90,17 @@ def _request_json(url, timeout=30, opener=urllib.request.urlopen):
 
 
 def fetch_window(symbol, start_ms, end_ms, opener=urllib.request.urlopen, max_pages=200):
-    """Fetch [start_ms, end_ms), paginating monotonically with no silent overlap."""
+    """Fetch [start_ms, end_ms), paging backward from endTime.
+
+    XT returns Kline pages newest-first and may return the latest 1,500 rows
+    even when startTime is supplied. Therefore each full page advances the
+    endTime cursor to one millisecond before that page's oldest candle.
+    """
     if start_ms < 0 or end_ms <= start_ms:
         raise ValueError("invalid candle window")
-    cursor = (start_ms // INTERVAL_MS) * INTERVAL_MS
+    start_ms = (start_ms // INTERVAL_MS) * INTERVAL_MS
     end_ms = int(math.ceil(end_ms / INTERVAL_MS) * INTERVAL_MS)
+    page_end_ms = end_ms
     all_rows = {}
     raw_pages = []
     timestamp_units = set()
@@ -102,33 +108,32 @@ def fetch_window(symbol, start_ms, end_ms, opener=urllib.request.urlopen, max_pa
         query = urllib.parse.urlencode({
             "symbol": symbol,
             "interval": "1m",
-            "startTime": cursor,
-            "endTime": end_ms,
+            "startTime": start_ms,
+            "endTime": page_end_ms,
             "limit": PAGE_LIMIT,
         })
         payload = _request_json(f"{ENDPOINT}?{query}", opener=opener)
         raw_pages.append(payload)
-        rows, unit = parse_page(payload, symbol)
+        page_rows, unit = parse_page(payload, symbol)
         if unit:
             timestamp_units.add(unit)
-        if not rows:
+        if not page_rows:
             break
-        for row in rows:
+        page_times = [row["timestamp_ms"] for row in page_rows]
+        page_min = min(page_times)
+        for row in page_rows:
             ts = row["timestamp_ms"]
             if start_ms <= ts < end_ms:
                 prior = all_rows.get(ts)
                 if prior is not None and prior != row:
                     raise ValueError(f"conflicting duplicate candle at {ts}")
                 all_rows[ts] = row
-        last_ts = max(row["timestamp_ms"] for row in rows)
-        if last_ts < cursor:
-            raise ValueError("XT pagination did not advance")
-        if last_ts >= end_ms - INTERVAL_MS or len(rows) < PAGE_LIMIT:
+        if page_min <= start_ms or len(page_rows) < PAGE_LIMIT:
             break
-        next_cursor = last_ts + INTERVAL_MS
-        if next_cursor <= cursor:
-            raise ValueError("XT pagination cursor did not advance")
-        cursor = next_cursor
+        next_end_ms = page_min - 1
+        if next_end_ms >= page_end_ms or next_end_ms < start_ms:
+            raise ValueError("XT backward pagination did not advance")
+        page_end_ms = next_end_ms
     else:
         raise ValueError(f"XT pagination exceeded {max_pages} pages")
 
