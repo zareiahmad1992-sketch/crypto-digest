@@ -2544,5 +2544,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T19:21:17.260007+00:00"
+  },
+  {
+    "key": "da1a02ad4a19175aea7774ced0f07d2d3d4db92e2276f7171efd5a240bef7e96",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11005",
+    "url": "https://t.me/rtmyashtrader/11005",
+    "published_text": "✅\nبه اطلاع همه عزیزان می رساند پیج‌ رسمی rtmjournal به صورت رسمی شروع به کار کرد لطفا برای دسترسی به آموزشها سابسکرایب و فالو داشته باشید\n🔹\nپیج یوتوب\nhttps://youtube.com/@rtmjournal1?si=sd-jG6U2gJzO0t2-\n🔹\nپیج اینستاگرام\nhttps://www.instagram.com/rtmjournal?lqvp=bXg4MTJhNmx3bmhk&utm_source=qr",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T19:45:24.701502+00:00"
   }
 ]
