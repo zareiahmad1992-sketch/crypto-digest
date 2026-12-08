@@ -2344,5 +2344,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T12:46:17.821501+00:00"
+  },
+  {
+    "key": "6d01ee178e312ef4348aab5fb884092ca328ba141d477122cd7f6278000a8049",
+    "channel": "bitfa",
+    "post_id": "bitfa/26081",
+    "url": "https://t.me/bitfa/26081",
+    "published_text": "فردا ساعت ۲۲:۳۰ به وقت ایران، آخرین تصمیم نرخ بهره آمریکا در سال ۲۰۲۶ اعلام می‌شود.\nطبق داده‌ها، احتمال افزایش ۰.۲۵ درصدی نرخ بهره به ۹۵.۲٪ رسیده؛ صحبت‌های رئیس فدرال رزرو درباره سیاست‌های پولی سال ۲۰۲۷ نیز اهمیت بالایی برای بازارهای مالی خواهد داشت.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T13:16:21.689248+00:00"
   }
 ]
