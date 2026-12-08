@@ -2444,5 +2444,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T14:20:45.036085+00:00"
+  },
+  {
+    "key": "89a8034ee474c1e343137642ad372b8cd02cdc1a9c6efd4b32392a35e03c986a",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3099",
+    "url": "https://t.me/vebinar1404/3099",
+    "published_text": "Eth\nTp3\nنوش جونتون\n❤️",
+    "extracted": {
+      "symbol": "ETH",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T14:55:48.071159+00:00"
   }
 ]
