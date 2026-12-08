@@ -99,5 +99,21 @@
     "R units are per-position initial-risk units; no USD equity or 1% account-risk assumption is made.",
     "Risk-of-ruin and leverage/margin sizing sensitivity are not calculated.",
     "This report is read-only and does not change strategy acceptance, parameters, Holdout or live execution."
-  ]
+  ],
+  "automated_validation": {
+    "workflow_run_id": 48161126034,
+    "workflow_url": "https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48161126034",
+    "workflow_conclusion": "success",
+    "output_artifact_id": 16216721222,
+    "output_artifact_name": "issue42-portfolio-risk-replay-48161126034",
+    "cost_scenarios": [
+      "1.0x",
+      "1.5x"
+    ],
+    "variants_verified": 4,
+    "portfolio_replays": 8,
+    "trade_scenario_replays": 28,
+    "terminal_reconciliation": "all exact; zero absolute difference at recorded precision",
+    "reference_metrics_assertions": "all passed"
+  }
 }
