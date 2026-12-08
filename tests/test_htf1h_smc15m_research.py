@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled, resolve_end_ms
 from strategy_experiments import simulate_custom
+from candle_memory_snapshot import last_completed_hour_open_ms
 
 
 class Htf1hSmcTests(unittest.TestCase):
