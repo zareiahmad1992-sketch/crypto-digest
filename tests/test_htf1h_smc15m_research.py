@@ -48,7 +48,7 @@ class Htf1hSmcTests(unittest.TestCase):
         from htf1h_smc15m_research import (
             universe_history_requirement, trendline_definition, selected_stop_definition,
         )
-        self.assertIn("292-day", universe_history_requirement(292))
+        self.assertIn("292 days", universe_history_requirement(292))
         self.assertNotIn("360-day", universe_history_requirement(292))
         self.assertIn("DISABLED", trendline_definition(False))
         self.assertIn("rising support", trendline_definition(True))
