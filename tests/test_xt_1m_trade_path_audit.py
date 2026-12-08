@@ -19,7 +19,7 @@ class XT1mTradePathAuditTests(unittest.TestCase):
     def test_partial_targets_and_be_stop(self):
         trade=self.trade("BE_STOP",900000)
         trade.update({"r_gross":"0.5075"})
-        bars=[{"time":i*MINUTE_MS,"open":100.0,"high":111.0 if i==1 else 101.0,
+        bars=[{"time":i*MINUTE_MS,"open":101.0 if i==2 else 100.0,"high":111.0 if i==1 else 101.0,
                "low":101.0 if i==1 else 100.0 if i==2 else 99.0,"close":100.0}
               for i in range(15)]
         # TP1 closes half at +1R; the remaining half exits at fee-adjusted BE
