@@ -25,6 +25,10 @@ def main():
     for x in impact:
         if x["signal_id"] not in byid: raise ValueError("diagnostic missing "+x["signal_id"])
         t=dict(byid[x["signal_id"]])
+        # CSV numeric timestamps may be serialized as floats (e.g. 1784728800000.0); normalize before audit helpers.
+        for key in ("entry_ms","close_ms","exit_ms"):
+            if key in t and t[key] not in (None,""):
+                t[key]=int(float(t[key]))
         if t["strategy"]!=x["strategy"] or t["symbol"]!=x["symbol"]: raise ValueError("identity mismatch")
         t["sample_group"]=x["sample_group"]
         t["selection_status"]="retained" if (x["strategy"],x["sample_group"],x["signal_id"]) in oldids else "replaced"
