@@ -2244,5 +2244,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T09:40:43.485686+00:00"
+  },
+  {
+    "key": "41c10cac7ce7b3417adecb47dc78444cc5e59a8d0c8f327d947c502c742fc787",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7669",
+    "url": "https://t.me/drarashamini/7669",
+    "published_text": "یه رفیق بورسی پیدا کن؛ ۴۰۰ هزار تومان جایزه منتظر شماست!\n🎁\nماجرا از دعوت تو شروع می‌شه:\n۱۰۰ هزار تومان برای دعوت دوستت؛\n۲۰۰ هزار تومان برای دوستت بعد از ثبت‌نام و اولین معامله؛\nو ۱۰۰ هزار تومان دیگه برای تو!\nدر نهایت، سهم هر کدومتون از این رفاقت ۲۰۰ هزار تومانه.\nرفاقت بورسی با کیان تریدر، به نفع هر دوتون!\n💙\n🔹\nهمین حالا ثبت نام کنید",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T11:15:57.611189+00:00"
   }
 ]
