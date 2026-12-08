@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 23,
+  "counter": 24,
   "cooldowns": {
     "render_usdt": 1796739935461,
     "tao_usdt": 1796740565043
@@ -16,7 +16,7 @@
     "sol_usdt": 1796630400000,
     "kas_usdt": 1796639400000,
     "etc_usdt": 1796724000000,
-    "xrp_usdt": 1796657400000,
+    "xrp_usdt": 1796736600000,
     "bome_usdt": 1796678100000,
     "arkm_usdt": 1796685300000,
     "sei_usdt": 1796698800000,
