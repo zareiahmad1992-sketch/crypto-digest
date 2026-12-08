@@ -6,6 +6,7 @@ on:
     paths:
       - "offline_trade_audit.py"
       - "offline_exit_candle_diagnostic.py"
+      - "run7_chart_lock.py"
       - ".github/workflows/offline-trade-audit.yml"
   workflow_dispatch:
 permissions:
@@ -51,6 +52,10 @@ jobs:
         run: |
           python -m py_compile offline_exit_candle_diagnostic.py
           python offline_exit_candle_diagnostic.py --csv source-artifact/three_method_nonoverlap_trades.csv --json source-artifact/three_method_nonoverlap.json --audit-dir reports/offline_audit --cache reports/xt_kline_cache --out reports/exit_candle_diagnostic
+      - name: Lock corrected 30 charts and validate manifest
+        run: |
+          python -m py_compile run7_chart_lock.py
+          python run7_chart_lock.py --audit-dir reports/offline_audit --diag-dir reports/exit_candle_diagnostic --cache reports/xt_kline_cache --out reports/run7_visual_review
       - name: Upload MAE MFE tables and 30 charts
         if: always()
         uses: actions/upload-artifact@v4
