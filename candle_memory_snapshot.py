@@ -187,9 +187,12 @@ def build_trade_snapshot(
 
     root = Path(out_dir)
     safe_symbol = symbol.replace("/", "_").lower()
+    # Include both OB and trade-end timestamps so multiple trades for one symbol
+    # cannot overwrite one another in the same run.
+    snapshot_id = f"{safe_symbol}_{int(ob_time_1h_ms)}_{int(trade_end_ms)}"
     csv_paths = {
-        "1H": root / f"{safe_symbol}_1h_snapshot.csv",
-        "15m": root / f"{safe_symbol}_15m_snapshot.csv",
+        "1H": root / f"{snapshot_id}_1h_snapshot.csv",
+        "15m": root / f"{snapshot_id}_15m_snapshot.csv",
     }
     hashes = {
         "1H": _write_csv(csv_paths["1H"], records_1h),
@@ -201,6 +204,7 @@ def build_trade_snapshot(
         "backtest_commit": backtest_commit,
         "snapshot_commit": snapshot_commit or "pending",
         "symbol": symbol,
+        "snapshot_id": snapshot_id,
         "source_memory": source,
         "window_start_utc": _utc(start_ms),
         "ob_time_1h_utc": _utc(ob_time_1h_ms),
@@ -238,10 +242,10 @@ def build_trade_snapshot(
         ],
     }
     root.mkdir(parents=True, exist_ok=True)
-    manifest_path = root / f"{safe_symbol}_snapshot_manifest.json"
+    manifest_path = root / f"{snapshot_id}_snapshot_manifest.json"
+    manifest["manifest_file"] = str(manifest_path)
     manifest_path.write_text(
         json.dumps(manifest, indent=2, ensure_ascii=False) + "\n",
         encoding="utf-8",
     )
-    manifest["manifest_file"] = str(manifest_path)
     return manifest
