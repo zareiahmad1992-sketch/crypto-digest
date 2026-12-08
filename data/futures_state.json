@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 14,
+  "counter": 15,
   "cooldowns": {
     "arkm_usdt": 1796707924235
   },
@@ -18,7 +18,8 @@
     "xrp_usdt": 1796657400000,
     "bome_usdt": 1796678100000,
     "arkm_usdt": 1796685300000,
-    "sei_usdt": 1796698800000
+    "sei_usdt": 1796698800000,
+    "snx_usdt": 1796706000000
   },
   "outbox": [],
   "daily_loss_lock": {
