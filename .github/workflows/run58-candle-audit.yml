@@ -1,3 +1,4 @@
+# Trigger the read-only candle audit after the workflow file is present on main.
 name: Run 58 Read-Only Candle Audit
 run-name: Read-only OHLCV reconstruction for Run 58 baseline setups
 
