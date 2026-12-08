@@ -6,7 +6,7 @@ on:
       symbols:
         description: "Space-separated XT symbols"
         required: false
-        default: "BTC/USDT XRP/USDT LINK/USDT"
+        default: "BTC/USDT ETH/USDT SOL/USDT BNB/USDT XRP/USDT ADA/USDT LTC/USDT DOGE/USDT LINK/USDT AVAX/USDT BCH/USDT TRX/USDT DOT/USDT UNI/USDT XLM/USDT"
       start_utc:
         description: "Requested coverage start (UTC ISO-8601)"
         required: false
