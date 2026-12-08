@@ -1884,5 +1884,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T06:15:48.946713+00:00"
+  },
+  {
+    "key": "d863ee3d22aa4dc9fc2dff1a844bce7ba850e1381221ffc1bc96a2a00f6a0d91",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11064",
+    "url": "https://t.me/hamyar_crypto/11064",
+    "published_text": "🤩\nبهبود جزئی شاخص ترس و طمع بازار کریپتو\nشاخص ترس و طمع کوین‌مارکت‌کپ از عدد ۳ به\n۴\nرسیده، اما همچنان در محدوده ترس شدید قرار دارد.\nامروز: ۴\nدیروز: ۳\nهفته گذشته: ۱۰\nماه گذشته: ۲۹\nکمترین مقدار سالانه: ۲\n❗️\nتحلیل:\nبا وجود بازگشت قیمت بیت‌کوین به محدوده ۴۷ هزار دلار و بهبود جزئی شاخص ترس و طمع، همچنان بی‌اعتمادی شدیدی بر بازار حاکم است و هنوز نشانه معتبری از پایان روند نزولی دیده نمی‌شود.",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T06:21:19.839267+00:00"
   }
 ]
