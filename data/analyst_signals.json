@@ -2264,5 +2264,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T11:15:57.611189+00:00"
+  },
+  {
+    "key": "37fb3b993943731857ef383906dded7031e07d53a1d6055e4bf39b5afec5aaab",
+    "channel": "bitfa",
+    "post_id": "bitfa/26080",
+    "url": "https://t.me/bitfa/26080",
+    "published_text": "نهنگ‌های دارای ۱,۰۰۰ تا ۱۰,۰۰۰ بیت‌کوین، از ابتدای ماه دسامبر تاکنون ۵.۳ میلیارد دلار بیت‌کوین به دارایی‌های خود اضافه کرده‌اند!\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T12:01:34.689470+00:00"
   }
 ]
