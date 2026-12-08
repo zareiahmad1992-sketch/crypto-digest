@@ -5,6 +5,7 @@ on:
       - research/offline-trade-audit-20261208
     paths:
       - "offline_trade_audit.py"
+      - "offline_exit_candle_diagnostic.py"
       - ".github/workflows/offline-trade-audit.yml"
   workflow_dispatch:
 permissions:
@@ -46,11 +47,20 @@ jobs:
             --json source-artifact/three_method_nonoverlap.json \
             --out reports/offline_audit \
             --cache reports/xt_kline_cache
+      - name: Compile and run exit-candle diagnostic
+        run: |
+          python -m py_compile offline_exit_candle_diagnostic.py
+          python offline_exit_candle_diagnostic.py \\
+            --csv source-artifact/three_method_nonoverlap_trades.csv \\
+            --json source-artifact/three_method_nonoverlap.json \\
+            --audit-dir reports/offline_audit \\
+            --cache reports/xt_kline_cache \\
+            --out reports/exit_candle_diagnostic
       - name: Upload MAE MFE tables and 30 charts
         if: always()
         uses: actions/upload-artifact@v4
         with:
           name: run6-offline-visual-audit
-          path: reports/offline_audit/
+          path: reports/
           if-no-files-found: warn
           retention-days: 30
