@@ -1864,5 +1864,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T06:06:06.645498+00:00"
+  },
+  {
+    "key": "d2988907210c99cdbf6f412c40dc0625af06f390371d215823de914dfabc3970",
+    "channel": "bitfa",
+    "post_id": "bitfa/26075",
+    "url": "https://t.me/bitfa/26075",
+    "published_text": "طبق گزارش‌‌ها اسپیس‌ایکس و تسلا به توافق برای ادغام نزدیک شده‌اند؛ توافقی که می‌تواند ارزش هر سهم تسلا را به ۵۰۰ دلار برساند.  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T06:15:48.946713+00:00"
   }
 ]
