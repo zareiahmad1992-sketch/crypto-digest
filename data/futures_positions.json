@@ -1,78 +1,4 @@
 {
-  "render_usdt": {
-    "id": "T1796680879210-12-RENDER",
-    "symbol": "render_usdt",
-    "side": "LONG",
-    "entry": 1.081,
-    "sl": 1.09435802,
-    "initial_sl": 1.06986831,
-    "tp1": 1.09435802,
-    "tp2": 1.10882922,
-    "tp3": 1.12552675,
-    "risk_usd": 2.0,
-    "margin": 16.0,
-    "leverage": 10,
-    "notional": 160.03,
-    "stage": "TP2_HIT",
-    "be_applied": true,
-    "open_time": "2026-12-08 01:31",
-    "open_ms": 1796680879210,
-    "last_check_ms": 1796736060000,
-    "last_price": 1.095,
-    "remaining": 0.25,
-    "realized_r": 1.2249995283735022,
-    "legs": [
-      {
-        "name": "TP1",
-        "price": 1.09435802,
-        "frac": 0.5,
-        "r": 0.5999996406655256
-      },
-      {
-        "name": "TP2",
-        "price": 1.10882922,
-        "frac": 0.25,
-        "r": 0.6249998877079768
-      }
-    ],
-    "mfe_r": 2.784842193772919,
-    "mae_r": -0.9881698106936029,
-    "warned_flip": false,
-    "features": {
-      "rsi": 56.1,
-      "vol_ratio": 1.86,
-      "ext_atr": 0.91,
-      "atr_pct": 0.687,
-      "stop_pct": 1.03,
-      "close_loc": 0.8,
-      "btc_trend": "BULLISH",
-      "sym_trend": "BULLISH",
-      "bb_upper": 1.08366857,
-      "bb_middle": 1.07235,
-      "bb_lower": 1.06103143,
-      "macd_histogram": 0.00107818,
-      "ichimoku_cloud": "above",
-      "fib_382": 1.08299,
-      "fib_618": 1.07001,
-      "order_blocks": [
-        {
-          "type": "bullish",
-          "low": 1.073,
-          "high": 1.074,
-          "index": 72
-        }
-      ],
-      "coinglass": {},
-      "tabdeal": {},
-      "confluence_score": 85,
-      "confirmation_count": 5,
-      "available_confirmation_count": 5,
-      "required_confirmation_count": 4,
-      "gate_reasons": [],
-      "correlation_blocked": false,
-      "correlation_with": null
-    }
-  },
   "tao_usdt": {
     "id": "T1796718070225-20-TAO",
     "symbol": "tao_usdt",
@@ -91,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-08 11:51",
     "open_ms": 1796718070225,
-    "last_check_ms": 1796736060000,
-    "last_price": 154.26,
+    "last_check_ms": 1796736300000,
+    "last_price": 154.38,
     "remaining": 0.5,
     "realized_r": 0.599999999999985,
     "legs": [
@@ -152,8 +78,8 @@
     "be_applied": false,
     "open_time": "2026-12-08 15:16",
     "open_ms": 1796730374987,
-    "last_check_ms": 1796736060000,
-    "last_price": 0.04967,
+    "last_check_ms": 1796736300000,
+    "last_price": 0.04978,
     "remaining": 1.0,
     "realized_r": 0.0,
     "legs": [],
