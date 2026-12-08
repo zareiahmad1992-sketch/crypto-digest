@@ -174,7 +174,10 @@ def build_trade_snapshot(
 
     start_ms = ((ob_time_1h_ms - H1_MARGIN_CANDLES * INTERVAL_1H_MS)
                 // INTERVAL_1H_MS) * INTERVAL_1H_MS
-    end_1h_ms = (trade_end_ms // INTERVAL_1H_MS) * INTERVAL_1H_MS
+    # Include only fully closed 1H candles at or before the trade's close time.
+    # A trade can close intrabar; the current hour must not be synthesized using
+    # 15m candles that occur after that close.
+    end_1h_ms = (trade_end_ms // INTERVAL_1H_MS) * INTERVAL_1H_MS - INTERVAL_1H_MS
     end_15m_ms = (trade_end_ms // INTERVAL_15M_MS) * INTERVAL_15M_MS
 
     records_1h, missing_1h = _snapshot_rows(
