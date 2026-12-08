@@ -7,11 +7,11 @@ class PortfolioRiskReplayTests(unittest.TestCase):
     def trade(self):
         return {
             "setup_id": "btc_usdt:1000", "symbol": "btc_usdt", "side": "LONG",
-            "entry_ms": 1000, "close_ms": 3700000, "entry": 100.0,
+            "entry_ms": 1000, "close_ms": 2701000, "entry": 100.0,
             "initial_stop_price": 90.0, "fib_tp1": 110.0,
             "fib_tp2": 115.0, "fib_tp3": 120.0, "tp1_fraction": 0.5,
             "cost_multiplier": 1.0, "fee_cost_r": 0.02,
-            "slippage_cost_r": 0.01, "funding_cost_r": 0.0129875,
+            "slippage_cost_r": 0.01, "funding_cost_r": 0.0184875,
             "r_gross": 1.375, "exit_reason": "TP3",
         }
 
@@ -32,6 +32,7 @@ class PortfolioRiskReplayTests(unittest.TestCase):
         funding = [
             {"time": 901000, "funding_rate": 0.001},
             {"time": 1801000, "funding_rate": 0.001},
+            {"time": 2701000, "funding_rate": 0.001},
         ]
         rows, checks = replay_trade_snapshots(self.trade(), self.candles(), funding)
         self.assertEqual(checks["snapshot_count"], len(rows))
@@ -48,6 +49,7 @@ class PortfolioRiskReplayTests(unittest.TestCase):
             replay_trade_snapshots(trade, self.candles(), [
                 {"time": 901000, "funding_rate": 0.001},
                 {"time": 1801000, "funding_rate": 0.001},
+                {"time": 2701000, "funding_rate": 0.001},
             ])
 
 
