@@ -29,8 +29,11 @@ def apply_stress(rows, cost_multiplier=1.0, max_concurrent_positions=None):
     multiplier = float(cost_multiplier)
     if not multiplier > 0 or not multiplier < float("inf"):
         raise ValueError("cost_multiplier must be finite and positive")
-    if max_concurrent_positions is not None and int(max_concurrent_positions) < 1:
-        raise ValueError("max_concurrent_positions must be positive")
+    if max_concurrent_positions is not None:
+        if isinstance(max_concurrent_positions, bool) or not isinstance(max_concurrent_positions, int):
+            raise ValueError("max_concurrent_positions must be an integer")
+        if max_concurrent_positions < 1:
+            raise ValueError("max_concurrent_positions must be positive")
 
     grouped = {}
     for raw in rows:
