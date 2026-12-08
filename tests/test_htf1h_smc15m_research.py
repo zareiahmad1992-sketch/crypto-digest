@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from htf1h_smc15m_research import resample_1h, make_entry_variant, overlap_diagnostics, confirmed_trendline, strategy_rows_for_backtest, candle_snapshot_enabled, resolve_end_ms, trendline_filter_enabled, resolve_stop_mode, structural_stop_for_mode
 from strategy_experiments import simulate_custom
+from candle_memory_snapshot import last_completed_hour_open_ms
 
 
 class Htf1hSmcTests(unittest.TestCase):
@@ -36,6 +37,12 @@ class Htf1hSmcTests(unittest.TestCase):
         with patch.dict("os.environ", {}, clear=True), patch("htf1h_smc15m_research.fa.now_ms", return_value=123456):
             self.assertEqual(resolve_end_ms(), 123456)
 
+
+
+    def test_snapshot_hour_cutoff_only_returns_closed_hours(self):
+        hour = 3_600_000
+        self.assertEqual(last_completed_hour_open_ms(14 * hour + 30 * 60_000), 13 * hour)
+        self.assertEqual(last_completed_hour_open_ms(15 * hour), 14 * hour)
 
     def test_ablation_defaults_preserve_frozen_baseline(self):
         with patch.dict("os.environ", {}, clear=True):
