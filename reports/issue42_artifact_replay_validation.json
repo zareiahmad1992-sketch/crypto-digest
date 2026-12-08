@@ -1,0 +1,103 @@
+{
+  "schema_version": "issue42_artifact_replay_validation_v1",
+  "generated_utc": "2026-12-08",
+  "method": {
+    "unit": "R",
+    "selected_trades": "A_next_open OOS trades from each artifact's oos_trade_forensics_1x selection",
+    "mark_to_market": "15m OHLC close marks; XT funding settlements processed before the settlement candle using its open price",
+    "entry_cost_timing": "Full round-trip fee and slippage costs conservatively debited at entry",
+    "bar_based_equity": true,
+    "holdout_accessed": false,
+    "live_trading_enabled": false,
+    "terminal_reconciliation": "Each selected trade reconciled exactly to CSV r_gross, funding_cost_r, fee_cost_r and slippage_cost_r (absolute difference 0.0 at recorded precision)"
+  },
+  "funding_archive": {
+    "artifact_id": 16188524163,
+    "sha256": "eaa5e4fb4d5687a0e634e4169159eb7cc30f1c87615c8db85d082c946ef6f4d6",
+    "run_id": 48110822612
+  },
+  "variants": [
+    {
+      "name": "baseline_trendline_on_sr",
+      "run_id": 48153261291,
+      "artifact_id": 16210489442,
+      "artifact_sha256": "afe7795f64812ea3a82af9d0a39276cc3a938f4ed30f4f2cf474c63abfc51deb",
+      "trades": 2,
+      "max_concurrent_positions": 1,
+      "peak_open_risk_r": 1,
+      "scenarios": {
+        "1.0x": {
+          "max_floating_drawdown_r": 2.103137751512597,
+          "final_equity_r": -1.3346975101852592
+        },
+        "1.5x": {
+          "max_floating_drawdown_r": 2.1031377515125973,
+          "final_equity_r": -1.507200904453146
+        }
+      }
+    },
+    {
+      "name": "trendline_on_ob_stop",
+      "run_id": 48155101221,
+      "artifact_id": 16211649745,
+      "artifact_sha256": "dac2f412a77bf62b37057d5cff11d8d9a774b9bc09dcf1d29ce64ad9caaf392b",
+      "trades": 2,
+      "max_concurrent_positions": 1,
+      "peak_open_risk_r": 1,
+      "scenarios": {
+        "1.0x": {
+          "max_floating_drawdown_r": 2.103137751512597,
+          "final_equity_r": -1.3346975101852592
+        },
+        "1.5x": {
+          "max_floating_drawdown_r": 2.1031377515125973,
+          "final_equity_r": -1.507200904453146
+        }
+      }
+    },
+    {
+      "name": "trendline_off_ob_stop",
+      "run_id": 48155101221,
+      "artifact_id": 16211389783,
+      "artifact_sha256": "b0b7e66a3a5c8c6961dde805f73c07c374239ef7799e589e0fc54445d80dc1c7",
+      "trades": 5,
+      "max_concurrent_positions": 2,
+      "peak_open_risk_r": 2,
+      "scenarios": {
+        "1.0x": {
+          "max_floating_drawdown_r": 5.87655838614437,
+          "final_equity_r": -4.78474917882502
+        },
+        "1.5x": {
+          "max_floating_drawdown_r": 6.004973233268878,
+          "final_equity_r": -5.182278407412787
+        }
+      }
+    },
+    {
+      "name": "trendline_off_sr_stop",
+      "run_id": 48155101221,
+      "artifact_id": 16211239803,
+      "artifact_sha256": "acfd1a8318e5471b02f9c8960ccbdf809c9d11fb56f5747d948e7e081e1a6780",
+      "trades": 5,
+      "max_concurrent_positions": 2,
+      "peak_open_risk_r": 2,
+      "scenarios": {
+        "1.0x": {
+          "max_floating_drawdown_r": 5.861102746950338,
+          "final_equity_r": -4.778968262267852
+        },
+        "1.5x": {
+          "max_floating_drawdown_r": 5.989517594074845,
+          "final_equity_r": -5.173607032577034
+        }
+      }
+    }
+  ],
+  "limitations": [
+    "15m OHLC close marks are bar-based and cannot reconstruct the intrabar tick/mark-price path.",
+    "R units are per-position initial-risk units; no USD equity or 1% account-risk assumption is made.",
+    "Risk-of-ruin and leverage/margin sizing sensitivity are not calculated.",
+    "This report is read-only and does not change strategy acceptance, parameters, Holdout or live execution."
+  ]
+}
