@@ -2484,5 +2484,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T15:10:56.379176+00:00"
+  },
+  {
+    "key": "8cdb523f648e2d10a5888bd2a9a166a17158b7078ac4e6c84163f5b0ef1bd29d",
+    "channel": "bitfa",
+    "post_id": "bitfa/26082",
+    "url": "https://t.me/bitfa/26082",
+    "published_text": "⏰\nیک ساعت تا شروع وبینار!\nخیلی‌ها ماه‌ها آموزش می‌بینند، اندیکاتور عوض می‌کنند و استراتژی تست می‌کنند، ولی هنوز سردرگم هستند.\nدر وبینار امشب می‌گیم چرا این مسیر این‌قدر طولانیه و چه راهکاری برای کوتاه کردنش وجود داره.\nبرای ورود به وبینار\n↖️\nاینجا کلیک کنید\n(فیلترشکن خاموش)",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T15:35:35.790105+00:00"
   }
 ]
