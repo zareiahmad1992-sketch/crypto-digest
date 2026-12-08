@@ -112,6 +112,8 @@ def validate_archive_csv(
     per_symbol: dict[str, Any] = {}
     unexplained_gaps: list[dict[str, Any]] = []
     interval_mismatches: list[dict[str, Any]] = []
+    missing_prefix: list[dict[str, Any]] = []
+    missing_suffix: list[dict[str, Any]] = []
     missing_symbols = []
     for symbol in EXPECTED_SYMBOLS:
         rows = sorted(ordered[symbol])
@@ -119,6 +121,22 @@ def validate_archive_csv(
             missing_symbols.append(symbol)
             per_symbol[symbol] = {"rows": 0, "earliest_utc": None, "latest_utc": None}
             continue
+        first_ts, _ = rows[0]
+        last_ts, last_interval = rows[-1]
+        if first_ts > start_ts:
+            missing_prefix.append({
+                "symbol": symbol,
+                "expected_start_utc": datetime.fromtimestamp(start_ts, timezone.utc).isoformat(),
+                "first_record_utc": datetime.fromtimestamp(first_ts, timezone.utc).isoformat(),
+            })
+        if cutoff_ts - last_ts > last_interval:
+            missing_suffix.append({
+                "symbol": symbol,
+                "last_record_utc": datetime.fromtimestamp(last_ts, timezone.utc).isoformat(),
+                "exclusive_cutoff_utc": datetime.fromtimestamp(cutoff_ts, timezone.utc).isoformat(),
+                "destination_collectionInternal_seconds": last_interval,
+                "uncovered_seconds": cutoff_ts - last_ts,
+            })
         for (previous_ts, _), (current_ts, current_interval) in zip(rows, rows[1:]):
             delta = current_ts - previous_ts
             if delta > current_interval:
@@ -141,12 +159,14 @@ def validate_archive_csv(
             "rows": len(rows),
             "earliest_utc": datetime.fromtimestamp(rows[0][0], timezone.utc).isoformat(),
             "latest_utc": datetime.fromtimestamp(rows[-1][0], timezone.utc).isoformat(),
+            "starts_at_requested_boundary": first_ts == start_ts,
+            "ends_within_one_declared_interval_of_cutoff": cutoff_ts - last_ts <= last_interval,
         }
 
     valid_rows = sum(len(values) for values in timestamps.values())
     passed = not (
         errors or duplicates or missing_symbols or outside_window
-        or unexplained_gaps or interval_mismatches
+        or unexplained_gaps or interval_mismatches or missing_prefix or missing_suffix
     )
     return {
         "file": str(csv_path),
@@ -162,6 +182,8 @@ def validate_archive_csv(
         "overlap_at_or_after_run3_cutoff": overlaps,
         "unexplained_interval_gaps": unexplained_gaps,
         "interval_mismatches": interval_mismatches,
+        "missing_prefix_coverage": missing_prefix,
+        "missing_suffix_coverage": missing_suffix,
         "row_errors": errors,
         "per_symbol": per_symbol,
         "passed": passed,
