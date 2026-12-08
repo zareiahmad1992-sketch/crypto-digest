@@ -57,7 +57,7 @@ class CandleMemorySnapshotTests(unittest.TestCase):
             )
             one_h = result["timeframes"]["1H"]
             fifteen = result["timeframes"]["15m"]
-            self.assertEqual(one_h["present_count"], 123)
+            self.assertEqual(one_h["present_count"], 122)
             self.assertEqual(fifteen["present_count"], 489)
             self.assertEqual(one_h["missing_count"], 0)
             self.assertEqual(fifteen["missing_count"], 0)
@@ -65,6 +65,31 @@ class CandleMemorySnapshotTests(unittest.TestCase):
             self.assertTrue(Path(one_h["csv_file"]).exists())
             self.assertTrue(Path(fifteen["csv_file"]).exists())
             self.assertEqual(result["network_requests_made"], 0)
+
+
+    def test_hourly_snapshot_never_includes_unclosed_hour(self):
+        ob_time = self.start + 120 * 3_600_000
+        trade_end = ob_time + 2 * 3_600_000 + 30 * 60_000
+        with tempfile.TemporaryDirectory() as tmp:
+            result = build_trade_snapshot(
+                downloaded={"btc_usdt": self.rows},
+                available={"btc_usdt": self.rows},
+                symbol="BTC/USDT",
+                ob_time_1h_ms=ob_time,
+                trade_end_ms=trade_end,
+                out_dir=tmp,
+                resample_1h_fn=resample_1h,
+                run_id="test",
+                backtest_commit="abc123",
+            )
+            import csv
+            one_h = list(csv.DictReader(open(result["timeframes"]["1H"]["csv_file"])))
+            fifteen = list(csv.DictReader(open(result["timeframes"]["15m"]["csv_file"])))
+            h1_times = {int(__import__("datetime").datetime.fromisoformat(r["open_ts_utc"].replace("Z", "+00:00")).timestamp() * 1000) for r in one_h}
+            m15_times = {int(__import__("datetime").datetime.fromisoformat(r["open_ts_utc"].replace("Z", "+00:00")).timestamp() * 1000) for r in fifteen}
+            for hour in h1_times:
+                self.assertTrue(all(hour + offset * 900_000 in m15_times for offset in range(4)))
+            self.assertEqual(max(h1_times) + 3_600_000, ob_time + 2 * 3_600_000)
 
     def test_falls_back_to_downloaded_without_network(self):
         ob_time = self.start + 120 * 3_600_000

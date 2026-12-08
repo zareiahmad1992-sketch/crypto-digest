@@ -80,6 +80,11 @@ def _validated_rows(rows: Any, *, source_name: str) -> list[dict[str, Any]]:
     return [normalized[ts] for ts in sorted(normalized)]
 
 
+def last_completed_hour_open_ms(trade_end_ms: int) -> int:
+    """Return the latest 1H open timestamp whose close is <= trade_end_ms."""
+    return (int(trade_end_ms) // INTERVAL_1H_MS) * INTERVAL_1H_MS - INTERVAL_1H_MS
+
+
 def _snapshot_rows(
     rows: list[dict[str, Any]],
     *,
@@ -174,7 +179,10 @@ def build_trade_snapshot(
 
     start_ms = ((ob_time_1h_ms - H1_MARGIN_CANDLES * INTERVAL_1H_MS)
                 // INTERVAL_1H_MS) * INTERVAL_1H_MS
-    end_1h_ms = (trade_end_ms // INTERVAL_1H_MS) * INTERVAL_1H_MS
+    # Include only fully closed 1H candles at or before the trade's close time.
+    # A trade can close intrabar; the current hour must not be synthesized using
+    # 15m candles that occur after that close.
+    end_1h_ms = last_completed_hour_open_ms(trade_end_ms)
     end_15m_ms = (trade_end_ms // INTERVAL_15M_MS) * INTERVAL_15M_MS
 
     records_1h, missing_1h = _snapshot_rows(
