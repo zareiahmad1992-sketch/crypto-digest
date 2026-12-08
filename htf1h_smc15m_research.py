@@ -72,6 +72,47 @@ def resolve_stop_mode():
     return value
 
 
+def universe_history_requirement(days):
+    """Describe the actual requested study window, not a hard-coded 360 days."""
+    return (
+        f"Requested study window: {int(days)} days. Symbol eligibility requires "
+        "at least 90% candle coverage plus first/last-bar checks within the "
+        "10% window-edge tolerance; insufficient symbols remain explicitly "
+        "reported and are not replaced after results are observed."
+    )
+
+
+def trendline_definition(enabled):
+    if enabled:
+        return (
+            "LONG requires the latest two already-confirmed 1H swing lows to form "
+            "a rising support line and latest close above its projected value. "
+            "SHORT requires the latest two already-confirmed 1H swing highs to "
+            "form a falling resistance line and latest close below its projected value."
+        )
+    return (
+        "Trendline geometry is still calculated for diagnostics, but the trendline "
+        "eligibility gate is DISABLED for this explicitly labeled ablation."
+    )
+
+
+def selected_stop_definition(mode):
+    if mode == "sr":
+        return (
+            "LONG stop = min(OB low, latest confirmed 1H swing support) - "
+            "0.25*ATR14(1H). SHORT stop = max(OB high, latest confirmed 1H "
+            "swing resistance) + 0.25*ATR14(1H). If the relevant confirmed "
+            "S/R is unavailable, no setup is eligible."
+        )
+    if mode == "ob":
+        return (
+            "OB-only diagnostic stop: LONG = OB low - 0.25*ATR14(1H); "
+            "SHORT = OB high + 0.25*ATR14(1H). Confirmed S/R does not alter "
+            "the stop in this ablation."
+        )
+    raise ValueError("stop mode must be 'sr' or 'ob'")
+
+
 def structural_stop_for_mode(entry, ob, side, atr_1h, support=None, resistance=None, mode=None):
     """Calculate either the frozen OB+S/R stop or the isolated OB-only stop."""
     selected = resolve_stop_mode() if mode is None else str(mode).strip().lower()
@@ -850,7 +891,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "selection_criteria": [
                 "Major assets selected for large market capitalization and sustained exchange liquidity, not recent strategy performance.",
                 "Active XT USDT-M perpetual contract and symbol support in the existing exchange universe.",
-                "Minimum 360-day candle history is required for a fully eligible symbol; insufficient symbols remain explicitly reported and are not replaced after results are observed.",
+                universe_history_requirement(days),
                 "Universe is frozen before this run to avoid survivorship/selection changes within the experiment."
             ],
             "selection_snapshot": "2026-12-08",
@@ -919,7 +960,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "fill_assumption": "OHLC touch counts as a fill (optimistic upper-bound fill assumption because queue position is unavailable). Gap-through fills use the open. For intrabar limit fills, favorable movement in the fill candle is not credited; adverse movement is retained and stop-first handling is used.",
             "unfilled": "Unfilled/cancelled limits are counted separately and excluded from trade expectancy.",
         },
-        "diagnostic_version": "v4_largecap_trendline_sr_stops",
+        "diagnostic_version": f"v4_largecap_{'trendline_on' if use_trendline_filter else 'trendline_off'}_{selected_stop_mode}_stop",
         "experiment_configuration": {
             "trendline_filter_enabled": use_trendline_filter,
             "stop_mode": selected_stop_mode,
@@ -928,8 +969,8 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
         "mae_mfe_definition": "Positive initial-risk R magnitudes; LONG adverse=low/favorable=high; SHORT adverse=high/favorable=low; entry-to-close candles only.",
         "definitions": {
             "1h_regime": "Closed 1H candle above Kumo for LONG or below Kumo for SHORT; confirmed directional cloud exit is allowed only with Span A/B polarity. Chikou and late cross filters omitted.",
-            "1h_trendline": "LONG requires the latest two already-confirmed 1H swing lows to form a rising support line and latest close above its projected value. SHORT requires the latest two already-confirmed 1H swing highs to form a falling resistance line and latest close below its projected value.",
-            "1h_support_resistance_stop": "LONG stop = min(OB low, latest confirmed 1H swing support) - 0.25*ATR14(1H). SHORT stop = max(OB high, latest confirmed 1H swing resistance) + 0.25*ATR14(1H). If the relevant confirmed S/R is unavailable, no setup is eligible.",
+            "1h_trendline": trendline_definition(use_trendline_filter),
+            "1h_support_resistance_stop": (selected_stop_definition("sr") if selected_stop_mode == "sr" else "Not used: this run uses the OB-only stop ablation."),
             "1h_ob": "Latest opposite candle in the previous 40 closed 1H bars before at least two consecutive directional impulse candles; total impulse bodies >1.8*ATR14; final impulse close breaks a swing confirmed before impulse; full-candle OB zone.",
             "ob_lifecycle": "OB becomes available only after the displacement/BOS 1H candle closes; first touch is tracked; zone expires only after a touch followed by a full 1H close through its distal edge.",
             "fib_anchor": "The OB candle's distal extreme to the extreme of the displacement leg that created the OB; LONG low-to-high, SHORT high-to-low.",
@@ -937,7 +978,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
             "15m_pullback_trigger": "A 15m candle after OB availability must first overlap the 1H OB; a later closed 15m candle must cross the latest already-confirmed local swing, have volume >=1.1x the preceding 20-bar mean, and pass Tenkan/Kijun + close/Kijun momentum.",
             "15m_ichimoku": "LONG Tenkan>Kijun and close>Kijun; SHORT Tenkan<Kijun and close<Kijun. No requirement to exit the 15m cloud.",
             "entry": "Next 15m candle open after BOS close; entry-to-near-OB-edge distance <=0.5*ATR14(15m).",
-            "stop": "LONG OB low - 0.25*ATR14(1H); SHORT OB high + 0.25*ATR14(1H); stop distance 0.8%-3.5% of entry.",
+            "stop": selected_stop_definition(selected_stop_mode) + " Stop distance must be 0.8%-3.5% of entry.",
             "rr_gate": "Net reward to TP1 after round-trip taker fee and slippage >=1.1R at 1.5x costs; this strictest gate creates the same entry set for 1.0x and 1.5x comparisons.",
             "execution": "XT taker fee, two-sided slippage reserve, historical funding when coverage complete; 48h max hold; 50/25/25 exits; move stop to fee-adjusted break-even after TP1; conservative stop-first OHLC ordering.",
             "portfolio": "OOS portfolio cap uses event-driven max positions and directional return-correlation threshold 0.82.",
