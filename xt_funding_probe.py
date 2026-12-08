@@ -97,7 +97,7 @@ def http_get_raw(base_url: str, params: dict[str, Any], timeout: float):
     url = f"{base_url.rstrip('/')}{ENDPOINT}?{urlencode({k: v for k, v in params.items() if v is not None})}"
     request = Request(
         url,
-        headers={"Accept": "application/json", "User-Agent": "xt-funding-read-only-probe/1.4"},
+        headers={"Accept": "application/json", "User-Agent": "xt-funding-read-only-probe/1.5"},
         method="GET",
     )
     try:
@@ -214,7 +214,7 @@ def expected_interval_ms(rows: list[dict[str, Any]], unique_ts: list[int]) -> in
 
 def find_time_gaps(unique_ts: list[int], expected_ms: int) -> list[dict[str, Any]]:
     timestamps = sorted(set(unique_ts))
-    tolerance = max(60_000, int(expected_ms * 0.25))
+    tolerance = min(900_000, max(60_000, expected_ms // 4))
     gaps = []
     for previous, current in zip(timestamps, timestamps[1:]):
         delta = current - previous
@@ -367,14 +367,9 @@ def probe_symbol(
                     break
                 cursor = new_cursor
 
-    # NEXT is exploratory only: keep it out of primary coverage and primary gap calculations.
-    primary_ts = sorted({ts for _, ts in primary.values()})
-    primary_covers_start = bool(primary_ts and primary_ts[0] <= start_ms)
-    primary_covers_end = bool(primary_ts and primary_ts[-1] >= end_ms)
+    # NEXT is the observed path toward older history on this XT endpoint.
     if errors:
         next_stop = "not_run_due_to_error"
-    elif primary_covers_start and primary_covers_end:
-        next_stop = "not_needed_primary_coverage_complete"
     elif has_next is False:
         next_stop = "has_next_false"
     elif has_next is None:
@@ -418,13 +413,20 @@ def probe_symbol(
 
     primary_rows = [row for row, _ in primary.values()]
     primary_ts = sorted({ts for _, ts in primary.values()})
-    in_window = [ts for ts in primary_ts if start_ms <= ts <= end_ms]
-    expected_ms = expected_interval_ms(primary_rows, primary_ts)
-    gaps = find_time_gaps(primary_ts, expected_ms)
-    earliest = primary_ts[0] if primary_ts else None
-    latest = primary_ts[-1] if primary_ts else None
+    # Merge both traversal directions for actual observed-history coverage and gap detection.
+    all_records = dict(primary)
+    all_records.update(exploratory_next)
+    all_rows = [row for row, _ in all_records.values()]
+    all_ts = sorted({ts for _, ts in all_records.values()})
+    in_window = [ts for ts in all_ts if start_ms <= ts <= end_ms]
+    expected_ms = expected_interval_ms(all_rows, all_ts)
+    gaps = find_time_gaps(all_ts, expected_ms)
+    earliest = all_ts[0] if all_ts else None
+    latest = all_ts[-1] if all_ts else None
     coverage_start = bool(earliest is not None and earliest <= start_ms)
     coverage_end = bool(latest is not None and latest >= end_ms)
+    primary_earliest = primary_ts[0] if primary_ts else None
+    primary_latest = primary_ts[-1] if primary_ts else None
     return {
         "symbol": symbol, "xt_symbol": xt_symbol,
         "primary_raw_item_count": sum(p["raw_item_count"] for p in pages if p["phase"] in {"initial", "prev"}),
@@ -438,8 +440,10 @@ def probe_symbol(
         "pages_fetched": len(pages), "prev_pages": prev_pages, "next_pages": next_pages,
         "error_count": len(errors), "errors": errors,
         "earliest_record_utc": iso_utc(earliest), "latest_record_utc": iso_utc(latest),
+        "primary_earliest_record_utc": iso_utc(primary_earliest),
+        "primary_latest_record_utc": iso_utc(primary_latest),
         "covers_requested_start": coverage_start, "covers_requested_end": coverage_end,
-        "coverage_complete": bool(coverage_start and coverage_end and not errors and prev_stop in {"has_prev_false", "not_run"}),
+        "coverage_complete": bool(coverage_start and coverage_end and not errors and next_stop == "has_next_false" and prev_stop in {"has_prev_false", "not_run"}),
         "expected_interval_seconds": expected_ms // 1000,
         "time_gap_count": len(gaps), "time_gaps": gaps,
         "prev_stop_reason": prev_stop, "next_stop_reason": next_stop,
@@ -468,7 +472,7 @@ def main():
     output.parent.mkdir(parents=True, exist_ok=True)
     report = {
         "probe_meta": {
-            "probe_version": "1.4.1", "read_only": True,
+            "probe_version": "1.5", "read_only": True,
             "generated_at_utc": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
             "source_commit": args.source_commit, "endpoint": ENDPOINT,
             "requested_window": {"start_utc": args.start_utc, "end_utc": args.end_utc},
