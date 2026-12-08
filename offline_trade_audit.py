@@ -235,7 +235,7 @@ def make_chart(t, market, out_dir, group):
     draw_candle_chart(ax1, rows1h, f'{t["symbol"]} 1H | {t["strategy"]} | {group}')
     draw_candle_chart(ax2, rows15, f'{t["symbol"]} 15m | {t["side"]} | {t["exit_reason"]}')
     for ax in (ax1, ax2):
-        ax.axvline(entry, linestyle="--", linewidth=1, label="Entry")
+        ax.axvline(mdates.date2num(datetime.fromtimestamp(entry/1000, timezone.utc)), linestyle="--", linewidth=1, label="Entry")
         ax.axhline(float(t["entry"]), linestyle="-", linewidth=.9, label="Entry price")
         ax.axhline(float(t["sl_reconstructed"]), linestyle=":", linewidth=1, label="SL")
         ax.axhline(float(t["tp_reconstructed"]), linestyle=":", linewidth=1, label="TP")
@@ -258,7 +258,7 @@ def main():
     p.add_argument("--cache", default="reports/xt_kline_cache")
     a = p.parse_args()
     report = json.loads(Path(a.json).read_text())
-    split_ms = int(report["train_oos_split_ms"])
+    split_ms = int(report["period_start_utc_ms"] + (report["period_end_utc_ms"] - report["period_start_utc_ms"]) * 0.60)
     raw = load_trades(a.csv)
     base15 = [t for t in raw if is_oos(t, split_ms) and t["cost_multiplier"] == 1.0
               and t["target_r"] == 1.5 and t["combined_portfolio_selected"]
