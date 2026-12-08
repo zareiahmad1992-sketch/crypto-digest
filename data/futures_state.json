@@ -1,7 +1,7 @@
 {
   "BTC": "up",
   "TON": "up",
-  "counter": 17,
+  "counter": 18,
   "cooldowns": {
     "sui_usdt": 1796725246647,
     "dot_usdt": 1796725246647
@@ -21,7 +21,8 @@
     "arkm_usdt": 1796685300000,
     "sei_usdt": 1796698800000,
     "snx_usdt": 1796706000000,
-    "sui_usdt": 1796708700000
+    "sui_usdt": 1796708700000,
+    "bch_usdt": 1796714100000
   },
   "outbox": [],
   "daily_loss_lock": {
