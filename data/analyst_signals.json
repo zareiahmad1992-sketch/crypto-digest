@@ -2204,5 +2204,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-08T09:26:42.973997+00:00"
+  },
+  {
+    "key": "139b5c109154392871aa6f4deced7269191d24b3726a2a891a2102fdd9bc25c7",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3095",
+    "url": "https://t.me/vebinar1404/3095",
+    "published_text": "عجب بازاری شده\nمنتظر خبر فرداست\nتکون نمیخوره اصلا",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-08T09:36:19.531567+00:00"
   }
 ]
