@@ -3,8 +3,7 @@
   "TON": "up",
   "counter": 23,
   "cooldowns": {
-    "btc_usdt": 1796735159373,
-    "op_usdt": 1796731544542
+    "btc_usdt": 1796735159373
   },
   "last_signal": {
     "inj_usdt": 1796495400000,
