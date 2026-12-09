@@ -49,6 +49,17 @@ Best combination again: `ICHIMOKU + ADX20_DI / BREAKOUT + VOLUME`.
 
 All 12 variants failed both stressed-cost gates because expectancy remained negative and PF remained far below 1.20. The frozen-cohort 292-day result is the more relevant validation for the project's official 15-symbol universe.
 
+### Raw OOS cost decomposition for the best fixed-cohort candidate
+
+For the same best candidate at 1x, the raw (uncapped) OOS trade rows show:
+- 1,883 raw OOS trades; gross expectancy +0.0122R and gross PF 1.0278.
+- Net expectancy -0.3429R after an average 0.3551R cost per trade.
+- Average taker fees 0.1935R, slippage reserve 0.1612R, historical Funding 0.00033R. Funding contributed about 0.09% of the modeled cost total.
+- LONG gross expectancy +0.0060R / net -0.3781R; SHORT gross expectancy +0.0163R / net -0.3197R. Neither side has a meaningful gross edge.
+
+The cost reduction needed merely to bring the raw 1x mean to zero is approximately 96.6% (using the observed gross mean and average modeled costs). This is a descriptive diagnostic, not a claim that maker execution could achieve it. The formal acceptance gate remains based on the correlation/concurrency-capped portfolio metrics in the main table.
+
+
 ### Data-integrity follow-up
 
 After this matrix completed, a follow-up review found that the 120-hour indicator warm-up was also being counted as pre-study candidate/Train activity. PR #94 fixed the study interval to the half-open window `[start_ms, end_ms)` and removed a duplicate `variant` CSV header. **The OOS split begins well after the study start, so the OOS metrics and rejection decision above are unaffected; pre-fix Train metrics and candidate counts should not be used for selection.** The corrected code is in main; a full rerun is needed only if corrected Train diagnostics are required.
