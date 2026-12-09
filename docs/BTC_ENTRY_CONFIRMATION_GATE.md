@@ -27,6 +27,29 @@
 ## States
 `WAITING`, `CONFIRMED`, `INVALIDATED`, `EXPIRED`, `DATA_GAP`, `INSUFFICIENT_HISTORY`, `MISSING_ENTRY_MARK_PRICE`, `INVALID_MARK_PRICE_DATA`, `INVALID_MARK_PRICE_ORDER`, `MISSING_STRUCTURE_STOP_INPUT`, `INVALID_STRUCTURE_STOP_INPUT`, `LOOKAHEAD_STRUCTURE_DATA`, `STRUCTURE_DATA_GAP`, `NO_VALID_STRUCTURE_STOP`, `ENTRY_READY`.
 
+
+## Developer usage
+
+The caller must pass the setup candle index, the closed BTCUSDT Last Price 15m sequence, the closed 1h structure rows, and the matching closed ATR(1h):
+
+```python
+from research.btc_lab.entry_confirmation import authorize_mark_price_entry
+
+decision = authorize_mark_price_entry(
+    candles_15m=closed_last_price_15m,
+    mark_price_15m=mark_price_15m,
+    setup_index=setup_candle_index,
+    side=setup_side,  # LONG or SHORT
+    history_1h=closed_hourly_history,
+    atr_1h=closed_hourly_history[-1]["atr14"],
+)
+
+if decision["status"] == "ENTRY_READY":
+    # Use returned entry_mark_price, risk_plan.stop_loss and targets
+    # for the next account/risk checks. This tool does not place an order.
+    pass
+```
+
 ## Validation
 Run:
 ```bash
