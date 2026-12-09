@@ -3004,5 +3004,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T09:45:52.461234+00:00"
+  },
+  {
+    "key": "b7c1f91630d5f5753ae4d08d43ef787bb6a41c4ba453591c2bbf925de18f3d68",
+    "channel": "rtmyashtrader",
+    "post_id": "rtmyashtrader/11007",
+    "url": "https://t.me/rtmyashtrader/11007",
+    "published_text": "امشب مثل روال هر چهارشنبه ساعت 9 شب  در پلتفرم اختصاصی اکادمی ار تش rtm در بخش برگزاری کلاس های منتور و رفع اشکال  برای اعضای اکادمی ارتش RTM\nبا نگاه ویژه به پاز مقیاس و فراکتال\n✅\nپشتیبانی آکادمی\n@rtmyashtrader_book",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T10:06:13.078292+00:00"
   }
 ]
