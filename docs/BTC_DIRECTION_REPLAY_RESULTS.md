@@ -76,18 +76,34 @@ same-length move using the same ATR neutral band. It also trails always-neutral
 at every horizon. At 0.75 ATR, its scores rise as neutral becomes dominant but
 still trail the neutral baseline.
 
-## DVOL integration status
-Deribit BTC DVOL is collected separately as 1-hour annualized implied-volatility
-context. The adapter supports both fractional values in the documentation
-example and the percentage-point values observed in live production payloads.
-At each origin, only a fully closed DVOL hour no older than two hours is joined.
-Range calibration is reported separately from direction and does not turn DVOL
-into a directional forecast. See `docs/BTC_DVOL.md` for units, alignment
-and interpretation.
+## DVOL range calibration (3-year live archive)
 
-The new DVOL-enabled 3-year collector/replay run remains a separate validation
-gate; do not claim DVOL coverage metrics until its artifact completes and is
-reviewed.
+The successful DVOL-enabled run collected 26,278 hourly Deribit BTC DVOL candles
+alongside the Binance USD-M price archive. All observed production values were
+in percent units (median 48.63%, range 32.89%–132.15%). The adapter also
+supports fractional values shown in the API documentation example, normalizing
+both representations to annualized percent and recording the input scale.
+
+At every tested forecast origin, a fully closed DVOL hourly candle no older
+than two hours was available: 26,023 / 6,505 / 2,167 usable samples for the
+1h / 4h / 12h horizons; zero missing or stale readings.
+
+| Horizon | DVOL samples | 1σ close-to-close coverage | Mean expected move | Mean absolute realized move | Ratio of means |
+|---|---:|---:|---:|---:|---:|
+| 1h | 26,023 | 82.83% | 0.526% | 0.323% | 1.63x |
+| 4h | 6,505 | 82.03% | 1.052% | 0.670% | 1.57x |
+| 12h | 2,167 | 79.60% | 1.823% | 1.184% | 1.54x |
+
+The ratio is mean expected move divided by mean absolute realized close-to-close
+move, not the mean of per-observation ratios. This avoids extreme values caused
+by dividing by near-zero returns. One-sigma coverage is empirical close-to-close
+coverage, not a probability guarantee or an intrabar range measure. Coverage
+above the 68.3% normal-theory reference suggests the scaled DVOL band was
+conservative on this sample; it is not evidence of directional predictive skill.
+
+DVOL remains separate magnitude context: no direction field consumes it and
+it does not change the three-stage direction scores above. See docs/BTC_DVOL.md
+for units, alignment and interpretation.
 
 ## Decision and next gate
 1. Current fixed rules fail to beat always-neutral at all three horizons and
