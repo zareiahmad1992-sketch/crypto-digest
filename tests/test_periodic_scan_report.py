@@ -38,8 +38,8 @@ class PeriodicScanReportTests(unittest.TestCase):
             "cooldown": 1, "skipped": {},
             "best": [{"symbol": "eth_usdt", "side": "LONG", "score": 90, "confirmations": 8}],
         })
-        self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
-        self.assertIn("ارزهای بررسی‌شده: <b>46</b>", message)
+        self.assertIn("شناسایی‌شده در چرخه‌ها: <b>50</b>", message)
+        self.assertIn("بررسی‌شده: <b>46</b>", message)
         self.assertIn("فرصت‌های ردشده: <b>44</b>", message)
         self.assertIn("ETH/USDT", message)
         self.assertIn("تأیید انسانی", message)
@@ -51,7 +51,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         window = futures_alerts.accumulate_scan_report({}, report)
         message = futures_alerts.format_scan_report(window)
         self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
-        self.assertIn("ارزهای بررسی‌شده: <b>50</b>", message)
+        self.assertIn("بررسی‌شده: <b>50</b>", message)
         self.assertNotIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
     def test_skipped_scan_report_keeps_checked_count_at_zero_and_explains_reason(self):
@@ -61,7 +61,7 @@ class PeriodicScanReportTests(unittest.TestCase):
             "skipped_reason": "عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت (BEARISH/BULLISH)",
         })
         message = futures_alerts.format_scan_report(window)
-        self.assertIn("ارزهای بررسی‌شده: <b>0</b>", message)
+        self.assertIn("بررسی‌شده: <b>0</b>", message)
         self.assertIn("چرخه‌های متوقف‌شده", message)
         self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
