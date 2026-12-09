@@ -1,6 +1,6 @@
 import unittest
 from staged_signal_research import (ema_series, adx_di, ichimoku, supertrend, entry_votes,
-                                    closed_hour_index, agreed_side, ema_regime)
+                                    closed_hour_index, agreed_side, ema_regime, evaluate_staged_acceptance_gate)
 
 
 def candles(n=180):
@@ -73,6 +73,32 @@ class StagedResearchTests(unittest.TestCase):
             row["low"]+=1000
             row["close"]+=1000
         self.assertEqual(ichimoku(changed)[90],baseline)
+
+
+    def test_staged_gate_requires_both_1_5x_and_2x_scenarios(self):
+        passing = {
+            "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.2}},
+            "2.0x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.02, "profit_factor": 1.25}},
+        }
+        self.assertTrue(evaluate_staged_acceptance_gate(passing)["passed"])
+        failing = {
+            "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.2}},
+            "2.0x": {"oos_corr_capped": {"n": 30, "expectancy_r": -0.01, "profit_factor": 1.25}},
+        }
+        result = evaluate_staged_acceptance_gate(failing)
+        self.assertFalse(result["passed"])
+        self.assertIn("non_positive_expectancy", result["by_cost"]["2.0x"]["reasons"])
+
+    def test_staged_gate_fails_closed_for_missing_or_invalid_scenario(self):
+        self.assertFalse(evaluate_staged_acceptance_gate({})["passed"])
+        invalid = {
+            "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": float("nan"), "profit_factor": 1.5}},
+            "2.0x": {"oos_corr_capped": {"n": 29, "expectancy_r": 0.1, "profit_factor": 1.5}},
+        }
+        result = evaluate_staged_acceptance_gate(invalid)
+        self.assertFalse(result["passed"])
+        self.assertIn("invalid_expectancy", result["by_cost"]["1.5x"]["reasons"])
+        self.assertIn("insufficient_oos_trades", result["by_cost"]["2.0x"]["reasons"])
 
 
 if __name__=="__main__":
