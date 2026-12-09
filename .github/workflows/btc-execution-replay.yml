@@ -41,6 +41,15 @@ jobs:
             --fee-bps-per-side 5 \
             --slippage-bps-per-side 2 \
             --output reports/btc_mark_price_execution_replay.json
+      - name: Compare direct entries with confirmation-gated entries
+        run: |
+          python -m research.btc_lab.entry_confirmation_replay \
+            --last-price-dir data/btc_usdm_history \
+            --mark-price-dir data/btc_usdm_mark_price_history \
+            --fee-bps-per-side 5 \
+            --slippage-bps-per-side 2 \
+            --max-wait-bars 4 \
+            --output reports/btc_entry_confirmation_comparison.json
       - name: Upload all price sources, quality manifests and replay reports
         uses: actions/upload-artifact@v4
         with:
@@ -49,6 +58,6 @@ jobs:
             data/btc_usdm_history/*.csv
             data/btc_usdm_mark_price_history/*.csv
             data/btc_usdm_mark_price_history/*.json
-            reports/btc_mark_price_execution_replay.json
+            reports/btc_mark_price_execution_replay.json\n            reports/btc_entry_confirmation_comparison.json
           if-no-files-found: error
           retention-days: 30
