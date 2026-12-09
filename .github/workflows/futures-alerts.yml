@@ -50,7 +50,7 @@ jobs:
           if [ -f data/futures_last_pulse.txt ]; then cat data/futures_last_pulse.txt; else echo "missing"; fi
           git status --short -- data/futures_last_pulse.txt
           git diff -- data/futures_last_pulse.txt
-          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt data/news_calendar_cache.json data/trade_history.json data/signal_archive.jsonl data/futures_state.json 2>/dev/null || true
+          git add data/futures_positions.json data/active_positions.json data/futures_last_pulse.txt data/news_calendar_cache.json data/trade_history.json data/signal_archive.jsonl data/futures_state.json data/candle_cache.json 2>/dev/null || true
           echo "Staged state changes:"
           git status --short
           if git diff --staged --quiet; then
