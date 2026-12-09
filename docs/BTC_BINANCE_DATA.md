@@ -19,11 +19,14 @@ data from /fapi/v1/klines and provides sibling .CHECKSUM files for SHA256
 verification:
 https://github.com/binance/binance-public-data
 
+The archive/replay GitHub Actions workflow is manual-only (`workflow_dispatch`)
+to avoid re-downloading a multi-year history on each research commit.
+
 The original REST kline helper remains available for environments where it is
 reachable. The research collector uses the archive host because the REST host
 returned HTTP 451 from the GitHub-hosted runner. This is an access limitation;
 the implementation does not attempt to bypass regional restrictions.
 
 Run:
-python collect_btc_market_data.py --days 370
+python collect_btc_market_data.py --days 1095
 python btc_direction_replay.py --neutral-atr-multiple 0.5
