@@ -8,6 +8,7 @@ from __future__ import annotations
 import fcntl
 import hashlib
 import json
+import math
 import os
 import time
 from pathlib import Path
@@ -92,12 +93,28 @@ def _rebuild(events):
         elif event_type == "POSITION_OPENED":
             if current is None or current["status"] != "READY_FOR_PAPER":
                 raise PaperLedgerError(f"OPEN_WITHOUT_PLAN:{signal_id}")
-            if payload.get("policy_id") != current["plan"].get("policy_id"):
+            plan = current["plan"]
+            if payload.get("policy_id") != plan.get("policy_id"):
                 raise PaperLedgerError(f"OPEN_POLICY_MISMATCH:{signal_id}")
-            state[signal_id] = {"status": "PAPER_OPEN", "plan": current["plan"], "position": payload}
+            for field in ("candidate", "horizon_hours", "setup_close_time_ms",
+                          "entry_open_time_ms", "side", "stop_loss", "quantity_btc"):
+                if payload.get(field) != plan.get(field):
+                    raise PaperLedgerError(f"OPEN_PLAN_MISMATCH:{field}:{signal_id}")
+            if payload.get("entry_fill_time_ms") != plan.get("entry_open_time_ms"):
+                raise PaperLedgerError(f"FILL_TIME_MISMATCH:{signal_id}")
+            try:
+                fill_price = float(payload.get("entry_fill_mark_price"))
+            except (TypeError, ValueError, OverflowError):
+                fill_price = 0.0
+            if not math.isfinite(fill_price) or fill_price <= 0:
+                raise PaperLedgerError(f"INVALID_MARK_PRICE_FILL:{signal_id}")
+            state[signal_id] = {"status": "PAPER_OPEN", "plan": plan, "position": payload}
         elif event_type == "POSITION_INCOMPLETE":
             if current is None or current["status"] not in ("PAPER_OPEN", "PAPER_EXIT_INCOMPLETE"):
                 raise PaperLedgerError(f"INCOMPLETE_EXIT_WITHOUT_OPEN:{signal_id}")
+            trade = payload.get("trade")
+            if not isinstance(trade, dict) or trade.get("status") == "CLOSED":
+                raise PaperLedgerError(f"INVALID_INCOMPLETE_EXIT:{signal_id}")
             state[signal_id] = {
                 "status": "PAPER_EXIT_INCOMPLETE", "plan": current["plan"],
                 "position": current["position"], "last_exit": payload,
@@ -105,6 +122,9 @@ def _rebuild(events):
         elif event_type == "POSITION_CLOSED":
             if current is None or current["status"] not in ("PAPER_OPEN", "PAPER_EXIT_INCOMPLETE"):
                 raise PaperLedgerError(f"CLOSE_WITHOUT_OPEN:{signal_id}")
+            trade = payload.get("trade")
+            if not isinstance(trade, dict) or trade.get("status") != "CLOSED":
+                raise PaperLedgerError(f"INVALID_CLOSED_EXIT:{signal_id}")
             state[signal_id] = {
                 "status": "PAPER_CLOSED", "plan": current["plan"],
                 "position": current["position"], "exit": payload,
@@ -157,6 +177,8 @@ class PaperLedger:
                 "created_at_ns": time.time_ns(),
                 "payload": payload,
             }
+            # Validate the complete transition before making it durable.
+            _rebuild(events + [event])
             encoded = (_canonical(event) + "\n").encode("utf-8")
             fd = os.open(self.path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
             try:
