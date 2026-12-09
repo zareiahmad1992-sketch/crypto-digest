@@ -64,8 +64,11 @@ def prepare_paper_order(signal, risk_result, *, ledger=None):
     if (side == "LONG" and stop >= entry) or (side == "SHORT" and stop <= entry):
         return _blocked("STOP_ON_WRONG_SIDE")
     risk_entry = risk_result.get("entry_reference")
+    risk_stop = risk_result.get("stop_reference")
     if not _positive(risk_entry) or not math.isclose(float(risk_entry), entry, rel_tol=1e-9, abs_tol=1e-8):
         return _blocked("RISK_ENTRY_REFERENCE_MISMATCH")
+    if not _positive(risk_stop) or not math.isclose(float(risk_stop), stop, rel_tol=1e-9, abs_tol=1e-8):
+        return _blocked("RISK_STOP_REFERENCE_MISMATCH")
 
     risk = abs(entry - stop)
     sign = 1.0 if side == "LONG" else -1.0
