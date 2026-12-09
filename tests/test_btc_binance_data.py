@@ -135,7 +135,7 @@ class BinanceBTCDataTests(unittest.TestCase):
 
     def test_monthly_archive_loader_filters_requested_range(self):
         # 2026-11-01 00:00 UTC, aligned to the 15m interval.
-        first_open = 1_793_ಾಗ000_000_000
+        first_open = 1_793_491_200_000
         rows = [raw_row(first_open), raw_row(first_open + INTERVAL_MS)]
         archive, checksum = zip_response(rows)
         start_ms = first_open
