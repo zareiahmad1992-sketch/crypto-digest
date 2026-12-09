@@ -2,6 +2,7 @@ import unittest
 
 from integrated_v5_fib_research import (
     two_of_three_votes, entry_distance_metrics, train_entry_distance_summary,
+    within_first_touch_confirmation_window,
 )
 
 
@@ -22,6 +23,13 @@ class IntegratedFibResearchTests(unittest.TestCase):
             "BREAKOUT_LONG": True,
             "VOLUME_LONG": True,
         }, "LONG"))
+
+    def test_first_touch_confirmation_window_includes_touch_and_next_bar_only(self):
+        self.assertTrue(within_first_touch_confirmation_window(900000, 900000))
+        self.assertTrue(within_first_touch_confirmation_window(900000, 1800000))
+        self.assertFalse(within_first_touch_confirmation_window(900000, 2700000))
+        self.assertFalse(within_first_touch_confirmation_window(900000, 0))
+        self.assertFalse(within_first_touch_confirmation_window(None, 900000))
 
     def test_entry_distance_metrics_are_directional_for_long_and_short(self):
         long_metrics = entry_distance_metrics(
