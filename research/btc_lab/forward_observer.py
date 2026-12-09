@@ -17,6 +17,20 @@ from research.btc_lab.mark_price_execution_replay import (
 POLICY_PATH = Path(__file__).with_name("forward_policy.json")
 
 
+def classify_target_scenarios(scenarios):
+    """A trade is matured only when every independent target replay closes."""
+    statuses = {row.get("status") for row in scenarios.values()}
+    if statuses == {"CLOSED"}:
+        return "MATURED"
+    if "INCOMPLETE_DATA_GAP" in statuses:
+        return "INCOMPLETE_DATA_GAP"
+    if statuses & {"MISSING_ENTRY_MARK", "NO_ENTRY_MARK"}:
+        return "MISSING_EXECUTION_DATA"
+    if "NO_HORIZON_MARK" in statuses:
+        return "INSUFFICIENT_HORIZON_DATA"
+    return "REPLAY_BLOCKED"
+
+
 def observe_forward(last_price_dir, mark_price_dir):
     policy_bytes = POLICY_PATH.read_bytes()
     policy = json.loads(policy_bytes)
@@ -42,7 +56,8 @@ def observe_forward(last_price_dir, mark_price_dir):
 
     observations = []
     summary = {"setups": 0, "confirmed": 0, "waiting": 0, "invalidated": 0,
-               "expired": 0, "blocked": 0, "matured": 0, "pending_horizon": 0}
+               "expired": 0, "blocked": 0, "matured": 0, "pending_horizon": 0,
+               "incomplete_execution": 0, "replay_blocked": 0}
     for horizon in policy["horizons_hours"]:
         stride = int(horizon) * 4
         for setup_i, setup in enumerate(candles15):
@@ -134,8 +149,13 @@ def observe_forward(last_price_dir, mark_price_dir):
                         mark_opens=mark_opens,
                     )
                     item["target_scenarios"][f"{int(target_r)}R"] = trade
-                summary["matured"] += 1
-                item["outcome_status"] = "MATURED"
+                item["outcome_status"] = classify_target_scenarios(item["target_scenarios"])
+                if item["outcome_status"] == "MATURED":
+                    summary["matured"] += 1
+                elif item["outcome_status"] == "INCOMPLETE_DATA_GAP":
+                    summary["incomplete_execution"] += 1
+                else:
+                    summary["replay_blocked"] += 1
                 observations.append(item)
 
     return {
