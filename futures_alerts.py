@@ -2097,15 +2097,15 @@ def scan_for_entries(
             symbol_1h = trend_from_closed_1h(kl1h)
             symbol_4h = trend_from_closed_1h(kl4h)
             trend_row = {"symbol": sym, "trend_1h": symbol_1h, "trend_4h": symbol_4h, "status": "در حال بررسی"}
-            if symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN":
-                trend_row["status"] = "داده ناکافی"
-                return sym, None, "no_data", [], trend_row
+            unknown_trend = symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN"
             if is_open:
-                trend_row["status"] = "پوزیشن باز"
+                trend_row["status"] = "پوزیشن باز" if not unknown_trend else "پوزیشن باز؛ داده ناکافی"
                 return sym, None, "position_open", [], trend_row
             if is_cooldown:
-                trend_row["status"] = "کول‌داون"
+                trend_row["status"] = "کول‌داون" if not unknown_trend else "کول‌داون؛ داده ناکافی"
                 return sym, None, "cooldown", [], trend_row
+            if unknown_trend:
+                trend_row["status"] = "داده ناکافی"
             symbol_direction = aligned_direction(symbol_4h, symbol_1h)
             side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
             ob = opposing_order_block(kl30, side) if symbol_direction and len(kl30) >= 40 else None
@@ -2118,9 +2118,12 @@ def scan_for_entries(
                 sym, kl, symbol_direction, lambda: get_live_price(sym),
                 lambda: symbol_1h, now, research_mode=True, mtf_context=mtf_context,
             )
-            trend_row["status"] = "فرصت بالقوه" if setup else (
-                "روندها ناهمسو" if reason == "trend_mismatch" else "فیلتر شد"
-            )
+            if unknown_trend and not setup:
+                reason = "no_data"
+            elif not unknown_trend:
+                trend_row["status"] = "فرصت بالقوه" if setup else (
+                    "روندها ناهمسو" if reason == "trend_mismatch" else "فیلتر شد"
+                )
             return sym, setup, reason, kl, trend_row
         except Exception as exc:
             print(f"[ERROR] scan {sym}: {type(exc).__name__}")
