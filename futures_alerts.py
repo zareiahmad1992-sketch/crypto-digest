@@ -465,6 +465,7 @@ def load_state() -> dict:
     s.setdefault("counter", 0)
     s.setdefault("cooldowns", {})
     s.setdefault("last_signal", {})
+    s.setdefault("last_watch_alert", {})
     s.setdefault("outbox", [])
     s.setdefault("daily_loss_lock", {})
     return s
@@ -1396,6 +1397,70 @@ def rank_setup_candidates(setups: list) -> list:
         }
     return ranked
 
+def count_full_risk_positions(positions: dict) -> int:
+    """Count active positions that have not reached TP1 and still carry full risk."""
+    return sum(
+        1 for pos in positions.values()
+        if isinstance(pos, dict) and not pos.get("closed")
+        and pos.get("stage", "OPEN") == "OPEN"
+    )
+
+
+def entry_capacity(positions: dict) -> dict:
+    """Separate total tracked-position capacity from full-risk capacity."""
+    total_open = sum(
+        1 for pos in positions.values()
+        if isinstance(pos, dict) and not pos.get("closed")
+    )
+    full_risk = count_full_risk_positions(positions)
+    free_position_slots = max(0, MAX_OPEN_POSITIONS - total_open)
+    free_full_risk_slots = max(0, MAX_FULL_RISK_POSITIONS - full_risk)
+    slots = min(MAX_NEW_PER_RUN, free_position_slots, free_full_risk_slots)
+    return {
+        "total_open": total_open,
+        "full_risk": full_risk,
+        "free_position_slots": free_position_slots,
+        "free_full_risk_slots": free_full_risk_slots,
+        "entry_slots": max(0, slots),
+    }
+
+
+def available_entry_slots(positions: dict) -> int:
+    """Backward-compatible convenience wrapper for capacity checks."""
+    return entry_capacity(positions)["entry_slots"]
+
+
+def is_exceptional_candidate(setup: dict) -> bool:
+    """A high-confluence watch threshold; never grants permission to enter."""
+    features = setup.get("features", {}) if isinstance(setup, dict) else {}
+    try:
+        score = float(features.get("confluence_score", 0) or 0)
+        confirmations = int(features.get("confirmation_count", 0) or 0)
+    except (TypeError, ValueError, OverflowError):
+        return False
+    return math.isfinite(score) and score >= 80 and confirmations >= 6
+
+
+def format_watch_candidate(setup: dict, pause_reason: str) -> str:
+    """Format an explicitly non-executable research/watch-only Telegram alert."""
+    features = setup.get("features", {})
+    side = "لانگ" if str(setup.get("side", "")).upper() == "LONG" else "شورت"
+    return "\n".join([
+        "⭐️ <b>فرصت استثنایی بازار — فقط هشدار و رصد</b>",
+        "⛔ <b>ورود جدید متوقف است؛ این پیام سفارش یا معاملهٔ فعال نیست.</b>",
+        f"🪙 <b>{disp(str(setup.get('symbol', 'UNKNOWN')))}</b> | جهت: {side}",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📍 ورود مرجع: <code>{fmt_price(setup['entry'])}</code>",
+        f"🛑 حد ضرر تحلیلی: <code>{fmt_price(setup['sl'])}</code>",
+        f"🎯 اهداف تحلیلی: <code>{fmt_price(setup['tp1'])}</code> / <code>{fmt_price(setup['tp2'])}</code> / <code>{fmt_price(setup['tp3'])}</code>",
+        f"⭐ امتیاز هم‌گرایی: <b>{features.get('confluence_score', 0)}/100</b> | تأییدیه‌ها: <b>{features.get('confirmation_count', 0)}</b>",
+        f"⏸ علت توقف ورود: {esc(pause_reason or 'قفل مدیریت ریسک')}",
+        "این پیام صرفاً برای پایش است؛ نه توصیهٔ ورود، نه ثبت سفارش و نه ایجاد پوزیشن.",
+        "━━━━━━━━━━━━━━━━━━",
+        "🆔 @crypto_digest_ir",
+    ])
+
+
 def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
     now = now_ms()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
@@ -1471,10 +1536,63 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
 
     changed = False
-    full_risk = sum(1 for pos in positions.values() if pos.get("stage") == "OPEN")
-    slots = min(MAX_NEW_PER_RUN, MAX_OPEN_POSITIONS - len(positions), MAX_FULL_RISK_POSITIONS - full_risk)
-    display_slots = MAX_NEW_PER_RUN if daily_locked else max(0, slots)
-    for setup in display_setups[:display_slots]:
+    capacity = entry_capacity(positions)
+    entries_allowed = bool(allow_entries) and not bool(daily_locked)
+    slots = capacity["entry_slots"] if entries_allowed else 0
+    print(
+        "[CAPACITY] "
+        f"tracked={capacity['total_open']}/{MAX_OPEN_POSITIONS} "
+        f"full_risk={capacity['full_risk']}/{MAX_FULL_RISK_POSITIONS} "
+        f"free_tracked={capacity['free_position_slots']} "
+        f"free_full_risk={capacity['free_full_risk_slots']} "
+        f"entry_slots={slots} qualified={len(setups)} "
+        f"entries_allowed={entries_allowed}"
+    )
+
+    if not entries_allowed:
+        # Continue discovery/archive under a risk pause, but never send an
+        # entry-style message or create a tracked paper position.
+        if daily_locked and watch_alerts_enabled and can_persist:
+            watch_sent = state.setdefault("last_watch_alert", {})
+            candidate = next(
+                (item for item in display_setups if is_exceptional_candidate(item)),
+                None,
+            )
+            if candidate is not None:
+                symbol = candidate["symbol"]
+                trigger = str(int(candidate.get("trigger_time", 0) or 0))
+                if trigger and watch_sent.get(symbol) != trigger:
+                    if tg_send(format_watch_candidate(candidate, pause_reason)):
+                        watch_sent[symbol] = trigger
+                        changed = True
+                        print(
+                            f"[WATCH-ONLY] {symbol} trigger={trigger} "
+                            f"score={candidate.get('features', {}).get('confluence_score')} "
+                            f"confirmations={candidate.get('features', {}).get('confirmation_count')}"
+                        )
+                    else:
+                        print(f"[WARN] watch-only alert for {symbol} not delivered; will retry next scan")
+        if setups:
+            print(
+                f"[ENTRY-PAUSED] qualified={len(setups)} "
+                f"reason={pause_reason or 'risk_pause'}; candidates archived, no entry sent"
+            )
+        return changed
+
+    if slots <= 0:
+        if display_setups:
+            reason = (
+                "position_capacity" if capacity["free_position_slots"] == 0
+                else "full_risk_capacity" if capacity["free_full_risk_slots"] == 0
+                else "no_entry_slot"
+            )
+            print(
+                f"[ENTRY-SKIP] qualified={len(display_setups)} reason={reason}; "
+                "candidates archived, no entry-style message sent"
+            )
+        return changed
+
+    for setup in display_setups[:slots]:
         sym = setup["symbol"]
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
         if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
@@ -1482,22 +1600,19 @@ def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: 
             continue
         state["counter"] += 1
         state["last_signal"][sym] = setup["trigger_time"]
-        if slots > 0:
-            sizing = setup["sizing"]
-            positions[sym] = normalize_position(sym, {
-                "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
-                "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
-                "risk_usd": sizing["risk_usd"], "margin": sizing["required_margin"], "leverage": sizing["safe_leverage"],
-                "notional": sizing["notional"], "open_ms": now, "last_check_ms": now,
-                "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
-                "remaining": 1.0, "realized_r": 0.0, "legs": [],
-            })
-            slots -= 1
-            print(f"[PAPER-ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
-        else:
-            print(f"[SIGNAL-ONLY] {sym} {setup['side']} @ {setup['entry']} ({tid}); no paper slot available")
+        sizing = setup["sizing"]
+        positions[sym] = normalize_position(sym, {
+            "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
+            "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
+            "risk_usd": sizing["risk_usd"], "margin": sizing["required_margin"], "leverage": sizing["safe_leverage"],
+            "notional": sizing["notional"], "open_ms": now, "last_check_ms": now,
+            "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
+            "remaining": 1.0, "realized_r": 0.0, "legs": [],
+        })
+        print(f"[PAPER-ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
         changed = True
     return changed
+
 
 def main():
     can_persist = has_write_permission()
@@ -1572,9 +1687,24 @@ def main():
     diag_counts = {}
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
-    if not paused:
-        scan_for_entries(positions, state, btc_trend, can_persist, diag_counts, daily_locked=daily_locked)
+
+    # A risk pause blocks entry messaging, not candidate discovery or research archiving.
+    # Scan only when state can be persisted, equity is valid and BTC has direction.
+    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH"):
+        pause_reason = paused
+        if daily_locked and not pause_reason:
+            pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
+        scan_for_entries(
+            positions, state, btc_trend, can_persist, diag_counts,
+            daily_locked=daily_locked,
+            allow_entries=(not bool(paused) and not daily_locked),
+            pause_reason=pause_reason,
+            watch_alerts_enabled=(daily_locked and not bool(paused)),
+        )
     else:
+        print("[*] Candidate scan skipped: writable state, positive equity and directional BTC trend are required.")
+
+    if paused:
         print(f"[*] New entries paused: {paused}")
 
     now_ts = time.time()
