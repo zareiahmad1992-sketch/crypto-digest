@@ -4,7 +4,7 @@
     "symbol": "1000shib_usdt",
     "side": "LONG",
     "entry": 0.003342,
-    "sl": 0.00334701,
+    "sl": 0.00337073,
     "initial_sl": 0.00331806,
     "tp1": 0.00337073,
     "tp2": 0.00340186,
@@ -13,23 +13,29 @@
     "margin": 21.36,
     "leverage": 10,
     "notional": 213.57,
-    "stage": "TP1_HIT",
+    "stage": "TP2_HIT",
     "be_applied": true,
     "open_time": "2026-12-09 17:46",
     "open_ms": 1796825796751,
-    "last_check_ms": 1796827860000,
-    "last_price": 0.003392,
-    "remaining": 0.5,
-    "realized_r": 0.600041771094406,
+    "last_check_ms": 1796828160000,
+    "last_price": 0.003401,
+    "remaining": 0.25,
+    "realized_r": 1.2251461988304122,
     "legs": [
       {
         "name": "TP1",
         "price": 0.00337073,
         "frac": 0.5,
         "r": 0.600041771094406
+      },
+      {
+        "name": "TP2",
+        "price": 0.00340186,
+        "frac": 0.25,
+        "r": 0.625104427736006
       }
     ],
-    "mfe_r": 2.4227234753550424,
+    "mfe_r": 2.7568922305764363,
     "mae_r": -0.08354218880533942,
     "warned_flip": false,
     "features": {
