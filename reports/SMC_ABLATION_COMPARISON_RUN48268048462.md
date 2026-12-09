@@ -51,6 +51,24 @@ Observed path diagnostics:
 - LINK and one DOT LONG stop-outs had MFE below 0.7R, indicating weak follow-through on those setups.
 - No same-bar TP/SL ambiguity was recorded in these five OOS paths.
 
+## Entry-model diagnostics
+
+All three entry models were replayed on the same accepted setup stream. Delaying one bar or using the OB-limit model did not rescue OOS results.
+
+| Variant | Entry model | OOS n | Expectancy 1x | Expectancy 1.5x | 1x PF |
+|---|---|---:|---:|---:|---:|
+| Trendline ON + OB | A — next open | 2 | -0.6673R | -0.7536R | 0.00 |
+| Trendline ON + OB | B — delay 1 bar | 2 | -0.6977R | -0.7881R | 0.00 |
+| Trendline ON + OB | C — OB limit | 2 | -0.6567R | -0.7485R | 0.00 |
+| Trendline OFF + S/R | A — next open | 5 | -0.9558R | -1.0347R | 0.00 |
+| Trendline OFF + S/R | B — delay 1 bar | 5 | -0.9572R | -1.0325R | 0.00 |
+| Trendline OFF + S/R | C — OB limit | 5 | -0.9534R | -1.0354R | 0.00 |
+| Trendline OFF + OB | A — next open | 5 | -0.9569R | -1.0365R | 0.00 |
+| Trendline OFF + OB | B — delay 1 bar | 5 | -0.9579R | -1.0334R | 0.00 |
+| Trendline OFF + OB | C — OB limit | 5 | -0.9545R | -1.0372R | 0.00 |
+
+The differences are small and do not change the conclusion. Do not spend the next iteration tuning fill model: the loss is already present at gross level (OOS gross expectancy approximately -0.49R for Trendline ON and -0.80R for Trendline OFF). The next useful work is signal/regime quality and the path audit for the XRP LONG that reached >2R MFE before its stop.
+
 ## Exit-policy diagnostics (not selected or approved)
 
 The reports also include diagnostic-only fixed-R exits. They are not the strategy acceptance result and must not be promoted based on this small sample.
