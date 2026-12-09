@@ -80,6 +80,15 @@ The best exit-policy experiment was `ADX25 + EMA20 Pullback + ATR2 + TP1/BE`:
 
 It is the least negative tested exit configuration in that run, not an accepted strategy.
 
+
+A fresh 90-day, 50-symbol exit-policy rerun after the replay-window performance fix completed successfully: [run 48279416688](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48279416688), [artifact 16272710430](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48279416688/artifacts/16272710430). Funding was complete for 50/50 symbols. The best tested variant remained `ADX25 + EMA20 Pullback + ATR2 + TP1/BE`:
+- 1x: 170 trades, -0.0765R, PF 0.8411.
+- 1.5x: 178 trades, -0.1785R, PF 0.6629.
+- 2x: 187 trades, -0.2984R, PF 0.4928.
+
+This is a fresh rolling 90-day window, not an exact same-timestamp replay of the earlier run. It confirms the candidate remains below acceptance; it does not establish a performance change caused by the code optimization.
+
+
 ## 5. Paired entry-timing study — 180 days, separate 15-symbol cohort
 
 Source run: [48275648802](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48275648802)  
