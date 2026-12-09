@@ -4,6 +4,7 @@ Side-effect free: no market-data fetches, orders, or changes to the frozen v4 en
 from __future__ import annotations
 import hashlib
 import json
+import math
 from typing import Iterable, Mapping
 
 SETUP_ID_FIELDS = ("symbol", "side", "h1_ob_confirmation_time", "m15_bos_confirmation_time", "entry_time")
@@ -156,25 +157,26 @@ def evaluate_acceptance_gate(results_by_cost: Mapping, *, costs=("1.0x", "1.5x")
             reasons.append("missing_cost_scenario")
             metrics = {}
         n = metrics.get("n")
-        expectancy = metrics.get("expectancy_r")
-        pf = metrics.get("profit_factor")
+        expectancy_value = metrics.get("expectancy_r")
+        pf_value = metrics.get("profit_factor")
+        parsed_expectancy = parsed_pf = None
         if not isinstance(n, int) or isinstance(n, bool) or n < min_trades:
             reasons.append("insufficient_oos_trades")
         try:
-            expectancy = float(expectancy)
-            if not __import__("math").isfinite(expectancy) or expectancy <= min_expectancy_r:
+            parsed_expectancy = float(expectancy_value)
+            if not math.isfinite(parsed_expectancy) or parsed_expectancy <= min_expectancy_r:
                 reasons.append("non_positive_or_below_threshold_expectancy")
         except (TypeError, ValueError):
             reasons.append("invalid_expectancy")
         try:
-            pf = float(pf)
-            if not __import__("math").isfinite(pf) or pf < min_profit_factor:
+            parsed_pf = float(pf_value)
+            if not math.isfinite(parsed_pf) or parsed_pf < min_profit_factor:
                 reasons.append("profit_factor_below_threshold")
         except (TypeError, ValueError):
             reasons.append("invalid_profit_factor")
         checks[str(cost)] = {"passed": not reasons, "reasons": reasons,
-                             "n": n, "expectancy_r": expectancy if "expectancy" in locals() else None,
-                             "profit_factor": pf if "pf" in locals() else None}
+                             "n": n, "expectancy_r": parsed_expectancy,
+                             "profit_factor": parsed_pf}
     return {"passed": all(item["passed"] for item in checks.values()),
             "thresholds": {"min_oos_trades": min_trades,
                            "min_expectancy_r_exclusive": min_expectancy_r,
