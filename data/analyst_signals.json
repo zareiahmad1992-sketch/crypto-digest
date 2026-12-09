@@ -3064,5 +3064,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T11:35:38.590545+00:00"
+  },
+  {
+    "key": "ad3487c9751e6a699b712744a84448ca886151d7e560af18f0aeb49408d3b426",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11082",
+    "url": "https://t.me/hamyar_crypto/11082",
+    "published_text": "https://event.alocom.co/class/hasanzade/3c9c2169",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T12:31:12.018599+00:00"
   }
 ]
