@@ -6,6 +6,7 @@ on:
     paths:
       - "integrated_v5_fib_research.py"
       - "tests/test_integrated_v5_fib_research.py"
+      - "strategy_experiments.py"
       - ".github/workflows/xt-integrated-fib.yml"
 permissions:
   contents: read
