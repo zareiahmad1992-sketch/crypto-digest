@@ -1,6 +1,7 @@
 import unittest
+from unittest.mock import patch
 
-from simple_mtf_strategy import aligned_direction, order_block_target
+from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
 
 
 class SimpleMultiTimeframeTests(unittest.TestCase):
@@ -19,6 +20,21 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
 
     def test_short_target_is_near_edge_of_bullish_order_block(self):
         self.assertEqual(order_block_target({"low": 92, "high": 95}, "SHORT"), 95.0)
+
+    @patch("simple_mtf_strategy.latest_order_block")
+    def test_fresh_opposing_order_block_is_accepted(self, detect):
+        detect.return_value = {"side": "SHORT", "index": 20, "detected_at_index": 25,
+                               "low": 100.0, "high": 101.0, "invalidated": False}
+        candles = [{"low": 110.0, "high": 111.0} for _ in range(40)]
+        self.assertIsNotNone(opposing_order_block(candles, "LONG"))
+
+    @patch("simple_mtf_strategy.latest_order_block")
+    def test_retested_order_block_is_rejected(self, detect):
+        detect.return_value = {"side": "SHORT", "index": 20, "detected_at_index": 25,
+                               "low": 100.0, "high": 101.0, "invalidated": False}
+        candles = [{"low": 110.0, "high": 111.0} for _ in range(40)]
+        candles[35] = {"low": 100.5, "high": 102.0}
+        self.assertIsNone(opposing_order_block(candles, "LONG"))
 
 
 if __name__ == "__main__":

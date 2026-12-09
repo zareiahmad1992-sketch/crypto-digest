@@ -1315,10 +1315,15 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
                    now: int = None, diag: dict = None, research_mode: bool = False,
                    mtf_context: dict = None):
+    """Minimal live setup: 4H/1H aligned trend, 30m opposing OB target, 15m trigger."""
     diag = diag if diag is not None else {}
     now = now or now_ms()
     if len(kl15_closed) < 60:
         return None, "no_data"
+    if direction not in ("BULLISH", "BEARISH"):
+        return None, "trend_mismatch"
+
+    target_ob = None
     if mtf_context is not None:
         mtf_direction = aligned_direction(
             mtf_context.get("btc_4h"), mtf_context.get("btc_1h"),
@@ -1326,98 +1331,55 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         )
         if mtf_direction != direction:
             return None, "trend_mismatch"
-        if not isinstance(mtf_context.get("order_block_30m"), dict):
+        target_ob = mtf_context.get("order_block_30m")
+        if not isinstance(target_ob, dict):
             return None, "no_order_block"
+
     trig = kl15_closed[-1]
     if now - (trig["time"] + INTERVAL_MS["15m"]) > MAX_SIGNAL_AGE_MS:
         return None, "stale"
 
-    closes = [k["close"] for k in kl15_closed]
+    closes = [float(k["close"]) for k in kl15_closed]
     ema20, ema50 = calc_ema(closes, 20), calc_ema(closes, 50)
     atr = calc_atr(kl15_closed, 14)
     rsi = calc_rsi(kl15_closed, 14)
     if atr <= 0:
         return None, "no_data"
-    prev_vol = [k["volume"] for k in kl15_closed[-21:-1]]
-    avg_vol = sum(prev_vol) / len(prev_vol) if prev_vol else 0.0
-    vol_ratio = trig["volume"] / avg_vol if avg_vol > 0 else 0.0
-    rng = trig["high"] - trig["low"]
-    long = direction == "BULLISH"
-    # Supplementary confluence snapshot. These metrics are disclosed in the alert;
-    # they are not standalone entry triggers until independently backtested.
-    bb = bollinger_bands(closes, 20, 2.0)
-    macd_data = calc_macd(closes)
-    ichi = ichimoku([k["high"] for k in kl15_closed], [k["low"] for k in kl15_closed], closes)
-    swing = kl15_closed[-60:]
-    fib = fibonacci_levels(min(k["low"] for k in swing), max(k["high"] for k in swing),
-                           "up" if direction == "BULLISH" else "down")
-    order_blocks = detect_order_blocks(kl15_closed, lookback=30)
-    cg_metrics = COINGLASS_MARKET_MAP.get(sym.split("_")[0].upper(), {})
-    tabdeal_metrics = TABDEAL_MARKET_MAP.get(sym.split("_")[0].upper(), {})
-    diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
 
-    c, o = trig["close"], trig["open"]
+    prev_vol = [float(k["volume"]) for k in kl15_closed[-21:-1]]
+    avg_vol = sum(prev_vol) / len(prev_vol) if prev_vol else 0.0
+    vol_ratio = float(trig["volume"]) / avg_vol if avg_vol > 0 else 0.0
+    c, o = float(trig["close"]), float(trig["open"])
+    rng = float(trig["high"]) - float(trig["low"])
+    long = direction == "BULLISH"
+
     if long:
         if not (c > ema20 > ema50 and c > o):
             return None, "no_pattern"
         rlo, rhi = RSI_LONG
-        loc = (c - trig["low"]) / rng if rng > 0 else 0.0
-        ext = (c - ema20) / atr
+        close_loc = (c - float(trig["low"])) / rng if rng > 0 else 0.0
+        extension = (c - ema20) / atr
     else:
         if not (c < ema20 < ema50 and c < o):
             return None, "no_pattern"
         rlo, rhi = RSI_SHORT
-        loc = (trig["high"] - c) / rng if rng > 0 else 0.0
-        ext = (ema20 - c) / atr
+        close_loc = (float(trig["high"]) - c) / rng if rng > 0 else 0.0
+        extension = (ema20 - c) / atr
+
     gate_reasons = []
     if not (rlo <= rsi <= rhi):
         gate_reasons.append("rsi")
     if vol_ratio < VOL_MULT:
         gate_reasons.append("volume")
-    if ext > MAX_EXT_ATR:
+    if extension > MAX_EXT_ATR:
         gate_reasons.append("extended")
-    if loc < CLOSE_LOC_MIN:
+    if close_loc < CLOSE_LOC_MIN:
         gate_reasons.append("weak_close")
+    diag.update({"rsi": rsi, "vol_ratio": vol_ratio, "atr": atr})
     if gate_reasons and not research_mode:
         return None, gate_reasons[0]
 
-    # Rank only after trigger direction, RSI, volume and candle-close location are known.
-    confluence_score = 20
-    confluence_score += 15 if vol_ratio >= 1.5 else 10 if vol_ratio >= VOL_MULT else 0
-    confluence_score += 10 if (rlo + rhi) / 2 - 8 <= rsi <= (rlo + rhi) / 2 + 8 else 0
-    if macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0)):
-        confluence_score += 15
-    if ichi and ((long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below")):
-        confluence_score += 15
-    confluence_score += 10 if loc >= 0.75 else 5 if loc >= CLOSE_LOC_MIN else 0
-    confluence_score += 5 if float(cg_metrics.get("open_interest_usd") or 0) > 0 else 0
-    funding_pct = cg_metrics.get("funding_rate_pct_oi_weighted")
-    if funding_pct is not None and ((long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0)):
-        confluence_score += 5
-    if float(tabdeal_metrics.get("spread_bps") or 9999) <= 8:
-        confluence_score += 5
-    imbalance = float(tabdeal_metrics.get("depth_imbalance") or 0)
-    if (long and imbalance >= 0.10) or ((not long) and imbalance <= -0.10):
-        confluence_score += 5
-    oi_value = cg_metrics.get("open_interest_usd")
-    spread_value = tabdeal_metrics.get("spread_bps")
-    imbalance_value = tabdeal_metrics.get("depth_imbalance")
-    confirmation_flags = [
-        vol_ratio >= 1.5,
-        abs(rsi - ((rlo + rhi) / 2)) <= 8,
-        bool(macd_data and ((long and macd_data["histogram"] > 0) or ((not long) and macd_data["histogram"] < 0))),
-        (long and ichi["close_vs_cloud"] == "above") or ((not long) and ichi["close_vs_cloud"] == "below") if ichi else None,
-        loc >= 0.75,
-        float(oi_value) > 0 if oi_value is not None else None,
-        (long and float(funding_pct) < 0) or ((not long) and float(funding_pct) > 0) if funding_pct is not None else None,
-        float(spread_value) <= 8 if spread_value is not None else None,
-        ((long and float(imbalance_value) >= 0.10) or ((not long) and float(imbalance_value) <= -0.10)) if imbalance_value is not None else None,
-    ]
-    confirmation_count, available_confirmation_count, required_confirmation_count = confirmation_quality(confirmation_flags)
-
-    # Keep structurally valid candidates even when confirmation count is low.
-    # Visibility thresholds are applied later; research archiving must not lose them.
-    sym_trend = sym_trend_fn()
+    sym_trend = (mtf_context or {}).get("symbol_1h") or sym_trend_fn()
     if sym_trend != direction:
         return None, "trend_mismatch"
 
@@ -1431,24 +1393,31 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         return None, "chase"
 
     if long:
-        sl = min(trig["low"], entry - STOP_ATR_MULT * atr)
+        sl = min(float(trig["low"]), entry - STOP_ATR_MULT * atr)
         r_dist = entry - sl
     else:
-        sl = max(trig["high"], entry + STOP_ATR_MULT * atr)
+        sl = max(float(trig["high"]), entry + STOP_ATR_MULT * atr)
         r_dist = sl - entry
     if r_dist <= 0 or r_dist > MAX_STOP_ATR * atr:
         return None, "stop_wide"
-    sgn = 1 if long else -1
-    tps = [entry + sgn * m * r_dist for m in TP_R]
-    target_ob = (mtf_context or {}).get("order_block_30m")
+
+    sign = 1 if long else -1
+    tps = [entry + sign * multiple * r_dist for multiple in TP_R]
     if target_ob:
         ob_target = order_block_target(target_ob, "LONG" if long else "SHORT")
         if ob_target is None or (long and ob_target <= tps[1]) or ((not long) and ob_target >= tps[1]):
             return None, "ob_target_invalid"
         tps[2] = ob_target
-    sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT", equity_usd=CAPITAL_USD, leverage=MAX_LEVERAGE)
+
+    sizing = compute_position_size(
+        entry, sl, "LONG" if long else "SHORT",
+        equity_usd=CAPITAL_USD, leverage=MAX_LEVERAGE,
+    )
     if not sizing:
         return None, "bad_sizing"
+
+    passed = max(0, 4 - len(gate_reasons))
+    score = max(0, 100 - 25 * len(gate_reasons))
     setup = {
         "symbol": sym, "side": "LONG" if long else "SHORT",
         "entry": round(entry, 8), "sl": round(sl, 8),
@@ -1456,29 +1425,21 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         "sizing": sizing, "trigger_time": trig["time"],
         "trigger_age_min": round((now - (trig["time"] + INTERVAL_MS["15m"])) / 60000.0, 1),
         "features": {
-            "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2), "ext_atr": round(ext, 2),
-            "atr_pct": round(atr / entry * 100, 3), "stop_pct": sizing["stop_pct"],
-            "close_loc": round(loc, 2), "btc_trend": direction, "sym_trend": sym_trend,
+            "strategy_mode": "simple_4tf",
+            "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2),
+            "ext_atr": round(extension, 2), "atr_pct": round(atr / entry * 100, 3),
+            "stop_pct": sizing["stop_pct"], "close_loc": round(close_loc, 2),
+            "btc_trend": direction, "sym_trend": sym_trend,
             "trend_4h": (mtf_context or {}).get("btc_4h"),
             "trend_1h": (mtf_context or {}).get("btc_1h"),
             "symbol_trend_4h": (mtf_context or {}).get("symbol_4h"),
             "symbol_trend_1h": (mtf_context or {}).get("symbol_1h"),
             "order_block_30m": target_ob,
             "tp3_source": "30m_order_block" if target_ob else "fixed_R_legacy",
-            "bb_upper": round(bb["upper"], 8) if bb else None,
-            "bb_middle": round(bb["middle"], 8) if bb else None,
-            "bb_lower": round(bb["lower"], 8) if bb else None,
-            "macd_histogram": round(macd_data["histogram"], 8) if macd_data else None,
-            "ichimoku_cloud": ichi["close_vs_cloud"] if ichi else "unavailable",
-            "fib_382": round(fib.get("0.382", 0.0), 8) if fib else None,
-            "fib_618": round(fib.get("0.618", 0.0), 8) if fib else None,
-            "order_blocks": order_blocks[-3:],
-            "coinglass": cg_metrics,
-            "tabdeal": tabdeal_metrics,
-            "confluence_score": min(100, confluence_score),
-            "confirmation_count": confirmation_count,
-            "available_confirmation_count": available_confirmation_count,
-            "required_confirmation_count": required_confirmation_count,
+            "confluence_score": score,
+            "confirmation_count": passed,
+            "available_confirmation_count": 4,
+            "required_confirmation_count": 4,
             "gate_reasons": gate_reasons,
         },
     }
@@ -1640,8 +1601,6 @@ def disp(sym: str) -> str:
 
 def format_entry_signal(setup: dict, tid: str) -> str:
     s, f = setup["sizing"], setup["features"]
-    cg = f.get("coinglass", {})
-    tab = f.get("tabdeal", {})
     long = setup["side"] == "LONG"
     head = "🟢 سیگنال خرید (لانگ)" if long else "🔴 سیگنال فروش (شورت)"
     lines = [
@@ -1668,11 +1627,6 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
         "",
         f"🔬 RSI {L(f['rsi'])} | حجم {L(str(f['vol_ratio']) + 'x')} | فاصله از EMA20: {L(str(f['ext_atr']) + ' ATR')}",
-        f"📊 MACD histogram: {L(f.get('macd_histogram'))} | ایچیموکو: {L(f.get('ichimoku_cloud'))}",
-        f"📉 باند بولینگر: {L(f.get('bb_lower'))} / {L(f.get('bb_middle'))} / {L(f.get('bb_upper'))}",
-        f"🧭 فیبوناچی 38.2% / 61.8%: {L(f.get('fib_382'))} / {L(f.get('fib_618'))}",
-        f"🌐 CoinGlass: OI ${float(cg.get('open_interest_usd') or 0):,.0f} | Funding {float(cg.get('funding_rate_pct_oi_weighted') or 0):+.4f}% | صرافی‌ها {cg.get('exchanges', 0)}" if cg else "🌐 CoinGlass: داده تکمیلی در دسترس نیست؛ امتیاز سیگنال بدون آن محاسبه شده است.",
-        f"🇮🇷 Tabdeal: Spread {float(tab.get('spread_bps') or 0):.2f} bps | عمق سفارش imbalance {float(tab.get('depth_imbalance') or 0):+.2f}" if tab else "🇮🇷 Tabdeal: داده اردربوک فعلاً در دسترس نیست.",
         "━━━━━━━━━━━━━━━━━━",
         "🔔 تا بسته‌شدن معامله، هر مرحله همین‌جا اعلام می‌شود.",
         "🆔 @crypto_digest_ir",
