@@ -16,9 +16,9 @@ permissions:
   contents: read
 
 jobs:
-  collect:
+  collect-and-replay:
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    timeout-minutes: 30
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -26,12 +26,20 @@ jobs:
           python-version: "3.12"
       - name: Install HTTP dependency
         run: python -m pip install "requests>=2.28.0"
-      - name: Collect closed BTCUSDT USD-M candles
+      - name: Collect checksum-verified closed BTCUSDT USD-M candles
         run: python collect_btc_market_data.py --days "${{ inputs.days || '370' }}"
-      - name: Upload reproducible candle archive
+      - name: Replay BTC direction with neutral band 0.25 ATR
+        run: python btc_direction_replay.py --neutral-atr-multiple 0.25 --output reports/btc_direction_replay_atr_0.25.json
+      - name: Replay BTC direction with neutral band 0.50 ATR
+        run: python btc_direction_replay.py --neutral-atr-multiple 0.50 --output reports/btc_direction_replay_atr_0.50.json
+      - name: Replay BTC direction with neutral band 0.75 ATR
+        run: python btc_direction_replay.py --neutral-atr-multiple 0.75 --output reports/btc_direction_replay_atr_0.75.json
+      - name: Upload candle archive and replay reports
         uses: actions/upload-artifact@v4
         with:
-          name: btc-usdm-candles-${{ github.run_id }}
-          path: data/btc_usdm_history/*.csv
+          name: btc-usdm-research-${{ github.run_id }}
+          path: |
+            data/btc_usdm_history/*.csv
+            reports/btc_direction_replay_*.json
           if-no-files-found: error
           retention-days: 30
