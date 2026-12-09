@@ -36,6 +36,11 @@ class PaperMarketCostTests(unittest.TestCase):
         with self.assertRaisesRegex(MarketCostDataError, "CONTRACT_METADATA_REQUIRED"):
             validate_usdm_contract_metadata({}, as_of_ms=2_000)
 
+    def test_contract_metadata_requires_min_notional_filter(self):
+        value = metadata(filters=metadata()["filters"][:-1])
+        with self.assertRaisesRegex(MarketCostDataError, "MIN_NOTIONAL_FILTER_REQUIRED"):
+            validate_usdm_contract_metadata(value, as_of_ms=2_000)
+
     def test_fresh_verified_contract_metadata_is_normalized(self):
         result = validate_usdm_contract_metadata(metadata(), as_of_ms=2_000)
         self.assertEqual(result["tick_size"], 0.1)
