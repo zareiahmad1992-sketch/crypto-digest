@@ -50,6 +50,24 @@ class RiskControlTests(unittest.TestCase):
         self.assertEqual(size(equity=float("nan"))["reason"], "INVALID_EQUITY_OR_PRICE")
         self.assertEqual(size(fee_bps_per_side=float("inf"))["reason"], "NONFINITE_RISK_INPUT")
 
+    def test_invalid_custom_limits_fail_closed(self):
+        invalid = RiskLimits(max_trade_risk_fraction=2.0)
+        result = calculate_research_position(
+            equity=10_000, entry=100_000, stop=99_000, side="LONG",
+            daily_realized_pnl=0, open_risk_amount=0, open_positions=0,
+            spread_bps=1, data_age_seconds=10, limits=invalid,
+        )
+        self.assertEqual(result["reason"], "INVALID_RISK_LIMITS")
+
+    def test_zero_position_limit_fails_closed(self):
+        invalid = RiskLimits(max_positions=0)
+        result = calculate_research_position(
+            equity=10_000, entry=100_000, stop=99_000, side="LONG",
+            daily_realized_pnl=0, open_risk_amount=0, open_positions=0,
+            spread_bps=1, data_age_seconds=10, limits=invalid,
+        )
+        self.assertEqual(result["reason"], "INVALID_RISK_LIMITS")
+
     def test_custom_limits_are_respected(self):
         limits = RiskLimits(max_trade_risk_fraction=0.001, max_notional_fraction=0.5)
         result = calculate_research_position(
