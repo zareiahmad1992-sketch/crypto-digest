@@ -148,8 +148,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
             "pending_approvals": {},
             "outbox": [],
         }
-        old_approver = engine.TELEGRAM_APPROVER_USER_ID
-        engine.TELEGRAM_APPROVER_USER_ID = "42"
+        old_token, old_channel = engine.BOT_TOKEN, engine.CHANNEL_ID
+        engine.BOT_TOKEN, engine.CHANNEL_ID = "test-token", "-10012345"
         try:
             with (
                 patch.object(engine, "now_ms", return_value=1_796_774_500_000),
@@ -163,7 +163,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
             ):
                 changed = engine.scan_for_entries(positions, state, "BULLISH", True, {})
         finally:
-            engine.TELEGRAM_APPROVER_USER_ID = old_approver
+            engine.BOT_TOKEN, engine.CHANNEL_ID = old_token, old_channel
 
         self.assertTrue(changed)
         self.assertIn("btc_usdt", positions)
