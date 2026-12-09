@@ -382,3 +382,51 @@ def load_mark_price_csv(path, interval: str, *, allow_gaps=False):
         } for row in csv.DictReader(handle)]
     validate_mark_price_sequence(candles, interval, allow_gaps=allow_gaps)
     return candles
+
+
+
+def fetch_mark_price_rest_history(
+    interval: str, *, start_time_ms: int, end_time_ms: int | None = None,
+    limit: int = 1500, now_ms: int | None = None, request_get=None,
+):
+    """Fetch fully closed mark-price bars from Binance USD-M public REST API."""
+    interval_ms = _interval_ms(interval)
+    start_time_ms = int(start_time_ms)
+    now_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    end_time_ms = now_ms if end_time_ms is None else int(end_time_ms)
+    if start_time_ms < 0 or end_time_ms < start_time_ms:
+        raise ValueError("invalid mark-price REST start/end timestamps")
+    if not 1 <= int(limit) <= 1500:
+        raise ValueError("mark-price REST limit must be between 1 and 1500")
+    get = request_get or requests.get
+    cursor, collected = start_time_ms, []
+    url = "https://fapi.binance.com/fapi/v1/markPriceKlines"
+    while cursor <= end_time_ms:
+        response = get(
+            url,
+            params={
+                "symbol": SYMBOL, "interval": interval,
+                "startTime": cursor, "endTime": end_time_ms, "limit": int(limit),
+            },
+            timeout=15,
+        )
+        response.raise_for_status()
+        raw_rows = response.json()
+        if not isinstance(raw_rows, list):
+            raise ValueError("Binance mark-price REST response must be a list")
+        if not raw_rows:
+            break
+        page = parse_mark_price_rows(raw_rows, interval, now_ms=now_ms)
+        collected.extend(
+            row for row in page
+            if start_time_ms <= row["open_time_ms"] <= end_time_ms
+        )
+        next_cursor = max(int(row[0]) for row in raw_rows) + interval_ms
+        if next_cursor <= cursor:
+            raise ValueError("Binance mark-price REST pagination did not advance")
+        if len(raw_rows) < int(limit):
+            break
+        cursor = next_cursor
+    if collected:
+        validate_mark_price_sequence(collected, interval, allow_gaps=False)
+    return collected
