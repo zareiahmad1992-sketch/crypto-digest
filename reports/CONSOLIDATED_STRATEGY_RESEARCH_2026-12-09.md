@@ -293,7 +293,7 @@ Source run: [#48312322597](https://github.com/zareiahmad1992-sketch/crypto-diges
 
 - 10,866 raw baseline candidates; all 50 requested symbols downloaded.
 - Fee metadata and historical XT Funding covered 50/50 symbols; no Funding reserve fallback.
-- Eight independent idea templates were evaluated: next-open baseline, 2-of-3 regime vote, EMA20 pullback, VWAP/EMA50/200/RSI, net reward/risk gate, passive limit-at-trigger, Donchian20/EMA200 breakout, Bollinger squeeze release, and adaptive EMA/ADX/RSI/volume. (The first item is the baseline, followed by the eight idea variants.)
+- One next-open baseline plus eight distinct idea variants were evaluated: 2-of-3 regime vote, EMA20 pullback, VWAP/EMA50/200/RSI, net reward/risk gate, passive limit-at-trigger, Donchian20/EMA200 breakout, Bollinger squeeze release, and adaptive EMA/ADX/RSI/volume.
 - **0/8 idea variants had positive correlation/concurrency-capped OOS expectancy; 0/8 reached PF 1.20 even at base costs.** Every one weakened further at 1.5x and 2.0x costs.
 - The passive-limit variant has optimistic touch-fill assumptions; queue position, partial fills, rebates and adverse selection are not observable in this historical data. It is not evidence of executable maker performance.
 
