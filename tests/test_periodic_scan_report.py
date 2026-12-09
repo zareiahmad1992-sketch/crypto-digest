@@ -72,7 +72,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         with patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), \
              patch.object(futures_alerts, "get_klines", return_value=candle_rows), \
              patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), \
-             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BULLISH", "BEARISH"]), \
+             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), \
              patch.object(futures_alerts, "evaluate_setup", return_value=(None, "trend_mismatch")):
             futures_alerts.scan_for_entries(
                 positions={}, state=state, btc_trend="BULLISH",
@@ -103,7 +103,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("نزولی", message)
 
     def test_long_multi_symbol_report_is_split_for_telegram(self):
-        report = "\\n".join(f"• COIN{i}/USDT | 4H: صعودی | 1H: نزولی" for i in range(150))
+        report = "\n".join(f"• COIN{i}/USDT | 4H: صعودی | 1H: نزولی" for i in range(150))
         chunks = futures_alerts.split_telegram_report(report)
         self.assertGreater(len(chunks), 1)
         self.assertTrue(all(len(chunk) <= 2800 for chunk in chunks))
