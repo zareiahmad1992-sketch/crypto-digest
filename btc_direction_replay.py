@@ -90,6 +90,44 @@ def _canonical_label(value):
     return value if value in LABELS else "NEUTRAL"
 
 
+def _chronological_diagnostic_slices(rows):
+    """Score fixed rules on chronological 60/20/20 slices; no parameter fitting."""
+    ordered = sorted(rows, key=lambda row: row["origin_close_time_ms"])
+    n = len(ordered)
+    train_end = int(n * 0.60)
+    validation_end = int(n * 0.80)
+    partitions = {
+        "earlier_60pct": ordered[:train_end],
+        "middle_20pct": ordered[train_end:validation_end],
+        "latest_20pct_holdout": ordered[validation_end:],
+    }
+    report = {}
+    for name, subset in partitions.items():
+        model = _score_rows(subset)
+        baseline = _score_rows([
+            {"prediction": "NEUTRAL", "actual": row["actual"]} for row in subset
+        ])
+        report[name] = {
+            "samples": model["samples"],
+            "start_time_ms": subset[0]["origin_close_time_ms"] if subset else None,
+            "end_time_ms": subset[-1]["origin_close_time_ms"] if subset else None,
+            "exact_three_class_accuracy": model["exact_three_class_accuracy"],
+            "always_neutral_baseline_accuracy": baseline["exact_three_class_accuracy"],
+            "accuracy_delta_vs_always_neutral": (
+                model["exact_three_class_accuracy"] - baseline["exact_three_class_accuracy"]
+                if model["exact_three_class_accuracy"] is not None else None
+            ),
+            "directional_precision": model["directional_precision"],
+            "directional_recall": model["directional_recall"],
+            "prediction_counts": model["prediction_counts"],
+            "outcome_counts": model["outcome_counts"],
+        }
+    return {
+        "split_definition": "chronological 60% / 20% / latest 20%; fixed model, no tuning",
+        "slices": report,
+    }
+
+
 def replay_direction(candles_4h, candles_1h, candles_15m, *,
                      horizons=(1, 4, 12), neutral_atr_multiple=0.5,
                      rolling_bars=120):
@@ -211,6 +249,7 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
             ),
             "variant_scores": variants,
             "stage_diagnostics": stage_diagnostics,
+            "chronological_diagnostic_slices": _chronological_diagnostic_slices(rows),
             "skipped": skipped[horizon],
             "sampling": f"one observation every {horizon}h; horizons are non-overlapping",
             "neutral_atr_multiple": float(neutral_atr_multiple),
