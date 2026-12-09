@@ -73,6 +73,23 @@ def _score_rows(rows):
     }
 
 
+def _ema_dmi_direction(analysis, timeframe):
+    ema20 = analysis.get(f"ema20_{timeframe}")
+    ema50 = analysis.get(f"ema50_{timeframe}")
+    dmi = analysis.get(f"dmi_{timeframe}")
+    if ema20 is None or ema50 is None or not dmi:
+        return "UNKNOWN"
+    if ema20 > ema50 and dmi["plus_di"] > dmi["minus_di"]:
+        return "BULLISH"
+    if ema20 < ema50 and dmi["minus_di"] > dmi["plus_di"]:
+        return "BEARISH"
+    return "NEUTRAL"
+
+
+def _canonical_label(value):
+    return value if value in LABELS else "NEUTRAL"
+
+
 def replay_direction(candles_4h, candles_1h, candles_15m, *,
                      horizons=(1, 4, 12), neutral_atr_multiple=0.5,
                      rolling_bars=120):
@@ -90,7 +107,8 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
     horizons = tuple(sorted(set(int(value) for value in horizons)))
     if not horizons or any(value <= 0 for value in horizons):
         raise ValueError("horizons must contain positive whole hours")
-    if not math.isfinite(float(neutral_atr_multiple)) or neutral_atr_multiple < 0:
+    neutral_atr_multiple = float(neutral_atr_multiple)
+    if not math.isfinite(neutral_atr_multiple) or neutral_atr_multiple < 0:
         raise ValueError("neutral_atr_multiple must be finite and non-negative")
 
     closes4 = [int(candle["close_time_ms"]) for candle in candles_4h]
@@ -136,6 +154,12 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
                 "origin_close_time_ms": origin_time,
                 "outcome_close_time_ms": int(candles_15m[end_index]["close_time_ms"]),
                 "prediction": analysis["trend"],
+                "trend_4h": analysis.get("trend_4h", "UNKNOWN"),
+                "trend_1h": analysis.get("trend_1h", "UNKNOWN"),
+                "structure_4h": analysis.get("structure_4h", "UNKNOWN"),
+                "structure_1h": analysis.get("structure_1h", "UNKNOWN"),
+                "ema_dmi_4h": _ema_dmi_direction(analysis, "4h"),
+                "ema_dmi_1h": _ema_dmi_direction(analysis, "1h"),
                 "actual": actual["label"],
                 "entry_close": float(origin["close"]),
                 "outcome_close": float(candles_15m[end_index]["close"]),
@@ -145,9 +169,48 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
             })
 
     results = {}
+    variant_fields = {
+        "combined_4h_1h": "prediction",
+        "4h_full_vote": "trend_4h",
+        "1h_full_vote": "trend_1h",
+        "4h_structure_only": "structure_4h",
+        "1h_structure_only": "structure_1h",
+        "4h_ema_dmi_only": "ema_dmi_4h",
+        "1h_ema_dmi_only": "ema_dmi_1h",
+    }
     for horizon, rows in rows_by_horizon.items():
+        baseline = _score_rows([
+            {"prediction": "NEUTRAL", "actual": row["actual"]} for row in rows
+        ])
+        variants = {}
+        for name, field in variant_fields.items():
+            variants[name] = _score_rows([
+                {"prediction": _canonical_label(row[field]), "actual": row["actual"]}
+                for row in rows
+            ])
+        both_ema_dmi = []
+        for row in rows:
+            left, right = row["ema_dmi_4h"], row["ema_dmi_1h"]
+            combined = left if left == right and left in ("BULLISH", "BEARISH") else "NEUTRAL"
+            both_ema_dmi.append({"prediction": combined, "actual": row["actual"]})
+        variants["ema_dmi_4h_1h_agreement"] = _score_rows(both_ema_dmi)
+        stage_diagnostics = {}
+        for field in ("trend_4h", "trend_1h", "structure_4h", "structure_1h",
+                      "ema_dmi_4h", "ema_dmi_1h", "prediction"):
+            stage_diagnostics[field] = {
+                label: sum(_canonical_label(row[field]) == label for row in rows)
+                for label in LABELS
+            }
+        current_metrics = _score_rows(rows)
         results[f"{horizon}h"] = {
-            **_score_rows(rows),
+            **current_metrics,
+            "always_neutral_baseline_accuracy": baseline["exact_three_class_accuracy"],
+            "accuracy_delta_vs_always_neutral": (
+                current_metrics["exact_three_class_accuracy"] - baseline["exact_three_class_accuracy"]
+                if current_metrics["exact_three_class_accuracy"] is not None else None
+            ),
+            "variant_scores": variants,
+            "stage_diagnostics": stage_diagnostics,
             "skipped": skipped[horizon],
             "sampling": f"one observation every {horizon}h; horizons are non-overlapping",
             "neutral_atr_multiple": float(neutral_atr_multiple),
