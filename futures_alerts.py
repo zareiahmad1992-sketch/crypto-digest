@@ -2085,6 +2085,13 @@ def scan_for_entries(
 
     def work(sym):
         try:
+            # Preserve the established entry-data request order for eligible symbols;
+            # open/cooldown symbols need only the independent 1H/4H trend requests.
+            is_open = sym in positions
+            is_cooldown = sym in cooldown_symbols
+            if not is_open and not is_cooldown:
+                kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+                kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             kl1h = closed_only(get_klines(sym, "1h", 80), "1h", now)
             kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
             symbol_1h = trend_from_closed_1h(kl1h)
@@ -2093,14 +2100,12 @@ def scan_for_entries(
             if symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN":
                 trend_row["status"] = "داده ناکافی"
                 return sym, None, "no_data", [], trend_row
-            if sym in positions:
+            if is_open:
                 trend_row["status"] = "پوزیشن باز"
                 return sym, None, "position_open", [], trend_row
-            if sym in cooldown_symbols:
+            if is_cooldown:
                 trend_row["status"] = "کول‌داون"
                 return sym, None, "cooldown", [], trend_row
-            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
-            kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             symbol_direction = aligned_direction(symbol_4h, symbol_1h)
             side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
             ob = opposing_order_block(kl30, side) if symbol_direction and len(kl30) >= 40 else None
