@@ -249,6 +249,35 @@ The percentages must only increase when the corresponding evidence milestone is 
 
 PR [#114](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/114) adds an additional isolation rule: pre-freeze candles may warm indicators and causal OB state, but an OB touch before **2026-12-09 00:00 UTC** cannot start a forward candidate. The first-touch timestamp must itself be at or after the registered freeze. Historical Train/OOS behavior is unchanged.
 
+## Parallel research evidence update — 2026-12-09
+
+This section records exploratory Actions outputs from the 2026-12-09 parallel research runs. These results do **not** change the frozen OB retest acceptance gate or the 70% research-to-acceptance roadmap estimate.
+
+### 180-day exploratory 50-symbol comparisons
+
+The parallel lanes downloaded all 50 requested current XT symbols. Fee metadata matched 50/50, and historical Funding coverage was complete for 50/50 with no reserve fallback.
+
+- **Regime/entry matrix** (run [#48312322597](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48312322597)): 12 regime/entry combinations were evaluated on the current 50-symbol universe. All had negative capped OOS expectancy. Best 1.5x cost result was `ICHIMOKU+ADX20_DI + BREAKOUT+VOLUME`, n=1,032, expectancy -0.3543R, PF 0.3820. At 2.0x, n=1,075, expectancy -0.4511R, PF 0.2842. This is exploratory, not a fixed-15-symbol or untouched-forward validation.
+- **SMC structure matrix** (artifact `xt-parallel-smc-structure-38`): 48 combinations (16 structure variants × 3 regime comparisons) were evaluated. None qualified. Best capped OOS PF was 0.2952 with expectancy -0.5793R (n=275). This lane is an exploratory one-cost-model comparison, not a formal 1.5x/2.0x acceptance test.
+- **Momentum/timeframe matrix** (artifact `xt-parallel-momentum-timeframes-38`): 12 combinations across 15m/30m were evaluated. Best capped OOS result was 30m `ICHIMOKU+SUPERTREND / RSI+OBV`, n=1,941, expectancy -0.2933R, PF 0.4642. All reported variants remained negative in expectancy.
+- **Walk-forward and exit candidate generation** in the initial 180-day run produced zero raw candidates / zero completed outcomes in the legacy report. Do not interpret this as a measured strategy return; it was absence of generated candidate observations. The candidate-generation funnel was added separately in PR #117 so a subsequent run can show where bars are removed.
+
+### Candidate-generation funnel now instrumented
+
+PR [#117](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/117) is merged. Its first 90-day / 50-symbol exit-factorial run [#48316227383](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48316227383) reports complete 50/50 Funding and fee coverage, 434,700 bars evaluated, 376,950 directional-BTC bars, 290,975 matching asset/BTC regime bars, 85,975 regime mismatches, and 215,304 hard setup rejections. It returned 75,671 structural setups, of which 69,925 carried soft-gate rejections and 5,746 passed the base gates.
+
+The same 90-day / current 50-symbol experiment generated 54 exit/stop variants. The strongest capped OOS result at base costs was `ADX25_EMA20_PULLBACK_ATR2_TP1_BE`, n=171, expectancy -0.0639R, PF 0.8670. At 1.5x, the strongest result was `BE_FACTORIAL_ON_0.8pct_no_be`, n=913, expectancy -0.1747R, PF 0.7581; at 2.0x it was n=913, expectancy -0.2747R, PF 0.6522. No variant met positive expectancy or PF 1.20. This is an exploratory current-universe study and is not the official fixed-15 cohort validation.
+
+### Paired entry-timing cohort correction
+
+The first paired entry-timing run [#48316227392](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48316227392) used a duplicated 15-symbol list that did not match the registered frozen cohort (it substituted SUI/NEAR/APT for DOT/UNI/XLM). Its results are retained only as a diagnostic and are **not** admissible as evidence for the registered cohort.
+
+PR [#118](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/118) is merged. The entry-timing experiment now imports the exact `COHORT_15` constant from `htf1h_ob_ichimoku_fib.py`, with a regression test asserting all 15 registered symbols. CI passed, and corrected paired entry-timing run [#48317867442](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48317867442) is collecting the corrected sample.
+
+### Research interpretation
+
+These exploratory comparisons consistently show that additional regime, structure, momentum, delayed-entry, and exit-policy filters have not yet produced a candidate with positive capped OOS expectancy and PF >=1.20 under the relevant stress assumptions. They must not be used to select a "least bad" configuration or tune the frozen forward candidate. No live thresholds, sizing, stops, targets, or order behavior were changed. Holdout remains untouched and live/order execution remains disabled.
+
 ## Next research priorities
 
 - Audit the cost model and executable assumptions (taker/maker fees, slippage reserve, funding event timing) without changing the historical source data.
