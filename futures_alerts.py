@@ -2047,7 +2047,7 @@ def format_scan_report(report: dict) -> str:
     return "\n".join(lines)
 
 
-def split_telegram_report(text: str, max_chars: int = 3500) -> list:
+def split_telegram_report(text: str, max_chars: int = 2800) -> list:
     """Split long multi-symbol radar reports into Telegram-safe messages."""
     chunks, current = [], ""
     for line in str(text).splitlines():
@@ -2317,7 +2317,6 @@ def main():
 
     paused = ""
     daily_locked, today_r = daily_loss_status(state)
-    btc_gate_reason = btc_scan_gate_reason(btc_trend_4h, btc_trend)
     if not can_persist:
         paused = "ذخیره‌سازی وضعیت در دسترس نیست؛ برای جلوگیری از ورود بدون کنترل ریسک، ورودهای جدید متوقف شد."
     elif not news_ok:
@@ -2328,7 +2327,7 @@ def main():
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
 
-    # Poll Telegram updates even when BTC/news/daily-loss gates are closed so
+    # Poll Telegram updates even when market/news/daily-loss gates are closed so
     # channel-admin rejection and status handling remain available. Approval/fill
     # operations still fail closed unless every entry gate is clear.
     entry_allowed = (
