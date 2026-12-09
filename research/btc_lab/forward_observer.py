@@ -47,6 +47,11 @@ def observe_forward(last_price_dir, mark_price_dir):
     closes1 = [int(row["close_time_ms"]) for row in candles1]
     closes4 = [int(row["close_time_ms"]) for row in candles4]
     mark_opens = [int(row["open_time_ms"]) for row in mark]
+    live_tail_status_path = Path(mark_price_dir) / "forward_live_tail_status.json"
+    live_tail_status = (
+        json.loads(live_tail_status_path.read_text(encoding="utf-8"))
+        if live_tail_status_path.is_file() else {"status": "NOT_RECORDED"}
+    )
     last_closed = closes15[-1]
     last_mark_close = int(mark[-1]["close_time_ms"])
     lookback = int(policy["confirmation"]["lookback_closed_15m_bars"])
@@ -171,6 +176,11 @@ def observe_forward(last_price_dir, mark_price_dir):
             "order_submitted": False,
             "historical_rows_used_only_for_indicator_warmup": True,
             "mark_price_gaps": describe_mark_price_gaps(mark, "15m"),
+            "live_tail_collection": live_tail_status,
+            "prospective_data_available": (
+                last_closed > freeze_ms
+                and int(mark[-1]["close_time_ms"]) > freeze_ms
+            ),
         },
         "summary": summary,
         "observations": observations,
