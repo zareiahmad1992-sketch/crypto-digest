@@ -3,6 +3,7 @@ from unittest.mock import patch
 
 from btc_direction_replay import (
     _chronological_diagnostic_slices,
+    _dvol_range_metrics,
     _score_rows,
     classify_forward_return,
     replay_direction,
@@ -85,6 +86,28 @@ class BTCDirectionReplayTests(unittest.TestCase):
         self.assertEqual(slices["latest_20pct_holdout"]["start_time_ms"], 1008)
         self.assertEqual(slices["latest_20pct_holdout"]["end_time_ms"], 1009)
         self.assertAlmostEqual(slices["latest_20pct_holdout"]["accuracy_delta_vs_always_neutral"], 0.5)
+
+    def test_dvol_expected_to_realized_ratio_uses_ratio_of_means(self):
+        rows = [
+            {
+                "dvol_expected_move_abs": 1.0,
+                "dvol_expected_move_pct": 1.0,
+                "absolute_forward_move": 0.1,
+                "forward_return_pct": 0.1,
+            },
+            {
+                "dvol_expected_move_abs": 2.0,
+                "dvol_expected_move_pct": 2.0,
+                "absolute_forward_move": 2.0,
+                "forward_return_pct": 2.0,
+            },
+        ]
+        metrics = _dvol_range_metrics(rows)
+        self.assertAlmostEqual(metrics["mean_expected_to_realized_ratio"], 1.5 / 1.05)
+        self.assertEqual(
+            metrics["ratio_definition"],
+            "mean expected move percent / mean absolute realized move percent",
+        )
 
     def test_replay_passes_only_closed_higher_timeframe_candles(self):
         candles4 = make_candles("4h", 64)
