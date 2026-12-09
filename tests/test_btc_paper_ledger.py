@@ -16,6 +16,11 @@ def plan(**overrides):
         "policy_id": "btc-forward-v1",
         "candidate": "donchian20",
         "horizon_hours": 1,
+        "setup_close_time_ms": 1000,
+        "entry_open_time_ms": 2001,
+        "side": "LONG",
+        "stop_loss": 99.0,
+        "quantity_btc": 0.01,
         "execution_mode": "PAPER_ONLY",
         "order_submitted": False,
     }
@@ -30,6 +35,14 @@ def position(**overrides):
         "policy_id": "btc-forward-v1",
         "execution_source": "binance_usdm_mark_price",
         "entry_fill_mark_price": 100.0,
+        "candidate": "donchian20",
+        "horizon_hours": 1,
+        "setup_close_time_ms": 1000,
+        "entry_open_time_ms": 2001,
+        "entry_fill_time_ms": 2001,
+        "side": "LONG",
+        "stop_loss": 99.0,
+        "quantity_btc": 0.01,
         "order_submitted": False,
     }
     value.update(overrides)
