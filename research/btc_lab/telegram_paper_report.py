@@ -31,7 +31,7 @@ def build_report(forward_report=None):
         lines += ["", "داده آینده‌نگر: آخرین مشاهده ثبت‌شده صفر نمونه واجد شرایط داشت؛ دریافت زنده با محدودیت HTTP 451 مواجه شد. هنوز نتیجه اجرای آینده‌نگر قابل ارزیابی نیست."]
     lines += ["", "تصمیم: NO-GO برای معامله واقعی؛ فقط پایش و Paper/Shadow. هیچ سفارش واقعی ارسال نشده است.",
               "برای ورود به هر معامله، تأیید صریح کاربر همچنان الزامی است."]
-    return "\\n".join(lines)
+    return "\n".join(lines)
 
 def main():
     parser = argparse.ArgumentParser()
