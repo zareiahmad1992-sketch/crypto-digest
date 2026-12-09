@@ -4847,5 +4847,78 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796825796751-28-1000SHIB",
+    "symbol": "1000shib_usdt",
+    "side": "LONG",
+    "open_ms": 1796825796751,
+    "close_ms": 1796835480000,
+    "open_time": "2026-12-09 17:46",
+    "close_time": "2026-12-09 20:28",
+    "entry": 0.003342,
+    "initial_sl": 0.00331806,
+    "tp1": 0.00337073,
+    "tp2": 0.00340186,
+    "tp3": 0.00343778,
+    "exit_price": 0.00337073,
+    "exit_reason": "TP1_STOP",
+    "legs": [
+      {
+        "name": "TP1",
+        "price": 0.00337073,
+        "frac": 0.5,
+        "r": 0.600041771094406
+      },
+      {
+        "name": "TP2",
+        "price": 0.00340186,
+        "frac": 0.25,
+        "r": 0.625104427736006
+      },
+      {
+        "name": "TP1_STOP",
+        "price": 0.00337073,
+        "frac": 0.25,
+        "r": 0.300020885547203
+      }
+    ],
+    "r_gross": 1.5252,
+    "fee_r": 0.3769,
+    "r_net": 1.1482,
+    "pnl_usd": 2.3,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 21.36,
+    "hold_min": 161.4,
+    "mfe_r": 2.84,
+    "mae_r": -0.084,
+    "features": {
+      "rsi": 63.6,
+      "vol_ratio": 1.29,
+      "ext_atr": 1.46,
+      "atr_pct": 0.478,
+      "stop_pct": 0.716,
+      "close_loc": 0.82,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 0.00336124,
+      "bb_middle": 0.00332025,
+      "bb_lower": 0.00327926,
+      "macd_histogram": 2.29e-06,
+      "ichimoku_cloud": "above",
+      "fib_382": 0.00331563,
+      "fib_618": 0.00328637,
+      "order_blocks": [],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 80,
+      "confirmation_count": 4,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
