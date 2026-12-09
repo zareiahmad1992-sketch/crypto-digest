@@ -115,7 +115,41 @@ This lane used BTC, ETH, BNB, SOL, XRP, ADA, DOGE, AVAX, LINK, LTC, BCH, TRX, SU
 
 Limit fill rate was 78.77%; 167 orders were unfilled and 112 were ambiguous. No entry model passed.
 
-## 6. What the evidence says
+## 6. Integrated EMA/ADX + two-of-three OB/Fibonacci replay — 292 days
+
+Source run: [48291773245](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48291773245)  
+Artifact: [16278535900](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48291773245/artifacts/16278535900)
+
+Implementation: PR [#99](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/99). Train-only entry-distance diagnostics: PR [#100](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/100). Historical funding stress correction: PR [#101](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/101). Same-bar first-touch diagnostics: PR [#102](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/102).
+
+- Exact same frozen 15-symbol / 292-day study window as Section 2; chronological split 60% Train / 40% OOS.
+- Funding coverage complete for 15/15 symbols; no reserve fallback.
+- Integrated candidate uses 1H EMA20/50 + ADX/DI agreement for both asset and BTC, any two of three 15m confirmations (EMA20 pullback, Donchian breakout, relative volume), causal 1H OB, next-15m-open entry, structural OB stop, and 1.382/1.500/1.618 Fibonacci exits.
+- 19 simulated trades total: 8 Train, 11 raw OOS; after non-overlap and portfolio correlation/concurrency cap, 9 OOS trades.
+
+| Cost | Capped OOS n | Expectancy | Gross expectancy | Average cost | PF | Max DD |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.0x | 9 | -0.3694R | -0.2395R | 0.1299R | 0.5727 | 5.5458R |
+| 1.5x | 9 | -0.4379R | -0.2395R | 0.1983R | 0.5185 | 5.8380R |
+| 2.0x | 9 | -0.5063R | -0.2395R | 0.2667R | 0.4694 | 6.1301R |
+
+**Acceptance failed.** Capped OOS n=9 is below the required 30; expectancy is negative and PF is below 1.20 at both 1.5x and 2.0x. This candidate is not approved.
+
+### Train-only OB proximity diagnosis
+
+The 15m entry-distance gate remains unchanged at 0.5 × ATR15m. Diagnostics were restricted to Train and are candidate signals, not executed trades; multiple candidates may share the same OB and are not independent observations.
+
+- Earlier-bar prior-touch lane: 658 candidate signals; 30/658 were within 0.5 ATR. Median entry distance was 3.439 ATR; p90 was 7.470 ATR. Mean time from prior touch to signal was 38.79 bars (about 9.7 hours).
+- First-touch-on-signal-bar lane: 25 candidates; 3/25 were within 0.5 ATR. Median distance was 1.092 ATR; p90 was 2.112 ATR. This separate diagnostic lane does not add trades to the base strategy.
+- Across the prior-touch lane, the mean absolute ATR-normalized difference between signal close and next-bar open was only 0.0284 ATR. The price was generally already far from the OB when the confirmation candle closed; the next-open gap is not the main cause of the distance rejection.
+
+These counts indicate a timing/definition mismatch between momentum-style 15m confirmation and a strict OB-retest entry, but the same-bar sample of 25 is too small to establish a better entry rule. No threshold was loosened and no OOS data was used to select a new threshold.
+
+### Historical funding stress correction
+
+PR #101 corrected the cost model so that observed XT historical funding cash flows remain fixed across 1.0x/1.5x/2.0x scenarios; only taker fees, slippage and configured reserve fallback are stressed. The 19 trades had aggregate historical funding of approximately -0.211R (a net credit under the simulator's sign convention). The previous implementation incorrectly multiplied this observed credit in stressed scenarios, artificially improving the 1.5x/2.0x results. The corrected replay above is the authoritative set of integrated stress metrics.
+
+## 7. What the evidence says
 
 1. **Regime/entry quality is not yet sufficient.** The best 12-combination candidate is still materially negative on the official frozen cohort.
 2. **Changing entry timing alone does not rescue the edge.** Next-open, delayed and limit models all fail.
