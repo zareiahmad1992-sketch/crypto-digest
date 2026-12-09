@@ -367,12 +367,13 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
         time.sleep(0.4 * (attempt + 1))
     return None
 
-def tg_send(text: str, reply_markup: dict = None, retries: int = 3) -> bool:
-    if not BOT_TOKEN or not CHANNEL_ID:
+def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str = None) -> bool:
+    destination_chat = str(chat_id or CHANNEL_ID).strip()
+    if not BOT_TOKEN or not destination_chat:
         print("[TG-ERROR] credentials_missing")
         return False
     url = f"https://api.telegram.org/bot{BOT_TOKEN}/sendMessage"
-    payload = {"chat_id": CHANNEL_ID, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
+    payload = {"chat_id": destination_chat, "text": text, "parse_mode": "HTML", "disable_web_page_preview": True}
     if reply_markup:
         payload["reply_markup"] = reply_markup
     for attempt in range(retries):
