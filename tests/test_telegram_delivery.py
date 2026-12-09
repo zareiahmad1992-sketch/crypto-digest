@@ -19,7 +19,8 @@ class TelegramDeliveryTests(unittest.TestCase):
     def test_http_200_requires_telegram_ok_true_and_logs_success(self, _sleep):
         response = Mock(status_code=200)
         response.json.return_value = {"ok": True, "result": {"message_id": 42}}
-        with patch.object(futures_alerts.SESSION, "post", return_value=response), \
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "1"}), \
+             patch.object(futures_alerts.SESSION, "post", return_value=response), \
              patch("builtins.print") as output:
             self.assertTrue(futures_alerts.tg_send("test"))
         self.assertTrue(any("[TG-SUCCESS] HTTP=200 message_id=42" in str(c) for c in output.call_args_list))
@@ -34,7 +35,8 @@ class TelegramDeliveryTests(unittest.TestCase):
 
     @patch.object(futures_alerts.time, "sleep")
     def test_exception_log_does_not_expose_exception_text(self, _sleep):
-        with patch.object(futures_alerts.SESSION, "post", side_effect=RuntimeError("secret-bearing URL")), \
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "1"}), \
+             patch.object(futures_alerts.SESSION, "post", side_effect=RuntimeError("secret-bearing URL")), \
              patch("builtins.print") as output:
             self.assertFalse(futures_alerts.tg_send("test", retries=1))
         rendered = " ".join(str(c) for c in output.call_args_list)
