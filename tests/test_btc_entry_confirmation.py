@@ -138,7 +138,9 @@ class EntryConfirmationTests(unittest.TestCase):
         bars = self.base + [candle(5, 104, 107, 103, 106)]
         expected_open = bars[5]["close_time_ms"] + 1
         future_history = history_1h()
-        future_history[-1]["close_time_ms"] = bars[5]["close_time_ms"] + HOUR_MS
+        future_history[-1]["close_time_ms"] = (
+            bars[5]["close_time_ms"] // HOUR_MS + 1
+        ) * HOUR_MS - 1
         result = authorize_mark_price_entry(
             bars, [mark_bar(expected_open)], setup_index=4, side="LONG",
             history_1h=future_history, atr_1h=2.0
