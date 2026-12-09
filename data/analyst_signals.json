@@ -3024,5 +3024,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T10:06:13.078292+00:00"
+  },
+  {
+    "key": "efffadd60f346d81091fd9fbfe75cf105aead9438ea8db6d2c7ff6d2bc550b27",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7676",
+    "url": "https://t.me/drarashamini/7676",
+    "published_text": "ورود و خروج پول درشت به صنایع که میتونه چراغ راه ما در روزهای آینده برای خرید سهام باشه.\nحمل و نقل با معاملات حکشتی بیشترین وورد پول رو داشته و نزدیک 1123 میلیارد تومان ورود پول داشته. ولی نکته مهم گروه برق و گاز هست که نزدیک به 354 میلیارد تومان ورود پول رو داریم و باید مد نظر باشن.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T11:35:35.078488+00:00"
+  },
+  {
+    "key": "51d6b4017fdf760d693babd6b35aad4b1e86b35af323d5ca30891e9e98364416",
+    "channel": "bitfa",
+    "post_id": "bitfa/26088",
+    "url": "https://t.me/bitfa/26088",
+    "published_text": "در ماه جاری، ۲۰,۱۵۰ بیت‌کوین که در سال‌های ۲۰۰۹ و ۲۰۱۰ استخراج شده بودند، پس از حداکثر ۱۷ سال عدم فعالیت جابه‌جا شدند!\nارزش این بیت‌کوین‌ها اکنون ۹۷۵ میلیون دلار است و تاکنون هیچ‌کدام به صرافی‌های شناخته‌شده منتقل نشده‌اند!\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T11:35:38.590545+00:00"
   }
 ]
