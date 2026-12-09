@@ -56,6 +56,19 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
         self.assertIsNone(setup)
         self.assertEqual(reason, "no_order_block")
 
+
+    def test_4h_regime_does_not_call_flat_market_bullish(self):
+        candles = [{"time": i, "open": 100.0, "high": 101.0, "low": 99.0,
+                    "close": 100.0, "volume": 100.0} for i in range(80)]
+        self.assertEqual(engine.trend_from_closed_4h(candles), "NEUTRAL")
+
+    @patch("simple_mtf_strategy.latest_order_block")
+    def test_stale_order_block_is_rejected(self, detect):
+        detect.return_value = {"side": "SHORT", "index": 2, "detected_at_index": 5,
+                               "low": 100.0, "high": 101.0, "invalidated": False}
+        candles = [{"low": 110.0, "high": 111.0} for _ in range(40)]
+        self.assertIsNone(opposing_order_block(candles, "LONG"))
+
     @patch("simple_mtf_strategy.latest_order_block")
     def test_fresh_opposing_order_block_is_accepted(self, detect):
         detect.return_value = {"side": "SHORT", "index": 20, "detected_at_index": 25,

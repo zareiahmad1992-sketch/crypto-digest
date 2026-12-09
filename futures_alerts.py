@@ -1426,9 +1426,42 @@ def get_1h_trend(sym: str) -> str:
     return trend_from_closed_1h(kl)
 
 
+def _confirmed_swing_points(candles: list, left: int = 2, right: int = 2):
+    """Return confirmed (index, price) swing highs and lows; no future bars used."""
+    highs, lows = [], []
+    for i in range(left, len(candles) - right):
+        window = candles[i-left:i+right+1]
+        high, low = float(candles[i]["high"]), float(candles[i]["low"])
+        if high == max(float(x["high"]) for x in window) and sum(float(x["high"]) == high for x in window) == 1:
+            highs.append((i, high))
+        if low == min(float(x["low"]) for x in window) and sum(float(x["low"]) == low for x in window) == 1:
+            lows.append((i, low))
+    return highs, lows
+
+
+def trend_from_closed_4h(kl_closed: list) -> str:
+    """4H regime: EMA alignment plus confirmed higher-high/higher-low structure."""
+    if len(kl_closed) < 60:
+        return "UNKNOWN"
+    closes = [float(k["close"]) for k in kl_closed]
+    e20, e50 = calc_ema(closes, 20), calc_ema(closes, 50)
+    highs, lows = _confirmed_swing_points(kl_closed[-40:])
+    if len(highs) < 2 or len(lows) < 2:
+        return "NEUTRAL"
+    hh = highs[-1][1] > highs[-2][1]
+    hl = lows[-1][1] > lows[-2][1]
+    lh = highs[-1][1] < highs[-2][1]
+    ll = lows[-1][1] < lows[-2][1]
+    if e20 > e50 * (1 + MIN_TREND_SPREAD) and closes[-1] > e20 and hh and hl:
+        return "BULLISH"
+    if e20 < e50 * (1 - MIN_TREND_SPREAD) and closes[-1] < e20 and lh and ll:
+        return "BEARISH"
+    return "NEUTRAL"
+
+
 def get_4h_trend(sym: str) -> str:
     kl = closed_only(get_klines(sym, "4h", 80), "4h")
-    return trend_from_closed_1h(kl)
+    return trend_from_closed_4h(kl)
 
 def check_news_guard() -> tuple:
     """Fail closed: calendar outages or malformed data block NEW entries."""
