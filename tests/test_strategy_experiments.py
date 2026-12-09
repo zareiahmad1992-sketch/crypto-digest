@@ -112,6 +112,27 @@ class StrategyExperimentTests(unittest.TestCase):
         self.assertAlmostEqual(with_funding["funding_cost_r"], 0.001 * 100.5 / 1.5)
         self.assertEqual(with_funding["funding_reserve_r"], 0.0)
 
+        # Stress execution costs, but keep observed XT historical funding unchanged.
+        stressed_historical_funding = simulate_custom(
+            candidate, rows, 0.0006, stop_atr_mult=1.5,
+            tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
+            max_hold_hours=1.0, cost_multiplier=2.0,
+            funding_records=[{"time": 1800000, "funding_rate": 0.001}],
+            funding_coverage_complete=True,
+        )
+        self.assertIsNotNone(stressed_historical_funding)
+        self.assertEqual(stressed_historical_funding["funding_source"], "historical_xt")
+        self.assertAlmostEqual(
+            stressed_historical_funding["funding_cost_r"], with_funding["funding_cost_r"]
+        )
+        self.assertAlmostEqual(
+            stressed_historical_funding["fee_cost_r"], 2.0 * with_funding["fee_cost_r"]
+        )
+        self.assertAlmostEqual(
+            stressed_historical_funding["slippage_cost_r"],
+            2.0 * with_funding["slippage_cost_r"],
+        )
+
 
     def test_exit_policies_distinguish_be_after_tp1_and_no_be(self):
         rows = [
