@@ -355,7 +355,8 @@ RATE = RateLimiter(API_RATE_PER_SEC)
 
 # Persist short-lived candle snapshots between 5-minute GitHub Actions runs.
 # Closed-candle filtering still happens after retrieval.
-CANDLE_CACHE_TTL_SEC = max(60, min(300, int(os.getenv("CANDLE_CACHE_TTL_SEC", "240"))))
+CANDLE_CACHE_TTL_BY_INTERVAL = {"15m": 60, "30m": 120, "1h": 540, "4h": 540}
+CANDLE_CACHE_TTL_SEC = max(60, min(600, int(os.getenv("CANDLE_CACHE_TTL_SEC", "540"))))
 _CANDLE_CACHE_LOCK = threading.RLock()
 _CANDLE_CACHE = None
 _CANDLE_CACHE_DIRTY = False
@@ -1214,7 +1215,8 @@ def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
             try:
                 age = now_sec - float(cached.get("ts", 0))
                 rows = cached.get("rows")
-                if 0 <= age <= CANDLE_CACHE_TTL_SEC and isinstance(rows, list):
+                ttl = min(CANDLE_CACHE_TTL_SEC, CANDLE_CACHE_TTL_BY_INTERVAL.get(interval, 60))
+                if 0 <= age <= ttl and isinstance(rows, list):
                     return rows
             except (TypeError, ValueError):
                 pass
@@ -2172,6 +2174,7 @@ def scan_for_entries(
                 return sym, None, "cooldown", [], trend_row
             if unknown_trend:
                 trend_row["status"] = "داده ناکافی"
+                return sym, None, "no_data", [], trend_row
             symbol_direction = aligned_direction(symbol_4h, symbol_1h)
             if not symbol_direction:
                 trend_row["status"] = "روندها ناهمسو"
