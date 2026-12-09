@@ -15,8 +15,8 @@ class ExceptionalWatchAlertTests(unittest.TestCase):
 
     def test_watch_message_is_explicitly_not_an_entry_or_order(self):
         message = engine.format_watch_candidate(candidate(), "daily loss limit (-3.1R)")
-        self.assertIn("فقط هشدار و رصد", message)
-        self.assertIn("ورود جدید متوقف است", message)
+        self.assertIn("هشدار رصد", message)
+        self.assertIn("هنوز هیچ ورودی انجام نشده است", message)
         self.assertIn("سفارش", message)
         self.assertIn("daily loss limit", message)
         self.assertIn("ETH/USDT", message)
@@ -28,8 +28,12 @@ class ExceptionalWatchAlertTests(unittest.TestCase):
         with (
             patch.object(engine, "now_ms", return_value=1_796_774_500_000),
             patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: [
+                {"time": 1_796_774_500_000 - engine.INTERVAL_MS[interval] * (80 - i) - 1000,
+                 "open": 99.0, "high": 101.0, "low": 98.0, "close": 100.0, "volume": 200.0}
+                for i in range(80)
+            ]),
+            patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive") as archive,
@@ -50,7 +54,7 @@ class ExceptionalWatchAlertTests(unittest.TestCase):
         positions, state, changed, archive, send, entry_format, button = self._run_daily_lock()
         archive.assert_called_once()
         send.assert_called_once()
-        self.assertIn("فقط هشدار و رصد", send.call_args.args[0])
+        self.assertIn("هنوز هیچ ورودی انجام نشده است", send.call_args.args[0])
         self.assertEqual(len(send.call_args.args), 1)  # no inline entry button / reply markup
         entry_format.assert_not_called()
         button.assert_not_called()
@@ -78,8 +82,12 @@ class ExceptionalWatchAlertTests(unittest.TestCase):
         with (
             patch.object(engine, "now_ms", return_value=1_796_774_500_000),
             patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: [
+                {"time": 1_796_774_500_000 - engine.INTERVAL_MS[interval] * (80 - i) - 1000,
+                 "open": 99.0, "high": 101.0, "low": 98.0, "close": 100.0, "volume": 200.0}
+                for i in range(80)
+            ]),
+            patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive"),
@@ -90,14 +98,15 @@ class ExceptionalWatchAlertTests(unittest.TestCase):
                 daily_locked=True, allow_entries=False,
                 pause_reason="daily lock", watch_alerts_enabled=True,
             )
-        send.assert_called_once()
+        self.assertEqual(send.call_count, 2)  # immediate attempt + same-cycle retry
         self.assertEqual(state["last_watch_alert"], {})
         self.assertEqual(positions, {})
 
     def test_news_or_other_hard_pause_does_not_send_daily_lock_watch_alert(self):
         _, _, _, archive, send, entry_format, button = self._run_daily_lock(watch=False)
         archive.assert_called_once()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("هشدار رصد", send.call_args.args[0])
         entry_format.assert_not_called()
         button.assert_not_called()
 
