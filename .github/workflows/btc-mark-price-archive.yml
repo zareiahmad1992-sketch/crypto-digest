@@ -26,6 +26,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: btc-usdm-mark-price-\${{ github.run_id }}
-          path: data/btc_usdm_mark_price_history/*.csv
+          path: |
+            data/btc_usdm_mark_price_history/*.csv
+            data/btc_usdm_mark_price_history/*.json
           if-no-files-found: error
           retention-days: 30
