@@ -8,6 +8,7 @@ on:
       - "tests/test_v5_audit.py"
       - "tests/test_v5_report_adapter.py"
       - "htf1h_ob_ichimoku_fib.py"
+      - "htf1h_smc15m_research.py"
       - "reports/V5_RESEARCH_AUDIT_CONTRACT.md"
       - ".github/workflows/v5-audit-tests.yml"
   pull_request:
