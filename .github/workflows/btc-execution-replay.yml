@@ -1,0 +1,53 @@
+name: BTC Isolated Mark-Price Execution Replay
+
+on:
+  push:
+    branches:
+      - lab/btc-direction-candidate-sweep
+
+permissions:
+  contents: read
+
+jobs:
+  collect-and-replay:
+    if: contains(github.event.head_commit.message, '[BTC-LAB-REPLAY]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated research HTTP dependency
+        run: python -m pip install "requests>=2.28.0"
+      - name: Compile isolated research modules
+        run: python -m compileall -q research/btc_lab
+      - name: Run isolated lab unit tests
+        run: |
+          python -m unittest discover -s tests -p 'test_btc_candidate_lab.py' -v
+          python -m unittest discover -s tests -p 'test_btc_threshold_sweep.py' -v
+          python -m unittest discover -s tests -p 'test_btc_mark_price_data.py' -v
+          python -m unittest discover -s tests -p 'test_btc_mark_price_execution_replay.py' -v
+      - name: Collect Binance last-trade candles and Deribit DVOL
+        run: python collect_btc_market_data.py --days 1095
+      - name: Collect checksum-verified Binance mark-price archives
+        run: python -m research.btc_lab.collect_mark_price --days 1095
+      - name: Replay candidates using mark-price execution
+        run: |
+          python -m research.btc_lab.mark_price_execution_replay \
+            --last-price-dir data/btc_usdm_history \
+            --mark-price-dir data/btc_usdm_mark_price_history \
+            --fee-bps-per-side 5 \
+            --slippage-bps-per-side 2 \
+            --output reports/btc_mark_price_execution_replay.json
+      - name: Upload all price sources, quality manifests and replay reports
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-execution-replay-${{ github.run_id }}
+          path: |
+            data/btc_usdm_history/*.csv
+            data/btc_usdm_mark_price_history/*.csv
+            data/btc_usdm_mark_price_history/*.json
+            reports/btc_mark_price_execution_replay.json
+          if-no-files-found: error
+          retention-days: 30
