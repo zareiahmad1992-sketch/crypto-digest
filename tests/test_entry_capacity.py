@@ -130,6 +130,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(positions, {})
         self.assertEqual(state["counter"], 0)
         self.assertFalse(changed)
+        self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
+        self.assertNotIn("pending_approvals", state)
 
     def test_capacity_pause_archives_candidate_and_does_not_send_signal(self):
         positions = {
@@ -144,6 +146,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertIn("هنوز هیچ ورودی", send.call_args.args[0])
         self.assertEqual(state["counter"], 0)
         self.assertFalse(changed)
+        self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
+        self.assertNotIn("pending_approvals", state)
 
     def test_tp1_position_does_not_block_a_new_symbol_approval_request(self):
         positions = {"btc_usdt": self.position("TP1_HIT")}
@@ -186,7 +190,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(pending["symbol"], "eth_usdt")
         self.assertEqual(pending["status"], "pending")
         approval_text.assert_called_once()
-        send.assert_called_once()
+        self.assertEqual(send.call_count, 2)  # immediate watch alert + approval card
+        self.assertIn("فرصت معاملاتی شناسایی شد", send.call_args_list[0].args[0])
         self.assertEqual(
             send.call_args.kwargs["reply_markup"]["inline_keyboard"][0][0]["callback_data"].split(":")[0],
             "approve",
