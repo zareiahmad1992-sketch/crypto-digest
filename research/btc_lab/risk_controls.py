@@ -47,6 +47,27 @@ def calculate_research_position(
     def blocked(reason):
         return {"status": "BLOCKED", "reason": reason, "order_submitted": False}
 
+    if not isinstance(limits, RiskLimits):
+        return blocked("INVALID_RISK_LIMITS")
+    limit_values = (
+        limits.max_trade_risk_fraction, limits.max_daily_loss_fraction,
+        limits.max_open_risk_fraction, limits.max_notional_fraction,
+        limits.max_spread_bps, limits.max_data_age_seconds,
+    )
+    try:
+        parsed_limits = tuple(float(value) for value in limit_values)
+    except (TypeError, ValueError, OverflowError):
+        return blocked("INVALID_RISK_LIMITS")
+    if (
+        not all(math.isfinite(value) for value in parsed_limits)
+        or any(value <= 0 for value in parsed_limits)
+        or any(value > 1 for value in parsed_limits[:3])
+        or not isinstance(limits.max_positions, int)
+        or isinstance(limits.max_positions, bool)
+        or limits.max_positions < 1
+    ):
+        return blocked("INVALID_RISK_LIMITS")
+
     if not _finite_positive(equity) or not _finite_positive(entry) or not _finite_positive(stop):
         return blocked("INVALID_EQUITY_OR_PRICE")
     side = str(side).upper()
