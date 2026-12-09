@@ -23,7 +23,7 @@ jobs:
     timeout-minutes: 75
     strategy:
       fail-fast: false
-      # Two independent variants at a time balance speed against XT public API pressure.
+      # Two independent variants at a time; run the baseline lane separately to avoid overloading XT public endpoints.
       max-parallel: 2
       matrix:
         include:
