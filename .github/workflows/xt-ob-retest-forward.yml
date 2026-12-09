@@ -59,3 +59,66 @@ jobs:
             reports/frozen_ob_retest_forward_trades.csv
           if-no-files-found: error
           retention-days: 90
+      - name: Publish forward-validation status summary
+        if: always()
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          from pathlib import Path
+
+          report_path = Path("reports/frozen_ob_retest_forward.json")
+          summary_path = Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          lines = ["## Frozen OB retest forward validation", ""]
+          if not report_path.exists():
+              lines.extend([
+                  "**Status:** No research report was produced in this run.",
+                  "Check the failed step logs. No trades or acceptance result are inferred.",
+                  "",
+              ])
+          else:
+              report = json.loads(report_path.read_text(encoding="utf-8"))
+              validation = report.get("frozen_forward_validation") or {}
+              gate = validation.get("formal_acceptance_gate") or {}
+              counts = validation.get("counts") or {}
+              by_cost = validation.get("stats_by_cost") or {}
+
+              lines.extend([
+                  f"- **Window:** {report.get('study_start_ms')} → {report.get('study_end_ms')} (UTC milliseconds)",
+                  f"- **XT Funding coverage:** {'complete' if report.get('funding_coverage_complete') is True else 'INCOMPLETE'}",
+                  f"- **First-touch / one-bar confirmations:** {counts.get('first_confirmation_within_one_bar', 0)}",
+                  f"- **Passed stop bounds:** {counts.get('valid_stop', 0)}",
+                  f"- **Passed TP1 quality gate:** {counts.get('tp1_gate_pass', 0)}",
+                  f"- **Simulated candidates:** {counts.get('simulated', 0)}",
+                  f"- **Formal frozen-candidate gate:** {'PASS' if gate.get('passed') is True else 'FAIL'}",
+                  "",
+                  "| Cost | Capped trades | Expectancy (R) | Profit factor | Gate |",
+                  "|---|---:|---:|---:|---|",
+              ])
+              for cost in ("1.5x", "2.0x"):
+                  metrics = (by_cost.get(cost) or {}).get("portfolio_capped_oos") or {}
+                  outcome = (gate.get("by_cost") or {}).get(cost) or {}
+                  n = metrics.get("n", 0)
+                  expectancy = metrics.get("expectancy_r")
+                  pf = metrics.get("profit_factor")
+                  fmt = lambda value: "—" if value is None else f"{float(value):.4f}"
+                  lines.append(
+                      f"| {cost} | {n} | {fmt(expectancy)} | {fmt(pf)} | "
+                      f"{'PASS' if outcome.get('passed') is True else 'FAIL'} |"
+                  )
+              lines.extend(["", "### Gate thresholds", ""])
+              thresholds = gate.get("thresholds") or {}
+              lines.extend([
+                  f"- Minimum capped trades: {thresholds.get('min_oos_trades', 30)}",
+                  f"- Expectancy must be strictly positive: yes",
+                  f"- Minimum PF at both stress levels: {thresholds.get('min_profit_factor', 1.2)}",
+                  f"- Complete XT Funding coverage, no fallback: required",
+                  "",
+                  "**Research only. No live orders, automation or Holdout access.**",
+                  "",
+              ])
+
+          with summary_path.open("a", encoding="utf-8") as handle:
+              handle.write("\n".join(lines))
+          PY

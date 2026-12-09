@@ -98,7 +98,7 @@ The evaluator downloads five days of pre-freeze candles only for closed-bar indi
 
 GitHub Actions workflow `.github/workflows/xt-ob-retest-forward.yml` is configured to run **daily at 01:17 UTC (05:17 Armenia time)**, with manual dispatch also available. Daily snapshots reduce reporting delay but do not change the frozen candidate or accelerate the minimum 48-hour trade-resolution requirement. The first run capable of scoring a full 48-hour trade is **2026-12-11 at 01:17 UTC**. It only fetches public market/funding history, calculates R-based research metrics, evaluates the unchanged acceptance gate and uploads a 90-day artifact. It has read-only repository permissions and contains no order-routing or exchange-authentication steps.
 
-The forward gate is calculated only from the frozen first-touch/one-bar retest lane after portfolio and concurrency/correlation caps. The legacy 0.5 ATR baseline is context only and cannot satisfy or replace the frozen candidate gate.
+The forward gate is calculated only from the frozen first-touch/one-bar retest lane after portfolio and concurrency/correlation caps. The legacy 0.5 ATR baseline is context only and cannot satisfy or replace the frozen candidate gate. Each daily GitHub Actions run also publishes a compact Step Summary with candidate counts, capped R/PF at both stress levels, Funding coverage and per-cost gate status; the raw JSON/CSV artifacts remain available for audit.
 
 ## 8. Operational safety and approval state
 
