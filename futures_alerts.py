@@ -11,7 +11,6 @@ import threading
 import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
-from technical_indicators import bollinger_bands, macd as calc_macd, ichimoku, fibonacci_levels, detect_order_blocks
 from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
@@ -37,8 +36,6 @@ MARGIN_MODE = "CROSS"
 MAX_MARGIN_UTILIZATION = max(0.05, min(0.50, float(os.getenv("MAX_MARGIN_UTILIZATION", "0.50"))))
 SLIPPAGE_RESERVE = float(os.getenv("SLIPPAGE_RESERVE", "0.0005"))
 FUNDING_RESERVE = float(os.getenv("FUNDING_RESERVE", "0.0005"))
-COINGLASS_MARKET_MAP = {}
-TABDEAL_MARKET_MAP = {}
 TRADING_MODE = os.getenv("TRADING_MODE", "manual").strip().lower()
 if TRADING_MODE not in {"manual", "semi_auto", "auto"}:
     TRADING_MODE = "manual"
@@ -1926,8 +1923,6 @@ def scan_for_entries(
             diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
         else:
             todo.append(sym)
-    trend_cache = {"btc_usdt": btc_trend}
-
     def work(sym):
         try:
             kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
@@ -2119,52 +2114,6 @@ def main():
     print(f"[*] Loaded {len(positions)} active positions.")
     flush_outbox(state)
 
-    global COINGLASS_MARKET_MAP, TABDEAL_MARKET_MAP
-    try:
-        from market_data_sources import coinglass_futures_snapshot, tabdeal_futures_orderbooks
-        cg = coinglass_futures_snapshot()
-        if cg.get("available"):
-            rows = [x for x in cg.get("data", []) if isinstance(x, dict)]
-            aggregated = {}
-            for row in rows:
-                raw_symbol = str(row.get("symbol", "")).upper().split("/")[0]
-                if not raw_symbol:
-                    continue
-                slot = aggregated.setdefault(raw_symbol, {"open_interest_usd": 0.0, "funding_weighted": 0.0,
-                    "funding_weight": 0.0, "long_liquidation_usd_24h": 0.0,
-                    "short_liquidation_usd_24h": 0.0, "long_volume_usd": 0.0, "short_volume_usd": 0.0,
-                    "exchanges": 0})
-                oi = float(row.get("open_interest_usd") or 0.0)
-                funding = row.get("funding_rate")
-                if funding is None:
-                    funding = row.get("avg_funding_rate_by_oi")
-                    if funding is not None:
-                        funding = float(funding)
-                slot["open_interest_usd"] += oi
-                if funding is not None:
-                    slot["funding_weighted"] += float(funding) * max(oi, 1.0)
-                    slot["funding_weight"] += max(oi, 1.0)
-                for key in ("long_liquidation_usd_24h", "short_liquidation_usd_24h", "long_volume_usd", "short_volume_usd"):
-                    slot[key] += float(row.get(key) or 0.0)
-                slot["exchanges"] += 1
-            COINGLASS_MARKET_MAP = {}
-            for symbol, values in aggregated.items():
-                weight = values.pop("funding_weight")
-                weighted = values.pop("funding_weighted")
-                values["funding_rate_pct_oi_weighted"] = weighted / weight if weight else None
-                values["exchanges"] = int(values["exchanges"])
-                COINGLASS_MARKET_MAP[symbol] = values
-            print(f"[*] CoinGlass futures market snapshot loaded: {len(COINGLASS_MARKET_MAP)} assets ({cg.get('source')})")
-        else:
-            print(f"[WARN] CoinGlass unavailable: {cg.get('reason', 'unknown')}")
-    except Exception as exc:
-        print(f"[WARN] CoinGlass integration unavailable: {type(exc).__name__}")
-    try:
-        tab = tabdeal_futures_orderbooks()
-        TABDEAL_MARKET_MAP = tab.get("data", {}) if tab.get("available") else {}
-        print(f"[*] Tabdeal public order books loaded: {len(TABDEAL_MARKET_MAP)} assets")
-    except Exception as exc:
-        print(f"[WARN] Tabdeal order-book integration unavailable: {type(exc).__name__}")
     btc_trend = get_1h_trend("btc_usdt")
     news_ok, news_status = check_news_guard()
     btc_trend_4h = get_4h_trend("btc_usdt")
