@@ -50,6 +50,9 @@ def validate_usdm_contract_metadata(metadata, *, as_of_ms, max_age_ms=86_400_000
     market_lot = by_type.get("MARKET_LOT_SIZE")
     if not isinstance(price, dict) or not isinstance(lot, dict) or not isinstance(market_lot, dict):
         raise MarketCostDataError("REQUIRED_CONTRACT_FILTER_MISSING")
+    min_notional_filter = by_type.get("MIN_NOTIONAL") or by_type.get("NOTIONAL")
+    if not isinstance(min_notional_filter, dict):
+        raise MarketCostDataError("MIN_NOTIONAL_FILTER_REQUIRED")
     result = {
         "symbol": "BTCUSDT",
         "tick_size": _finite_positive(price.get("tickSize"), "TICK_SIZE"),
@@ -61,6 +64,7 @@ def validate_usdm_contract_metadata(metadata, *, as_of_ms, max_age_ms=86_400_000
         "market_step_size": _finite_positive(market_lot.get("stepSize"), "MARKET_STEP_SIZE"),
         "market_min_qty": _finite_positive(market_lot.get("minQty"), "MARKET_MIN_QTY"),
         "market_max_qty": _finite_positive(market_lot.get("maxQty"), "MARKET_MAX_QTY"),
+        "min_notional": _finite_positive(min_notional_filter.get("notional", min_notional_filter.get("minNotional")), "MIN_NOTIONAL"),
         "metadata_retrieved_at_ms": retrieved,
         "metadata_age_ms": as_of_ms - retrieved,
         "order_submitted": False,
@@ -70,6 +74,44 @@ def validate_usdm_contract_metadata(metadata, *, as_of_ms, max_age_ms=86_400_000
     if result["market_min_qty"] > result["market_max_qty"]:
         raise MarketCostDataError("INCONSISTENT_MARKET_LOT_RANGE")
     return result
+
+
+
+def validate_paper_order_constraints(contract, *, entry_price, stop_price, quantity_btc):
+    """Check a proposed paper order against a previously validated contract snapshot."""
+    if not isinstance(contract, dict) or contract.get("symbol") != "BTCUSDT":
+        raise MarketCostDataError("VALIDATED_CONTRACT_SNAPSHOT_REQUIRED")
+    entry = _finite_positive(entry_price, "ENTRY_PRICE")
+    stop = _finite_positive(stop_price, "STOP_PRICE")
+    quantity = _finite_positive(quantity_btc, "ORDER_QUANTITY")
+    tick = _finite_positive(contract.get("tick_size"), "TICK_SIZE")
+    step = _finite_positive(contract.get("market_step_size"), "MARKET_STEP_SIZE")
+    min_qty = _finite_positive(contract.get("market_min_qty"), "MARKET_MIN_QTY")
+    max_qty = _finite_positive(contract.get("market_max_qty"), "MARKET_MAX_QTY")
+    min_price = _finite_positive(contract.get("min_price"), "MIN_PRICE")
+    max_price = _finite_positive(contract.get("max_price"), "MAX_PRICE")
+    for label, price in (("ENTRY", entry), ("STOP", stop)):
+        units = price / tick
+        if abs(units - round(units)) > 1e-8:
+            raise MarketCostDataError(f"{label}_PRICE_NOT_ON_TICK")
+        if price < min_price or price > max_price:
+            raise MarketCostDataError(f"{label}_PRICE_OUTSIDE_FILTER")
+    units = quantity / step
+    if abs(units - round(units)) > 1e-8:
+        raise MarketCostDataError("QUANTITY_NOT_ON_MARKET_STEP")
+    if quantity < min_qty or quantity > max_qty:
+        raise MarketCostDataError("QUANTITY_OUTSIDE_MARKET_LOT_FILTER")
+    if entry * quantity < _finite_positive(contract.get("min_notional"), "MIN_NOTIONAL"):
+        raise MarketCostDataError("ORDER_BELOW_MIN_NOTIONAL")
+    return {
+        "symbol": "BTCUSDT",
+        "entry_price": entry,
+        "stop_price": stop,
+        "quantity_btc": quantity,
+        "notional_usdt": entry * quantity,
+        "contract_constraints_valid": True,
+        "order_submitted": False,
+    }
 
 
 def estimate_funding_cost(*, side, quantity_btc, expected_funding_times_ms, funding_records):
