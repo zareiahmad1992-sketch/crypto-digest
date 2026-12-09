@@ -31,7 +31,6 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      ACCOUNT_EQUITY_USD: "200"
       MAX_SCAN_SYMBOLS: "50"
     steps:
       - uses: actions/checkout@v4
