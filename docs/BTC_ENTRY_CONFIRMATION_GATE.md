@@ -20,10 +20,12 @@
 - After confirmation, the only acceptable entry reference is the first Binance USD-M Mark Price 15m bar whose open timestamp is exactly one millisecond after the confirmation candle close timestamp.
 - The entry tool verifies `symbol=BTCUSDT`, `source=binance_usdm_mark_price`, `interval=15m`, candle boundaries, valid OHLC, sorted timestamps and exact entry timestamp.
 - Missing or mismatched Mark Price data blocks authorization. Last Price is never substituted.
-- `ENTRY_READY` returns the Mark Price open and confirmation metadata, with `order_submitted=false`.
+- Before `ENTRY_READY`, the gate requires a non-empty 1h structure history and positive ATR(1h). Every supplied 1h close time must be at or before the confirmation close, and the supplied history must have no 1h timestamp gaps.
+- The existing confirmed-swing stop rule is then applied at the exact Mark Price entry: nearest confirmed 1h swing +/- 0.25 × ATR(1h). If no valid stop can be built, entry is blocked. The result includes structural stop and 1R/2R/3R targets.
+- `ENTRY_READY` therefore means confirmation + exact Mark Price entry + valid structural stop/targets are present. It still returns `order_submitted=false`.
 
 ## States
-`WAITING`, `CONFIRMED`, `INVALIDATED`, `EXPIRED`, `DATA_GAP`, `INSUFFICIENT_HISTORY`, `MISSING_ENTRY_MARK_PRICE`, `INVALID_MARK_PRICE_DATA`, `INVALID_MARK_PRICE_ORDER`, `ENTRY_READY`.
+`WAITING`, `CONFIRMED`, `INVALIDATED`, `EXPIRED`, `DATA_GAP`, `INSUFFICIENT_HISTORY`, `MISSING_ENTRY_MARK_PRICE`, `INVALID_MARK_PRICE_DATA`, `INVALID_MARK_PRICE_ORDER`, `MISSING_STRUCTURE_STOP_INPUT`, `INVALID_STRUCTURE_STOP_INPUT`, `LOOKAHEAD_STRUCTURE_DATA`, `STRUCTURE_DATA_GAP`, `NO_VALID_STRUCTURE_STOP`, `ENTRY_READY`.
 
 ## Validation
 Run:
