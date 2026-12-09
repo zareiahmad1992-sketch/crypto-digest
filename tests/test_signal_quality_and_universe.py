@@ -90,6 +90,31 @@ class FocusUniverseTests(unittest.TestCase):
         finally:
             fa.http_get_json = original
 
+    def test_empty_v3_metadata_recovers_from_documented_v1_symbol_list(self):
+        original = fa.http_get_json
+        def fake(url, params=None, retries=2, timeout=10):
+            if url.endswith("/future/market/v3/public/symbol/list"):
+                return {"returnCode": 0, "result": []}
+            if url.endswith("/future/market/v1/public/symbol/list"):
+                return {"returnCode": 0, "result": [
+                    {"symbol": "btc_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "newcoin_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "dated_usdt", "contractType": "delivery", "quoteCoin": "USDT", "tradeSwitch": True},
+                ]}
+            return {"returnCode": 0, "result": [
+                {"s": "btc_usdt", "v": "10000000"},
+                {"s": "newcoin_usdt", "v": "20000000"},
+                {"s": "dated_usdt", "v": "90000000"},
+            ]}
+        fa.http_get_json = fake
+        try:
+            selected = fa.get_liquid_symbols(10)
+            self.assertIn("btc_usdt", selected)
+            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("dated_usdt", selected)
+        finally:
+            fa.http_get_json = original
+
     def test_universe_uses_valid_tickers_when_turnover_threshold_excludes_everything(self):
         original = fa.http_get_json
         original_threshold = fa.MIN_24H_TURNOVER_USDT
