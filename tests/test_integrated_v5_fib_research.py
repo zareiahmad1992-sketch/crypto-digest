@@ -12,6 +12,16 @@ class IntegratedFibResearchTests(unittest.TestCase):
     def _gate_metrics(self, n=30, expectancy=0.1, profit_factor=1.2):
         return {"n": n, "expectancy_r": expectancy, "profit_factor": profit_factor}
 
+    def test_formal_gate_accepts_exact_minimums_when_all_requirements_pass(self):
+        stats = {
+            "1.5x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.01, profit_factor=1.2)},
+            "2.0x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.01, profit_factor=1.2)},
+        }
+        gate = evaluate_staged_acceptance_gate(stats, funding_complete=True)
+        self.assertTrue(gate["passed"])
+        self.assertTrue(gate["by_cost"]["1.5x"]["passed"])
+        self.assertTrue(gate["by_cost"]["2.0x"]["passed"])
+
     def test_formal_gate_rejects_29_trades_even_with_strong_metrics(self):
         stats = {
             "1.5x": {"oos_corr_capped": self._gate_metrics(n=29, expectancy=0.5, profit_factor=2.0)},
