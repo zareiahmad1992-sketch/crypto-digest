@@ -146,6 +146,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
             "last_signal": {},
             "last_watch_alert": {},
             "pending_approvals": {},
+            "telegram_updates_ready": True,
             "outbox": [],
         }
         old_token, old_channel = engine.BOT_TOKEN, engine.CHANNEL_ID
