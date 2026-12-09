@@ -2311,8 +2311,18 @@ def main():
             scan_report=scan_report,
         )
     else:
-        scan_report["skipped_reason"] = paused or "شرایط لازم برای اسکن برقرار نبود"
-        print("[*] Candidate scan skipped: writable state and positive equity are required.")
+        if can_persist and CAPITAL_USD > 0 and btc_gate_reason:
+            # Universe discovery is counted, but no individual symbol is inspected
+            # until BTC 4H/1H alignment allows the scanner to activate.
+            scan_report["discovered"] = len(get_liquid_symbols(MAX_SCAN_SYMBOLS))
+            scan_report["skipped_reason"] = btc_gate_reason
+            print(
+                f"[*] Candidate scan skipped: {btc_gate_reason}; "
+                f"discovered={scan_report['discovered']} checked=0"
+            )
+        else:
+            scan_report["skipped_reason"] = paused or "شرایط لازم برای اسکن برقرار نبود"
+            print("[*] Candidate scan skipped: writable state and positive equity are required.")
 
     if paused:
         print(f"[*] New entries paused: {paused}")
