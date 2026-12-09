@@ -90,11 +90,26 @@ class BTCDirectionReplayTests(unittest.TestCase):
         candles4 = make_candles("4h", 64)
         candles1 = make_candles("1h", 64 * 4)
         candles15 = make_candles("15m", 64 * 16)
+        start = candles15[0]["open_time_ms"]
+        dvol_candles = [{
+            "source": "deribit_dvol",
+            "currency": "BTC",
+            "resolution": "3600",
+            "open_time_ms": start + i * INTERVALS["1h"],
+            "close_time_ms": start + (i + 1) * INTERVALS["1h"] - 1,
+            "open_iv_pct": 55.0,
+            "high_iv_pct": 56.0,
+            "low_iv_pct": 54.0,
+            "close_iv_pct": 55.0,
+        } for i in range(64 * 4)]
         observed = []
 
-        def fake_analyzer(history4, history1, history15):
+        def fake_analyzer(history4, history1, history15, dvol=None):
             origin_time = history15[-1]["close_time_ms"]
-            observed.append((history4[-1]["close_time_ms"], history1[-1]["close_time_ms"], origin_time))
+            observed.append((
+                history4[-1]["close_time_ms"], history1[-1]["close_time_ms"],
+                origin_time, dvol,
+            ))
             return {
                 "trend": "BULLISH", "trend_4h": "BULLISH", "trend_1h": "NEUTRAL",
                 "structure_4h": "BULLISH", "structure_1h": "BEARISH",
@@ -106,7 +121,10 @@ class BTCDirectionReplayTests(unittest.TestCase):
             }
 
         with patch("btc_direction_replay.analyze_btc", side_effect=fake_analyzer):
-            result = replay_direction(candles4, candles1, candles15, horizons=(1,), rolling_bars=60)
+            result = replay_direction(
+                candles4, candles1, candles15, horizons=(1,), rolling_bars=60,
+                dvol_candles=dvol_candles,
+            )
 
         metrics = result["results"]["1h"]
         self.assertTrue(metrics["samples"] > 0)
@@ -114,11 +132,17 @@ class BTCDirectionReplayTests(unittest.TestCase):
         self.assertIn("4h_structure_only", metrics["variant_scores"])
         self.assertIn("past_horizon_momentum", metrics["variant_scores"])
         self.assertIn("trend_4h", metrics["stage_diagnostics"])
+        self.assertEqual(metrics["dvol_range_calibration"]["available_samples"], metrics["samples"])
+        self.assertIsNotNone(metrics["dvol_range_calibration"]["one_sigma_close_coverage"])
         self.assertGreater(metrics["stage_diagnostics"]["trend_4h"]["BULLISH"], 0)
         self.assertTrue(observed)
-        for close4, close1, origin in observed:
+        for close4, close1, origin, dvol in observed:
             self.assertLessEqual(close4, origin)
             self.assertLessEqual(close1, origin)
+            self.assertEqual(dvol, 55.0)
+        for row in metrics["rows"]:
+            self.assertLessEqual(row["dvol_timestamp_ms"], row["origin_close_time_ms"])
+            self.assertGreater(row["dvol_expected_move_abs"], 0)
 
     def test_invalid_forward_return_inputs_are_rejected(self):
         for args in ((0, 100, 1, 1), (100, 101, 1, 0), (100, 101, 1, 1, -0.2)):
