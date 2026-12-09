@@ -50,6 +50,15 @@ def make_setup():
         },
     }
 
+def make_closed_candles(now, interval):
+    step = engine.INTERVAL_MS[interval]
+    return [
+        {"time": now - step * (80 - i) - 1000, "open": 99.0, "high": 101.0,
+         "low": 98.0, "close": 100.0, "volume": 200.0}
+        for i in range(80)
+    ]
+
+
 
 def make_pending(status="pending", expiry=1_000_000):
     setup = make_setup()
@@ -118,7 +127,7 @@ class TelegramChannelAdminAuthorizationTests(unittest.TestCase):
                 state, positions, True, True, "BULLISH", now=1_000
             )
         self.assertTrue(changed)
-        self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
+        self.assertEqual(state["pending_approvals"][f"T{now}-1-ETH"]["status"], "pending")
         self.assertEqual(positions, {})
         revalidate.assert_not_called()
         answer.assert_called_once()
@@ -401,12 +410,14 @@ class TelegramPollingReadinessTests(unittest.TestCase):
             "last_watch_alert": {}, "pending_approvals": {},
             "telegram_updates_ready": True, "outbox": [],
         }
+        now = 1_796_774_500_000
         setup = make_setup()
+        setup["trigger_time"] = now - 100_000
         with (
-            patch.object(engine, "now_ms", return_value=1_000),
+            patch.object(engine, "now_ms", return_value=now),
             patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: make_closed_candles(now, interval)),
+            patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive"),
@@ -414,7 +425,7 @@ class TelegramPollingReadinessTests(unittest.TestCase):
         ):
             changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
         self.assertTrue(changed)
-        self.assertIn("T1000-1-ETH", state["pending_approvals"])
+        self.assertIn(f"T{now}-1-ETH", state["pending_approvals"])
         self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
         self.assertTrue(send.called)
         self.assertIn("در انتظار تأیید مالک", send.call_args.args[0])
@@ -430,21 +441,24 @@ class TelegramPollingReadinessTests(unittest.TestCase):
             "telegram_updates_ready": False,
             "outbox": [],
         }
+        now = 1_796_774_500_000
         setup = make_setup()
+        setup["trigger_time"] = now - 100_000
         with (
-            patch.object(engine, "now_ms", return_value=1_000),
+            patch.object(engine, "now_ms", return_value=now),
             patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: make_closed_candles(now, interval)),
+            patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive"),
             patch.object(engine, "tg_send", return_value=True) as send,
         ):
             changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
-        self.assertFalse(changed)
+        self.assertTrue(changed)  # Watch is independent of approval polling readiness.
         self.assertEqual(state["pending_approvals"], {})
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("هشدار رصد", send.call_args.args[0])
 
 
 class PrivateFillCommandSecurityTests(unittest.TestCase):
