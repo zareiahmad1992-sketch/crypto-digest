@@ -181,10 +181,20 @@ def get_liquid_symbols(limit: int = None) -> list:
     """Discover active XT USDT perpetuals; degrade gracefully when one public feed is unavailable."""
     limit = limit or MAX_SCAN_SYMBOLS
     configs = http_get_json(f"{XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
-    tickers = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/tickers", retries=1)
     config_rows = configs.get("result", []) if isinstance(configs, dict) and configs.get("returnCode") == 0 else []
-    ticker_rows = tickers.get("result", []) if isinstance(tickers, dict) and tickers.get("returnCode") == 0 else []
     config_rows = config_rows if isinstance(config_rows, list) else []
+    config_source = "v3"
+    # XT's documented public symbol-list endpoint is v1. Some edge/API
+    # deployments return an empty v3 payload while the v1 endpoint is healthy.
+    if not config_rows:
+        legacy_configs = http_get_json(f"{XT_API_BASE}/future/market/v1/public/symbol/list", retries=1)
+        legacy_rows = legacy_configs.get("result", []) if isinstance(legacy_configs, dict) and legacy_configs.get("returnCode") == 0 else []
+        if isinstance(legacy_rows, list) and legacy_rows:
+            config_rows = legacy_rows
+            config_source = "v1-fallback"
+            print(f"[UNIVERSE-RECOVERY] loaded {len(config_rows)} symbol configs from documented v1 endpoint")
+    tickers = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/tickers", retries=1)
+    ticker_rows = tickers.get("result", []) if isinstance(tickers, dict) and tickers.get("returnCode") == 0 else []
     ticker_rows = ticker_rows if isinstance(ticker_rows, list) else []
 
     by_symbol = {}
@@ -248,7 +258,7 @@ def get_liquid_symbols(limit: int = None) -> list:
             selected = (["btc_usdt"] + selected)[:limit]
         print(
             f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals "
-            f"(config={len(config_rows)} tickers={len(ticker_rows)} low_turnover={rejected_low_turnover})"
+            f"(config={len(config_rows)} source={config_source} tickers={len(ticker_rows)} low_turnover={rejected_low_turnover})"
         )
         return selected
 
