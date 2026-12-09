@@ -8,6 +8,7 @@ import math
 from pathlib import Path
 
 from btc_binance_data import load_candles_csv, validate_candle_sequence
+from btc_dvol_data import load_dvol_csv, validate_dvol_sequence
 from btc_three_stage import analyze_btc
 
 HOUR_MS = 60 * 60 * 1000
@@ -128,9 +129,50 @@ def _chronological_diagnostic_slices(rows):
     }
 
 
+def _dvol_range_metrics(rows):
+    available = [
+        row for row in rows
+        if row.get("dvol_expected_move_abs") is not None
+    ]
+    missing = len(rows) - len(available)
+    if not available:
+        return {
+            "available_samples": 0,
+            "missing_or_stale_samples": missing,
+            "one_sigma_close_coverage": None,
+            "mean_expected_move_pct": None,
+            "mean_abs_realized_move_pct": None,
+            "mean_expected_to_realized_ratio": None,
+        }
+    expected_pct = [row["dvol_expected_move_pct"] for row in available]
+    realized_pct = [abs(row["forward_return_pct"]) for row in available]
+    coverage = sum(
+        row["absolute_forward_move"] <= row["dvol_expected_move_abs"]
+        for row in available
+    ) / len(available)
+    ratios = [
+        row["dvol_expected_move_abs"] / row["absolute_forward_move"]
+        for row in available if row["absolute_forward_move"] > 0
+    ]
+    return {
+        "available_samples": len(available),
+        "missing_or_stale_samples": missing,
+        "one_sigma_close_coverage": coverage,
+        "mean_expected_move_pct": sum(expected_pct) / len(expected_pct),
+        "mean_abs_realized_move_pct": sum(realized_pct) / len(realized_pct),
+        "mean_expected_to_realized_ratio": (
+            sum(ratios) / len(ratios) if ratios else None
+        ),
+        "interpretation": (
+            "Empirical close-to-close band coverage; not a probability guarantee."
+        ),
+    }
+
+
 def replay_direction(candles_4h, candles_1h, candles_15m, *,
                      horizons=(1, 4, 12), neutral_atr_multiple=0.5,
-                     rolling_bars=120):
+                     rolling_bars=120, dvol_candles=None,
+                     dvol_max_age_hours=2.0):
     """Replay closed-bar forecasts without using any candle after forecast time.
 
     Each horizon is sampled at non-overlapping intervals equal to that horizon.
@@ -148,6 +190,14 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
     neutral_atr_multiple = float(neutral_atr_multiple)
     if not math.isfinite(neutral_atr_multiple) or neutral_atr_multiple < 0:
         raise ValueError("neutral_atr_multiple must be finite and non-negative")
+    dvol_max_age_hours = float(dvol_max_age_hours)
+    if not math.isfinite(dvol_max_age_hours) or dvol_max_age_hours < 0:
+        raise ValueError("dvol_max_age_hours must be finite and non-negative")
+    dvol_closes = []
+    if dvol_candles is not None:
+        validate_dvol_sequence(dvol_candles, "3600")
+        dvol_closes = [int(candle["close_time_ms"]) for candle in dvol_candles]
+    dvol_max_age_ms = int(dvol_max_age_hours * HOUR_MS)
 
     closes4 = [int(candle["close_time_ms"]) for candle in candles_4h]
     closes1 = [int(candle["close_time_ms"]) for candle in candles_1h]
@@ -182,11 +232,27 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
             if history4[-1]["close_time_ms"] > origin_time or history1[-1]["close_time_ms"] > origin_time:
                 raise AssertionError("lookahead guard: future HTF candle selected")
 
-            analysis = analyze_btc(history4, history1, history15)
+            dvol_pct = None
+            dvol_timestamp = None
+            if dvol_closes:
+                dvol_index = bisect.bisect_right(dvol_closes, origin_time) - 1
+                if dvol_index >= 0:
+                    dvol_bar = dvol_candles[dvol_index]
+                    dvol_age = origin_time - int(dvol_bar["close_time_ms"])
+                    if 0 <= dvol_age <= dvol_max_age_ms:
+                        dvol_pct = float(dvol_bar["close_iv_pct"])
+                        dvol_timestamp = int(dvol_bar["close_time_ms"])
+
+            analysis = analyze_btc(history4, history1, history15, dvol=dvol_pct)
             atr1 = analysis["movement"]["atr_1h"]
             actual = classify_forward_return(
                 origin["close"], candles_15m[end_index]["close"], atr1,
                 horizon, neutral_atr_multiple,
+            )
+            dvol_expected_move_abs = (
+                float(origin["close"]) * (dvol_pct / 100.0)
+                * math.sqrt(horizon / (365.0 * 24.0))
+                if dvol_pct is not None else None
             )
             rows_by_horizon[horizon].append({
                 "origin_close_time_ms": origin_time,
@@ -208,6 +274,14 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
                 "forward_return_pct": actual["forward_return_pct"],
                 "neutral_band_abs": actual["neutral_band_abs"],
                 "atr_1h": atr1,
+                "dvol_timestamp_ms": dvol_timestamp,
+                "dvol_iv_pct": dvol_pct,
+                "dvol_expected_move_abs": dvol_expected_move_abs,
+                "dvol_expected_move_pct": (
+                    100.0 * dvol_expected_move_abs / float(origin["close"])
+                    if dvol_expected_move_abs is not None else None
+                ),
+                "absolute_forward_move": actual["move_abs"] if "move_abs" in actual else abs(actual["move_abs"]),
             })
 
     results = {}
@@ -255,6 +329,7 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
             "variant_scores": variants,
             "stage_diagnostics": stage_diagnostics,
             "chronological_diagnostic_slices": _chronological_diagnostic_slices(rows),
+            "dvol_range_calibration": _dvol_range_metrics(rows),
             "skipped": skipped[horizon],
             "sampling": f"one observation every {horizon}h; horizons are non-overlapping",
             "neutral_atr_multiple": float(neutral_atr_multiple),
@@ -289,11 +364,17 @@ def main():
         interval: load_candles_csv(root / f"binance_btcusdt_{interval}.csv", interval)
         for interval in ("15m", "1h", "4h")
     }
+    dvol_path = root / "deribit_btc_dvol_1h.csv"
+    dvol_data = load_dvol_csv(dvol_path, "3600") if dvol_path.exists() else None
+    if dvol_data is None:
+        print("DVOL archive missing: range calibration will be omitted.")
+
     report = replay_direction(
         datasets["4h"], datasets["1h"], datasets["15m"],
         horizons=args.horizons,
         neutral_atr_multiple=args.neutral_atr_multiple,
         rolling_bars=args.rolling_bars,
+        dvol_candles=dvol_data,
     )
     output = Path(args.output)
     output.parent.mkdir(parents=True, exist_ok=True)
@@ -305,7 +386,8 @@ def main():
             f"directional_precision={metrics['directional_precision']} "
             f"directional_recall={metrics['directional_recall']} "
             f"predictions={metrics['prediction_counts']} "
-            f"outcomes={metrics['outcome_counts']} skipped={metrics['skipped']}"
+            f"outcomes={metrics['outcome_counts']} skipped={metrics['skipped']} "
+            f"dvol={metrics['dvol_range_calibration']}"
         )
     print(f"Report: {output}")
 
