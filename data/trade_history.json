@@ -4719,5 +4719,66 @@
       "correlation_blocked": false,
       "correlation_with": null
     }
+  },
+  {
+    "id": "T1796781953721-26-BTC",
+    "symbol": "btc_usdt",
+    "side": "LONG",
+    "open_ms": 1796781953721,
+    "close_ms": 1796783040000,
+    "open_time": "2026-12-09 05:35",
+    "close_time": "2026-12-09 05:54",
+    "entry": 47667.3,
+    "initial_sl": 47339.87106966,
+    "tp1": 48060.21471641,
+    "tp2": 48485.87232585,
+    "tp3": 48977.01572136,
+    "exit_price": 47339.87106966,
+    "exit_reason": "SL",
+    "legs": [
+      {
+        "name": "SL",
+        "price": 47339.87106966,
+        "frac": 1.0,
+        "r": -1.0
+      }
+    ],
+    "r_gross": -1.0,
+    "fee_r": 0.3931,
+    "r_net": -1.3931,
+    "pnl_usd": -2.79,
+    "risk_usd": 2.0,
+    "leverage": 10,
+    "margin": 22.05,
+    "hold_min": 18.1,
+    "mfe_r": 0.11,
+    "mae_r": -1.062,
+    "features": {
+      "rsi": 60.7,
+      "vol_ratio": 2.65,
+      "ext_atr": 1.13,
+      "atr_pct": 0.458,
+      "stop_pct": 0.687,
+      "close_loc": 0.79,
+      "btc_trend": "BULLISH",
+      "sym_trend": "BULLISH",
+      "bb_upper": 47630.22744351,
+      "bb_middle": 47463.765,
+      "bb_lower": 47297.30255649,
+      "macd_histogram": 3.63403881,
+      "ichimoku_cloud": "above",
+      "fib_382": 47388.5146,
+      "fib_618": 46928.3854,
+      "order_blocks": [],
+      "coinglass": {},
+      "tabdeal": {},
+      "confluence_score": 85,
+      "confirmation_count": 5,
+      "available_confirmation_count": 5,
+      "required_confirmation_count": 4,
+      "gate_reasons": [],
+      "correlation_blocked": false,
+      "correlation_with": null
+    }
   }
 ]
