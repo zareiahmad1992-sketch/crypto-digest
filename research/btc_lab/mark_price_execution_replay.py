@@ -476,7 +476,6 @@ def main():
     report = run_execution_replay(
         args.last_price_dir,
         args.mark_price_dir,
-        neutral_multiple=args.neutral_multiple,
         atr_buffer=args.atr_buffer,
         fee_bps_per_side=args.fee_bps_per_side,
         slippage_bps_per_side=args.slippage_bps_per_side,
