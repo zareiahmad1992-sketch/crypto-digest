@@ -33,10 +33,10 @@ def build_report(forward_report=None):
               "برای ورود به هر معامله، تأیید صریح کاربر همچنان الزامی است."]
     return "\n".join(lines)
 
-def main():
+def main(argv=None):
     parser = argparse.ArgumentParser()
     parser.add_argument("--forward-report")
-    args = parser.parse_args()
+    args = parser.parse_args(argv)
     if os.getenv("PAPER_TELEGRAM_MODE") != "1":
         raise SystemExit("BLOCKED: PAPER_TELEGRAM_MODE must equal 1")
     token = os.getenv("BOT_TOKEN", "").strip()
