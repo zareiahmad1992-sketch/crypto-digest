@@ -3564,5 +3564,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T22:16:23.207647+00:00"
+  },
+  {
+    "key": "9dbc3995aaf82b69f99a76e66dc471a72b3b9c982b99a0dbb27ef925511881ad",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3114",
+    "url": "https://t.me/vebinar1404/3114",
+    "published_text": "نرخ بهره هم طبق پیشبینی ها افزایش پیدا کرد",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T22:35:38.370993+00:00"
   }
 ]
