@@ -31,7 +31,6 @@ jobs:
             trendline_filter_enabled: "false"
             stop_mode: "ob"
     env:
-      ACCOUNT_EQUITY_USD: "200"
       DAYS: "292"
       BACKTEST_END_MS: "1796774400000"
       CANDLE_SNAPSHOT_ENABLED: "true"
