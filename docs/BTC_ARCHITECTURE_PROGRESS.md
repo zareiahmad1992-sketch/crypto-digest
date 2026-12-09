@@ -55,12 +55,13 @@ Paper-only adapter / event-sourced position ledger (reconciliation partial)
 - **End-to-end BTC trading architecture: approximately 71%.** Research and safety foundations are in place, and the paper-only plan/fill/exit lifecycle now persists and recovers across process restarts. Portfolio reconciliation and exchange execution layers remain unbuilt.
 - **Deployment readiness: 0%.** The historical evidence is NO-GO: all confirmation-gated scenarios were negative after assumed costs. Tooling completion is not evidence of an exploitable edge.
 
-These are engineering estimates with the layer weights above, not a claim that 65% of the repository's source code is complete.
+These are engineering estimates with the layer weights above, not a claim that 71% of the repository's source code is complete.
 
 ## Latest verified checks
 
 - Risk/confirmation/forward-policy CI: [48320334686](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320334686) — success.
-- Paper-only execution gate CI: [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) — success; original paper-execution tests passed.\n- Durable paper-ledger integration CI: [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) — success; includes paper lifecycle, durable ledger recovery/integrity tests and restart/duplicate integration.
+- Paper-only execution gate CI: [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) — success; original paper-execution tests passed.
+- Durable paper-ledger integration CI: [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) — success; includes paper lifecycle, durable ledger recovery/integrity tests and restart/duplicate integration.
 - Forward observer and cumulative-ledger workflow: [48320805766](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320805766) — success.
 - The second run successfully found, downloaded, merged and re-uploaded the previous ledger artifact.
 - The current-day REST tail was attempted against Binance's documented public Kline and Mark Price Kline endpoints. The hosted runner returned HTTP 451 and later a connection reset. The collector records these restrictions and does not attempt proxies or alternate routes. Archive fallback is retained, but the latest complete archive candles are still before the freeze boundary, so the ledger remains empty.
@@ -70,8 +71,8 @@ These are engineering estimates with the layer weights above, not a claim that 6
 
 1. Accumulate genuinely post-freeze observations without changing the frozen candidate rules.
 2. Add measured spread, actual fee tier and funding to the replay cost model; retain the current assumed-cost results as a separate baseline.
-3. Integrate the research risk calculator into a paper-only order-plan state machine after account equity and exchange contract constraints are explicit.
-4. Add restart/reconciliation, duplicate-signal protection, stale-feed lockout, daily-loss lock and kill-switch tests.
+3. Add measured account-equity input, portfolio-wide reconciliation, exchange filters and funding-aware exposure checks to the paper-only layer.
+4. Add stale-feed lockout, daily-loss lock and kill-switch tests, keeping every control fail-closed.
 5. Only consider a separate paper stage after prospective net expectancy is positive with adequate sample size and uncertainty reporting.
 
 ## Isolation and safety
@@ -92,4 +93,4 @@ Binance documents the USD-M public endpoints `GET /fapi/v1/klines` and `GET /fap
 - exit replay uses Mark Price bars and preserves incomplete data gaps as incomplete outcomes;
 - every result explicitly records `order_submitted=false`, and no exchange order ID is created.
 
-The module is deliberately not connected to live exchange APIs. Durable paper-book persistence/restart recovery and account-equity input are still outstanding. Dedicated CI [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) passed all 10 paper lifecycle tests.
+The module is deliberately not connected to live exchange APIs. Portfolio-wide reconciliation and explicit account-equity source integration remain outstanding. The durable event ledger validates event sequence/hash integrity, recovers state after restart, and rejects illegal or duplicate transitions. Dedicated CI [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) passed the paper lifecycle and durable-ledger suites.
