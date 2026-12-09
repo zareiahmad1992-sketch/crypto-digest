@@ -1153,6 +1153,14 @@ def write_last_pulse(ts: float, pulse_file: str = None) -> bool:
             pass
         return False
 
+def radar_heartbeat_due(last_pulse: float, now_ts: float, event_name: str = None) -> bool:
+    """Always report on scheduled 5-minute workflow ticks; throttle manual/push runs."""
+    event = str(event_name if event_name is not None else os.getenv("GITHUB_EVENT_NAME", "")).lower()
+    if event == "schedule":
+        return True
+    return last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
+
+
 def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/kline",
                         {"symbol": sym.lower(), "interval": interval, "limit": limit})
@@ -2372,7 +2380,7 @@ def main():
 
     now_ts = time.time()
     last_pulse = read_last_pulse()
-    pulse_due = last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
+    pulse_due = radar_heartbeat_due(last_pulse, now_ts)
     print(f"[*] Radar heartbeat due={pulse_due} now={int(now_ts)} last={int(last_pulse)} interval={PULSE_INTERVAL_SEC}s")
     report_window = accumulate_scan_report(state, scan_report)
     if pulse_due:
