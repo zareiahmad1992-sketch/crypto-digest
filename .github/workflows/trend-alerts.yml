@@ -5,6 +5,7 @@ permissions:
   contents: read
 jobs:
   alerts:
+    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' }}
     if: ${{ vars.ENABLE_TREND_ALERTS == 'true' }}
     runs-on: ubuntu-latest
     steps:
