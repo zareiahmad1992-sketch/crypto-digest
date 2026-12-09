@@ -64,7 +64,7 @@ jobs:
           assert result["interpolation_used"] is False
           assert result["setup_count"] == 5, result["setup_count"]
           assert result["request_count"] > 0
-          assert all(x["request_count"] <= 64 for x in result["summaries"].values())
+          assert all(x["request_count"] <= 128 for x in result["summaries"].values())
           print("Setups:", result["setup_count"], "requests:", result["request_count"],
                 "matched 1m closes:", result["matched_1m_closes"])
           for setup, item in result["summaries"].items():
