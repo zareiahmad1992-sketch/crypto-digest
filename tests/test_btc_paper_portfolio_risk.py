@@ -80,6 +80,27 @@ class PaperPortfolioRiskTests(unittest.TestCase):
         self.assertEqual(metrics["open_risk_amount"], 12.0)
         self.assertFalse(metrics["order_submitted"])
 
+    def test_multiple_open_positions_are_all_reconciled(self):
+        self.add_open("1" * 64)
+        self.add_open("2" * 64)
+        metrics = portfolio_metrics(self.ledger, as_of_ms=self.now)
+        self.assertEqual(metrics["open_positions"], 2)
+        self.assertEqual(metrics["open_risk_amount"], 24.0)
+
+    def test_multiple_open_positions_and_incomplete_exit_are_aggregated(self):
+        self.add_open("3" * 64)
+        plan = seed_plan("4" * 64)
+        self.ledger.record_plan(plan)
+        self.ledger.record_fill(seed_position(plan))
+        self.ledger.record_exit({
+            "status": "PAPER_EXIT_INCOMPLETE", "signal_id": "4" * 64,
+            "order_submitted": False, "reason": "DATA_GAP",
+            "trade": {"status": "INCOMPLETE_DATA_GAP"},
+        })
+        metrics = portfolio_metrics(self.ledger, as_of_ms=self.now)
+        self.assertEqual(metrics["open_positions"], 2)
+        self.assertEqual(metrics["open_risk_amount"], 24.0)
+
     def test_kill_switch_blocks_before_sizing(self):
         result = calculate_paper_risk(
             self.ledger, equity=10000, entry=100000, stop=99000, side="LONG",
