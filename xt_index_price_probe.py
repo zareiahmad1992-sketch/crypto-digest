@@ -90,23 +90,23 @@ def _request(url, timeout=20):
         return None, {}, b"", f"{type(exc).__name__}:{exc}"
 
 
-def _collect_window(symbol, start_ms, end_ms, out_dir, state, timeout=20):
+def _collect_window(symbol, start_ms, end_ms, out_dir, state, timeout=20, time_scale=1):
     if state["request_count"] >= MAX_REQUESTS_PER_SETUP:
         state["truncated_windows"].append({"start_ms": start_ms, "end_ms": end_ms,
                                            "reason": "request_budget_exhausted"})
         return
-    query = urllib.parse.urlencode({"symbol": symbol, "startTime": start_ms,
-                                    "endTime": end_ms, "limit": LIMIT})
+    query = urllib.parse.urlencode({"symbol": symbol, "startTime": start_ms // time_scale,
+                                    "endTime": end_ms // time_scale, "limit": LIMIT})
     url = f"{ENDPOINT}?{query}"
     status, headers, raw, error = _request(url, timeout)
     state["request_count"] += 1
-    label = f"{start_ms}_{end_ms}"
+    label = f"{time_scale}_{start_ms}_{end_ms}"
     raw_path = out_dir / "raw" / f"{label}.json"
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     raw_path.write_bytes(raw)
     time.sleep(0.1)
     item = {
-        "start_ms": start_ms, "end_ms": end_ms, "url": url,
+        "start_ms": start_ms, "end_ms": end_ms, "query_time_unit": "milliseconds" if time_scale == 1 else "seconds", "url": url,
         "http_status": status, "headers": headers, "raw_file": str(raw_path),
         "raw_sha256": hashlib.sha256(raw).hexdigest(), "raw_bytes": len(raw),
         "error": error,
@@ -139,8 +139,8 @@ def _collect_window(symbol, start_ms, end_ms, out_dir, state, timeout=20):
             })
             state["samples"].extend(rows)
             return
-        _collect_window(symbol, start_ms, midpoint, out_dir, state, timeout)
-        _collect_window(symbol, midpoint, end_ms, out_dir, state, timeout)
+        _collect_window(symbol, start_ms, midpoint, out_dir, state, timeout, time_scale)
+        _collect_window(symbol, midpoint, end_ms, out_dir, state, timeout, time_scale)
         return
     state["samples"].extend(rows)
 
@@ -171,9 +171,19 @@ def probe(probe_zip, out_dir):
         symbol_dir = out_dir / symbol / setup_id.replace(":", "_")
         state = {"request_count": 0, "requests": [], "request_errors": [],
                  "truncated_windows": [], "samples": []}
-        _collect_window(symbol, start_ms, end_ms, symbol_dir, state)
+        _collect_window(symbol, start_ms, end_ms, symbol_dir, state, time_scale=1)
+        states = [state]
+        # The OpenAPI schema declares int64 but omits units. If millisecond
+        # parameters return no history, retry the exact same interval in seconds.
+        if not state["samples"]:
+            seconds_state = {"request_count": 0, "requests": [], "request_errors": [],
+                             "truncated_windows": [], "samples": []}
+            _collect_window(symbol, start_ms, end_ms, symbol_dir / "seconds_fallback",
+                            seconds_state, time_scale=1000)
+            states.append(seconds_state)
+        all_samples = [row for current in states for row in current["samples"]]
         by_time = {}
-        for row in state["samples"]:
+        for row in all_samples:
             ts = row["timestamp_ms"]
             prior = by_time.get(ts)
             if prior and abs(prior["index_price"]-row["index_price"]) > 1e-12:
@@ -209,9 +219,10 @@ def probe(probe_zip, out_dir):
             "match_coverage": len(matches)/len(candles) if candles else 0.0,
             "median_abs_basis_bps": median_abs,
             "max_abs_basis_bps": max(abs_basis) if abs_basis else None,
-            "request_count": state["request_count"],
-            "request_errors": state["request_errors"],
-            "truncated_windows": state["truncated_windows"],
+            "request_count": sum(x["request_count"] for x in states),
+            "requests": [q for x in states for q in (x["requests"] + x["request_errors"])],
+            "request_errors": [q for x in states for q in x["request_errors"]],
+            "truncated_windows": [q for x in states for q in x["truncated_windows"]],
             "csv_file": str(csv_path),
             "missing_traded_minutes": manifest.get("missing_timestamps_ms", []),
         }
