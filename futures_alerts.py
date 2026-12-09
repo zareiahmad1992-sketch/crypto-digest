@@ -109,12 +109,14 @@ CORRELATION_LOOKBACK = 96
 
 XT_API_BASE = "https://fapi.xt.com"
 FF_CALENDAR_URL = "https://nfs.faireconomy.media/ff_calendar_thisweek.json"
-INTERVAL_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "1h": 3_600_000}
+INTERVAL_MS = {"1m": 60_000, "5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000}
 
 REASONS_FA = {
     "no_data": "داده‌ی ناکافی / نماد بدون داده",
     "stale": "کندل تریگر قدیمی",
-    "trend_mismatch": "روند ۱ساعته با بیت‌کوین همسو نیست",
+    "trend_mismatch": "روند ۴ساعته و ۱ساعته هم‌جهت نیست",
+    "no_order_block": "اوردر بلاک معتبر ۳۰دقیقه پیدا نشد",
+    "ob_target_invalid": "هدف اوردر بلاک ۳۰دقیقه برای معامله معتبر نیست",
     "no_pattern": "الگوی ورود تایید نشد",
     "rsi": "RSI خارج از بازه",
     "volume": "حجم ضعیف",
@@ -1609,13 +1611,14 @@ def format_entry_signal(setup: dict, tid: str) -> str:
         "🎯 <b>اهداف سود</b>",
         f"1️⃣ <code>{fmt_price(setup['tp1'])}</code>  ← {L('+1.2R')} | ۵۰٪ حجم را ببند، حد ضرر را روی ورود بگذار",
         f"2️⃣ <code>{fmt_price(setup['tp2'])}</code>  ← {L('+2.5R')} | ۲۵٪ حجم، حد ضرر روی هدف ۱",
-        f"3️⃣ <code>{fmt_price(setup['tp3'])}</code>  ← {L('+4.0R')} | ۲۵٪ باقی‌مانده، خروج کامل",
+        f"3️⃣ <code>{fmt_price(setup['tp3'])}</code>  ← {L('Order Block تایم ۳۰ دقیقه')} | ۲۵٪ باقی‌مانده، خروج کامل",
         "",
         "📐 <b>مدیریت سرمایه (Cross)</b>",
         f"مارجین تخمینی ${s['required_margin']} | Cross {s['safe_leverage']}x | زیان برآوردی تا SL ${s['risk_usd']} ({s['risk_pct_equity']}% Equity)",
         f"حالت اجرا: {TRADING_MODE} | سفارش واقعی توسط ربات ثبت نشده است.",
         f"فیلتر هم‌گرایی: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} شاخص موجود (حداقل {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)}) و امتیاز حداقل {MIN_CONFLUENCE_SCORE}/100 | سقف اهرم محاسباتی {MAX_LEVERAGE}x.",
         "⚠️ بک‌تست ۹۰روزه XT فعلاً بازده خالص مثبت را تأیید نکرده است؛ درجه A/A+ فقط هم‌گرایی تکنیکال است، نه احتمال برد یا تضمین سود. سفارش واقعی غیرفعال است.",
+        f"🧭 روند ۴H/۱H: {f.get('trend_4h', 'legacy')} / {f.get('trend_1h', 'legacy')} | نماد: {f.get('symbol_trend_4h', 'legacy')} / {f.get('symbol_trend_1h', 'legacy')}",
         f"🏅 درجه هم‌گرایی تکنیکال: {signal_grade(f)} | امتیاز: {f.get('confluence_score', 0)}/100",
         f"🧩 تأییدیه‌های معتبر: {f.get('confirmation_count', 0)}/{f.get('available_confirmation_count', 0)} | حداقل لازم: {f.get('required_confirmation_count', MIN_CORE_CONFIRMATIONS)} | اولویت: {setup.get('selection_rank', 1)} از {setup.get('selection_total', 1)}",
         (f"🅱️ پلن B: {disp(setup['plan_b']['symbol'])} {setup['plan_b']['side']} | امتیاز {setup['plan_b']['score']}/100 | تأییدیه {setup['plan_b']['confirmations']}/9 | سن سیگنال {setup['plan_b']['age_min']} دقیقه. فقط اگر پلن A دیگر قابل ورود نبود و این گزینه هنوز تازه و بدون Chase بود دوباره بررسی شود." if setup.get('plan_b') else "🅱️ پلن B: گزینه جایگزین هم‌زمانی وجود ندارد؛ منتظر سیگنال تازه بمان."),
