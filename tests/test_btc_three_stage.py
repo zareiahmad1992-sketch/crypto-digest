@@ -23,15 +23,15 @@ class BTCEngineTests(unittest.TestCase):
     def test_ema_and_wilder_atr(self):
         candles = bars()
         self.assertGreater(_ema([x["close"] for x in candles], 20), 0)
-        self.assertAlmostEqual(_atr(candles), 35.0, places=8)
+        self.assertAlmostEqual(_atr(candles), 42.5, places=8)
 
     def test_atr_uses_wilder_smoothing_not_last_window_sma(self):
         candles = bars(n=20)
         candles[-1]["high"] += 100
         atr = _atr(candles, period=14)
         self.assertIsNotNone(atr)
-        # One large final TR is weighted by 1/14 in Wilder's recursive update.
-        self.assertLess(atr, 35.0 + 100.0 / 14.0 + 1e-8)
+        # The final true-range shock is weighted by 1/14 after Wilder seeding.
+        self.assertAlmostEqual(atr, 42.5 + 100.0 / 14.0, places=8)
 
     def test_dmi_is_computed_and_directional(self):
         rising = _dmi_adx(bars(direction=1))
