@@ -121,5 +121,36 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
 
 
+    def test_candle_cache_reuses_fresh_snapshot_and_persists_atomically(self):
+        import tempfile
+        from pathlib import Path
+        original_path = futures_alerts.CANDLE_CACHE_FILE
+        original_cache = futures_alerts._CANDLE_CACHE
+        original_dirty = futures_alerts._CANDLE_CACHE_DIRTY
+        try:
+            with tempfile.TemporaryDirectory() as directory:
+                futures_alerts.CANDLE_CACHE_FILE = str(Path(directory) / "candles.json")
+                futures_alerts._CANDLE_CACHE = {}
+                futures_alerts._CANDLE_CACHE_DIRTY = False
+                payload = {"returnCode": 0, "result": [
+                    {"t": "1796838000000", "o": "1", "h": "2", "l": "0.5", "c": "1.5", "v": "10"}
+                ]}
+                with patch.object(futures_alerts, "http_get_json", return_value=payload) as request, patch.object(futures_alerts.time, "time", return_value=1796839000):
+                    first = futures_alerts.get_klines("eth_usdt", "1h", 80)
+                    second = futures_alerts.get_klines("eth_usdt", "1h", 80)
+                self.assertEqual(first, second)
+                request.assert_called_once()
+                self.assertTrue(futures_alerts.save_candle_cache())
+                self.assertTrue(Path(futures_alerts.CANDLE_CACHE_FILE).exists())
+        finally:
+            futures_alerts.CANDLE_CACHE_FILE = original_path
+            futures_alerts._CANDLE_CACHE = original_cache
+            futures_alerts._CANDLE_CACHE_DIRTY = original_dirty
+
+    def test_scan_universe_default_is_configured_for_up_to_500_symbols(self):
+        self.assertGreaterEqual(futures_alerts.MAX_SCAN_SYMBOLS, 50)
+        self.assertLessEqual(futures_alerts.MAX_SCAN_SYMBOLS, 500)
+
+
 if __name__ == "__main__":
     unittest.main()
