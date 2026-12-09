@@ -5,7 +5,7 @@ demonstrate incremental directional value against simple baselines.
 
 ## Three-year data and execution
 - Product/source: Binance USD-M BTCUSDT official public market-data archive.
-- Coverage: 2023-12-10 12:15 UTC to 2026-12-08 23:59:59.999 UTC.
+- Coverage: 2023-12-10 12:30 UTC to 2026-12-08 23:59:59.999 UTC.
 - 15m: 105,071 candles; 1h: 26,267; 4h: 6,566.
 - ZIP packages were SHA-256 verified. Each interval was source-pinned; duplicate,
   out-of-order, malformed OHLCV and missing intervals were rejected.
