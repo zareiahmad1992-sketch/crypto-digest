@@ -40,7 +40,7 @@ def _signal_id(signal):
     return hashlib.sha256(raw).hexdigest()
 
 
-def prepare_paper_order(signal, risk_result):
+def prepare_paper_order(signal, risk_result, *, ledger=None):
     """Create a simulated order plan only after both confirmation and risk pass."""
     if signal.get("confirmation_status") != "CONFIRMED":
         return _blocked("ENTRY_CONFIRMATION_REQUIRED")
@@ -70,7 +70,7 @@ def prepare_paper_order(signal, risk_result):
     risk = abs(entry - stop)
     sign = 1.0 if side == "LONG" else -1.0
     targets = {f"{int(r)}R": entry + sign * risk * r for r in TARGET_R_MULTIPLES}
-    return {
+    plan = {
         "status": "READY_FOR_PAPER",
         "signal_id": signal_id,
         "policy_id": signal["policy_id"],
@@ -91,13 +91,24 @@ def prepare_paper_order(signal, risk_result):
         "exchange_order_id": None,
         "order_submitted": False,
     }
+    if ledger is not None:
+        ledger.record_plan(plan)
+    return plan
 
 
-def apply_paper_fill(book, plan, mark_bar):
+def apply_paper_fill(book, plan, mark_bar, *, ledger=None):
     """Record a paper fill only from the exact expected Mark Price 15m open."""
     if plan.get("status") != "READY_FOR_PAPER":
         return _blocked("PAPER_PLAN_NOT_READY")
     signal_id = plan["signal_id"]
+    if ledger is not None:
+        recovered = ledger.recover()["positions"]
+        stored = recovered.get(signal_id)
+        if stored is not None:
+            if stored["status"] != "READY_FOR_PAPER":
+                return _blocked("DUPLICATE_SIGNAL")
+            if stored["plan"] != plan:
+                return _blocked("PERSISTED_PLAN_MISMATCH")
     if signal_id in book:
         return _blocked("DUPLICATE_SIGNAL")
     if (
@@ -124,12 +135,14 @@ def apply_paper_fill(book, plan, mark_bar):
         "execution_source": "binance_usdm_mark_price",
         "order_submitted": False,
     }
+    if ledger is not None:
+        ledger.record_fill(position)
     book[signal_id] = position
     return position
 
 
 def simulate_paper_exit(position, mark_bars, *, target_r, fee_bps_per_side=5.0,
-                        slippage_bps_per_side=2.0):
+                        slippage_bps_per_side=2.0, ledger=None):
     """Replay a paper position's exit using Mark Price bars, never Last Price."""
     if position.get("status") != "PAPER_OPEN":
         return _blocked("PAPER_POSITION_NOT_OPEN")
@@ -151,15 +164,22 @@ def simulate_paper_exit(position, mark_bars, *, target_r, fee_bps_per_side=5.0,
         mark_opens=opens,
     )
     if trade.get("status") != "CLOSED":
-        return {
+        result = {
             "status": "PAPER_EXIT_INCOMPLETE",
+            "signal_id": position["signal_id"],
             "trade": trade,
             "order_submitted": False,
         }
-    return {
+        if ledger is not None:
+            ledger.record_exit(result)
+        return result
+    result = {
         "status": "PAPER_CLOSED",
         "signal_id": position["signal_id"],
         "target_r": target_r,
         "trade": trade,
         "order_submitted": False,
     }
+    if ledger is not None:
+        ledger.record_exit(result)
+    return result
