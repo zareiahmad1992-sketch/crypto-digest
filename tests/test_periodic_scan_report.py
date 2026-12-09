@@ -121,6 +121,22 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
 
 
+
+    def test_closed_candle_validation_rejects_stale_duplicate_and_gapped_data(self):
+        now = 10_000_000
+        interval = futures_alerts.INTERVAL_MS["15m"]
+        good = [
+            {"time": now - interval * 2 - 1000},
+            {"time": now - interval - 1000},
+        ]
+        self.assertEqual(futures_alerts.validate_closed_candles(good, "15m", now), (True, "ok"))
+        stale = [{"time": now - interval * 5}, {"time": now - interval * 4}]
+        self.assertEqual(futures_alerts.validate_closed_candles(stale, "15m", now)[1], "stale_data")
+        duplicate = [good[0], good[0]]
+        self.assertEqual(futures_alerts.validate_closed_candles(duplicate, "15m", now)[1], "candle_order")
+        gap = [good[0], {"time": now - 1_000_000}]
+        self.assertEqual(futures_alerts.validate_closed_candles(gap, "15m", now)[1], "candle_gap")
+
     def test_candle_cache_reuses_fresh_snapshot_and_persists_atomically(self):
         import tempfile
         from pathlib import Path
