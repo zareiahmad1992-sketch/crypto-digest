@@ -98,9 +98,39 @@ class PeriodicScanReportTests(unittest.TestCase):
         message = futures_alerts.format_scan_report(window)
         self.assertIn("ETH/USDT", message)
         self.assertIn("SOL/USDT", message)
-        self.assertIn("۴ساعته / ۱ساعته", message)
+        self.assertIn("۴H", message)
+        self.assertIn("۱H", message)
+        self.assertIn("روند ۴ساعته صعودی", message)
+        self.assertIn("هم‌جهت", message)
+        self.assertIn("ناهمسو", message)
         self.assertIn("صعودی", message)
         self.assertIn("نزولی", message)
+
+
+    def test_report_groups_symbols_by_four_hour_trend_and_shows_alignment(self):
+        report = {
+            **futures_alerts.empty_scan_report(),
+            "discovered": 3, "checked": 3,
+            "symbol_trends": [
+                {"symbol": "btc_usdt", "trend_4h": "BULLISH", "trend_1h": "BULLISH", "status": "فرصت بالقوه"},
+                {"symbol": "eth_usdt", "trend_4h": "BULLISH", "trend_1h": "BEARISH", "status": "روندها ناهمسو"},
+                {"symbol": "sol_usdt", "trend_4h": "BEARISH", "trend_1h": "BEARISH", "status": "فیلتر شد"},
+            ],
+        }
+        message = futures_alerts.format_scan_report(report)
+        self.assertIn("روند ۴ساعته صعودی (2)", message)
+        self.assertIn("روند ۴ساعته نزولی (1)", message)
+        self.assertIn("هم‌جهت ۴H/۱H: <b>2</b>", message)
+        self.assertIn("ناهمسو: <b>1</b>", message)
+        self.assertLess(message.index("BTC/USDT"), message.index("SOL/USDT"))
+
+    def test_report_contains_no_raw_exchange_symbol_suffix(self):
+        message = futures_alerts.format_scan_report({
+            **futures_alerts.empty_scan_report(),
+            "symbol_trends": [{"symbol": "1000bonk_usdt", "trend_4h": "NEUTRAL", "trend_1h": "UNKNOWN", "status": "داده ناکافی"}],
+        })
+        self.assertIn("1000BONK/USDT", message)
+        self.assertNotIn("1000bonk_usdt", message)
 
     def test_long_multi_symbol_report_is_split_for_telegram(self):
         report = "\n".join(f"• COIN{i}/USDT | 4H: صعودی | 1H: نزولی" for i in range(150))
