@@ -2,7 +2,7 @@
 """Independent staged XT research: 1h regime -> 15m entry -> fixed ATR exits.
 Research only. Does not change or call the live signal/order path.
 """
-import argparse, bisect, csv, json, os
+import argparse, bisect, csv, json, os, math
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor
 import futures_alerts as fa
@@ -12,7 +12,51 @@ import backtest_xt as bt
 from strategy_experiments import atr, simulate_custom
 
 IV=bt.IV
+COST_MULTIPLIERS=(1.0,1.5,2.0)
 CANDLES={}
+
+
+def evaluate_staged_acceptance_gate(stats_by_cost, required_costs=("1.5x", "2.0x"),
+                                    min_oos_trades=30, min_expectancy=0.0,
+                                    min_profit_factor=1.2):
+    """Fail-closed staged-research gate; cost stress must pass independently."""
+    by_cost = {}
+    for cost in required_costs:
+        metrics = (stats_by_cost.get(cost) or {}).get("oos_corr_capped")
+        reasons = []
+        if not isinstance(metrics, dict):
+            metrics = {}
+            reasons.append("missing_cost_scenario")
+        n = metrics.get("n")
+        expectancy = metrics.get("expectancy_r")
+        pf = metrics.get("profit_factor")
+        if not isinstance(n, int) or isinstance(n, bool) or n < min_oos_trades:
+            reasons.append("insufficient_oos_trades")
+        if not isinstance(expectancy, (int, float)) or not math.isfinite(float(expectancy)):
+            reasons.append("invalid_expectancy")
+        elif float(expectancy) <= min_expectancy:
+            reasons.append("non_positive_expectancy")
+        if not isinstance(pf, (int, float)) or not math.isfinite(float(pf)):
+            reasons.append("invalid_profit_factor")
+        elif float(pf) < min_profit_factor:
+            reasons.append("profit_factor_below_threshold")
+        by_cost[cost] = {
+            "passed": not reasons,
+            "reasons": reasons,
+            "n": n,
+            "expectancy_r": expectancy,
+            "profit_factor": pf,
+        }
+    return {
+        "passed": all(item["passed"] for item in by_cost.values()),
+        "thresholds": {
+            "min_oos_trades": min_oos_trades,
+            "min_expectancy_r_exclusive": min_expectancy,
+            "min_profit_factor": min_profit_factor,
+        },
+        "required_cost_scenarios": list(required_costs),
+        "by_cost": by_cost,
+    }
 
 
 def ema_series(values, period):
@@ -174,7 +218,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     for rp in regime_pairs:
       for ep in entry_pairs:
         name=f"{rp[0]}+{rp[1]}__{ep[0]}+{ep[1]}"
-        trades=[]; candidate_n=0; neutral_n=0; candidates_by_symbol={s:0 for s in CANDLES}
+        trades_by_cost={f"{m:.1f}x":[] for m in COST_MULTIPLIERS}; candidate_n=0; neutral_n=0; candidates_by_symbol={s:0 for s in CANDLES}
         for sym,kl in CANDLES.items():
           if len(kl)<500 or sym not in rmap or not kl:continue
           hr=hmap[sym]; rr=rmap[sym]; btc_h=hmap.get("btc_usdt",[]); btc_r=rmap.get("btc_usdt",[])
@@ -201,38 +245,50 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
             c={"symbol":sym,"side":side,"trigger_ms":decision,"entry_ms":kl[i+1]["time"],
                "entry":entry,"atr_15m":av,"adx_1h":rr[si].get("adx"),"entry_type":ep[0]+"+"+ep[1]}
             funding_diag = funding_diagnostics["per_symbol"].get(sym, {})
-            trade=simulate_custom(c,kl,fee_for_symbol(sym,fees,fa.TAKER_FEE),
-                                  stop_atr_mult=1.5,tp1_r=1.0,tp2_r=2.0,tp3_r=3.0,
-                                  max_hold_hours=48,
-                                  funding_records=funding_records.get(sym, []),
-                                  funding_coverage_complete=funding_diag.get("coverage_complete", False))
-            if trade:trades.append(trade)
-        trades=bt.non_overlapping(trades)
+            for multiplier in COST_MULTIPLIERS:
+                trade=simulate_custom(c,kl,fee_for_symbol(sym,fees,fa.TAKER_FEE),
+                                      stop_atr_mult=1.5,tp1_r=1.0,tp2_r=2.0,tp3_r=3.0,
+                                      max_hold_hours=48,cost_multiplier=multiplier,
+                                      funding_records=funding_records.get(sym, []),
+                                      funding_coverage_complete=funding_diag.get("coverage_complete", False))
+                if trade:
+                    trade["cost_scenario"]=f"{multiplier:.1f}x"
+                    trades_by_cost[f"{multiplier:.1f}x"].append(trade)
         split=start+int((end-start)*.6)
-        train=[x for x in trades if x["entry_ms"]<split]
-        oos=[x for x in trades if x["entry_ms"]>=split]
-        capped=bt.portfolio_filter(oos,CANDLES,max_positions=fa.MAX_FULL_RISK_POSITIONS)
-        symbol_stats={}
-        for sym in sorted(CANDLES):
-            sym_trades=[t for t in trades if t["symbol"]==sym]
-            sym_train=[t for t in sym_trades if t["entry_ms"]<split]
-            sym_oos=[t for t in sym_trades if t["entry_ms"]>=split]
-            symbol_stats[sym]={
-                "candidate_count":candidates_by_symbol.get(sym,0),
-                "all":bt.metrics(sym_trades),
-                "train":bt.metrics(sym_train),
-                "oos":bt.metrics(sym_oos),
-                "oos_qualified":len(sym_oos)>=30 and bt.metrics(sym_oos)["expectancy_r"]>0 and bt.metrics(sym_oos)["profit_factor"]>=1.2
+        stats_by_cost={}
+        symbol_stats_by_cost={}
+        for cost_label, raw_trades in trades_by_cost.items():
+            trades=bt.non_overlapping(raw_trades)
+            train=[x for x in trades if x["entry_ms"]<split]
+            oos=[x for x in trades if x["entry_ms"]>=split]
+            capped=bt.portfolio_filter(oos,CANDLES,max_positions=fa.MAX_FULL_RISK_POSITIONS)
+            stats_by_cost[cost_label]={
+                "all":bt.metrics(trades),"train":bt.metrics(train),
+                "oos":bt.metrics(oos),"oos_corr_capped":bt.metrics(capped),
             }
-        stats={"all":bt.metrics(trades),"train":bt.metrics(train),"oos":bt.metrics(oos),
-               "oos_corr_capped":bt.metrics(capped)}
+            symbol_stats={}
+            for sym in sorted(CANDLES):
+                sym_trades=[t for t in trades if t["symbol"]==sym]
+                sym_train=[t for t in sym_trades if t["entry_ms"]<split]
+                sym_oos=[t for t in sym_trades if t["entry_ms"]>=split]
+                sym_oos_metrics=bt.metrics(sym_oos)
+                symbol_stats[sym]={
+                    "candidate_count":candidates_by_symbol.get(sym,0),
+                    "all":bt.metrics(sym_trades),"train":bt.metrics(sym_train),
+                    "oos":sym_oos_metrics,
+                    "oos_qualified":len(sym_oos)>=30 and sym_oos_metrics["expectancy_r"]>0 and sym_oos_metrics["profit_factor"]>=1.2
+                }
+            symbol_stats_by_cost[cost_label]=symbol_stats
+            for trade in trades:
+                rows_out.append({"variant":name,**trade})
+        gate=evaluate_staged_acceptance_gate(stats_by_cost)
         results[name]={"regime_pair":rp,"entry_pair":ep,"candidate_count":candidate_n,
-                       "neutral_or_unavailable_checks":neutral_n,"stats":stats,
-                       "per_symbol":symbol_stats}
-        for t in trades:rows_out.append({"variant":name,**t})
+                       "neutral_or_unavailable_checks":neutral_n,"stats_by_cost":stats_by_cost,
+                       "acceptance_gate":gate,"per_symbol_by_cost":symbol_stats_by_cost}
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
       "period_days":days,"fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
       "regime_pairs_tested":len(regime_pairs),"entry_pairs_tested":len(entry_pairs),
+      "cost_scenarios":[f"{m:.1f}x" for m in COST_MULTIPLIERS],"acceptance_gate":{"required_cost_scenarios":["1.5x","2.0x"],"min_oos_trades":30,"min_expectancy_r_exclusive":0.0,"min_profit_factor":1.2},
       "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
       "variants":results,"limitations":[
        "Independent of the live candidate generator; all eligible 15m bars are evaluated.",
@@ -250,9 +306,12 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     fields=sorted({k for x in rows_out for k in x})
     with open(csv_path,"w",newline="") as f:
       w=csv.DictWriter(f,fieldnames=["variant"]+fields);w.writeheader();w.writerows(rows_out)
-    ranked=sorted(results.items(),key=lambda kv:kv[1]["stats"]["oos_corr_capped"]["expectancy_r"],reverse=True)
-    print(json.dumps({"symbols":len(CANDLES),"ranked":[{"variant":n,**v["stats"]} for n,v in ranked],
-                      "report":out,"trades_csv":csv_path},indent=2))
+    ranked=sorted(results.items(),key=lambda kv:min(
+        kv[1]["stats_by_cost"][cost]["oos_corr_capped"]["expectancy_r"] for cost in ("1.5x","2.0x")
+    ),reverse=True)
+    print(json.dumps({"symbols":len(CANDLES),"ranked":[
+        {"variant":n,"acceptance_gate":v["acceptance_gate"],"stats_by_cost":v["stats_by_cost"]}
+        for n,v in ranked],"report":out,"trades_csv":csv_path},indent=2))
 
 
 if __name__=="__main__":
