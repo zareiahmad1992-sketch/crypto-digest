@@ -51,6 +51,12 @@ jobs:
             --slippage-bps-per-side 2 \
             --max-wait-bars 4 \
             --output reports/btc_entry_confirmation_comparison.json
+      - name: Build strictly post-freeze prospective observation ledger
+        run: |
+          python -m research.btc_lab.forward_observer \
+            --last-price-dir data/btc_usdm_history \
+            --mark-price-dir data/btc_usdm_mark_price_history \
+            --output reports/btc_forward_observations.json
       - name: Upload all price sources, quality manifests and replay reports
         uses: actions/upload-artifact@v4
         with:
@@ -61,5 +67,6 @@ jobs:
             data/btc_usdm_mark_price_history/*.json
             reports/btc_mark_price_execution_replay.json
             reports/btc_entry_confirmation_comparison.json
+            reports/btc_forward_observations.json
           if-no-files-found: error
           retention-days: 30
