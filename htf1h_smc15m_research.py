@@ -749,6 +749,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                                                 [variant["fib_tp1"], variant["fib_tp2"], variant["fib_tp3"]]))
                 trade.update({"entry_model": model, "setup_id": variant["setup_id"],
                               "entry_wait_bars": wait_bars, "limit_price": variant.get("limit_price"),
+                              "ob_available_ms": variant["ob_available_ms"],
                               "trigger_ms": candidate["trigger_ms"],
                               "fib_tp1": variant["fib_tp1"], "fib_tp2": variant["fib_tp2"],
                               "fib_tp3": variant["fib_tp3"], "initial_stop_price": new_stop,
