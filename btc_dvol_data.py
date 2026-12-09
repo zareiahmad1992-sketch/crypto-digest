@@ -61,7 +61,10 @@ def parse_deribit_dvol_response(payload, resolution: str, *, now_ms: int | None 
                 or min(raw_values) <= 0 or max(raw_values) >= 5
                 or raw_high < max(raw_open, raw_close, raw_low)
                 or raw_low > min(raw_open, raw_close, raw_high)):
-            raise ValueError("Deribit DVOL candle violates value/OHLC constraints")
+            raise ValueError(
+                "Deribit DVOL candle violates value/OHLC constraints: "
+                f"timestamp={open_time}, ohlc={raw_values!r}"
+            )
 
         close_time = open_time + interval_ms - 1
         if close_time >= now_ms:
