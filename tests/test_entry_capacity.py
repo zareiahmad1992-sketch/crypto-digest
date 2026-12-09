@@ -131,7 +131,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(state["counter"], 0)
         self.assertTrue(changed)
         self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
-        self.assertNotIn("pending_approvals", state)
+        self.assertEqual(state.get("pending_approvals"), {})
 
     def test_capacity_pause_archives_candidate_and_does_not_send_signal(self):
         positions = {
@@ -147,7 +147,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(state["counter"], 0)
         self.assertTrue(changed)
         self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
-        self.assertNotIn("pending_approvals", state)
+        self.assertEqual(state.get("pending_approvals"), {})
 
     def test_tp1_position_does_not_block_a_new_symbol_approval_request(self):
         positions = {"btc_usdt": self.position("TP1_HIT")}
@@ -190,13 +190,61 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(pending["symbol"], "eth_usdt")
         self.assertEqual(pending["status"], "pending")
         approval_text.assert_called_once()
-        self.assertEqual(send.call_count, 2)  # immediate watch alert + approval card
-        self.assertIn("فرصت معاملاتی شناسایی شد", send.call_args_list[0].args[0])
+        self.assertEqual(send.call_count, 1)  # approval card is sent immediately; no delayed second message
+        self.assertEqual(send.call_args.args[0], "approval request")
         self.assertEqual(
             send.call_args.kwargs["reply_markup"]["inline_keyboard"][0][0]["callback_data"].split(":")[0],
             "approve",
         )
 
+
+    def test_approval_card_is_sent_before_a_slow_symbol_finishes(self):
+        import threading
+        import time
+
+        slow_done = threading.Event()
+        sent_before_slow_done = []
+        state = {
+            "counter": 0, "cooldowns": {}, "last_signal": {},
+            "last_watch_alert": {}, "pending_approvals": {},
+            "telegram_updates_ready": True, "outbox": [],
+        }
+        old_token, old_channel = engine.BOT_TOKEN, engine.CHANNEL_ID
+        engine.BOT_TOKEN, engine.CHANNEL_ID = "test-token", "-10012345"
+
+        def fake_klines(symbol, interval, limit):
+            if symbol == "sol_usdt" and interval == "1h":
+                time.sleep(0.5)
+                slow_done.set()
+            return [{"time": 1, "open": 99, "high": 101, "low": 98, "close": 100, "volume": 200}] * 80
+
+        def fake_setup(symbol, *args, **kwargs):
+            return (candidate(symbol=symbol), "ok") if symbol == "eth_usdt" else (None, "no_pattern")
+
+        try:
+            with (
+                patch.object(engine, "now_ms", return_value=1_796_774_500_000),
+                patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt", "sol_usdt"]),
+                patch.object(engine, "get_klines", side_effect=fake_klines),
+                patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
+                patch.object(engine, "validate_closed_candles", return_value=(True, "ok")),
+                patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
+                patch.object(engine, "evaluate_setup", side_effect=fake_setup),
+                patch.object(engine, "is_high_quality_signal", return_value=True),
+                patch.object(engine, "correlated_with_open_positions", return_value=(False, None)),
+                patch.object(engine, "append_signal_archive"),
+                patch.object(engine, "format_approval_request", return_value="approval"),
+                patch.object(engine, "get_approval_keyboard", return_value={}),
+                patch.object(engine, "tg_send", side_effect=lambda *args, **kwargs: sent_before_slow_done.append(not slow_done.is_set()) or True),
+            ):
+                changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
+        finally:
+            engine.BOT_TOKEN, engine.CHANNEL_ID = old_token, old_channel
+
+        self.assertTrue(changed)
+        self.assertEqual(sent_before_slow_done, [True])
+        self.assertEqual(len(state["pending_approvals"]), 1)
+        self.assertIn("eth_usdt", state["last_signal"])
 
     def position(self, stage="OPEN"):
         return {"stage": stage, "closed": False}
