@@ -57,7 +57,8 @@ def adapt_v4_report(
             }
     gate = evaluate_acceptance_gate(metrics_by_cost)
 
-    funding = report.get("funding_coverage_summary", {}).get("per_symbol", {})
+    funding_section = report.get("funding_coverage_summary")
+    funding = funding_section.get("per_symbol", {}) if isinstance(funding_section, Mapping) else {}
     funding_by_symbol = {
         symbol: {"coverage_complete": (
             isinstance(funding.get(symbol), Mapping)
@@ -65,6 +66,9 @@ def adapt_v4_report(
         )}
         for symbol in COHORT_15
     }
+    complete_funding = all(
+        item["coverage_complete"] for item in funding_by_symbol.values()
+    )
     metadata = build_run_metadata(
         experiment_id=experiment_id,
         experiment_type=experiment_type,
@@ -78,10 +82,15 @@ def adapt_v4_report(
         funding_by_symbol=funding_by_symbol,
         holdout_accessed=False,
     )
+    selection_blockers = []
+    if not gate["passed"]:
+        selection_blockers.append("oos_acceptance_gate_failed")
+    if not complete_funding:
+        selection_blockers.append("historical_funding_coverage_incomplete")
     metadata["status"].update({
         "backtest_completed": True,
         "artifact_validated": True,
-        "selection_eligible": bool(gate["passed"]),
+        "selection_eligible": not selection_blockers,
         # Passing research thresholds is not strategy approval.
         "strategy_approved": False,
         "live_trading_enabled": False,
@@ -122,6 +131,7 @@ def adapt_v4_report(
         "schema_version": "v5.1-adapter",
         "run_metadata": metadata,
         "acceptance_gate": gate,
+        "selection_blockers": selection_blockers,
         "metrics_by_cost": metrics_by_cost,
         "trade_count": len(normalized_trades),
         "trades": normalized_trades,
