@@ -2159,13 +2159,17 @@ def main():
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
 
-    # A risk pause blocks entry messaging, not candidate discovery or research archiving.
-    # Scan only when state can be persisted, equity is valid and BTC has direction.
-    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH"):
-        pause_reason = paused
-        if daily_locked and not pause_reason:
-            pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
-        entry_allowed = not bool(paused) and not daily_locked
+    # Poll the owner DM even when BTC/news/daily-loss gates are closed so /myid,
+    # rejection and status handling remain available. Approval/fill operations
+    # still fail closed unless every entry gate is clear.
+    entry_allowed = (
+        can_persist
+        and CAPITAL_USD > 0
+        and btc_trend in ("BULLISH", "BEARISH")
+        and not bool(paused)
+        and not daily_locked
+    )
+    if can_persist and BOT_TOKEN:
         process_telegram_updates(
             state,
             positions,
@@ -2173,6 +2177,12 @@ def main():
             entry_allowed=entry_allowed,
             btc_trend=btc_trend,
         )
+
+    # A risk pause blocks entry messaging, not candidate discovery or research archiving.
+    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH"):
+        pause_reason = paused
+        if daily_locked and not pause_reason:
+            pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
         scan_for_entries(
             positions, state, btc_trend, can_persist, diag_counts,
             daily_locked=daily_locked,
