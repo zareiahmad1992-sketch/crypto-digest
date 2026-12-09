@@ -24,7 +24,7 @@ def metadata(**overrides):
              "minQty": "0.001", "maxQty": "1000"},
             {"filterType": "MARKET_LOT_SIZE", "stepSize": "0.001",
              "minQty": "0.001", "maxQty": "500"},
-            {"filterType": "MIN_NOTIONAL", "notional": "100"},
+            {"filterType": "MIN_NOTIONAL", "notional": "150"},
         ],
     }
     value.update(overrides)
