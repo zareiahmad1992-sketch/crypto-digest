@@ -32,3 +32,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_execution.py' -v
       - name: Run durable paper-ledger recovery tests
         run: python -m unittest discover -s tests -p 'test_btc_paper_ledger.py' -v
+      - name: Run paper portfolio risk and kill-switch tests
+        run: python -m unittest discover -s tests -p 'test_btc_paper_portfolio_risk.py' -v
