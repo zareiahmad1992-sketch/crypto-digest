@@ -1,17 +1,12 @@
 name: BTC USD-M Market Data Archive
 
 on:
-  push:
-    branches: [feat/btc-three-stage-engine]
   workflow_dispatch:
     inputs:
       days:
         description: "Historical lookback days (1-3650)"
         required: false
         default: "1095"
-  schedule:
-    - cron: "17 0 * * *"
-
 permissions:
   contents: read
 
