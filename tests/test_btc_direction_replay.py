@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from btc_direction_replay import (
+    _chronological_diagnostic_slices,
     _score_rows,
     classify_forward_return,
     replay_direction,
@@ -65,6 +66,25 @@ class BTCDirectionReplayTests(unittest.TestCase):
         ])
         self.assertIsNone(score["directional_precision"])
         self.assertEqual(score["directional_recall"], 0.0)
+
+    def test_chronological_slices_are_ordered_and_last_20pct_is_untouched_segment(self):
+        rows = []
+        for index in range(10):
+            rows.append({
+                "origin_close_time_ms": 1000 + index,
+                "prediction": "BULLISH" if index % 2 == 0 else "NEUTRAL",
+                "actual": "BULLISH" if index % 2 == 0 else "NEUTRAL",
+            })
+        result = _chronological_diagnostic_slices(rows)
+        self.assertEqual(result["split_definition"],
+                         "chronological 60% / 20% / latest 20%; fixed model, no tuning")
+        slices = result["slices"]
+        self.assertEqual(slices["earlier_60pct"]["samples"], 6)
+        self.assertEqual(slices["middle_20pct"]["samples"], 2)
+        self.assertEqual(slices["latest_20pct_holdout"]["samples"], 2)
+        self.assertEqual(slices["latest_20pct_holdout"]["start_time_ms"], 1008)
+        self.assertEqual(slices["latest_20pct_holdout"]["end_time_ms"], 1009)
+        self.assertEqual(slices["latest_20pct_holdout"]["accuracy_delta_vs_always_neutral"], 0.0)
 
     def test_replay_passes_only_closed_higher_timeframe_candles(self):
         candles4 = make_candles("4h", 64)
