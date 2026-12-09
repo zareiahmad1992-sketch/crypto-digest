@@ -40,12 +40,12 @@
   "telegram_updates_ready": true,
   "approval_setup_notice": {},
   "scan_report_window": {
-    "cycles": 2,
-    "discovered": 100,
-    "checked": 100,
-    "rejected": 98,
+    "cycles": 3,
+    "discovered": 150,
+    "checked": 150,
+    "rejected": 147,
     "qualified": 0,
-    "cooldown": 2,
+    "cooldown": 3,
     "skipped": {},
     "best": [],
     "symbol_trends": [
