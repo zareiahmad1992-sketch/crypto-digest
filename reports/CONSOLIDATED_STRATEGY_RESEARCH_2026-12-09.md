@@ -170,6 +170,43 @@ These counts indicate a timing/definition mismatch between momentum-style 15m co
 
 PR #101 corrected the cost model so that observed XT historical funding cash flows remain fixed across 1.0x/1.5x/2.0x scenarios; only taker fees, slippage and configured reserve fallback are stressed. The 19 trades had aggregate historical funding of approximately -0.211R (a net credit under the simulator's sign convention). The previous implementation incorrectly multiplied this observed credit in stressed scenarios, artificially improving the 1.5x/2.0x results. The corrected replay above is the authoritative set of integrated stress metrics.
 
+### First-touch / one-bar retest hypothesis — Train-only outcomes
+
+Implementation and diagnostic lanes: PR [#106](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/106). The hypothesis requires the first two-of-three 15m confirmation on the first OB-touch candle or the immediately following 15m candle. It keeps the existing OB structural stop, 0.8%-3.5% stop bounds, Fibonacci ladder, TP1 net-RR >=1.1 at 1.5x, TP allocation, BE-after-TP1 and cost model. It compares a Train-only sensitivity lane without the 0.5 ATR distance gate against a strict lane that preserves the 0.5 ATR gate.
+
+- 28 first-confirmation events: 25 on the touch candle, 3 on the next candle.
+- 24 passed stop-distance bounds; all 24 had valid Fibonacci target ordering; 13 passed the TP1 net-RR gate and were simulated.
+- No-distance lane: 13 raw Train trades, 13 non-overlapping, 11 after portfolio/concurrency/correlation cap.
+- Strict 0.5 ATR lane: only 2 trades after the same stop/TP1 quality gates. Both were winners, but n=2 is not meaningful evidence.
+
+| Cost | Capped Train n | Expectancy | PF | Max DD |
+|---|---:|---:|---:|---:|
+| 1.0x | 11 | +0.3317R | 1.5920 | 2.3137R |
+| 1.5x | 11 | +0.2584R | 1.4358 | 2.4672R |
+| 2.0x | 11 | +0.1851R | 1.2959 | 2.6207R |
+
+The 13 raw Train outcomes at 1.5x comprised 6 TP3, 5 initial SL, 1 TIME_EXIT and 1 BE_STOP. Twelve of the 13 signals were PULLBACK+VOLUME; one was PULLBACK+BREAKOUT. Shorts were n=5 and longs n=8, so no directional restriction is justified. A descriptive IID bootstrap on the 13 raw trade returns gives a 95% interval of approximately -0.37R to +1.34R for mean expectancy; it crosses zero and does not account for serial/candidate dependence. The Train result is promising enough to freeze for one falsification check, but not to accept.
+
+### One-time historical OOS sanity check — not independent validation
+
+The Train-derived no-distance first-touch/next-bar hypothesis was frozen and evaluated once on the existing OOS portion in run [48295433274](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48295433274), artifact [16280276145](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48295433274/artifacts/16280276145), implemented in PR [#107](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/107).
+
+- 16 OOS first-confirmation events; 12 had valid stops; 8 passed the unchanged TP1 net-RR quality gate and were simulated.
+- All 8 simulated trades survived portfolio/concurrency/correlation capping.
+- Full 48h exit horizon was required to end before the study end. No OOS threshold sweep was run; this diagnostic does not feed the base acceptance gate.
+
+| Cost | Capped OOS n | Expectancy | PF | Max DD |
+|---|---:|---:|---:|---:|
+| 1.0x | 8 | +0.4446R | 2.0432 | 1.6581R |
+| 1.5x | 8 | +0.3744R | 1.8314 | 1.9365R |
+| 2.0x | 8 | +0.3041R | 1.6411 | 2.2149R |
+
+The 1.5x outcomes were 3 SL, 2 TIME_EXIT, 2 TP3 and 1 BE_STOP. The eight-trade sample remains fragile: a descriptive IID bootstrap 95% interval for mean return is approximately -0.54R to +1.33R, and removing the largest SOL winner reduces the raw mean from +0.374R to about +0.048R. The strict 0.5 ATR threshold would have retained only 2 of the 16 OOS candidates.
+
+**This is not an independent final validation.** This historical OOS window had already been examined for the baseline strategy; therefore this one-time score is only a falsification/sanity diagnostic, is not eligible to promote or approve the candidate, and must not be used for further parameter tuning. The formal project gate still requires at least 30 capped OOS trades, positive expectancy and PF >=1.20 at both 1.5x and 2.0x with complete funding coverage. The original integrated baseline remains rejected (capped OOS n=9, expectancy -0.4379R/PF 0.5185 at 1.5x and -0.5063R/PF 0.4694 at 2x).
+
+**Frozen next step:** preserve the first-touch/next-bar, no-distance hypothesis unchanged and evaluate it only on a future, untouched period after enough new XT data accumulate for at least 30 capped OOS trades. Do not change its rules using this reused historical OOS result.
+
 ## 7. What the evidence says
 
 1. **Regime/entry quality is not yet sufficient.** The best 12-combination candidate is still materially negative on the official frozen cohort.
