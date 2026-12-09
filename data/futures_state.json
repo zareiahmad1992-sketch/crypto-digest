@@ -2,7 +2,9 @@
   "BTC": "up",
   "TON": "up",
   "counter": 27,
-  "cooldowns": {},
+  "cooldowns": {
+    "1000shib_usdt": 1796816746279
+  },
   "last_signal": {
     "inj_usdt": 1796495400000,
     "stx_usdt": 1796498100000,
