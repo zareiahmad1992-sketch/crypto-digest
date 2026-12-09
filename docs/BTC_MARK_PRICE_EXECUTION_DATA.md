@@ -30,4 +30,4 @@ The official `/fapi/v1/markPriceKlines` response is a 12-field tuple. The adapte
 
 `python -m research.btc_lab.collect_mark_price --days 1095`
 
-The dedicated data workflow is marker-gated to `lab/btc-direction-candidate-sweep` and runs only on a commit message containing `[BTC-LAB-DATA]`.
+The dedicated data workflow is marker-gated to `lab/btc-direction-candidate-sweep` and runs only on a commit message containing `[BTC-LAB-DATA]`. The narrow candidate CI also runs only when `[BTC-LAB-CI]` is present.
