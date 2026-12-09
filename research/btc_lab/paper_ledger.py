@@ -182,9 +182,12 @@ class PaperLedger:
             encoded = (_canonical(event) + "\n").encode("utf-8")
             fd = os.open(self.path, os.O_CREAT | os.O_APPEND | os.O_WRONLY, 0o600)
             try:
-                written = os.write(fd, encoded)
-                if written != len(encoded):
-                    raise OSError("SHORT_LEDGER_WRITE")
+                remaining = memoryview(encoded)
+                while remaining:
+                    written = os.write(fd, remaining)
+                    if written <= 0:
+                        raise OSError("LEDGER_WRITE_STALLED")
+                    remaining = remaining[written:]
                 os.fsync(fd)
             finally:
                 os.close(fd)
