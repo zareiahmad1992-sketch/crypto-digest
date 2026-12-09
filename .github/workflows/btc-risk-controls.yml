@@ -34,3 +34,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_ledger.py' -v
       - name: Run paper portfolio risk and kill-switch tests
         run: python -m unittest discover -s tests -p 'test_btc_paper_portfolio_risk.py' -v
+      - name: Run persistent paper safety latch tests
+        run: python -m unittest discover -s tests -p 'test_btc_paper_safety_latch.py' -v
