@@ -1,5 +1,7 @@
 import unittest
-from research.btc_lab.paper_order_guards import prepare_guarded_paper_order
+from unittest.mock import patch
+from research.btc_lab.paper_order_guards import prepare_guarded_paper_order, prepare_guarded_paper_order_from_binance
+from research.btc_lab.binance_paper_market_data import BinancePaperDataUnavailable
 
 def signal():
     return {"policy_id":"btc-forward-v1","candidate":"donchian20","horizon_hours":1,"setup_close_time_ms":1000,"confirmation_close_time_ms":2000,"entry_open_time_ms":2001,"side":"LONG","confirmation_status":"CONFIRMED","authorization_status":"ENTRY_READY","entry_mark_price":100000.0,"risk_plan":{"side":"LONG","stop_loss":99000.0}}
@@ -33,6 +35,20 @@ class GuardedPaperOrderTests(unittest.TestCase):
         result=self.call_guard(max_total_risk_usdt=12.5)
         self.assertEqual(result["status"],"BLOCKED")
         self.assertEqual(result["reason"],"TOTAL_RISK_BUDGET_EXCEEDED")
+    @patch("research.btc_lab.paper_order_guards.collect_paper_market_inputs")
+    def test_official_snapshot_is_collected_and_wired_into_guard(self, collect):
+        collect.return_value={"contract_metadata":metadata(),"funding_records":funding(),"collected_at_ms":2000,"source":"binance_usdm_public_rest","order_submitted":False}
+        result=prepare_guarded_paper_order_from_binance(signal(),risk(),as_of_ms=2000,expected_funding_times_ms=[9000],max_total_risk_usdt=20.0)
+        self.assertEqual(result["status"],"READY_FOR_PAPER")
+        self.assertEqual(result["market_cost_validation"]["collection_source"],"binance_usdm_public_rest")
+        collect.assert_called_once()
+    @patch("research.btc_lab.paper_order_guards.collect_paper_market_inputs")
+    def test_official_snapshot_failure_blocks_without_ledger_plan(self, collect):
+        collect.side_effect=BinancePaperDataUnavailable("OFFICIAL_BINANCE_DATA_UNAVAILABLE")
+        result=prepare_guarded_paper_order_from_binance(signal(),risk(),as_of_ms=2000,expected_funding_times_ms=[9000],max_total_risk_usdt=20.0)
+        self.assertEqual(result["status"],"BLOCKED")
+        self.assertEqual(result["reason"],"OFFICIAL_BINANCE_DATA_UNAVAILABLE")
+        self.assertFalse(result["order_submitted"])
     def test_confirmation_and_authorization_still_required(self):
         changed=signal(); changed["confirmation_status"]="WAITING"
         result=prepare_guarded_paper_order(changed,risk(),contract_metadata=metadata(),as_of_ms=2000,expected_funding_times_ms=[9000],funding_records=funding(),max_total_risk_usdt=20.0)
