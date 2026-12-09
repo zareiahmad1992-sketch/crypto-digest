@@ -73,6 +73,21 @@ class V5ReportAdapterCliTests(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "source commit SHA"):
                 build_artifact(report_path, trades_path, root / "out.json")
 
+    def test_research_workflows_pass_all_v5_cli_arguments_on_one_shell_line(self):
+        root = Path(__file__).resolve().parents[1]
+        workflows = (
+            root / ".github/workflows/xt-htf1h-smc15m.yml",
+            root / ".github/workflows/xt-smc-ablation-matrix.yml",
+        )
+        for workflow in workflows:
+            lines = workflow.read_text(encoding="utf-8").splitlines()
+            commands = [line.strip() for line in lines if "python v5_report_adapter_cli.py" in line]
+            self.assertEqual(len(commands), 1, str(workflow))
+            command = commands[0]
+            for argument in ("--report", "--trades", "--out"):
+                self.assertIn(argument, command, str(workflow))
+            self.assertNotIn("\\\\", command, str(workflow))
+
 
 if __name__ == "__main__":
     unittest.main()
