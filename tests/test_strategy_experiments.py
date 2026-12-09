@@ -1,6 +1,6 @@
 import unittest
 
-from strategy_experiments import adx, atr, pullback_entry, simulate_custom
+from strategy_experiments import adx, atr, pullback_entry, simulate_custom, replay_window
 
 
 class StrategyExperimentTests(unittest.TestCase):
@@ -155,6 +155,12 @@ class StrategyExperimentTests(unittest.TestCase):
         with self.assertRaises(ValueError):
             simulate_custom(candidate, rows, 0.0006, tp_count=2,
                             exit_policy="be_after_tp2", max_hold_hours=0.25)
+
+
+    def test_replay_window_uses_inclusive_entry_and_exclusive_end(self):
+        rows = self.candles([100, 101, 102, 103, 104])
+        window = replay_window(rows, 900000, 3600000)
+        self.assertEqual([row["time"] for row in window], [900000, 1800000, 2700000])
 
 if __name__ == "__main__":
     unittest.main()
