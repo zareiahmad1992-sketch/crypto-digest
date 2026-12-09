@@ -198,6 +198,10 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
                 "structure_1h": analysis.get("structure_1h", "UNKNOWN"),
                 "ema_dmi_4h": _ema_dmi_direction(analysis, "4h"),
                 "ema_dmi_1h": _ema_dmi_direction(analysis, "1h"),
+                "past_horizon_momentum": classify_forward_return(
+                    candles_15m[index15 - stride]["close"],
+                    origin["close"], atr1, horizon, neutral_atr_multiple,
+                )["label"],
                 "actual": actual["label"],
                 "entry_close": float(origin["close"]),
                 "outcome_close": float(candles_15m[end_index]["close"]),
@@ -215,6 +219,7 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
         "1h_structure_only": "structure_1h",
         "4h_ema_dmi_only": "ema_dmi_4h",
         "1h_ema_dmi_only": "ema_dmi_1h",
+        "past_horizon_momentum": "past_horizon_momentum",
     }
     for horizon, rows in rows_by_horizon.items():
         baseline = _score_rows([
