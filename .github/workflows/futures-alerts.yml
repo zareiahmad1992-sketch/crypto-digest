@@ -36,7 +36,6 @@ jobs:
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
-          TELEGRAM_APPROVER_USER_ID: ${{ secrets.TELEGRAM_APPROVER_USER_ID }}
           TELEGRAM_SEND_ENABLED: '1' # Enable delivery of qualified signal/approval messages; order execution remains disabled.
           COINGLASS_API_KEY: ${{ secrets.COINGLASS_API_KEY }}
           ACCOUNT_EQUITY_USD: ${{ vars.ACCOUNT_EQUITY_USD || '200' }}
