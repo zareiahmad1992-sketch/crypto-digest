@@ -2,6 +2,7 @@ import unittest
 from unittest.mock import patch
 
 from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
+import futures_alerts as engine
 
 
 class SimpleMultiTimeframeTests(unittest.TestCase):
@@ -20,6 +21,29 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
 
     def test_short_target_is_near_edge_of_bullish_order_block(self):
         self.assertEqual(order_block_target({"low": 92, "high": 95}, "SHORT"), 95.0)
+
+
+    def test_live_engine_blocks_mixed_timeframe_direction(self):
+        context = {"btc_4h": "BULLISH", "btc_1h": "BULLISH",
+                   "symbol_4h": "BEARISH", "symbol_1h": "BULLISH",
+                   "order_block_30m": {"low": 105, "high": 108}}
+        setup, reason = engine.evaluate_setup(
+            "eth_usdt", [{}] * 60, "BULLISH", lambda: 100.0, lambda: "BULLISH",
+            now=1, mtf_context=context,
+        )
+        self.assertIsNone(setup)
+        self.assertEqual(reason, "trend_mismatch")
+
+    def test_live_engine_requires_30m_order_block(self):
+        context = {"btc_4h": "BULLISH", "btc_1h": "BULLISH",
+                   "symbol_4h": "BULLISH", "symbol_1h": "BULLISH",
+                   "order_block_30m": None}
+        setup, reason = engine.evaluate_setup(
+            "eth_usdt", [{}] * 60, "BULLISH", lambda: 100.0, lambda: "BULLISH",
+            now=1, mtf_context=context,
+        )
+        self.assertIsNone(setup)
+        self.assertEqual(reason, "no_order_block")
 
     @patch("simple_mtf_strategy.latest_order_block")
     def test_fresh_opposing_order_block_is_accepted(self, detect):
