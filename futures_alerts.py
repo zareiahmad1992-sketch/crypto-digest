@@ -404,6 +404,11 @@ class RateLimiter:
         if d > 0:
             time.sleep(d)
 
+    def backoff(self, seconds: float = 1.0):
+        with self.lock:
+            self.iv = min(max(self.iv * 1.5, 0.025), 0.5)
+            self.next = max(self.next, time.monotonic() + max(0.5, seconds))
+
 RATE = RateLimiter(API_RATE_PER_SEC)
 
 # Persist short-lived candle snapshots between 5-minute GitHub Actions runs.
@@ -455,11 +460,20 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
             r = SESSION.get(url, params=params, timeout=timeout)
             if r.status_code == 200:
                 return r.json()
-            if r.status_code not in (429, 500, 502, 503, 504):
+            if r.status_code == 429:
+                try:
+                    retry_after = float(r.headers.get("Retry-After", 1.0))
+                except (TypeError, ValueError):
+                    retry_after = 1.0
+                RATE.backoff(retry_after)
+                print(f"[API-THROTTLE] HTTP=429 retry_after={retry_after:g}s")
+            elif r.status_code not in (500, 502, 503, 504):
+                print(f"[API-ERROR] HTTP={r.status_code} endpoint={url.rsplit('/', 1)[-1]}")
                 return None
-        except Exception:
-            pass
-        time.sleep(0.4 * (attempt + 1))
+        except Exception as exc:
+            print(f"[API-ERROR] {type(exc).__name__} endpoint={url.rsplit('/', 1)[-1]}")
+        if attempt < retries and r.status_code != 429:
+            time.sleep(0.4 * (attempt + 1))
     return None
 
 def telegram_send_enabled() -> bool:
