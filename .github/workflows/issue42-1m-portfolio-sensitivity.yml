@@ -1,0 +1,138 @@
+name: Issue 42 XT 1m traded-price portfolio sensitivity
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "portfolio_risk_replay_1m.py"
+      - "tests/test_portfolio_risk_replay_1m.py"
+      - ".github/workflows/issue42-1m-portfolio-sensitivity.yml"
+  push:
+    branches: [main]
+    paths:
+      - "portfolio_risk_replay_1m.py"
+      - ".github/workflows/issue42-1m-portfolio-sensitivity.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  unit-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Test 1m portfolio replay
+        run: python -m unittest discover -s tests -p 'test_portfolio_risk_replay_1m.py' -v
+
+  immutable-1m-sensitivity:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download immutable XT 1m probe
+        uses: actions/download-artifact@v4
+        with:
+          name: issue42-xt-1m-kline-probe-48233804665
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48233804665
+          path: input/probe
+      - name: Download immutable XT funding archive
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-funding-read-only-probe-3
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48110822612
+          path: input/funding
+      - name: Download baseline source artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-1h-smc-15m-ichimoku-60
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48153261291
+          path: input/baseline
+      - name: Download controlled ablation artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_on_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_on_ob_stop
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_ob_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_ob_stop
+      - uses: actions/download-artifact@v4
+        with:
+          name: xt-smc-ablation-trendline_off_sr_stop
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48155101221
+          path: input/trendline_off_sr_stop
+      - name: Package immutable inputs
+        run: |
+          zip -qr input/probe.zip input/probe
+          zip -qr input/funding.zip input/funding
+          for name in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            zip -qr "input/${name}.zip" "input/${name}"
+          done
+          mkdir -p reports/issue42_1m_portfolio
+      - name: Replay all variants at both cost scenarios
+        run: |
+          for variant in baseline trendline_on_ob_stop trendline_off_ob_stop trendline_off_sr_stop; do
+            for cost in 1.0x 1.5x; do
+              python portfolio_risk_replay_1m.py \
+                --run-artifact "input/${variant}.zip" \
+                --probe-artifact input/probe.zip \
+                --funding-artifact input/funding.zip \
+                --cost-scenario "${cost}" \
+                --out "reports/issue42_1m_portfolio/${variant}_${cost}.json"
+            done
+          done
+      - name: Enforce replay, provenance and safety contract
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          expected = {"baseline": 2, "trendline_on_ob_stop": 2,
+                      "trendline_off_ob_stop": 5, "trendline_off_sr_stop": 5}
+          files = sorted(Path("reports/issue42_1m_portfolio").glob("*.json"))
+          assert len(files) == 8, len(files)
+          for path in files:
+              result = json.loads(path.read_text())
+              variant = path.name.removesuffix("_1.0x.json").removesuffix("_1.5x.json")
+              assert result["trade_count"] == expected[variant], (path, result["trade_count"])
+              assert result["trade_terminal_checks_passed"] is True, path
+              assert result["holdout_accessed"] is False, path
+              assert result["live_trading_enabled"] is False, path
+              assert "NOT historical XT Mark Price" in result["price_basis"], path
+              assert all(not row["conflicts"] for row in result["trade_checks"]), path
+              assert all(row["gross_r_abs_diff"] < 1e-8 for row in result["trade_checks"]), path
+              assert all(row["funding_cost_abs_diff"] < 1e-8 for row in result["trade_checks"]), path
+              print(path.name, "PASS", result["portfolio"]["final_equity_r"],
+                    "maxDD", result["portfolio"]["max_floating_drawdown_r"],
+                    "missing setups", len(result["missing_minute_timestamps_by_setup"]))
+          PY
+      - name: Upload 1m traded-price sensitivity reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: issue42-1m-portfolio-sensitivity-${{ github.run_id }}
+          path: reports/issue42_1m_portfolio/
+          if-no-files-found: error
+          retention-days: 30
