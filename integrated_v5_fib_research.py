@@ -31,17 +31,21 @@ from htf1h_ob_ichimoku_fib import (
 IV = bt.IV
 H1 = 3_600_000
 COST_MULTIPLIERS = (1.0, 1.5, 2.0)
+FROZEN_FORWARD_START_MS = 1_796_774_400_000
 CANDLES = {}
 
 
 def study_boundaries(days, end_ms, forward_start_ms=None, forward_only=False):
     """Return isolated study bounds; forward mode has no Train/OOS re-split."""
     end = int(end_ms)
-    if forward_only and forward_start_ms is None:
-        raise ValueError("forward_only requires an explicit frozen forward_start_ms")
-    if forward_start_ms is not None and not forward_only:
-        raise ValueError("forward_start_ms is only valid with forward_only=True")
-    start = int(forward_start_ms) if forward_only else end - int(days) * 86_400_000
+    if forward_only:
+        if forward_start_ms is not None and int(forward_start_ms) != FROZEN_FORWARD_START_MS:
+            raise ValueError("forward_start_ms must match the registered freeze timestamp")
+        start = FROZEN_FORWARD_START_MS
+    else:
+        if forward_start_ms is not None:
+            raise ValueError("forward_start_ms is only valid with forward_only=True")
+        start = end - int(days) * 86_400_000
     if start >= end:
         raise ValueError("study start must be earlier than study end")
     split = start if forward_only else start + int((end - start) * 0.6)
@@ -838,8 +842,19 @@ def run(days=292, end_ms=1796774400000,
         "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
     ]
     if forward_only:
+        limitations = [
+            item for item in limitations
+            if not item.startswith((
+                "The entry-distance diagnostic CSV",
+                "The first-touch-on-signal-bar and first-confirmation",
+                "Train-only retest diagnostic trades",
+                "The no-distance-gate retest lane is a Train-only",
+                "A single frozen historical OOS sanity check",
+            ))
+        ]
         limitations.extend([
-            "Forward-only validation begins at the frozen start timestamp; no pre-freeze candle can enter the scored signal/trade set.",
+            "Historical Train-only diagnostics are omitted in forward-only mode; only candidate events after the registered freeze timestamp can be scored.",
+            "Forward-only validation begins at the frozen start timestamp; pre-freeze candles are used only for indicator/OB warmup, never as scored entries or exit outcomes.",
             "A full 48h trade horizon must finish before the forward evaluation end. Incomplete boundary candidates are not scored.",
             "The frozen-candidate acceptance gate is applied only to the forward-only retest lane; base-strategy statistics are diagnostic context only.",
             "Forward results are research-only and do not authorize deployment, live orders, automation or Holdout access.",
@@ -883,7 +898,7 @@ def run(days=292, end_ms=1796774400000,
             "stats_by_cost": oos_retest_stats,
         },
         "frozen_forward_validation": {
-            "freeze_start_ms": start,
+            "freeze_start_ms": FROZEN_FORWARD_START_MS,
             "candidate": "first 2-of-3 confirmation on first causal OB-touch candle or immediately following 15m candle; no entry-distance gate",
             "full_48h_trade_horizon_required": True,
             "formal_acceptance_gate": frozen_forward_gate,
