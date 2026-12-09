@@ -367,12 +367,16 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
         time.sleep(0.4 * (attempt + 1))
     return None
 
+def telegram_send_enabled() -> bool:
+    """Single fail-closed switch for every outbound Telegram operation."""
+    return os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str = None) -> bool:
     destination_chat = str(chat_id or CHANNEL_ID).strip()
     # Display-only safety gate: Telegram delivery is disabled by default.
-    if os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() not in ("1", "true", "yes", "on"):
-        preview = text.replace("\n", " | ")
-        print(f"[TG-DISPLAY-ONLY] Telegram send disabled; preview: {preview}")
+    if not telegram_send_enabled():
+        print("[TG-SUPPRESSED] outbound Telegram message blocked in display-only mode")
         return False
     if not BOT_TOKEN or not destination_chat:
         print("[TG-ERROR] credentials_missing")
@@ -414,7 +418,19 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str
         time.sleep(1.5 * (attempt + 1))
     return False
 
+def display_status_report(text: str) -> bool:
+    """Display only the new position-status report; never expose legacy alert text."""
+    if telegram_send_enabled():
+        return tg_send(text)
+    preview = text.replace("\n", " | ")
+    print(f"[TG-STATUS-DISPLAY-ONLY] {preview}")
+    return True
+
+
 def notify(text: str, state: dict, reply_markup: dict = None):
+    if not telegram_send_enabled():
+        print("[TG-SUPPRESSED] legacy notification hidden in display-only mode")
+        return
     if not tg_send(text, reply_markup):
         ob = state.setdefault("outbox", [])
         ob.append(text)
@@ -422,6 +438,11 @@ def notify(text: str, state: dict, reply_markup: dict = None):
 
 def flush_outbox(state: dict):
     ob = state.get("outbox") or []
+    if not telegram_send_enabled():
+        if ob:
+            print(f"[TG-OUTBOX-DISCARDED] stale Telegram notifications={len(ob)}")
+        state["outbox"] = []
+        return
     keep = []
     for i, t in enumerate(ob):
         if not tg_send(t, retries=1):
@@ -507,7 +528,7 @@ def telegram_get_updates(offset: int = 0):
 
 
 def telegram_answer_callback(callback_id: str, message: str, show_alert: bool = True) -> bool:
-    if not BOT_TOKEN or not callback_id:
+    if not telegram_send_enabled() or not BOT_TOKEN or not callback_id:
         return False
     try:
         response = SESSION.post(
@@ -1707,30 +1728,56 @@ def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
     ])
 
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> list:
-    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
-    header = ["📡 <b>وضعیت پوزیشن‌های باز</b>", f"روند ۱ساعته بیت‌کوین: {te} | تعداد: {L(len(positions))}", "━━━━━━━━━━━━━━━━━━"]
-    tot = 0.0
+    """Build a compact Persian status report for currently open positions."""
+    trend = (
+        "🟢 صعودی" if btc_trend == "BULLISH"
+        else "🔴 نزولی" if btc_trend == "BEARISH"
+        else "⚪️ خنثی"
+    )
+    total_result = 0.0
     for sym, pos in positions.items():
-        px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
-        cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
-        tot += cur_r
-    messages = []
+        price = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+        total_result += r_of(pos, price) * pos["remaining"] + pos["realized_r"]
+
     items = list(positions.items())
+    messages = []
     chunk_size = 5
-    for i in range(0, len(items), chunk_size):
-        chunk = items[i:i+chunk_size]
-        lines = header.copy()
+    stage_labels = {
+        "OPEN": "در انتظار هدف ۱",
+        "TP1_HIT": "هدف ۱ زده شد",
+        "TP2_HIT": "هدف ۲ زده شد",
+    }
+
+    for offset in range(0, len(items), chunk_size):
+        chunk = items[offset:offset + chunk_size]
+        lines = [
+            "📡 <b>پوزیشن‌های باز</b>",
+            f"روند ۱ساعته بیت‌کوین: {trend}",
+            f"تعداد پوزیشن‌ها: {L(len(items))}",
+            "━━━━━━━━━━━━━━━━━━",
+        ]
         for sym, pos in chunk:
-            px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
-            cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
-            stage = {"OPEN": "باز (هنوز به هدف ۱ نرسیده)", "TP1_HIT": "بعد از هدف ۱", "TP2_HIT": "بعد از هدف ۲"}.get(pos["stage"], pos["stage"])
-            lines += [f"{'🟢' if cur_r >= 0 else '🔴'} <b>{disp(sym)}</b> {side_icon(pos['side'])}  🏷 {L(pos['id'])}",
-                      f"ورود <code>{fmt_price(pos['entry'])}</code> | الان <code>{fmt_price(px)}</code> | حد ضرر <code>{fmt_price(pos['sl'])}</code>",
-                      f"{stage} | برآیند: <b>{sr(cur_r)}</b>", ""]
-        if i + chunk_size >= len(items):
-            lines += [f"جمع شناور: <b>{sr(tot)}</b>", "━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+            price = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+            result_r = r_of(pos, price) * pos["remaining"] + pos["realized_r"]
+            positive = result_r >= 0
+            side = "لانگ" if pos["side"] == "LONG" else "شورت"
+            stage = stage_labels.get(pos.get("stage"), "در حال مدیریت")
+            lines.extend([
+                f"{'🟢' if positive else '🔴'} <b>{disp(sym)}</b> | {side} | شناسه: {L(pos['id'])}",
+                f"ورود: <code>{fmt_price(pos['entry'])}</code> | قیمت فعلی: <code>{fmt_price(price)}</code>",
+                f"حد ضرر: <code>{fmt_price(pos['sl'])}</code>",
+                f"وضعیت: {stage} | نتیجه: <b>{sr(result_r)}</b>",
+                "",
+            ])
+
+        if offset + chunk_size >= len(items):
+            lines.extend([
+                f"📊 <b>مجموع نتیجه پوزیشن‌ها: {sr(total_result)}</b>",
+                "━━━━━━━━━━━━━━━━━━",
+                "🆔 @crypto_digest_ir",
+            ])
         else:
-            lines.append("━ ادامه در پیام بعدی ━")
+            lines.append("ادامه وضعیت در پیام بعدی")
         messages.append("\n".join(lines))
     return messages
 
@@ -2201,7 +2248,7 @@ def main():
         
         all_sent = True
         for msg in msgs:
-            if not tg_send(msg):
+            if not display_status_report(msg):
                 all_sent = False
         print(f"[*] Radar heartbeat send_all_success={all_sent}")
         if all_sent and can_persist:
