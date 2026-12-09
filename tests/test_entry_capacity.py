@@ -131,7 +131,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(state["counter"], 0)
         self.assertTrue(changed)
         self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
-        self.assertNotIn("pending_approvals", state)
+        self.assertEqual(state.get("pending_approvals"), {})
 
     def test_capacity_pause_archives_candidate_and_does_not_send_signal(self):
         positions = {
