@@ -53,3 +53,13 @@ No paper/live promotion until all of the following are independently demonstrate
 ## Current status
 
 **NO-GO.** Research only. No orders submitted. No production modules changed. No changes to `main`. The lab branch remains isolated.
+
+## First forward-observer run
+
+- Run: [48317444887](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48317444887)
+- Result: workflow, frozen-policy test, collection, observer, and artifact upload all succeeded.
+- Artifact: `btc-forward-observations-48317444887` (90-day retention).
+- Latest fully closed Last Price and Mark Price candle in the collected public archive: 2026-12-08 23:59:59.999 UTC.
+- Frozen boundary: 2026-12-09 13:45:40 UTC.
+- Eligible post-freeze observations: **0**. No post-freeze candle had appeared in the public archive at this run, so the correct result is an empty prospective ledger, not a backfilled historical sample.
+- The observer is now a lightweight branch-only job in the established execution workflow. A `[BTC-LAB-FORWARD]` commit or manual workflow dispatch on the lab branch runs the 90-day collection and rebuilds the cumulative post-freeze ledger. It does not rerun historical optimization or submit orders.
