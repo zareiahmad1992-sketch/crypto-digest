@@ -3124,5 +3124,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T13:36:09.640611+00:00"
+  },
+  {
+    "key": "65a3cb3e508948f98d051bcd39d7340a77684d024062b159084b2eff8a09d52b",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3105",
+    "url": "https://t.me/vebinar1404/3105",
+    "published_text": "BTC",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:40:46.968627+00:00"
   }
 ]
