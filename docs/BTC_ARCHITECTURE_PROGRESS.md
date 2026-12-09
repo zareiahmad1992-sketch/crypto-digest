@@ -46,13 +46,13 @@ Frozen prospective observer + cumulative ledger
 | Entry-confirmation gate | 100% | Closed 15m confirmation, four-bar timeout, opposite-break invalidation, Mark Price entry reference, 14 dedicated tests and historical replay. |
 | Risk controls prototype | 75% | Fail-closed hypothetical sizing and daily/open-risk/notional/spread/stale-data limits; no live account equity integration, exchange filters, funding, liquidation or portfolio-wide reconciliation. |
 | Prospective evaluation infrastructure | 85% | Frozen policy, strict post-freeze boundary, cumulative artifact merge, public REST tail adapter and fail-closed fallback. Hosted runner REST access was restricted/reset; archive data currently ends before the freeze boundary, so no eligible observation exists yet. |
-| Paper-trading adapter and durable position reconciliation | 0% | Not implemented. Requires a separate no-order state machine, restart recovery, duplicate prevention and fill/position simulation. |
+| Paper-trading adapter and durable position reconciliation | 35% | Paper-only order plan, exact Mark Price fill gate, deterministic signal ID, duplicate prevention and Mark Price exit replay are implemented. Durable state persistence, restart recovery, portfolio reconciliation and automatic risk-input integration remain. |
 | Live execution and exchange safety integration | 0% | Intentionally locked. No credentials, no order route, no production changes, no live orders. |
 
 ## Overall estimate
 
 - **BTC research tooling readiness: approximately 90%.** The data, candidate, replay, confirmation and cumulative prospective-observation tools exist. The live-tail adapter is implemented and tested, but this hosted runner could not reach Binance public REST; only archive fallback is available from this environment.
-- **End-to-end BTC trading architecture: approximately 65%.** Research and safety foundations are in place, but paper-trading state/reconciliation and exchange execution layers are not built.
+- **End-to-end BTC trading architecture: approximately 68%.** Research and safety foundations are in place, and a paper-only order/fill simulator now exists. Durable paper-state recovery/reconciliation and exchange execution layers are still not built.
 - **Deployment readiness: 0%.** The historical evidence is NO-GO: all confirmation-gated scenarios were negative after assumed costs. Tooling completion is not evidence of an exploitable edge.
 
 These are engineering estimates with the layer weights above, not a claim that 65% of the repository's source code is complete.
@@ -60,6 +60,7 @@ These are engineering estimates with the layer weights above, not a claim that 6
 ## Latest verified checks
 
 - Risk/confirmation/forward-policy CI: [48320334686](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320334686) — success.
+- Paper-only execution gate CI: [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) — success; includes the 10 paper-execution tests.
 - Forward observer and cumulative-ledger workflow: [48320805766](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320805766) — success.
 - The second run successfully found, downloaded, merged and re-uploaded the previous ledger artifact.
 - The current-day REST tail was attempted against Binance's documented public Kline and Mark Price Kline endpoints. The hosted runner returned HTTP 451 and later a connection reset. The collector records these restrictions and does not attempt proxies or alternate routes. Archive fallback is retained, but the latest complete archive candles are still before the freeze boundary, so the ledger remains empty.
@@ -80,3 +81,15 @@ All changes in this assessment are confined to `lab/btc-direction-candidate-swee
 ## Current-day public-data access finding
 
 Binance documents the USD-M public endpoints `GET /fapi/v1/klines` and `GET /fapi/v1/markPriceKlines` for Last Price and Mark Price candles respectively. The live-tail adapter uses only these public market-data endpoints and excludes unfinished bars. In this hosted Actions environment, the Last Price request returned HTTP 451 and a later attempt reset the connection. The collector now records either condition, leaves archive files unchanged, and does not attempt to bypass the restriction. Until current-day data becomes available through the checksum-verified daily archive, the prospective ledger correctly remains empty. [Binance USD-M market-data documentation](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Kline-Candlestick-Data).
+
+## Paper-only order lifecycle prototype
+
+`research/btc_lab/paper_execution.py` adds a research-only order lifecycle boundary:
+- a setup must have both `confirmation_status=CONFIRMED` and `authorization_status=ENTRY_READY`;
+- a separate successful risk result is mandatory and its entry reference must match the Mark Price entry reference;
+- deterministic signal IDs prevent duplicate paper fills;
+- only the exact expected 15m Mark Price open can create a paper fill;
+- exit replay uses Mark Price bars and preserves incomplete data gaps as incomplete outcomes;
+- every result explicitly records `order_submitted=false`, and no exchange order ID is created.
+
+The module is deliberately not connected to live exchange APIs. Durable paper-book persistence/restart recovery and account-equity input are still outstanding. Dedicated CI [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) passed all 10 paper lifecycle tests.
