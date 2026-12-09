@@ -6,7 +6,6 @@ from integrated_v5_fib_research import (
     study_boundaries, FROZEN_FORWARD_START_MS,
 )
 from staged_signal_research import evaluate_staged_acceptance_gate
-)
 
 
 class IntegratedFibResearchTests(unittest.TestCase):
