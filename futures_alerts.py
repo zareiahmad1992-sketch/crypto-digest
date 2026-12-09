@@ -75,7 +75,7 @@ TP_FRAC = (0.5, 0.25, 0.25)
 BE_OFFSET = 0.0015
 
 PULSE_INTERVAL_SEC = 300  # Send an operational heartbeat on each 5-minute scan cycle.
-API_RATE_PER_SEC = 8.0
+API_RATE_PER_SEC = max(8.0, min(40.0, float(os.getenv("API_RATE_PER_SEC", "40"))))
 WORKERS = 12
 
 # Focus on liquid, established XT USDT perpetuals. Each symbol has its own 4H/1H trend gate.
@@ -178,49 +178,102 @@ def is_high_quality_signal(features: dict) -> bool:
     return not features.get("gate_reasons") and signal_grade(features) in {"A+", "A"}
 
 def get_liquid_symbols(limit: int = None) -> list:
-    """Discover active USDT-M perpetuals and rank by XT-reported 24h turnover."""
+    """Discover active XT USDT perpetuals; degrade gracefully when one public feed is unavailable."""
     limit = limit or MAX_SCAN_SYMBOLS
     configs = http_get_json(f"{XT_API_BASE}/future/market/v3/public/symbol/list", retries=1)
     tickers = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/tickers", retries=1)
     config_rows = configs.get("result", []) if isinstance(configs, dict) and configs.get("returnCode") == 0 else []
     ticker_rows = tickers.get("result", []) if isinstance(tickers, dict) and tickers.get("returnCode") == 0 else []
-    if not isinstance(config_rows, list) or not isinstance(ticker_rows, list) or not ticker_rows:
-        return list(FALLBACK_SYMBOLS[:limit])
+    config_rows = config_rows if isinstance(config_rows, list) else []
+    ticker_rows = ticker_rows if isinstance(ticker_rows, list) else []
+
     by_symbol = {}
     for row in config_rows:
         if isinstance(row, dict):
             key = str(row.get("symbol") or row.get("pair") or "").lower()
             if key:
                 by_symbol[key] = row
+
+    def eligible(symbol: str, cfg: dict) -> bool:
+        if not symbol.endswith("_usdt"):
+            return False
+        contract_type = str(cfg.get("contractType") or "").strip().lower()
+        quote = str(cfg.get("quoteCoin") or "usdt").strip().lower()
+        if contract_type and contract_type not in {"perpetual", "perpetual_contract"}:
+            return False
+        if quote and quote != "usdt":
+            return False
+        if cfg.get("tradeSwitch") is False:
+            return False
+        return True
+
     ranked = []
+    rejected_low_turnover = 0
     for row in ticker_rows:
         if not isinstance(row, dict):
             continue
         symbol = str(row.get("s") or row.get("symbol") or "").lower()
         cfg = by_symbol.get(symbol, {})
-        if not symbol.endswith("_usdt"):
-            continue
-        contract_type = str(cfg.get("contractType") or "").lower()
-        quote = str(cfg.get("quoteCoin") or "usdt").lower()
-        if contract_type and contract_type not in {"perpetual", "perpetual_contract"}:
-            continue
-        if quote != "usdt" or cfg.get("tradeSwitch") is False:
+        if not eligible(symbol, cfg):
             continue
         try:
             turnover = float(row.get("v") or 0.0)
         except (TypeError, ValueError):
             continue
         if turnover < MIN_24H_TURNOVER_USDT:
+            rejected_low_turnover += 1
             continue
         ranked.append((turnover, symbol))
-    ranked.sort(reverse=True)
-    selected = [symbol for _, symbol in ranked[:limit]]
-    if not selected:
-        return list(FALLBACK_SYMBOLS[:limit])
-    if "btc_usdt" not in selected and "btc_usdt" in by_symbol:
-        selected = (["btc_usdt"] + selected)[:limit]
-    print(f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals ranked by 24h turnover")
-    return selected
+
+    # If the turnover unit/field changes or the threshold is too restrictive,
+    # retain valid active perpetuals rather than silently falling back to 55 names.
+    if not ranked and ticker_rows:
+        for row in ticker_rows:
+            if not isinstance(row, dict):
+                continue
+            symbol = str(row.get("s") or row.get("symbol") or "").lower()
+            if eligible(symbol, by_symbol.get(symbol, {})):
+                try:
+                    turnover = float(row.get("v") or 0.0)
+                except (TypeError, ValueError):
+                    turnover = 0.0
+                ranked.append((turnover, symbol))
+        if ranked:
+            print(f"[UNIVERSE-WARN] turnover threshold excluded all candidates; using {len(ranked)} valid USDT tickers")
+
+    if ranked:
+        ranked.sort(reverse=True)
+        selected = [symbol for _, symbol in ranked[:limit]]
+        if "btc_usdt" not in selected and "btc_usdt" in by_symbol and eligible("btc_usdt", by_symbol["btc_usdt"]):
+            selected = (["btc_usdt"] + selected)[:limit]
+        print(
+            f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals "
+            f"(config={len(config_rows)} tickers={len(ticker_rows)} low_turnover={rejected_low_turnover})"
+        )
+        return selected
+
+    # The configuration endpoint itself is enough to build a valid USDT-M list
+    # if the all-tickers endpoint is temporarily unavailable.
+    config_symbols = [
+        symbol for symbol, cfg in by_symbol.items()
+        if eligible(symbol, cfg)
+    ]
+    if config_symbols:
+        ordered = list(dict.fromkeys(CORE_SYMBOLS + sorted(config_symbols)))
+        selected = ordered[:limit]
+        print(
+            f"[UNIVERSE-DEGRADED] ticker feed unavailable/empty; "
+            f"using {len(selected)} configured USDT-M perpetuals"
+        )
+        return selected
+
+    fallback = list(FALLBACK_SYMBOLS[:limit])
+    print(
+        f"[UNIVERSE-FALLBACK] XT metadata unavailable "
+        f"(config_rows={len(config_rows)} ticker_rows={len(ticker_rows)}); "
+        f"using {len(fallback)} static symbols"
+    )
+    return fallback
 
 def _pearson(x: list, y: list) -> float:
     if len(x) != len(y) or len(x) < CORRELATION_MIN_POINTS:
