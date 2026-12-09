@@ -1,0 +1,26 @@
+name: BTC Isolated Candidate Lab
+
+on:
+  push:
+    branches:
+      - lab/btc-direction-candidate-sweep
+
+permissions:
+  contents: read
+
+jobs:
+  candidate-lab-tests:
+    if: contains(github.event.head_commit.message, '[BTC-LAB-CI]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile isolated BTC research modules
+        run: python -m compileall -q research/btc_lab
+      - name: Test candidate lab indicators and metrics
+        run: python -m unittest discover -s tests -p 'test_btc_candidate_lab.py' -v
+      - name: Test train-ranked threshold sweep filters
+        run: python -m unittest discover -s tests -p 'test_btc_threshold_sweep.py' -v
