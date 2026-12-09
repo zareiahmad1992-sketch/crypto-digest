@@ -73,7 +73,7 @@ TP_R = (1.2, 2.5, 4.0)
 TP_FRAC = (0.5, 0.25, 0.25)
 BE_OFFSET = 0.0015
 
-PULSE_INTERVAL_SEC = 900  # Send an operational heartbeat at least every 15 minutes when scans run.
+PULSE_INTERVAL_SEC = 300  # Send an operational heartbeat on each 5-minute scan cycle.
 API_RATE_PER_SEC = 8.0
 WORKERS = 4
 
