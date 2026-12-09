@@ -447,7 +447,7 @@ def get_approval_keyboard(signal_id: str) -> dict:
 
 
 def format_approval_request(setup: dict, signal_id: str) -> str:
-    return format_entry_signal(setup, signal_id) + "\\n\\n" + "\\n".join([
+    return format_entry_signal(setup, signal_id) + "\n\n" + "\n".join([
         "⏳ <b>در انتظار تأیید مالک — هنوز پوزیشنی ثبت نشده است.</b>",
         "با تأیید شما فقط لینک ثبت دستی در XT باز می‌شود؛ ربات سفارش واقعی ارسال نمی‌کند.",
         "پس از ثبت دستی سفارش، در گفت‌وگوی خصوصی ربات دستور زیر را بفرست:",
@@ -458,7 +458,7 @@ def format_approval_request(setup: dict, signal_id: str) -> str:
 
 def format_approved_manual_entry(pending: dict) -> str:
     setup = pending["setup"]
-    return "\\n".join([
+    return "\n".join([
         "✅ <b>درخواست ورود توسط مالک تأیید شد.</b>",
         f"🪙 {disp(setup['symbol'])} | {side_icon(setup['side'])}",
         f"ورود مرجع: <code>{fmt_price(setup['entry'])}</code> | حد ضرر: <code>{fmt_price(setup['sl'])}</code>",
@@ -773,7 +773,7 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
         command = text_value.split()[0].split("@")[0].lower() if text_value.split() else ""
         if command == "/myid" and str(chat_id) == str(actor):
             tg_send(
-                f"شناسه عددی تلگرام شما: <code>{esc(actor)}</code>\\nاین عدد را فقط در Secret با نام TELEGRAM_APPROVER_USER_ID ذخیره کن.",
+                f"شناسه عددی تلگرام شما: <code>{esc(actor)}</code>\nاین عدد را فقط در Secret با نام TELEGRAM_APPROVER_USER_ID ذخیره کن.",
                 chat_id=chat_id,
             )
             continue
@@ -787,6 +787,9 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
         parts = text_value.split()
         if len(parts) != 3:
             tg_send("قالب صحیح: <code>/filled SYMBOL AVERAGE_FILL_PRICE</code>", chat_id=chat_id)
+            continue
+        if not entry_allowed:
+            tg_send("⛔ قفل ریسک جدید فعال است؛ گزارش اجرای دستی ثبت نشد.", chat_id=chat_id)
             continue
         symbol = parts[1].lower().replace("/", "_")
         try:
@@ -2042,7 +2045,7 @@ def scan_for_entries(
             if not trigger or notices.get(symbol) == trigger:
                 continue
             warning = (
-                "⚙️ <b>تأیید انسانی هنوز پیکربندی نشده است.</b>\\n"
+                "⚙️ <b>تأیید انسانی هنوز پیکربندی نشده است.</b>\n"
                 "برای ایمنی هیچ لینک ورود، سفارش یا پوزیشن جدیدی ایجاد نشد. "
                 "شناسه عددی مالک را در GitHub Secret با نام "
                 "<code>TELEGRAM_APPROVER_USER_ID</code> ثبت کن؛ برای دیدن شناسه در گفت‌وگوی خصوصی ربات دستور <code>/myid</code> را بفرست."
@@ -2055,6 +2058,7 @@ def scan_for_entries(
 
     for setup in display_setups[:slots]:
         sym = setup["symbol"]
+        trigger = str(int(setup.get("trigger_time", 0) or 0))
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
         expiry = min(
             now + MAX_SIGNAL_AGE_MS,
