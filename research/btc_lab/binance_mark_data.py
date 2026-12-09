@@ -1,7 +1,7 @@
 """Checksum-verified Binance USD-M mark-price kline archives.
 
-Mark-price OHLC is kept separate from last-trade USD-M klines. It is intended
-for conservative execution/risk replay, not for replacing signal-price data.
+Mark-price OHLC is kept separate from last-trade USD-M klines. Missing source
+intervals are recorded, never interpolated or filled with last-trade prices.
 """
 from __future__ import annotations
 
@@ -88,8 +88,41 @@ def parse_mark_price_rows(rows, interval: str, *, now_ms: int | None = None):
     return parsed
 
 
-def validate_mark_price_sequence(candles, interval: str):
+def describe_mark_price_gaps(candles, interval: str):
+    """Return explicit missing intervals; non-aligned timestamp deltas are errors."""
     interval_ms = _interval_ms(interval)
+    gaps = []
+    ordered = sorted(candles, key=lambda row: int(row["open_time_ms"]))
+    for previous, current in zip(ordered, ordered[1:]):
+        previous_open = int(previous["open_time_ms"])
+        current_open = int(current["open_time_ms"])
+        delta = current_open - previous_open
+        if delta <= 0:
+            raise ValueError("mark-price timestamps are duplicated or unordered")
+        if delta % interval_ms:
+            raise ValueError(
+                f"mark-price timestamp delta is not interval-aligned: "
+                f"previous={previous_open}, current={current_open}, "
+                f"delta_ms={delta}, interval_ms={interval_ms}"
+            )
+        missing = delta // interval_ms - 1
+        if missing > 0:
+            first_missing = previous_open + interval_ms
+            last_missing = current_open - interval_ms
+            gaps.append({
+                "previous_open_time_ms": previous_open,
+                "next_open_time_ms": current_open,
+                "first_missing_open_time_ms": first_missing,
+                "last_missing_open_time_ms": last_missing,
+                "missing_candles": missing,
+                "missing_duration_ms": missing * interval_ms,
+            })
+    return gaps
+
+
+def validate_mark_price_sequence(candles, interval: str, *, allow_gaps=False):
+    """Validate source, OHLC and ordering. Gaps are opt-in and always measurable."""
+    _interval_ms(interval)
     if not candles:
         raise ValueError("mark-price candle sequence is empty")
     previous = None
@@ -105,20 +138,25 @@ def validate_mark_price_sequence(candles, interval: str):
         except (KeyError, TypeError, ValueError, OverflowError) as exc:
             raise ValueError("mark-price candle requires timestamp and numeric OHLC") from exc
         if (
-            close_time != open_time + interval_ms - 1
+            close_time != open_time + _interval_ms(interval) - 1
             or not all(math.isfinite(value) and value > 0 for value in prices)
             or prices[1] < max(prices[0], prices[3], prices[2])
             or prices[2] > min(prices[0], prices[3], prices[1])
         ):
             raise ValueError("invalid mark-price OHLC or interval boundaries")
-        if previous is not None and open_time - previous != interval_ms:
-            delta = open_time - previous
-            raise ValueError(
-                "mark-price sequence contains duplicate, disorder or time gap: "
-                f"previous={previous}, current={open_time}, delta_ms={delta}, "
-                f"expected_ms={interval_ms}"
-            )
+        if previous is not None and open_time <= previous:
+            raise ValueError("mark-price sequence contains duplicate or unordered timestamps")
         previous = open_time
+
+    gaps = describe_mark_price_gaps(candles, interval)
+    if gaps and not allow_gaps:
+        first = gaps[0]
+        raise ValueError(
+            "mark-price sequence contains missing intervals: "
+            f"previous={first['previous_open_time_ms']}, "
+            f"next={first['next_open_time_ms']}, "
+            f"missing_candles={first['missing_candles']}"
+        )
     return True
 
 
@@ -175,15 +213,16 @@ def _fetch_package(kind, interval, package_date, get, now_ms):
 
 def fetch_mark_price_history(
     interval: str, *, start_time_ms: int, end_time_ms: int | None = None,
-    now_ms: int | None = None, request_get=None,
+    now_ms: int | None = None, request_get=None, diagnostics=None,
 ):
-    """Fetch Binance USD-M mark-price bars from monthly/daily public archives.
+    """Fetch Binance mark-price bars; repair monthly holes from daily ZIPs.
 
-    Past UTC months use monthly ZIPs. The current UTC month uses daily ZIPs up
-    to yesterday. A missing past monthly ZIP falls back to daily ZIPs. Every
-    ZIP is SHA256 checked; no last-price archive is used to fill gaps.
+    Past UTC months use monthly ZIPs. The current UTC month uses daily ZIPs
+    through yesterday. A missing past monthly ZIP falls back to daily ZIPs.
+    Holes remaining inside a monthly package are checked against daily archives
+    for only the affected UTC days. Any unrepaired hole is returned in diagnostics.
     """
-    _interval_ms(interval)
+    interval_ms = _interval_ms(interval)
     now_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
     start_time_ms = int(start_time_ms)
     end_time_ms = now_ms if end_time_ms is None else int(end_time_ms)
@@ -199,7 +238,26 @@ def fetch_mark_price_history(
     if effective_end_day < start_day:
         raise ValueError("no completed UTC day exists in the requested range")
 
-    collected = []
+    collected = {}
+    diag = {
+        "monthly_packages": 0,
+        "daily_packages": 0,
+        "daily_fallback_packages": 0,
+        "gap_repair_days_checked": 0,
+        "recovered_candles": 0,
+        "daily_archives_missing": [],
+    }
+
+    def merge(rows):
+        for row in rows:
+            timestamp = int(row["open_time_ms"])
+            existing = collected.get(timestamp)
+            if existing is not None and existing != row:
+                raise ValueError(
+                    f"conflicting mark-price observations for open_time_ms={timestamp}"
+                )
+            collected[timestamp] = row
+
     month = date(start_day.year, start_day.month, 1)
     while month <= effective_end_day:
         next_month = _next_month(month)
@@ -210,7 +268,8 @@ def fetch_mark_price_history(
         if not use_daily:
             try:
                 monthly = _fetch_package("monthly", interval, month, get, now_ms)
-                collected.extend(
+                diag["monthly_packages"] += 1
+                merge(
                     row for row in monthly
                     if start_time_ms <= row["open_time_ms"] <= end_time_ms
                     and month <= datetime.fromtimestamp(
@@ -227,26 +286,72 @@ def fetch_mark_price_history(
             while day <= month_end:
                 try:
                     daily = _fetch_package("daily", interval, day, get, now_ms)
+                    diag["daily_packages"] += 1
+                    if not is_current_month:
+                        diag["daily_fallback_packages"] += 1
+                    merge(
+                        row for row in daily
+                        if start_time_ms <= row["open_time_ms"] <= end_time_ms
+                    )
                 except requests.HTTPError as exc:
-                    if _is_not_found(exc) and day >= today:
-                        break
-                    raise
-                collected.extend(
-                    row for row in daily
-                    if start_time_ms <= row["open_time_ms"] <= end_time_ms
-                )
+                    if not _is_not_found(exc):
+                        raise
+                    diag["daily_archives_missing"].append(day.isoformat())
                 day += timedelta(days=1)
         month = next_month
 
-    collected.sort(key=lambda row: row["open_time_ms"])
-    if not collected:
+    ordered = [collected[key] for key in sorted(collected)]
+    if not ordered:
         raise ValueError("Binance archive returned no BTCUSDT mark-price candles")
-    validate_mark_price_sequence(collected, interval)
-    return collected
+
+    # Repair holes in monthly files by checking only the daily files intersecting
+    # each missing segment. Never use ordinary last-trade klines as a substitute.
+    initial_gaps = describe_mark_price_gaps(ordered, interval)
+    diag["gap_windows_before_daily_repair"] = initial_gaps
+    for gap in initial_gaps:
+        first_day = datetime.fromtimestamp(
+            gap["first_missing_open_time_ms"] / 1000, timezone.utc
+        ).date()
+        last_day = datetime.fromtimestamp(
+            gap["last_missing_open_time_ms"] / 1000, timezone.utc
+        ).date()
+        day = first_day
+        while day <= last_day:
+            diag["gap_repair_days_checked"] += 1
+            try:
+                daily = _fetch_package("daily", interval, day, get, now_ms)
+                diag["daily_packages"] += 1
+                if day.month != today.month or day.year != today.year:
+                    diag["daily_fallback_packages"] += 1
+                before = len(collected)
+                merge(
+                    row for row in daily
+                    if gap["first_missing_open_time_ms"]
+                    <= row["open_time_ms"]
+                    <= gap["last_missing_open_time_ms"]
+                )
+                diag["recovered_candles"] += len(collected) - before
+            except requests.HTTPError as exc:
+                if not _is_not_found(exc):
+                    raise
+                if day.isoformat() not in diag["daily_archives_missing"]:
+                    diag["daily_archives_missing"].append(day.isoformat())
+            day += timedelta(days=1)
+
+    ordered = [collected[key] for key in sorted(collected)]
+    validate_mark_price_sequence(ordered, interval, allow_gaps=True)
+    remaining = describe_mark_price_gaps(ordered, interval)
+    diag["remaining_gap_windows"] = remaining
+    diag["total_candles"] = len(ordered)
+    diag["start_open_time_ms"] = ordered[0]["open_time_ms"]
+    diag["end_close_time_ms"] = ordered[-1]["close_time_ms"]
+    if diagnostics is not None:
+        diagnostics.update(diag)
+    return ordered
 
 
-def save_mark_price_csv(path, candles, interval: str):
-    validate_mark_price_sequence(candles, interval)
+def save_mark_price_csv(path, candles, interval: str, *, allow_gaps=False):
+    validate_mark_price_sequence(candles, interval, allow_gaps=allow_gaps)
     destination = Path(path)
     destination.parent.mkdir(parents=True, exist_ok=True)
     fd, temp_path = tempfile.mkstemp(
@@ -267,7 +372,7 @@ def save_mark_price_csv(path, candles, interval: str):
     return destination
 
 
-def load_mark_price_csv(path, interval: str):
+def load_mark_price_csv(path, interval: str, *, allow_gaps=False):
     with Path(path).open(newline="", encoding="utf-8") as handle:
         candles = [{
             "symbol": row["symbol"], "source": row["source"],
@@ -275,5 +380,5 @@ def load_mark_price_csv(path, interval: str):
             "close_time_ms": int(row["close_time_ms"]), "open": float(row["open"]),
             "high": float(row["high"]), "low": float(row["low"]), "close": float(row["close"]),
         } for row in csv.DictReader(handle)]
-    validate_mark_price_sequence(candles, interval)
+    validate_mark_price_sequence(candles, interval, allow_gaps=allow_gaps)
     return candles
