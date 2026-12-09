@@ -2644,5 +2644,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T05:31:12.053211+00:00"
+  },
+  {
+    "key": "856e92c11e2abbbfdc24d1328d2b2ca83d6fcf36d32c0c07256d864127021750",
+    "channel": "bitfa",
+    "post_id": "bitfa/26085",
+    "url": "https://t.me/bitfa/26085",
+    "published_text": "فردا ساعت ۲۲:۳۰ به وقت ایران، آخرین تصمیم نرخ بهره آمریکا در سال ۲۰۲۶ اعلام می‌شود.  طبق داده‌ها، احتمال افزایش ۰.۲۵ درصدی نرخ بهره به ۹۵.۲٪ رسیده؛ صحبت‌های رئیس فدرال رزرو درباره سیاست‌های پولی سال ۲۰۲۷ نیز اهمیت بالایی برای بازارهای مالی خواهد داشت.  @BITFA…",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T06:06:04.768139+00:00"
+  },
+  {
+    "key": "eea8331c4520592d56315d015870426c8d2fa7011d92b8ab25f9cda7c32a31fe",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11074",
+    "url": "https://t.me/hamyar_crypto/11074",
+    "published_text": "📊\nتحلیل بیت‌کوین | تایم‌فریم ۱ ساعته\nبیت‌کوین در محدوده ۴۷٬۵۳۰ دلار معامله می‌شود و همچنان در باکس نوسانی ۴۶٬۱۰۰ تا ۴۸٬۲۰۰ دلار قرار دارد.\n↗️\nدر صورت شکست مقاومت ۴۸٬۲۰۰ تا ۴۸٬۵۰۰ دلار، احتمال رشد تا محدوده ۵۰٬۵۰۰ دلار وجود دارد.\n📉\nدر صورت شکست کف باکس، حمایت‌های بعدی در محدوده ۴۵٬۵۰۰ و ۴۱٬۹۰۰ دلار قرار دارند.\nکاهش حجم معاملات و قرارگیری شاخص RSI در محدوده ۵۲.۶۰ نشان‌دهنده بلاتکلیفی بازار است.\n🤩\nبه نظر می‌رسد بازار منتظر نتیجه جلسه امروز فدرال رزرو است؛ انتشار این خبر می‌تواند باعث افزایش نوسانات و خروج قیمت از محدوده رنج فعلی شود.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T06:06:10.182197+00:00"
   }
 ]
