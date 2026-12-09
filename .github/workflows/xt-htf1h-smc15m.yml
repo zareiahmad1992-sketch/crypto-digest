@@ -16,7 +16,7 @@ on:
       days:
         description: Historical days
         required: false
-        default: "360"
+        default: "292"
       candle_snapshot_enabled:
         description: Save read-only in-memory 15m and derived 1H candle snapshots
         required: false
@@ -46,10 +46,9 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
-      ACCOUNT_EQUITY_USD: "200"
-      DAYS: ${{ github.event.inputs.days || (contains(github.event.head_commit.message, '[run-backtest-292]') && '292' || '360') }}
+      DAYS: ${{ github.event.inputs.days || '292' }}
       CANDLE_SNAPSHOT_ENABLED: ${{ github.event.inputs.candle_snapshot_enabled || (contains(github.event.head_commit.message, '[snapshot-candles]') && 'true' || 'false') }}
-      BACKTEST_END_MS: ${{ contains(github.event.head_commit.message, '[run-backtest-292]') && '1796774400000' || '' }}
+      BACKTEST_END_MS: "1796774400000"
       TRENDLINE_FILTER_ENABLED: ${{ github.event.inputs.trendline_filter_enabled || (contains(github.event.head_commit.message, '[trendline-off]') && 'false' || 'true') }}
       STOP_MODE: ${{ github.event.inputs.stop_mode || (contains(github.event.head_commit.message, '[stop-ob]') && 'ob' || 'sr') }}
     steps:
