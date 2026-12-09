@@ -15,6 +15,8 @@ from technical_indicators import bollinger_bands, macd as calc_macd, ichimoku, f
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
+TELEGRAM_APPROVER_USER_ID = os.getenv("TELEGRAM_APPROVER_USER_ID", "").strip()
+MAX_MANUAL_FILL_DRIFT_R = 0.25
 
 DATA_DIR = os.getenv("FUTURES_DATA_DIR", "data")
 POSITIONS_FILE = os.path.join(DATA_DIR, "futures_positions.json")
@@ -424,11 +426,420 @@ def flush_outbox(state: dict):
 def get_xt_trade_button(sym: str) -> dict:
     labels = {
         "manual": "↗️ بازکردن XT برای ثبت دستی",
-        "semi_auto": "🟡 بررسی و تأیید سفارش در XT",
+        "semi_auto": "↗️ بازکردن XT برای ثبت دستی پس از تأیید",
         "auto": "⛔ اجرای خودکار غیرفعال — بازکردن XT",
     }
     return {"inline_keyboard": [[{"text": labels[TRADING_MODE],
                                   "url": f"https://www.xt.com/en/futures/trade/{sym.lower()}"}]]}
+
+
+def get_approval_keyboard(signal_id: str) -> dict:
+    """Return owner-action callback buttons; neither button places an order."""
+    approve = f"approve:{signal_id}"
+    reject = f"reject:{signal_id}"
+    if max(len(approve.encode("utf-8")), len(reject.encode("utf-8"))) > 64:
+        raise ValueError("Telegram callback_data exceeds the 64-byte limit")
+    return {"inline_keyboard": [[
+        {"text": "✅ تأیید بررسی و بازکردن XT", "callback_data": approve},
+        {"text": "❌ رد فرصت", "callback_data": reject},
+    ]]}
+
+
+def format_approval_request(setup: dict, signal_id: str) -> str:
+    return format_entry_signal(setup, signal_id) + "\\n\\n" + "\\n".join([
+        "⏳ <b>در انتظار تأیید مالک — هنوز پوزیشنی ثبت نشده است.</b>",
+        "با تأیید شما فقط لینک ثبت دستی در XT باز می‌شود؛ ربات سفارش واقعی ارسال نمی‌کند.",
+        "پس از ثبت دستی سفارش، در گفت‌وگوی خصوصی ربات دستور زیر را بفرست:",
+        f"<code>/filled {setup['symbol']} AVERAGE_FILL_PRICE</code>",
+        "بدون گزارش قیمت اجرای واقعی، پوزیشن وارد سیستم پایش نمی‌شود.",
+    ])
+
+
+def format_approved_manual_entry(pending: dict) -> str:
+    setup = pending["setup"]
+    return "\\n".join([
+        "✅ <b>درخواست ورود توسط مالک تأیید شد.</b>",
+        f"🪙 {disp(setup['symbol'])} | {side_icon(setup['side'])}",
+        f"ورود مرجع: <code>{fmt_price(setup['entry'])}</code> | حد ضرر: <code>{fmt_price(setup['sl'])}</code>",
+        "⛔ این پیام سفارش نیست؛ هیچ سفارش خودکاری در XT ثبت نشده است.",
+        "پس از ورود دستی، میانگین قیمت اجرای واقعی را در گفت‌وگوی خصوصی ربات ثبت کن:",
+        f"<code>/filled {setup['symbol']} AVERAGE_FILL_PRICE</code>",
+        f"حداکثر انحراف مجاز از ورود مرجع: {MAX_MANUAL_FILL_DRIFT_R:.2f}R.",
+    ])
+
+
+def telegram_get_updates(offset: int = 0):
+    """Fetch callback/message updates. None means a transport/API failure; [] is clean."""
+    if not BOT_TOKEN:
+        return None
+    params = {
+        "timeout": 0,
+        "allowed_updates": json.dumps(["callback_query", "message"]),
+    }
+    if int(offset or 0) > 0:
+        params["offset"] = int(offset)
+    try:
+        response = SESSION.get(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/getUpdates",
+            params=params,
+            timeout=8,
+        )
+        try:
+            payload = response.json()
+        except Exception:
+            payload = {}
+        if response.status_code == 200 and payload.get("ok") is True:
+            rows = payload.get("result", [])
+            return rows if isinstance(rows, list) else []
+        print(
+            f"[TG-UPDATES-ERROR] HTTP={response.status_code} "
+            f"error_code={payload.get('error_code', 'unknown')}"
+        )
+    except Exception as exc:
+        print(f"[TG-UPDATES-EXCEPTION] type={type(exc).__name__}")
+    return None
+
+
+def telegram_answer_callback(callback_id: str, message: str, show_alert: bool = True) -> bool:
+    if not BOT_TOKEN or not callback_id:
+        return False
+    try:
+        response = SESSION.post(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/answerCallbackQuery",
+            json={
+                "callback_query_id": callback_id,
+                "text": str(message)[:180],
+                "show_alert": bool(show_alert),
+            },
+            timeout=8,
+        )
+        try:
+            payload = response.json()
+        except Exception:
+            payload = {}
+        return response.status_code == 200 and payload.get("ok") is True
+    except Exception as exc:
+        print(f"[TG-CALLBACK-ANSWER-ERROR] type={type(exc).__name__}")
+        return False
+
+
+def _telegram_approver_matches(user_id) -> bool:
+    return bool(TELEGRAM_APPROVER_USER_ID) and str(user_id or "").strip() == TELEGRAM_APPROVER_USER_ID
+
+
+def _telegram_chat_matches(chat_id) -> bool:
+    return str(chat_id or "").strip() == str(CHANNEL_ID).strip()
+
+
+def _expire_pending_approvals(state: dict, now: int = None) -> bool:
+    now = now_ms() if now is None else int(now)
+    pending = state.setdefault("pending_approvals", {})
+    changed = False
+    for record in pending.values():
+        if not isinstance(record, dict):
+            continue
+        if record.get("status") in {"pending", "approved"} and now > int(record.get("expires_at_ms", 0) or 0):
+            record["status"] = "expired"
+            record["expired_at_ms"] = now
+            changed = True
+    # Keep a bounded audit trail while preserving the newest pending/approved records.
+    if len(pending) > 200:
+        ordered = sorted(
+            pending.items(),
+            key=lambda item: int((item[1] or {}).get("created_at_ms", 0) or 0),
+            reverse=True,
+        )
+        state["pending_approvals"] = dict(ordered[:200])
+        changed = True
+    return changed
+
+
+def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, now: int = None):
+    """Rebuild a still-fresh candidate and recheck quality/correlation before approval."""
+    now = now_ms() if now is None else int(now)
+    symbol = str(pending.get("symbol", "")).lower()
+    trigger_time = int(pending.get("trigger_time", 0) or 0)
+    if not symbol or not trigger_time or now - trigger_time > MAX_SIGNAL_AGE_MS:
+        return None, "signal_expired"
+    if symbol in positions:
+        return None, "symbol_already_tracked"
+    try:
+        candles = closed_only(get_klines(symbol, "15m", 100), "15m", now)
+        fresh, reason = evaluate_setup(
+            symbol,
+            candles,
+            btc_trend,
+            lambda: get_live_price(symbol),
+            lambda: get_1h_trend(symbol),
+            now,
+            research_mode=True,
+        )
+    except Exception as exc:
+        print(f"[APPROVAL-REVALIDATION-ERROR] {symbol} type={type(exc).__name__}")
+        return None, "market_data_unavailable"
+    if not fresh or int(fresh.get("trigger_time", 0) or 0) != trigger_time:
+        return None, reason or "signal_changed"
+    if not is_high_quality_signal(fresh.get("features", {})):
+        return None, "quality_gate_failed"
+
+    market_series = {symbol: candles[-(CORRELATION_LOOKBACK + 1):]}
+    for open_symbol in positions:
+        try:
+            other = closed_only(get_klines(open_symbol, "15m", 100), "15m", now)
+        except Exception:
+            return None, "correlation_data_unavailable"
+        if len(other) < CORRELATION_MIN_POINTS + 1:
+            return None, "correlation_data_unavailable"
+        market_series[open_symbol] = other[-(CORRELATION_LOOKBACK + 1):]
+    blocked, detail = correlated_with_open_positions(fresh, positions, market_series)
+    if blocked:
+        return None, f"correlation_blocked:{detail}"
+    fresh["grade"] = signal_grade(fresh["features"])
+    fresh["features"]["correlation_blocked"] = False
+    fresh["features"]["correlation_with"] = None
+    fresh["display_eligible"] = True
+    return fresh, None
+
+
+def _approved_fill_position(signal_id: str, pending: dict, positions: dict, state: dict,
+                            fill_price: float, now: int):
+    setup = pending.get("setup") or {}
+    symbol = str(pending.get("symbol", "")).lower()
+    if not symbol or symbol in positions:
+        return False, "symbol_already_tracked"
+    if pending.get("status") != "approved":
+        return False, "approval_not_active"
+    if now > int(pending.get("expires_at_ms", 0) or 0):
+        pending["status"] = "expired"
+        return False, "approval_expired"
+    side = str(setup.get("side", "")).upper()
+    planned_entry = float(setup.get("entry", 0) or 0)
+    sl = float(setup.get("sl", 0) or 0)
+    tp1, tp2, tp3 = (float(setup.get(key, 0) or 0) for key in ("tp1", "tp2", "tp3"))
+    original_risk = abs(planned_entry - sl)
+    if planned_entry <= 0 or sl <= 0 or original_risk <= 0 or not math.isfinite(fill_price) or fill_price <= 0:
+        return False, "invalid_fill_or_stop"
+    if abs(fill_price - planned_entry) > original_risk * MAX_MANUAL_FILL_DRIFT_R:
+        return False, "fill_deviation_exceeds_0_25R"
+    if side == "LONG":
+        valid_geometry = sl < fill_price < tp1 < tp2 < tp3
+    elif side == "SHORT":
+        valid_geometry = tp3 < tp2 < tp1 < fill_price < sl
+    else:
+        valid_geometry = False
+    if not valid_geometry:
+        return False, "fill_breaks_stop_or_target_geometry"
+    capacity = entry_capacity(
+        positions,
+        state.get("pending_approvals", {}),
+        exclude_reservation_id=signal_id,
+    )
+    if capacity["entry_slots"] <= 0:
+        return False, "position_capacity_reached"
+    sizing = compute_position_size(
+        fill_price,
+        sl,
+        side,
+        equity_usd=CAPITAL_USD,
+        leverage=MAX_LEVERAGE,
+    )
+    if not sizing:
+        return False, "fill_sizing_rejected"
+    record = normalize_position(symbol, {
+        "id": signal_id,
+        "side": side,
+        "entry": fill_price,
+        "sl": sl,
+        "initial_sl": sl,
+        "tp1": tp1,
+        "tp2": tp2,
+        "tp3": tp3,
+        "risk_usd": sizing["risk_usd"],
+        "margin": sizing["required_margin"],
+        "leverage": sizing["safe_leverage"],
+        "notional": sizing["notional"],
+        "open_ms": now,
+        "last_check_ms": now,
+        "open_time": tehran_str(now),
+        "last_price": fill_price,
+        "features": setup.get("features", {}),
+        "remaining": 1.0,
+        "realized_r": 0.0,
+        "legs": [],
+    })
+    record["entry_source"] = "manual_user_reported"
+    record["exchange_fill_verified"] = False
+    record["approval_signal_id"] = signal_id
+    record["intended_entry"] = planned_entry
+    positions[symbol] = record
+    pending["status"] = "entered"
+    pending["filled_at_ms"] = now
+    pending["reported_fill_price"] = float(fill_price)
+    pending["entry_source"] = "manual_user_reported"
+    return True, None
+
+
+def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
+                             entry_allowed: bool, btc_trend: str, now: int = None) -> bool:
+    """Process owner-only approvals and manual fill reports; never sends exchange orders."""
+    if not can_persist or not BOT_TOKEN:
+        return False
+    now = now_ms() if now is None else int(now)
+    offset = int(state.get("telegram_update_offset", 0) or 0)
+    updates = telegram_get_updates(offset)
+    if updates is None:
+        return False
+
+    changed = _expire_pending_approvals(state, now)
+    pending_rows = state.setdefault("pending_approvals", {})
+    next_offset = offset
+    for update in updates:
+        if not isinstance(update, dict):
+            continue
+        try:
+            update_id = int(update.get("update_id", -1))
+        except (TypeError, ValueError):
+            update_id = -1
+        if update_id >= 0:
+            next_offset = max(next_offset, update_id + 1)
+
+        callback = update.get("callback_query")
+        if isinstance(callback, dict):
+            callback_id = str(callback.get("id") or "")
+            actor = (callback.get("from") or {}).get("id")
+            message = callback.get("message") or {}
+            chat_id = (message.get("chat") or {}).get("id")
+            data = str(callback.get("data") or "")
+            action, _, signal_id = data.partition(":")
+            if not TELEGRAM_APPROVER_USER_ID:
+                telegram_answer_callback(callback_id, "تأییدکننده در تنظیمات ربات ثبت نشده است.")
+                continue
+            if not _telegram_approver_matches(actor) or not _telegram_chat_matches(chat_id):
+                telegram_answer_callback(callback_id, "این عملیات فقط برای مالک مجاز است.")
+                continue
+            record = pending_rows.get(signal_id)
+            if not isinstance(record, dict) or record.get("status") != "pending":
+                telegram_answer_callback(callback_id, "این درخواست دیگر در انتظار تأیید نیست.")
+                continue
+            if now > int(record.get("expires_at_ms", 0) or 0):
+                record["status"] = "expired"
+                changed = True
+                telegram_answer_callback(callback_id, "اعتبار سیگنال تمام شده است.")
+                continue
+            if action == "reject":
+                record["status"] = "rejected"
+                record["rejected_at_ms"] = now
+                changed = True
+                telegram_answer_callback(callback_id, "فرصت رد شد؛ هیچ پوزیشنی ساخته نشد.")
+                tg_send(f"❌ درخواست ورود {disp(record['symbol'])} توسط مالک رد شد؛ هیچ سفارش یا پوزیشنی ایجاد نشد.")
+                continue
+            if action != "approve":
+                telegram_answer_callback(callback_id, "عملیات ناشناخته است.")
+                continue
+            if not entry_allowed or CAPITAL_USD <= 0:
+                telegram_answer_callback(callback_id, "یکی از قفل‌های ریسک فعال است؛ تأیید انجام نشد.")
+                continue
+            capacity = entry_capacity(positions, pending_rows)
+            if capacity["entry_slots"] <= 0:
+                telegram_answer_callback(callback_id, "ظرفیت ریسک/پوزیشن در حال حاضر پر است.")
+                continue
+            fresh, reason = revalidate_pending_approval(record, positions, btc_trend, now)
+            if not fresh:
+                record["status"] = "invalidated"
+                record["invalidated_at_ms"] = now
+                record["invalidated_reason"] = reason
+                changed = True
+                telegram_answer_callback(callback_id, "سیگنال دیگر معتبر نیست؛ ورود تأیید نشد.")
+                continue
+            record["setup"] = fresh
+            record["status"] = "approved"
+            record["approved_at_ms"] = now
+            record["expires_at_ms"] = min(
+                int(record.get("expires_at_ms", now) or now),
+                now + 5 * 60_000,
+            )
+            record["approval_notice_sent"] = False
+            changed = True
+            telegram_answer_callback(callback_id, "تأیید ثبت شد؛ اکنون ثبت دستی در XT در دسترس است.", show_alert=False)
+            continue
+
+        message = update.get("message")
+        if not isinstance(message, dict):
+            continue
+        text_value = str(message.get("text") or "").strip()
+        chat_id = (message.get("chat") or {}).get("id")
+        actor = (message.get("from") or {}).get("id")
+        command = text_value.split()[0].split("@")[0].lower() if text_value.split() else ""
+        if command == "/myid" and str(chat_id) == str(actor):
+            tg_send(
+                f"شناسه عددی تلگرام شما: <code>{esc(actor)}</code>\\nاین عدد را فقط در Secret با نام TELEGRAM_APPROVER_USER_ID ذخیره کن.",
+                chat_id=chat_id,
+            )
+            continue
+        if command not in {"/filled", "/entered"}:
+            continue
+        # Manual fill reports are accepted only from the configured owner, in DM or the signal room.
+        if not _telegram_approver_matches(actor) or not (
+            str(chat_id) == str(actor) or _telegram_chat_matches(chat_id)
+        ):
+            continue
+        parts = text_value.split()
+        if len(parts) != 3:
+            tg_send("قالب صحیح: <code>/filled SYMBOL AVERAGE_FILL_PRICE</code>", chat_id=chat_id)
+            continue
+        symbol = parts[1].lower().replace("/", "_")
+        try:
+            fill_price = float(parts[2].replace(",", ""))
+        except (TypeError, ValueError):
+            tg_send("قیمت اجرای گزارش‌شده معتبر نیست.", chat_id=chat_id)
+            continue
+        matches = [
+            (signal_id, record) for signal_id, record in pending_rows.items()
+            if isinstance(record, dict) and record.get("status") == "approved"
+            and str(record.get("symbol", "")).lower() == symbol
+        ]
+        if not matches:
+            tg_send(f"درخواست تأییدشده و فعالی برای {disp(symbol)} پیدا نشد.", chat_id=chat_id)
+            continue
+        signal_id, record = max(
+            matches,
+            key=lambda item: int(item[1].get("approved_at_ms", 0) or 0),
+        )
+        ok, reason = _approved_fill_position(
+            signal_id, record, positions, state, fill_price, now
+        )
+        if not ok:
+            tg_send(f"⛔ ورود {disp(symbol)} در سیستم ثبت نشد: {esc(reason)}.", chat_id=chat_id)
+            continue
+        changed = True
+        tg_send(
+            f"✅ قیمت اجرای دستی {disp(symbol)} روی <code>{fmt_price(fill_price)}</code> ثبت شد و وارد پایش شد. "
+            "این گزارش از طرف مالک است و با API صرافی تطبیق/تأیید نشده؛ هیچ سفارش خودکاری ارسال نشده است.",
+            chat_id=chat_id,
+        )
+
+    if next_offset > offset:
+        state["telegram_update_offset"] = next_offset
+        changed = True
+
+    changed = _expire_pending_approvals(state, now) or changed
+    for signal_id, record in pending_rows.items():
+        if not isinstance(record, dict) or record.get("status") != "approved":
+            continue
+        if record.get("approval_notice_sent"):
+            continue
+        if now > int(record.get("expires_at_ms", 0) or 0):
+            record["status"] = "expired"
+            changed = True
+            continue
+        setup = record.get("setup") or {}
+        message_text = format_approved_manual_entry(record)
+        if tg_send(message_text, reply_markup=get_xt_trade_button(setup.get("symbol", ""))):
+            record["approval_notice_sent"] = True
+            record["approval_notice_sent_at_ms"] = now
+            changed = True
+    return changed
+
 
 def has_write_permission() -> bool:
     try:
@@ -466,6 +877,9 @@ def load_state() -> dict:
     s.setdefault("cooldowns", {})
     s.setdefault("last_signal", {})
     s.setdefault("last_watch_alert", {})
+    s.setdefault("pending_approvals", {})
+    s.setdefault("telegram_update_offset", 0)
+    s.setdefault("approval_setup_notice", {})
     s.setdefault("outbox", [])
     s.setdefault("daily_loss_lock", {})
     return s
@@ -1406,28 +1820,44 @@ def count_full_risk_positions(positions: dict) -> int:
     )
 
 
-def entry_capacity(positions: dict) -> dict:
-    """Separate total tracked-position capacity from full-risk capacity."""
+def entry_capacity(positions: dict, pending_approvals: dict = None,
+                   exclude_reservation_id: str = None) -> dict:
+    """Count tracked positions plus approved manual-entry reservations."""
     total_open = sum(
         1 for pos in positions.values()
         if isinstance(pos, dict) and not pos.get("closed")
     )
     full_risk = count_full_risk_positions(positions)
+    now = now_ms()
+    reservations = []
+    for signal_id, pending in (pending_approvals or {}).items():
+        if signal_id == exclude_reservation_id or not isinstance(pending, dict):
+            continue
+        if pending.get("status") != "approved":
+            continue
+        if now > int(pending.get("expires_at_ms", 0) or 0):
+            continue
+        symbol = str(pending.get("symbol", "")).lower()
+        if symbol and symbol not in positions:
+            reservations.append(symbol)
+    total_open += len(reservations)
+    full_risk += len(reservations)
     free_position_slots = max(0, MAX_OPEN_POSITIONS - total_open)
     free_full_risk_slots = max(0, MAX_FULL_RISK_POSITIONS - full_risk)
     slots = min(MAX_NEW_PER_RUN, free_position_slots, free_full_risk_slots)
     return {
         "total_open": total_open,
         "full_risk": full_risk,
+        "pending_reservations": len(reservations),
         "free_position_slots": free_position_slots,
         "free_full_risk_slots": free_full_risk_slots,
         "entry_slots": max(0, slots),
     }
 
 
-def available_entry_slots(positions: dict) -> int:
+def available_entry_slots(positions: dict, pending_approvals: dict = None) -> int:
     """Backward-compatible convenience wrapper for capacity checks."""
-    return entry_capacity(positions)["entry_slots"]
+    return entry_capacity(positions, pending_approvals)["entry_slots"]
 
 
 def is_exceptional_candidate(setup: dict) -> bool:
@@ -1546,7 +1976,7 @@ def scan_for_entries(
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
 
     changed = False
-    capacity = entry_capacity(positions)
+    capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
     slots = capacity["entry_slots"] if entries_allowed else 0
     print(
@@ -1602,25 +2032,51 @@ def scan_for_entries(
             )
         return changed
 
+    pending_approvals = state.setdefault("pending_approvals", {})
+    if not TELEGRAM_APPROVER_USER_ID:
+        notices = state.setdefault("approval_setup_notice", {})
+        for setup in display_setups[:slots]:
+            symbol = setup["symbol"]
+            trigger = str(int(setup.get("trigger_time", 0) or 0))
+            if not trigger or notices.get(symbol) == trigger:
+                continue
+            warning = (
+                "⚙️ <b>تأیید انسانی هنوز پیکربندی نشده است.</b>\\n"
+                "برای ایمنی هیچ لینک ورود، سفارش یا پوزیشن جدیدی ایجاد نشد. "
+                "شناسه عددی مالک را در GitHub Secret با نام "
+                "<code>TELEGRAM_APPROVER_USER_ID</code> ثبت کن؛ برای دیدن شناسه در گفت‌وگوی خصوصی ربات دستور <code>/myid</code> را بفرست."
+            )
+            if tg_send(warning):
+                notices[symbol] = trigger
+                changed = True
+        print("[APPROVAL-BLOCKED] TELEGRAM_APPROVER_USER_ID is not configured; no paper entry or order created")
+        return changed
+
     for setup in display_setups[:slots]:
         sym = setup["symbol"]
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
-        if not tg_send(format_entry_signal(setup, tid), reply_markup=get_xt_trade_button(sym)):
-            print(f"[WARN] entry for {sym} not delivered; will retry next run")
-            continue
-        state["counter"] += 1
-        state["last_signal"][sym] = setup["trigger_time"]
-        sizing = setup["sizing"]
-        positions[sym] = normalize_position(sym, {
-            "id": tid, "side": setup["side"], "entry": setup["entry"], "sl": setup["sl"],
-            "initial_sl": setup["sl"], "tp1": setup["tp1"], "tp2": setup["tp2"], "tp3": setup["tp3"],
-            "risk_usd": sizing["risk_usd"], "margin": sizing["required_margin"], "leverage": sizing["safe_leverage"],
-            "notional": sizing["notional"], "open_ms": now, "last_check_ms": now,
-            "open_time": tehran_str(now), "last_price": setup["entry"], "features": setup["features"],
-            "remaining": 1.0, "realized_r": 0.0, "legs": [],
-        })
-        print(f"[PAPER-ENTRY] {sym} {setup['side']} @ {setup['entry']} ({tid})")
-        changed = True
+        expiry = min(
+            now + MAX_SIGNAL_AGE_MS,
+            int(setup.get("trigger_time", now) or now) + MAX_SIGNAL_AGE_MS,
+        )
+        record = {
+            "signal_id": tid,
+            "symbol": sym,
+            "trigger_time": int(setup["trigger_time"]),
+            "created_at_ms": now,
+            "expires_at_ms": expiry,
+            "status": "pending",
+            "setup": setup,
+            "approval_notice_sent": False,
+        }
+        if tg_send(format_approval_request(setup, tid), reply_markup=get_approval_keyboard(tid)):
+            pending_approvals[tid] = record
+            state["counter"] += 1
+            state["last_signal"][sym] = setup["trigger_time"]
+            changed = True
+            print(f"[APPROVAL-PENDING] {sym} {setup['side']} trigger={trigger} signal_id={tid}")
+        else:
+            print(f"[WARN] approval request for {sym} not delivered; no position created")
     return changed
 
 
@@ -1704,10 +2160,18 @@ def main():
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
+        entry_allowed = not bool(paused) and not daily_locked
+        process_telegram_updates(
+            state,
+            positions,
+            can_persist=can_persist,
+            entry_allowed=entry_allowed,
+            btc_trend=btc_trend,
+        )
         scan_for_entries(
             positions, state, btc_trend, can_persist, diag_counts,
             daily_locked=daily_locked,
-            allow_entries=(not bool(paused) and not daily_locked),
+            allow_entries=entry_allowed,
             pause_reason=pause_reason,
             watch_alerts_enabled=(daily_locked and not bool(paused)),
         )
