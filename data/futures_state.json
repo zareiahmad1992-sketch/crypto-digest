@@ -40,14 +40,14 @@
   "telegram_updates_ready": true,
   "approval_setup_notice": {},
   "scan_report_window": {
-    "cycles": 3,
+    "cycles": 4,
     "discovered": 0,
     "checked": 0,
     "rejected": 0,
     "qualified": 0,
     "cooldown": 0,
     "skipped": {
-      "عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت (BEARISH/BULLISH)": 3
+      "عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت (BEARISH/BULLISH)": 4
     },
     "best": []
   }
