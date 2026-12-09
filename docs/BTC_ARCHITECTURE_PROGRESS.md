@@ -44,15 +44,15 @@ Paper-only adapter / event-sourced position ledger (reconciliation partial)
 | Candidate research and no-lookahead replay | 100% | Three horizons, fixed candidate families, chronological splits, neutral baseline comparison; no candidate has demonstrated a robust edge. |
 | Mark Price execution simulation | 100% | Next-bar entry, structural stops, 1R/2R/3R scenarios, adverse-first same-bar resolution, gap-through-stop handling, assumed fee/slippage. Funding and actual account costs remain unmodeled. |
 | Entry-confirmation gate | 100% | Closed 15m confirmation, four-bar timeout, opposite-break invalidation, Mark Price entry reference, 14 dedicated tests and historical replay. |
-| Risk controls prototype | 75% | Fail-closed hypothetical sizing and daily/open-risk/notional/spread/stale-data limits; no live account equity integration, exchange filters, funding, liquidation or portfolio-wide reconciliation. |
+| Risk controls prototype | 82% | Fail-closed hypothetical sizing, daily/open-risk/notional/spread/stale-data limits, ledger-derived open exposure and UTC-day realized PnL, explicit-equity requirement, and explicit kill-switch input. Equity is caller-supplied and not exchange-verified; no exchange filters, funding, liquidation or unattended kill-switch state. |
 | Prospective evaluation infrastructure | 85% | Frozen policy, strict post-freeze boundary, cumulative artifact merge, public REST tail adapter and fail-closed fallback. Hosted runner REST access was restricted/reset; archive data currently ends before the freeze boundary, so no eligible observation exists yet. |
-| Paper-trading adapter and durable position state | 65% | Paper-only plan/fill/exit lifecycle is integrated with an append-only JSONL event ledger, file locking, fsync, hash integrity, restart recovery, and idempotent duplicate protection. Portfolio-wide reconciliation, equity source integration, exchange filters and unattended session orchestration remain. |
+| Paper-trading adapter and durable position state | 75% | Paper-only plan/fill/exit lifecycle is integrated with an append-only JSONL event ledger, file locking, complete-write loop, fsync, hash integrity, restart recovery, idempotent duplicate protection, and ledger-derived portfolio risk snapshots. Exchange-verified equity, exchange filters, funding, persistent kill-switch state and unattended session orchestration remain. |
 | Live execution and exchange safety integration | 0% | Intentionally locked. No credentials, no order route, no production changes, no live orders. |
 
 ## Overall estimate
 
 - **BTC research tooling readiness: approximately 90%.** The data, candidate, replay, confirmation and cumulative prospective-observation tools exist. The live-tail adapter is implemented and tested, but this hosted runner could not reach Binance public REST; only archive fallback is available from this environment.
-- **End-to-end BTC trading architecture: approximately 71%.** Research and safety foundations are in place, and the paper-only plan/fill/exit lifecycle now persists and recovers across process restarts. Portfolio reconciliation and exchange execution layers remain unbuilt.
+- **End-to-end BTC trading architecture: approximately 73%.** Research and safety foundations are in place; paper positions persist and recover, and the risk calculator can derive open exposure and current-UTC-day realized paper PnL from the ledger. Exchange-verified account integration and exchange execution layers remain unbuilt.
 - **Deployment readiness: 0%.** The historical evidence is NO-GO: all confirmation-gated scenarios were negative after assumed costs. Tooling completion is not evidence of an exploitable edge.
 
 These are engineering estimates with the layer weights above, not a claim that 71% of the repository's source code is complete.
@@ -63,6 +63,7 @@ These are engineering estimates with the layer weights above, not a claim that 7
 - Paper-only execution gate CI: [48322140065](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48322140065) — success; original paper-execution tests passed.
 - Durable paper-ledger integration CI: [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) — success; includes paper lifecycle, durable ledger recovery/integrity tests and restart/duplicate integration.
 - Strict ledger-transition CI: [48326051176](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48326051176) — success; verifies persisted fill fields match the approved plan and a position cannot be marked closed unless the Mark Price replay actually closes.
+- Ledger-derived portfolio risk and kill-switch CI: [48330427976](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48330427976) — success; validates open-risk reconstruction, UTC-day realized PnL, one-position limit, explicit equity, fail-closed kill-switch state, and incomplete-exit exposure retention.
 - Forward observer and cumulative-ledger workflow: [48320805766](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320805766) — success.
 - The second run successfully found, downloaded, merged and re-uploaded the previous ledger artifact.
 - The current-day REST tail was attempted against Binance's documented public Kline and Mark Price Kline endpoints. The hosted runner returned HTTP 451 and later a connection reset. The collector records these restrictions and does not attempt proxies or alternate routes. Archive fallback is retained, but the latest complete archive candles are still before the freeze boundary, so the ledger remains empty.
@@ -72,8 +73,8 @@ These are engineering estimates with the layer weights above, not a claim that 7
 
 1. Accumulate genuinely post-freeze observations without changing the frozen candidate rules.
 2. Add measured spread, actual fee tier and funding to the replay cost model; retain the current assumed-cost results as a separate baseline.
-3. Add measured account-equity input, portfolio-wide reconciliation, exchange filters and funding-aware exposure checks to the paper-only layer.
-4. Add stale-feed lockout, daily-loss lock and kill-switch tests, keeping every control fail-closed.
+3. Connect a verified account-equity source only in a separate, explicitly authorized integration; until then, keep equity caller-supplied and paper-only.
+4. Add exchange filters, funding-aware exposure checks, persistent kill-switch state and unattended session orchestration, keeping every control fail-closed.
 5. Only consider a separate paper stage after prospective net expectancy is positive with adequate sample size and uncertainty reporting.
 
 ## Isolation and safety
@@ -94,4 +95,4 @@ Binance documents the USD-M public endpoints `GET /fapi/v1/klines` and `GET /fap
 - exit replay uses Mark Price bars and preserves incomplete data gaps as incomplete outcomes;
 - every result explicitly records `order_submitted=false`, and no exchange order ID is created.
 
-The module is deliberately not connected to live exchange APIs. Portfolio-wide reconciliation and explicit account-equity source integration remain outstanding. The durable event ledger validates event sequence/hash integrity, recovers state after restart, checks every persisted fill against its approved plan, and rejects illegal or duplicate transitions. A closed state is accepted only when the exit replay reports `CLOSED`. Dedicated CI [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) passed the paper lifecycle and durable-ledger suites.
+`research/btc_lab/paper_portfolio_risk.py` derives open position count, open risk, and current UTC-day realized paper PnL from the recovered ledger, then feeds those values into the research risk calculator. It requires explicit equity, spread, data age, timestamp, and kill-switch state; it does not infer account balance or read exchange state. A missing or active kill-switch input blocks sizing. This is paper-ledger reconciliation only, not exchange/account reconciliation. The durable event ledger validates event sequence/hash integrity, recovers state after restart, checks every persisted fill against its approved plan, and rejects illegal or duplicate transitions. A closed state is accepted only when the exit replay reports `CLOSED`. Dedicated CI [48325577856](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48325577856) passed the paper lifecycle and durable-ledger suites. Portfolio risk and kill-switch tests passed in [48330427976](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48330427976).
