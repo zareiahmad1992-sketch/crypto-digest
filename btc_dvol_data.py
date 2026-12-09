@@ -109,6 +109,8 @@ def validate_dvol_sequence(candles, resolution: str):
             raise ValueError("DVOL source/currency mismatch")
         if candle.get("resolution") != resolution:
             raise ValueError("mixed DVOL resolutions are not allowed")
+        if candle.get("input_scale") not in ("fraction", "percent"):
+            raise ValueError("DVOL input scale must be explicitly audited")
         try:
             timestamp = int(candle["open_time_ms"])
             close_time = int(candle["close_time_ms"])
