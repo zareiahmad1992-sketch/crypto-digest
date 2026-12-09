@@ -49,6 +49,10 @@ Best combination again: `ICHIMOKU + ADX20_DI / BREAKOUT + VOLUME`.
 
 All 12 variants failed both stressed-cost gates because expectancy remained negative and PF remained far below 1.20. The frozen-cohort 292-day result is the more relevant validation for the project's official 15-symbol universe.
 
+### Data-integrity follow-up
+
+After this matrix completed, a follow-up review found that the 120-hour indicator warm-up was also being counted as pre-study candidate/Train activity. PR #94 fixed the study interval to the half-open window `[start_ms, end_ms)` and removed a duplicate `variant` CSV header. **The OOS split begins well after the study start, so the OOS metrics and rejection decision above are unaffected; pre-fix Train metrics and candidate counts should not be used for selection.** The corrected code is in main; a full rerun is needed only if corrected Train diagnostics are required.
+
 ## 3. SMC 292-day baseline and ablations
 
 - Baseline Run #60: only 2 OOS trades; expectancy -0.6673R at 1x and -0.7536R at 1.5x; PF 0.
