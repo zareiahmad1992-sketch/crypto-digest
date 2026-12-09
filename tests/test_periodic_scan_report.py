@@ -4,6 +4,18 @@ import futures_alerts
 
 
 class PeriodicScanReportTests(unittest.TestCase):
+    def test_btc_divergence_keeps_scan_gate_closed(self):
+        self.assertEqual(
+            futures_alerts.btc_scan_pause_reason("BEARISH", "BULLISH"),
+            "BTC 4H/1H mismatch",
+        )
+
+    def test_aligned_btc_trends_do_not_block_scan_activation(self):
+        self.assertEqual(
+            futures_alerts.btc_scan_pause_reason("BULLISH", "BULLISH"),
+            "",
+        )
+
     def test_empty_report_does_not_claim_symbols_were_scanned(self):
         report = futures_alerts.empty_scan_report()
         self.assertEqual(report["discovered"], 0)
