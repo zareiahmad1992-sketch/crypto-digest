@@ -288,7 +288,8 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
       "period_days":days,"fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
       "regime_pairs_tested":len(regime_pairs),"entry_pairs_tested":len(entry_pairs),
-      "cost_scenarios":[f"{m:.1f}x" for m in COST_MULTIPLIERS],"acceptance_gate":{"required_cost_scenarios":["1.5x","2.0x"],"min_oos_trades":30,"min_expectancy_r_exclusive":0.0,"min_profit_factor":1.2},\n      "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
+      "cost_scenarios":[f"{m:.1f}x" for m in COST_MULTIPLIERS],"acceptance_gate":{"required_cost_scenarios":["1.5x","2.0x"],"min_oos_trades":30,"min_expectancy_r_exclusive":0.0,"min_profit_factor":1.2},
+      "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
       "variants":results,"limitations":[
        "Independent of the live candidate generator; all eligible 15m bars are evaluated.",
        "Only fully closed 1h candles are used at each 15m decision timestamp; no partial-hour data is visible.",
