@@ -1,0 +1,26 @@
+name: BTC Isolated Risk Controls CI
+
+on:
+  push:
+    branches:
+      - lab/btc-direction-candidate-sweep
+
+permissions:
+  contents: read
+
+jobs:
+  risk-controls:
+    if: contains(github.event.head_commit.message, '[BTC-LAB-RISK-CI]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile isolated research modules
+        run: python -m compileall -q research/btc_lab
+      - name: Run risk-control unit tests
+        run: python -m unittest discover -s tests -p 'test_btc_risk_controls.py' -v
+      - name: Run entry-confirmation unit tests
+        run: python -m unittest discover -s tests -p 'test_btc_entry_confirmation.py' -v
