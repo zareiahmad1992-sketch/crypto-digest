@@ -18,9 +18,13 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Install isolated research HTTP dependency
+        run: python -m pip install "requests>=2.28.0"
       - name: Compile isolated BTC research modules
         run: python -m compileall -q research/btc_lab
       - name: Test candidate lab indicators and metrics
         run: python -m unittest discover -s tests -p 'test_btc_candidate_lab.py' -v
       - name: Test train-ranked threshold sweep filters
         run: python -m unittest discover -s tests -p 'test_btc_threshold_sweep.py' -v
+      - name: Test isolated Binance mark-price adapter
+        run: python -m unittest discover -s tests -p 'test_btc_mark_price_data.py' -v
