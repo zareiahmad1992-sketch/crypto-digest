@@ -58,6 +58,7 @@ jobs:
             data/btc_usdm_history/*.csv
             data/btc_usdm_mark_price_history/*.csv
             data/btc_usdm_mark_price_history/*.json
-            reports/btc_mark_price_execution_replay.json\n            reports/btc_entry_confirmation_comparison.json
+            reports/btc_mark_price_execution_replay.json
+            reports/btc_entry_confirmation_comparison.json
           if-no-files-found: error
           retention-days: 30
