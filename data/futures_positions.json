@@ -17,8 +17,8 @@
     "be_applied": true,
     "open_time": "2026-12-09 17:46",
     "open_ms": 1796825796751,
-    "last_check_ms": 1796828160000,
-    "last_price": 0.003401,
+    "last_check_ms": 1796828460000,
+    "last_price": 0.00339,
     "remaining": 0.25,
     "realized_r": 1.2251461988304122,
     "legs": [
@@ -35,7 +35,7 @@
         "r": 0.625104427736006
       }
     ],
-    "mfe_r": 2.7568922305764363,
+    "mfe_r": 2.8404344193817757,
     "mae_r": -0.08354218880533942,
     "warned_flip": false,
     "features": {
