@@ -3364,5 +3364,85 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T19:01:30.884606+00:00"
+  },
+  {
+    "key": "8a34f2c54700f33bd8e6d474a3a115cb650820d150c78a170c380bd41f852a5c",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7678",
+    "url": "https://t.me/drarashamini/7678",
+    "published_text": "خبر فوری: فدرال رزرو به‌طور رسمی نرخ بهره را ۲۵ واحد پایه افزایش داد؛ دومین افزایش نرخ بهره این نهاد در سال ۲۰۲۶.\nاین افزایش با وجود چندین اظهارات علنی و خصوصی از سوی ترامپ صورت می‌گیرد که امروز خواستار کاهش «عظیم» نرخ بهره شده بودند.\nپ.ن: قبلا عرض کرده بود که بخش زیادی از این افزایش نرخ بهره پیش خور شده و شاید فردا معاملات مثبتی روی انس جهانی داشته باشیم.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:11:32.915305+00:00"
+  },
+  {
+    "key": "86d54eab990a373cdde2022d6775fdfe9a140641d199652edc992f6123796297",
+    "channel": "bitfa",
+    "post_id": "bitfa/26094",
+    "url": "https://t.me/bitfa/26094",
+    "published_text": "نرخ بهره آمریکا مطابق انتظارات با افزایش ۰.۲۵ واحد درصدی به ۴.۲۵٪ رسید!  اگرچه افزایش نرخ بهره به نفع بازار کریپتو نیست، اما به نظر می‌رسد بخش زیادی از تأثیر منفی این تصمیم در ریزش اخیر بازار پیش‌خور شده باشد!  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:11:36.295609+00:00"
+  },
+  {
+    "key": "ef42ac6433a00a85ae44674b16a396d7c6a20f51907d41726c32eb1bda01126e",
+    "channel": "bitfa",
+    "post_id": "bitfa/26095",
+    "url": "https://t.me/bitfa/26095",
+    "published_text": "بررسی آخرین نرخ بهره سال ۲۰۲۶ و تأثیر آن بر بازار کریپتو\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:11:38.900667+00:00"
+  },
+  {
+    "key": "8883b283911cae09dd0ee1cc64120356099ce022675c42712a320157f02c2180",
+    "channel": "arzdigital",
+    "post_id": "arzdigital/17806",
+    "url": "https://t.me/arzdigital/17806",
+    "published_text": "‏\n🔴\nفدرال رزرو آمریکا نرخ بهره را ۲۵ واحد پایه افزایش داد.\n@arzdigitalb",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:11:41.830124+00:00"
   }
 ]
