@@ -3584,5 +3584,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T22:35:38.370993+00:00"
+  },
+  {
+    "key": "18747b24bb1872ace53953e46dc9ebc17626754d2a3954f30272ad7f4d4c07ba",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3115",
+    "url": "https://t.me/vebinar1404/3115",
+    "published_text": "نرخ بهره هم طبق پیشبینی ها افزایش پیدا کرد",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T22:46:21.430604+00:00"
+  },
+  {
+    "key": "6830be6b1e3c76aa6076df047e90bec19b8b6a66d2b1f23d111a16e2cb1dfdf3",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3116",
+    "url": "https://t.me/vebinar1404/3116",
+    "published_text": "از فردا بازار اسکلپ های خوبی خواهد داد\nبریم بخوابیم فردا و پسفردا روز های پرکاری خواهند بود\n👍🏻\n✅\nشب همگی بخیر",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T22:46:23.794443+00:00"
   }
 ]
