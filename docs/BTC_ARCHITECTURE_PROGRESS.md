@@ -45,13 +45,13 @@ Frozen prospective observer + cumulative ledger
 | Mark Price execution simulation | 100% | Next-bar entry, structural stops, 1R/2R/3R scenarios, adverse-first same-bar resolution, gap-through-stop handling, assumed fee/slippage. Funding and actual account costs remain unmodeled. |
 | Entry-confirmation gate | 100% | Closed 15m confirmation, four-bar timeout, opposite-break invalidation, Mark Price entry reference, 14 dedicated tests and historical replay. |
 | Risk controls prototype | 75% | Fail-closed hypothetical sizing and daily/open-risk/notional/spread/stale-data limits; no live account equity integration, exchange filters, funding, liquidation or portfolio-wide reconciliation. |
-| Prospective evaluation infrastructure | 90% | Frozen policy, strict post-freeze boundary, branch-only workflow, immutable policy hash and cumulative artifact merge; prospective sample currently has zero eligible post-freeze observations. |
+| Prospective evaluation infrastructure | 85% | Frozen policy, strict post-freeze boundary, cumulative artifact merge, public REST tail adapter and fail-closed fallback. Hosted runner REST access was restricted/reset; archive data currently ends before the freeze boundary, so no eligible observation exists yet. |
 | Paper-trading adapter and durable position reconciliation | 0% | Not implemented. Requires a separate no-order state machine, restart recovery, duplicate prevention and fill/position simulation. |
 | Live execution and exchange safety integration | 0% | Intentionally locked. No credentials, no order route, no production changes, no live orders. |
 
 ## Overall estimate
 
-- **BTC research tooling readiness: approximately 95%.** The data, candidate, replay, confirmation and prospective-observation tools exist and pass their dedicated workflows. The remaining 5% is mainly broader regression coverage and operational hardening.
+- **BTC research tooling readiness: approximately 90%.** The data, candidate, replay, confirmation and cumulative prospective-observation tools exist. The live-tail adapter is implemented and tested, but this hosted runner could not reach Binance public REST; only archive fallback is available from this environment.
 - **End-to-end BTC trading architecture: approximately 65%.** Research and safety foundations are in place, but paper-trading state/reconciliation and exchange execution layers are not built.
 - **Deployment readiness: 0%.** The historical evidence is NO-GO: all confirmation-gated scenarios were negative after assumed costs. Tooling completion is not evidence of an exploitable edge.
 
@@ -61,7 +61,8 @@ These are engineering estimates with the layer weights above, not a claim that 6
 
 - Risk/confirmation/forward-policy CI: [48320334686](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320334686) — success.
 - Forward observer and cumulative-ledger workflow: [48320805766](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48320805766) — success.
-- The second run successfully found, downloaded, merged and re-uploaded the previous ledger artifact. The resulting ledger currently contains zero eligible observations because the latest available public candles are still before the frozen prospective boundary.
+- The second run successfully found, downloaded, merged and re-uploaded the previous ledger artifact.
+- The current-day REST tail was attempted against Binance's documented public Kline and Mark Price Kline endpoints. The hosted runner returned HTTP 451 and later a connection reset. The collector records these restrictions and does not attempt proxies or alternate routes. Archive fallback is retained, but the latest complete archive candles are still before the freeze boundary, so the ledger remains empty.
 - Cumulative artifact: `btc-forward-observations-48320805766`.
 
 ## Next engineering steps
@@ -75,3 +76,7 @@ These are engineering estimates with the layer weights above, not a claim that 6
 ## Isolation and safety
 
 All changes in this assessment are confined to `lab/btc-direction-candidate-sweep`. No merge to `main`, no production module changes, no Telegram execution path, and no live orders were performed. GitHub scheduled workflows are not used because scheduled Actions execute from the default branch; this lab uses branch-gated push markers or manual dispatch instead.
+
+## Current-day public-data access finding
+
+Binance documents the USD-M public endpoints `GET /fapi/v1/klines` and `GET /fapi/v1/markPriceKlines` for Last Price and Mark Price candles respectively. The live-tail adapter uses only these public market-data endpoints and excludes unfinished bars. In this hosted Actions environment, the Last Price request returned HTTP 451 and a later attempt reset the connection. The collector now records either condition, leaves archive files unchanged, and does not attempt to bypass the restriction. Until current-day data becomes available through the checksum-verified daily archive, the prospective ledger correctly remains empty. [Binance USD-M market-data documentation](https://developers.binance.com/docs/derivatives/usds-margined-futures/market-data/rest-api/Kline-Candlestick-Data).
