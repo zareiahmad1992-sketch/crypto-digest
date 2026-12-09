@@ -40,7 +40,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         })
         self.assertIn("شناسایی‌شده: <b>50</b>", message)
         self.assertIn("بررسی‌شده: <b>46</b>", message)
-        self.assertIn("فرصت‌های ردشده: <b>44</b>", message)
+        self.assertIn("فیلترشده: <b>44</b>", message)
         self.assertIn("ETH/USDT", message)
         self.assertIn("تأیید انسانی", message)
 
@@ -50,7 +50,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         report.update({"discovered": 50, "checked": 50, "rejected": 48})
         window = futures_alerts.accumulate_scan_report({}, report)
         message = futures_alerts.format_scan_report(window)
-        self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
+        self.assertIn("شناسایی‌شده: <b>50</b>", message)
         self.assertIn("بررسی‌شده: <b>50</b>", message)
         self.assertNotIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
