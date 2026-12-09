@@ -272,7 +272,20 @@ The same 90-day / current 50-symbol experiment generated 54 exit/stop variants. 
 
 The first paired entry-timing run [#48316227392](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48316227392) used a duplicated 15-symbol list that did not match the registered frozen cohort (it substituted SUI/NEAR/APT for DOT/UNI/XLM). Its results are retained only as a diagnostic and are **not** admissible as evidence for the registered cohort.
 
-PR [#118](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/118) is merged. The entry-timing experiment now imports the exact `COHORT_15` constant from `htf1h_ob_ichimoku_fib.py`, with a regression test asserting all 15 registered symbols. CI passed, and corrected paired entry-timing run [#48317867442](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48317867442) is collecting the corrected sample.
+PR [#118](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/118) is merged. The entry-timing experiment now imports the exact `COHORT_15` constant from `htf1h_ob_ichimoku_fib.py`, with a regression test asserting all 15 registered symbols. CI passed. Corrected run [#48317867442](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48317867442) completed on the official cohort:
+- all 15 symbols downloaded; fee metadata matched 15/15; XT Funding coverage was complete for 15/15 with no reserve fallback;
+- 1,372 qualifying signals; 1,286 valid delayed-entry geometries; 1,076 pullback-limit fills, 176 unfilled, 120 ambiguous fill bars and 0 invalid fills (78.43% limit fill rate);
+- next-open OOS n=502, expectancy -0.3635R, PF 0.5237; portfolio/correlation-capped OOS n=273, expectancy -0.3808R, PF 0.5113;
+- one-bar-delayed OOS n=479, expectancy -0.5598R, PF 0.4249; capped n=280, expectancy -0.6732R, PF 0.3248;
+- 0.25-ATR pullback-limit OOS n=412, expectancy -0.4225R, PF 0.5305; capped n=224, expectancy -0.5265R, PF 0.4436.
+
+| Entry timing | OOS expectancy / PF (base costs) | Capped OOS expectancy / PF (base costs) | OOS expectancy / PF at 1.5x | OOS expectancy / PF at 2.0x |
+|---|---:|---:|---:|---:|
+| Next 15m open | -0.3635R / 0.5237 | -0.3808R / 0.5113 | -0.5548R / 0.3700 | -0.7461R / 0.2639 |
+| One 15m bar delayed | -0.5598R / 0.4249 | -0.6732R / 0.3248 | -0.8524R / 0.2884 | -1.1451R / 0.2020 |
+| 0.25-ATR pullback limit | -0.4225R / 0.5305 | -0.5265R / 0.4436 | -0.6532R / 0.3775 | -0.8838R / 0.2710 |
+
+The corrected cohort removes the earlier universe mismatch, but this remains a retrospective 60/40 historical split, not an untouched holdout or forward sample. It is a paired entry-timing diagnostic, not the frozen first-touch OB retest candidate itself. None of these variants has positive OOS expectancy or PF near 1.20; no entry timing is promoted based on these results.
 
 ### Research interpretation
 
