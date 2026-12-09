@@ -351,7 +351,8 @@ class PrivateTelegramReplyTests(unittest.TestCase):
         response = Mock(status_code=200)
         response.json.return_value = {"ok": True, "result": {"message_id": 77}}
         try:
-            with patch.object(engine.SESSION, "post", return_value=response) as post, \
+            with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "1"}), \
+                 patch.object(engine.SESSION, "post", return_value=response) as post, \
                  patch.object(engine.time, "sleep"):
                 self.assertTrue(engine.tg_send("private response", chat_id=42))
             payload = post.call_args.kwargs["json"]
