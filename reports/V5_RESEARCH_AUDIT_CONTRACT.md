@@ -46,6 +46,4 @@ carry bar_based_equity; OHLC does not reconstruct intrabar path.
 - common_set_comparison.json: exact intersection and SR-only/OB-only IDs.
 
 Each experiment has a separate workflow run and artifact. Train/OOS remains
-chronological 60/40, with no Holdout access. No strategy variant is eligible
-for selection without >=30 OOS trades, positive expectancy and PF >=1.20 at
-both 1x and 1.5x costs. No live execution or automation is enabled.
+chronological 60/40, with no Holdout access. The executable V5 acceptance gate fails closed: every required cost scenario must independently have >=30 OOS trades, strictly positive net expectancy and PF >=1.20. Missing scenarios, invalid metrics, zero expectancy or any failed cost scenario block selection. Metadata defaults keep strategy_approved and selection_eligible false. No live execution or automation is enabled.

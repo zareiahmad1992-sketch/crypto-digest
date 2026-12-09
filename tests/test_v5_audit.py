@@ -59,4 +59,46 @@ class V5AuditTests(unittest.TestCase):
         self.assertFalse(meta["status"]["live_trading_enabled"])
         self.assertFalse(meta["period"]["holdout_accessed"])
 
+
+    def test_acceptance_gate_requires_both_cost_scenarios(self):
+        from v5_audit import evaluate_acceptance_gate
+        good = {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.2}
+        result = evaluate_acceptance_gate({"1.0x": good, "1.5x": good})
+        self.assertTrue(result["passed"])
+        self.assertEqual(result["required_cost_scenarios"], ["1.0x", "1.5x"])
+
+    def test_acceptance_gate_fails_closed_on_missing_or_weak_scenario(self):
+        from v5_audit import evaluate_acceptance_gate
+        good = {"n": 30, "expectancy_r": 0.1, "profit_factor": 1.3}
+        weak = {"n": 29, "expectancy_r": 0.1, "profit_factor": 1.3}
+        result = evaluate_acceptance_gate({"1.0x": good, "1.5x": weak})
+        self.assertFalse(result["passed"])
+        self.assertIn("insufficient_oos_trades", result["by_cost"]["1.5x"]["reasons"])
+        missing = evaluate_acceptance_gate({"1.0x": good})
+        self.assertFalse(missing["passed"])
+        self.assertIn("missing_cost_scenario", missing["by_cost"]["1.5x"]["reasons"])
+
+    def test_acceptance_gate_rejects_zero_expectancy_and_low_profit_factor(self):
+        from v5_audit import evaluate_acceptance_gate
+        weak = {"n": 30, "expectancy_r": 0.0, "profit_factor": 1.19}
+        result = evaluate_acceptance_gate({"1.0x": weak, "1.5x": weak})
+        self.assertFalse(result["passed"])
+        self.assertIn("non_positive_or_below_threshold_expectancy", result["by_cost"]["1.0x"]["reasons"])
+        self.assertIn("profit_factor_below_threshold", result["by_cost"]["1.0x"]["reasons"])
+
+    def test_acceptance_gate_rejects_invalid_numeric_values(self):
+        from v5_audit import evaluate_acceptance_gate
+        bad = {"n": 30, "expectancy_r": float("nan"), "profit_factor": "unknown"}
+        result = evaluate_acceptance_gate({"1.0x": bad, "1.5x": bad})
+        self.assertFalse(result["passed"])
+        self.assertIn("invalid_profit_factor", result["by_cost"]["1.0x"]["reasons"])
+
+    def test_metadata_never_preapproves_strategy_or_live_execution(self):
+        meta = build_run_metadata(experiment_id="x", experiment_type="y", variant="z",
+            commit_sha="abc", effective_config={}, symbols=["btc_usdt"],
+            start_ms=1, end_ms=100, split_ms=60)
+        self.assertFalse(meta["status"]["strategy_approved"])
+        self.assertFalse(meta["status"]["selection_eligible"])
+        self.assertFalse(meta["status"]["live_trading_enabled"])
+
 if __name__ == "__main__": unittest.main()

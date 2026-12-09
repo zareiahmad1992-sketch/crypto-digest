@@ -4,6 +4,7 @@ Side-effect free: no market-data fetches, orders, or changes to the frozen v4 en
 from __future__ import annotations
 import hashlib
 import json
+import math
 from typing import Iterable, Mapping
 
 SETUP_ID_FIELDS = ("symbol", "side", "h1_ob_confirmation_time", "m15_bos_confirmation_time", "entry_time")
@@ -140,6 +141,47 @@ def add_equity_drawdown(snapshots: Iterable[Mapping]) -> list[dict]:
         row["drawdown_pct"] = 100.0 * dd / peak if peak > 0 else None
     return rows
 
+def evaluate_acceptance_gate(results_by_cost: Mapping, *, costs=("1.0x", "1.5x"),
+                            min_trades: int = 30, min_expectancy_r: float = 0.0,
+                            min_profit_factor: float = 1.2) -> dict:
+    """Fail-closed OOS gate; every required cost scenario must independently pass."""
+    if not isinstance(min_trades, int) or isinstance(min_trades, bool) or min_trades < 1:
+        raise ValueError("min_trades must be a positive integer")
+    if not costs or len(set(costs)) != len(costs):
+        raise ValueError("cost scenarios must be non-empty and unique")
+    checks = {}
+    for cost in costs:
+        metrics = results_by_cost.get(cost) if isinstance(results_by_cost, Mapping) else None
+        reasons = []
+        if not isinstance(metrics, Mapping):
+            reasons.append("missing_cost_scenario")
+            metrics = {}
+        n = metrics.get("n")
+        expectancy_value, pf_value = metrics.get("expectancy_r"), metrics.get("profit_factor")
+        parsed_expectancy = parsed_pf = None
+        if not isinstance(n, int) or isinstance(n, bool) or n < min_trades:
+            reasons.append("insufficient_oos_trades")
+        try:
+            parsed_expectancy = float(expectancy_value)
+            if not math.isfinite(parsed_expectancy) or parsed_expectancy <= min_expectancy_r:
+                reasons.append("non_positive_or_below_threshold_expectancy")
+        except (TypeError, ValueError):
+            reasons.append("invalid_expectancy")
+        try:
+            parsed_pf = float(pf_value)
+            if not math.isfinite(parsed_pf) or parsed_pf < min_profit_factor:
+                reasons.append("profit_factor_below_threshold")
+        except (TypeError, ValueError):
+            reasons.append("invalid_profit_factor")
+        checks[str(cost)] = {"passed": not reasons, "reasons": reasons, "n": n,
+                             "expectancy_r": parsed_expectancy, "profit_factor": parsed_pf}
+    return {"passed": all(item["passed"] for item in checks.values()),
+            "thresholds": {"min_oos_trades": min_trades,
+                           "min_expectancy_r_exclusive": min_expectancy_r,
+                           "min_profit_factor": min_profit_factor},
+            "required_cost_scenarios": list(costs), "by_cost": checks}
+
+
 def build_run_metadata(*, experiment_id: str, experiment_type: str, variant: str, commit_sha: str,
                        effective_config: Mapping, symbols: Iterable[str], start_ms: int, end_ms: int,
                        split_ms: int, funding_by_symbol: Mapping | None = None,
@@ -167,6 +209,6 @@ def build_run_metadata(*, experiment_id: str, experiment_type: str, variant: str
         "funding": {"coverage_by_symbol": {s: funding_by_symbol.get(s, {}).get("coverage_complete") is True for s in symbols},
                     "complete_symbol_count": len(complete), "incomplete_symbol_count": len(symbols)-len(complete),
                     "complete_symbols": complete, "reserve_fallback_enabled": True},
-        "status": {"backtest_completed": False, "artifact_validated": False,
-                   "live_trading_enabled": False, "automation_enabled": False},
+        "status": {"backtest_completed": False, "artifact_validated": False, "strategy_approved": False,
+                   "selection_eligible": False, "live_trading_enabled": False, "automation_enabled": False},
     }
