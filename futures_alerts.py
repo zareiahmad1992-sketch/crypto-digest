@@ -2030,6 +2030,7 @@ def format_scan_report(report: dict) -> str:
             status = esc(item.get("status") or "بررسی شد")
             lines.append(f"• <b>{disp(str(item.get('symbol', '')))}</b> | 4H: {t4} | 1H: {t1} | {status}")
     best = report.get("best") or []
+    if best:
         lines.append("")
         lines.append("🏆 <b>بهترین فرصت‌های این بازه:</b>")
         for item in best[:3]:
