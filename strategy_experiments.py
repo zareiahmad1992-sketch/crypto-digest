@@ -315,11 +315,25 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
     btc = CANDLES.get("btc_usdt", [])
     if len(btc) < 300:
         raise SystemExit("Insufficient XT BTC history")
+    raw_candidates = []
     candidates = []
+    candidate_generation_diagnostics = {"totals": {}, "by_symbol": {}}
     for sym, rows in CANDLES.items():
         if len(rows) < 500:
             continue
-        for raw in bt.candidate_signals(sym, rows, btc):
+        symbol_diagnostics = {}
+        symbol_candidates = bt.candidate_signals(sym, rows, btc, diagnostics=symbol_diagnostics)
+        candidate_generation_diagnostics["by_symbol"][sym] = symbol_diagnostics
+        bt.merge_candidate_diagnostics(candidate_generation_diagnostics["totals"], symbol_diagnostics)
+        candidate_generation_diagnostics["totals"]["symbols_scanned"] = int(
+            candidate_generation_diagnostics["totals"].get("symbols_scanned", 0)
+        ) + 1
+        if symbol_candidates:
+            candidate_generation_diagnostics["totals"]["symbols_with_candidates"] = int(
+                candidate_generation_diagnostics["totals"].get("symbols_with_candidates", 0)
+            ) + 1
+        raw_candidates.extend(symbol_candidates)
+        for raw in symbol_candidates:
             if not raw["soft_rejects"] and raw["trigger_ms"] >= start_ms:
                 candidates.append(add_context(raw, rows))
     fees, fee_diagnostics = load_fee_schedule(fa, CANDLES.keys())
@@ -385,7 +399,11 @@ def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
         "period_days": days, "fee_schedule": fee_diagnostics,
         "funding_history": funding_diagnostics, "symbols_requested": symbols_count,
         "cost_sensitivity_multipliers": list(cost_multipliers),
-        "symbols_downloaded": len(CANDLES), "candidate_count": len(candidates),
+        "symbols_downloaded": len(CANDLES),
+        "raw_structural_candidates": len(raw_candidates),
+        "base_gate_candidates": len(candidates),
+        "candidate_count": len(candidates),
+        "candidate_generation_diagnostics": candidate_generation_diagnostics,
         "variants": results,
         "derivatives_data": {
             "open_interest": "not included: XT endpoint documentation indicates signed request headers; no private credentials used",

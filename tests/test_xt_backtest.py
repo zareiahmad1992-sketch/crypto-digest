@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import backtest_xt as bt
 import futures_alerts as fa
@@ -152,6 +153,80 @@ class XtBacktestTests(unittest.TestCase):
         windows = bt.walk_forward(trades, start, start + 100 * 86_400_000, 45, 15, 2)
         self.assertTrue(windows)
         self.assertTrue(all(x["selected_profile"] in {"A", "A_plus"} for x in windows))
+
+
+class CandidateGenerationDiagnosticsTests(unittest.TestCase):
+    @staticmethod
+    def rows(count=61):
+        return [
+            {"time": i * bt.IV, "open": 100.0, "high": 101.0,
+             "low": 99.0, "close": 100.5, "volume": 10.0}
+            for i in range(count)
+        ]
+
+    def test_non_directional_btc_regime_is_counted_as_early_funnel_rejection(self):
+        rows = self.rows()
+        diagnostics = {}
+        with patch.object(bt, "trend_at", return_value="NEUTRAL"):
+            candidates = bt.candidate_signals("eth_usdt", rows, rows, diagnostics=diagnostics)
+        self.assertEqual(candidates, [])
+        self.assertEqual(diagnostics["bars_evaluated"], 1)
+        self.assertEqual(diagnostics["btc_non_directional_bars"], 1)
+        self.assertEqual(diagnostics["btc_trend_counts"]["NEUTRAL"], 1)
+        self.assertEqual(diagnostics["matching_1h_regime_bars"], 0)
+
+    def test_asset_btc_regime_mismatch_is_counted_without_evaluating_setup(self):
+        rows = self.rows()
+        diagnostics = {}
+        with patch.object(bt, "trend_at", side_effect=["BULLISH", "BEARISH"]), \
+             patch.object(bt.fa, "evaluate_setup") as evaluate:
+            candidates = bt.candidate_signals("eth_usdt", rows, rows, diagnostics=diagnostics)
+        self.assertEqual(candidates, [])
+        self.assertEqual(diagnostics["btc_directional_bars"], 1)
+        self.assertEqual(diagnostics["regime_mismatch_bars"], 1)
+        evaluate.assert_not_called()
+
+    def test_setup_rejection_reason_is_counted(self):
+        rows = self.rows()
+        diagnostics = {}
+        with patch.object(bt, "trend_at", return_value="BULLISH"), \
+             patch.object(bt.fa, "evaluate_setup", return_value=(None, "chase")):
+            candidates = bt.candidate_signals("eth_usdt", rows, rows, diagnostics=diagnostics)
+        self.assertEqual(candidates, [])
+        self.assertEqual(diagnostics["matching_1h_regime_bars"], 1)
+        self.assertEqual(diagnostics["setup_rejected"], 1)
+        self.assertEqual(diagnostics["evaluate_setup_reason_counts"]["chase"], 1)
+
+    def test_returned_setup_preserves_soft_gate_and_is_counted(self):
+        rows = self.rows()
+        diagnostics = {}
+        setup = {
+            "side": "LONG", "trigger_time": rows[59]["time"],
+            "entry": 100.5, "sl": 99.0, "tp1": 102.0,
+            "tp2": 103.0, "tp3": 104.0,
+            "features": {"gate_reasons": ["volume"]},
+        }
+        with patch.object(bt, "trend_at", return_value="BULLISH"), \
+             patch.object(bt.fa, "evaluate_setup", return_value=(setup, "volume")):
+            candidates = bt.candidate_signals("eth_usdt", rows, rows, diagnostics=diagnostics)
+        self.assertEqual(len(candidates), 1)
+        self.assertEqual(candidates[0]["soft_rejects"], ["volume"])
+        self.assertEqual(diagnostics["setups_returned"], 1)
+        self.assertEqual(diagnostics["returned_with_soft_gates"], 1)
+        self.assertEqual(diagnostics["returned_base_gate"], 0)
+
+    def test_diagnostic_merge_adds_nested_buckets_and_integer_counters(self):
+        total = {"bars_evaluated": 5, "btc_trend_counts": {"BULLISH": 3}}
+        merged = bt.merge_candidate_diagnostics(total, {
+            "bars_evaluated": 7,
+            "btc_trend_counts": {"BULLISH": 2, "NEUTRAL": 5},
+            "setup_rejected": 4,
+        })
+        self.assertEqual(merged["bars_evaluated"], 12)
+        self.assertEqual(merged["btc_trend_counts"], {"BULLISH": 5, "NEUTRAL": 5})
+        self.assertEqual(merged["setup_rejected"], 4)
+
+
 
 
 if __name__ == "__main__":
