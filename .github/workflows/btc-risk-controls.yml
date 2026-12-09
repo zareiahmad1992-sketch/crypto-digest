@@ -26,3 +26,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_risk_controls.py' -v
       - name: Run entry-confirmation unit tests
         run: python -m unittest discover -s tests -p 'test_btc_entry_confirmation.py' -v
+      - name: Run frozen forward-policy contract tests
+        run: python -m unittest discover -s tests -p 'test_btc_forward_observer.py' -v
