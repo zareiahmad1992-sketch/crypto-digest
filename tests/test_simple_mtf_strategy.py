@@ -60,8 +60,10 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
     def test_timeframe_dispatch_uses_dedicated_4h_classifier(self):
         candles_1h = [{"close": 1.0}]
         candles_4h = [{"close": 2.0}]
-        with patch.object(engine, "trend_from_closed_1h", return_value="BULLISH") as trend_1h, \\
-             patch.object(engine, "trend_from_closed_4h", return_value="BEARISH") as trend_4h:
+        with (
+            patch.object(engine, "trend_from_closed_1h", return_value="BULLISH") as trend_1h,
+            patch.object(engine, "trend_from_closed_4h", return_value="BEARISH") as trend_4h,
+        ):
             result = engine.symbol_trends_from_closed_candles(candles_1h, candles_4h)
         self.assertEqual(result, ("BULLISH", "BEARISH"))
         trend_1h.assert_called_once_with(candles_1h)
