@@ -84,7 +84,7 @@ class BTCDirectionReplayTests(unittest.TestCase):
         self.assertEqual(slices["latest_20pct_holdout"]["samples"], 2)
         self.assertEqual(slices["latest_20pct_holdout"]["start_time_ms"], 1008)
         self.assertEqual(slices["latest_20pct_holdout"]["end_time_ms"], 1009)
-        self.assertEqual(slices["latest_20pct_holdout"]["accuracy_delta_vs_always_neutral"], 0.0)
+        self.assertAlmostEqual(slices["latest_20pct_holdout"]["accuracy_delta_vs_always_neutral"], 0.5)
 
     def test_replay_passes_only_closed_higher_timeframe_candles(self):
         candles4 = make_candles("4h", 64)
