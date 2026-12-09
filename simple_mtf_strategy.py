@@ -19,7 +19,7 @@ def aligned_direction(symbol_4h: str, symbol_1h: str):
     return None
 
 
-def opposing_order_block(candles_30m, side: str):
+def opposing_order_block(candles_30m, side: str, max_age_bars: int = 24):
     """Return a fresh opposing 30m BOS order block for the final target."""
     if len(candles_30m) < 40:
         return None
@@ -28,6 +28,11 @@ def opposing_order_block(candles_30m, side: str):
     if not ob or ob.get("invalidated"):
         return None
     detected_at = int(ob.get("detected_at_index", ob["index"]))
+    current_index = len(candles_30m) - 1
+    if detected_at < 0 or detected_at > current_index:
+        return None
+    if current_index - detected_at > max_age_bars:
+        return None
     for candle in candles_30m[detected_at + 1:]:
         intersects = (float(candle["low"]) <= float(ob["high"]) and
                       float(candle["high"]) >= float(ob["low"]))
