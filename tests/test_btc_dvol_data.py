@@ -137,6 +137,10 @@ class DeribitDVOLTests(unittest.TestCase):
         corrupt[0]["high_iv_pct"] = 501.0
         with self.assertRaises(ValueError):
             validate_dvol_sequence(corrupt, "3600")
+        corrupt = [dict(candles[0])]
+        corrupt[0]["input_scale"] = "unknown"
+        with self.assertRaises(ValueError):
+            validate_dvol_sequence(corrupt, "3600")
 
     def test_archive_round_trip(self):
         candles = parse_deribit_dvol_response(
