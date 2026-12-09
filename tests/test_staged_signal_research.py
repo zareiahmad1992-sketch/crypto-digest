@@ -1,6 +1,6 @@
 import unittest
 from staged_signal_research import (ema_series, adx_di, ichimoku, supertrend, entry_votes,
-                                    closed_hour_index, agreed_side, ema_regime, evaluate_staged_acceptance_gate)
+                                    closed_hour_index, agreed_side, ema_regime, evaluate_staged_acceptance_gate, resolve_universe, COHORT_15)
 
 
 def candles(n=180):
@@ -80,12 +80,12 @@ class StagedResearchTests(unittest.TestCase):
             "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.2}},
             "2.0x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.02, "profit_factor": 1.25}},
         }
-        self.assertTrue(evaluate_staged_acceptance_gate(passing)["passed"])
+        self.assertTrue(evaluate_staged_acceptance_gate(passing,funding_complete=True)["passed"])
         failing = {
             "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.2}},
             "2.0x": {"oos_corr_capped": {"n": 30, "expectancy_r": -0.01, "profit_factor": 1.25}},
         }
-        result = evaluate_staged_acceptance_gate(failing)
+        result = evaluate_staged_acceptance_gate(failing,funding_complete=True)
         self.assertFalse(result["passed"])
         self.assertIn("non_positive_expectancy", result["by_cost"]["2.0x"]["reasons"])
 
@@ -99,6 +99,20 @@ class StagedResearchTests(unittest.TestCase):
         self.assertFalse(result["passed"])
         self.assertIn("invalid_expectancy", result["by_cost"]["1.5x"]["reasons"])
         self.assertIn("insufficient_oos_trades", result["by_cost"]["2.0x"]["reasons"])
+
+
+    def test_staged_gate_rejects_incomplete_funding_even_when_cost_metrics_pass(self):
+        passing = {
+            "1.5x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.3}},
+            "2.0x": {"oos_corr_capped": {"n": 30, "expectancy_r": 0.01, "profit_factor": 1.3}},
+        }
+        result = evaluate_staged_acceptance_gate(passing,funding_complete=False)
+        self.assertFalse(result["passed"])
+        self.assertIn("historical_funding_coverage_incomplete", result["by_cost"]["1.5x"]["reasons"])
+
+    def test_fixed_universe_is_exact_frozen_15_symbol_cohort(self):
+        self.assertEqual(resolve_universe(50,fixed_cohort=True),list(COHORT_15))
+        self.assertEqual(len(resolve_universe(50,fixed_cohort=True)),15)
 
 
 if __name__=="__main__":

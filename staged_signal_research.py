@@ -10,6 +10,7 @@ from xt_fee_schedule import load_fee_schedule, fee_for_symbol
 from xt_funding_history import fetch_funding_universe
 import backtest_xt as bt
 from strategy_experiments import atr, simulate_custom
+from htf1h_ob_ichimoku_fib import COHORT_15
 
 IV=bt.IV
 COST_MULTIPLIERS=(1.0,1.5,2.0)
@@ -18,7 +19,7 @@ CANDLES={}
 
 def evaluate_staged_acceptance_gate(stats_by_cost, required_costs=("1.5x", "2.0x"),
                                     min_oos_trades=30, min_expectancy=0.0,
-                                    min_profit_factor=1.2):
+                                    min_profit_factor=1.2, funding_complete=False):
     """Fail-closed staged-research gate; cost stress must pass independently."""
     by_cost = {}
     for cost in required_costs:
@@ -27,6 +28,8 @@ def evaluate_staged_acceptance_gate(stats_by_cost, required_costs=("1.5x", "2.0x
         if not isinstance(metrics, dict):
             metrics = {}
             reasons.append("missing_cost_scenario")
+        if funding_complete is not True:
+            reasons.append("historical_funding_coverage_incomplete")
         n = metrics.get("n")
         expectancy = metrics.get("expectancy_r")
         pf = metrics.get("profit_factor")
@@ -55,6 +58,7 @@ def evaluate_staged_acceptance_gate(stats_by_cost, required_costs=("1.5x", "2.0x
             "min_profit_factor": min_profit_factor,
         },
         "required_cost_scenarios": list(required_costs),
+        "funding_coverage_complete": funding_complete is True,
         "by_cost": by_cost,
     }
 
@@ -197,12 +201,22 @@ def entry_votes(rows):
     return votes
 
 
-def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_path="reports/staged_signal_research.csv"):
+
+def resolve_universe(symbols_count=50, fixed_cohort=False):
+    """Return either the frozen project cohort or the current liquid XT universe."""
+    if fixed_cohort:
+        return list(COHORT_15)
+    symbols = list(fa.get_liquid_symbols(symbols_count))
+    if "btc_usdt" not in symbols:
+        symbols = ["btc_usdt"] + symbols[:-1]
+    return symbols
+
+
+def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_path="reports/staged_signal_research.csv",fixed_cohort=False,end_ms=None):
     global CANDLES
     fa.COINGLASS_MARKET_MAP,fa.TABDEAL_MARKET_MAP={},{}
-    end=fa.now_ms(); start=end-days*86400000
-    symbols=fa.get_liquid_symbols(symbols_count)
-    if "btc_usdt" not in symbols:symbols=["btc_usdt"]+symbols[:-1]
+    end=int(end_ms) if end_ms is not None else fa.now_ms(); start=end-days*86400000
+    symbols=resolve_universe(symbols_count,fixed_cohort=fixed_cohort)
     # 120 full hours of warm-up are needed for EMA50 and Ichimoku's 52-bar cloud.
     data_start=start-120*3_600_000
     def load(s):return s,bt.fetch_klines_range(s,data_start,end)
@@ -281,12 +295,16 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
             symbol_stats_by_cost[cost_label]=symbol_stats
             for trade in trades:
                 rows_out.append({"variant":name,**trade})
-        gate=evaluate_staged_acceptance_gate(stats_by_cost)
+        funding_complete=all(funding_diagnostics["per_symbol"].get(sym,{}).get("coverage_complete") is True for sym in symbols)
+        gate=evaluate_staged_acceptance_gate(stats_by_cost,funding_complete=funding_complete)
         results[name]={"regime_pair":rp,"entry_pair":ep,"candidate_count":candidate_n,
                        "neutral_or_unavailable_checks":neutral_n,"stats_by_cost":stats_by_cost,
                        "acceptance_gate":gate,"per_symbol_by_cost":symbol_stats_by_cost}
     report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M public futures",
-      "period_days":days,"fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":symbols_count,"symbols_downloaded":len(CANDLES),
+      "period_days":days,"study_start_ms":start,"study_end_ms":end,"split_timestamp_ms":start+int((end-start)*.6),
+      "universe_type":"frozen_cohort_15" if fixed_cohort else "current_liquid_universe","frozen_cohort":list(COHORT_15) if fixed_cohort else None,
+      "funding_coverage_complete":all(funding_diagnostics["per_symbol"].get(sym,{}).get("coverage_complete") is True for sym in symbols),
+      "fee_schedule":fee_diagnostics,"funding_history":funding_diagnostics,"symbols_requested":len(symbols),"symbols_downloaded":len(CANDLES),
       "regime_pairs_tested":len(regime_pairs),"entry_pairs_tested":len(entry_pairs),
       "cost_scenarios":[f"{m:.1f}x" for m in COST_MULTIPLIERS],"acceptance_gate":{"required_cost_scenarios":["1.5x","2.0x"],"min_oos_trades":30,"min_expectancy_r_exclusive":0.0,"min_profit_factor":1.2},
       "exit_model":"ATR 1.5 stop; TP1 1R, TP2 2R, TP3 3R; 50/25/25; BE after TP1; stop-first intrabar; 48h max hold",
@@ -316,5 +334,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
 
 if __name__=="__main__":
  p=argparse.ArgumentParser();p.add_argument("--days",type=int,default=90);p.add_argument("--symbols",type=int,default=50)
+ p.add_argument("--fixed-cohort",action="store_true",help="use the frozen 15-symbol project cohort")
+ p.add_argument("--end-ms",type=int,help="fixed UTC study end timestamp in milliseconds")
  p.add_argument("--out",default="reports/staged_signal_research.json");p.add_argument("--csv",default="reports/staged_signal_research.csv")
- a=p.parse_args();run(a.days,a.symbols,a.out,a.csv)
+ a=p.parse_args();run(a.days,a.symbols,a.out,a.csv,fixed_cohort=a.fixed_cohort,end_ms=a.end_ms)
