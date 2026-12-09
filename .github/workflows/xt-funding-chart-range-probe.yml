@@ -1,0 +1,88 @@
+name: XT Funding Chart Range Read-only Probe
+run-name: XT funding chart historical range probe
+on:
+  pull_request:
+    paths:
+      - "xt_funding_chart_probe.py"
+      - "tests/test_xt_funding_chart_probe.py"
+      - ".github/workflows/xt-funding-chart-range-probe.yml"
+  push:
+    branches: [main]
+    paths:
+      - "xt_funding_chart_probe.py"
+      - "tests/test_xt_funding_chart_probe.py"
+      - ".github/workflows/xt-funding-chart-range-probe.yml"
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Space-separated XT symbols"
+        required: false
+        default: "BTC/USDT ETH/USDT SOL/USDT BNB/USDT XRP/USDT ADA/USDT LTC/USDT DOGE/USDT LINK/USDT AVAX/USDT BCH/USDT TRX/USDT DOT/USDT UNI/USDT XLM/USDT"
+permissions:
+  contents: read
+  actions: read
+concurrency:
+  group: xt-funding-chart-range-probe
+  cancel-in-progress: false
+jobs:
+  unit-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated tests
+        run: python -m unittest discover -s tests -p "test_xt_funding_chart_probe.py" -v
+  public-probe:
+    if: github.event_name != 'pull_request'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run isolated tests
+        run: python -m unittest discover -s tests -p "test_xt_funding_chart_probe.py" -v
+      - name: Download previously archived canonical XT funding pages
+        uses: actions/download-artifact@v4
+        with:
+          name: xt-funding-read-only-probe-3
+          repository: \${{ github.repository }}
+          run-id: 48110822612
+          github-token: \${{ secrets.GITHUB_TOKEN }}
+          path: probe_artifacts/canonical
+      - name: Probe date-ranged XT chart endpoint (GET only)
+        env:
+          SYMBOLS_INPUT: \${{ inputs.symbols || 'BTC/USDT ETH/USDT SOL/USDT BNB/USDT XRP/USDT ADA/USDT LTC/USDT DOGE/USDT LINK/USDT AVAX/USDT BCH/USDT TRX/USDT DOT/USDT UNI/USDT XLM/USDT' }}
+        run: |
+          read -r -a SYMBOLS <<< "$SYMBOLS_INPUT"
+          python xt_funding_chart_probe.py \
+            --symbols "\${SYMBOLS[@]}" \
+            --canonical-dir probe_artifacts/canonical \
+            --out-dir probe_artifacts/chart_api
+      - name: Publish probe summary
+        if: always()
+        run: |
+          if [ -f probe_artifacts/chart_api/summary.json ]; then
+            python - <<'PY'
+          import json, os
+          p=json.load(open("probe_artifacts/chart_api/summary.json"))
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a") as f:
+              f.write("# XT funding chart range probe\n\n")
+              f.write(f"- Status: \`{p['overall_status']}\`\n")
+              f.write(f"- Eligible symbols: \`{p['eligible_symbol_count']}/15\`\n")
+              f.write(f"- Missing-window rows returned: \`{p['gap_record_total']}\`\n")
+              f.write(f"- Canonical overlap verified: \`{p['canonical_overlap_verified_symbol_count']}/15\`\n")
+          PY
+          fi
+      - name: Upload raw responses, normalized CSVs and manifest
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-funding-chart-range-probe-\${{ github.run_number }}
+          path: probe_artifacts/chart_api/
+          if-no-files-found: warn
+          retention-days: 90
