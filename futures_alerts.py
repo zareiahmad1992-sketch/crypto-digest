@@ -1461,7 +1461,17 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
     ])
 
 
-def scan_for_entries(positions: dict, state: dict, btc_trend: str, can_persist: bool, diag_counts: dict, daily_locked: bool = False) -> bool:
+def scan_for_entries(
+    positions: dict,
+    state: dict,
+    btc_trend: str,
+    can_persist: bool,
+    diag_counts: dict,
+    daily_locked: bool = False,
+    allow_entries: bool = True,
+    pause_reason: str = "",
+    watch_alerts_enabled: bool = False,
+) -> bool:
     now = now_ms()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
     cand = [sym for sym in focus_symbols if sym not in positions]
