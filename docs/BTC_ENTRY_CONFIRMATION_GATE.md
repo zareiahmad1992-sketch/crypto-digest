@@ -61,4 +61,5 @@ The test suite covers long/short confirmation, wick-only false confirmation, inv
 ## Important research caveat
 The prior three-year candidate/Mark Price study was NO-GO after assumed fees and slippage. This confirmation gate is an execution-quality filter to test, not evidence that the underlying strategy has positive expectancy. It must be evaluated prospectively on genuinely new data before any live-use decision. Position sizing, account limits, funding, spread, actual fills, and liquidation checks remain separate mandatory gates.
 
-- The Last Price input is restricted to the BTCUSDT 15m source fields when those metadata fields are present; all OHLC values must be finite and positive. Mark Price input has the same finite-value and source-integrity checks.
+- Last Price metadata is mandatory and exact: BTCUSDT / binance_usdm / 15m. Mark Price metadata is mandatory and exact: BTCUSDT / binance_usdm_mark_price / 15m. Both OHLC inputs require finite positive prices and exact interval boundaries.
+- The 1h structure sequence must have continuous hourly close timestamps, use only closes no later than the 15m confirmation close, and the supplied ATR must exactly match the last row's closed ATR(14).
