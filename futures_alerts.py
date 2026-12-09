@@ -195,7 +195,7 @@ def get_liquid_symbols(limit: int = None) -> list:
                 by_symbol[key] = row
 
     def eligible(symbol: str, cfg: dict) -> bool:
-        if not symbol.endswith("_usdt"):
+        if not symbol.endswith("_usdt") or not cfg:
             return False
         contract_type = str(cfg.get("contractType") or "").strip().lower()
         quote = str(cfg.get("quoteCoin") or "usdt").strip().lower()
@@ -259,7 +259,8 @@ def get_liquid_symbols(limit: int = None) -> list:
         if eligible(symbol, cfg)
     ]
     if config_symbols:
-        ordered = list(dict.fromkeys(CORE_SYMBOLS + sorted(config_symbols)))
+        valid_core = [symbol for symbol in CORE_SYMBOLS if symbol in set(config_symbols)]
+        ordered = list(dict.fromkeys(valid_core + sorted(config_symbols)))
         selected = ordered[:limit]
         print(
             f"[UNIVERSE-DEGRADED] ticker feed unavailable/empty; "
