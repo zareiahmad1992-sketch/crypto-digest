@@ -4,6 +4,7 @@ import argparse
 import csv
 import json
 import os
+from bisect import bisect_left
 from datetime import datetime, timezone
 
 import futures_alerts as fa
@@ -102,6 +103,14 @@ def pullback_entry(candidate, rows, max_wait=4, tolerance_atr=0.25):
     return None
 
 
+
+def replay_window(rows, start_ms, end_ms):
+    """Slice sorted candles to the exact trade lifetime without scanning all future bars."""
+    start = bisect_left(rows, int(start_ms), key=lambda row: row["time"])
+    end = bisect_left(rows, int(end_ms), key=lambda row: row["time"])
+    return rows[start:end]
+
+
 def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
                     tp1_r=1.0, tp2_r=2.0, tp3_r=3.0,
                     tp1_fraction=0.5, move_be=True, trailing_after_tp2=False,
@@ -160,7 +169,7 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     close_ms = None
     reason = "TIME_EXIT"
     exit_value = None
-    future = [r for r in rows if r["time"] >= candidate["entry_ms"]]
+    future = replay_window(rows, candidate["entry_ms"], end_ms)
     hold_hours = fa.MAX_HOLD_HOURS if max_hold_hours is None else float(max_hold_hours)
     end_ms = candidate["entry_ms"] + hold_hours * 3_600_000
     for c in future:
@@ -221,10 +230,9 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
         if close_ms is not None:
             break
     if close_ms is None:
-        eligible = [r for r in future if r["time"] < end_ms]
-        if not eligible or eligible[-1]["time"] + bt.IV < end_ms:
+        if not future or future[-1]["time"] + bt.IV < end_ms:
             return None
-        last = eligible[-1]
+        last = future[-1]
         realized += remaining * (sign * (last["close"] - entry) / distance)
         close_ms, exit_value = last["time"] + bt.IV, last["close"]
     fee_cost_r = fee_rate_roundtrip * entry / distance
