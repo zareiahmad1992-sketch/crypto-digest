@@ -376,8 +376,7 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str
     destination_chat = str(chat_id or CHANNEL_ID).strip()
     # Display-only safety gate: Telegram delivery is disabled by default.
     if not telegram_send_enabled():
-        preview = text.replace("\n", " | ")
-        print(f"[TG-DISPLAY-ONLY] Telegram send disabled; preview: {preview}")
+        print("[TG-SUPPRESSED] outbound Telegram message blocked in display-only mode")
         return False
     if not BOT_TOKEN or not destination_chat:
         print("[TG-ERROR] credentials_missing")
@@ -418,6 +417,15 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str
             print(f"[TG-EXCEPTION] type={type(exc).__name__}")
         time.sleep(1.5 * (attempt + 1))
     return False
+
+def display_status_report(text: str) -> bool:
+    """Display only the new position-status report; never expose legacy alert text."""
+    if telegram_send_enabled():
+        return tg_send(text)
+    preview = text.replace("\\n", " | ")
+    print(f"[TG-STATUS-DISPLAY-ONLY] {preview}")
+    return True
+
 
 def notify(text: str, state: dict, reply_markup: dict = None):
     if not telegram_send_enabled():
@@ -2240,7 +2248,7 @@ def main():
         
         all_sent = True
         for msg in msgs:
-            if not tg_send(msg):
+            if not display_status_report(msg):
                 all_sent = False
         print(f"[*] Radar heartbeat send_all_success={all_sent}")
         if all_sent and can_persist:
