@@ -99,6 +99,15 @@ A fresh 90-day, 50-symbol exit-policy rerun after the replay-window performance 
 
 This is a fresh rolling 90-day window, not an exact same-timestamp replay of the earlier run. It confirms the candidate remains below acceptance; it does not establish a performance change caused by the code optimization.
 
+A further cost-methodology rerun was completed after the historical-funding correction in PR #101: [run 48291399312](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48291399312), [artifact 16278831872](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48291399312/artifacts/16278831872). XT fee metadata matched 50/50 symbols and funding coverage was complete for 50/50. The best previously identified variant remained `ADX25 + EMA20 Pullback + ATR2 + TP1/BE`:
+
+| Cost | Capped OOS n | Expectancy | Gross expectancy | Average cost | PF | Max DD |
+|---|---:|---:|---:|---:|---:|---:|
+| 1.0x | 171 | -0.0576R | +0.1402R | 0.1978R | 0.8800 | 26.3666R |
+| 1.5x | 182 | -0.1807R | +0.1282R | 0.3088R | 0.6628 | 39.0000R |
+| 2.0x | 191 | -0.2886R | +0.1237R | 0.4123R | 0.4980 | 60.0365R |
+
+All 18 tested exit variants remained negative at both stressed cost levels. The highest PF among the 1.5x variants was 0.6764 (expectancy -0.2355R); at 2.0x it was 0.5773 (expectancy -0.3362R). This 50-symbol rolling study is a separate research lane and must not be pooled with the official 15-symbol cohort.
 
 ## 5. Paired entry-timing study — 180 days, separate 15-symbol cohort
 
@@ -142,6 +151,18 @@ The 15m entry-distance gate remains unchanged at 0.5 × ATR15m. Diagnostics were
 - Earlier-bar prior-touch lane: 658 candidate signals; 30/658 were within 0.5 ATR. Median entry distance was 3.439 ATR; p90 was 7.470 ATR. Mean time from prior touch to signal was 38.79 bars (about 9.7 hours).
 - First-touch-on-signal-bar lane: 25 candidates; 3/25 were within 0.5 ATR. Median distance was 1.092 ATR; p90 was 2.112 ATR. This separate diagnostic lane does not add trades to the base strategy.
 - Across the prior-touch lane, the mean absolute ATR-normalized difference between signal close and next-bar open was only 0.0284 ATR. The price was generally already far from the OB when the confirmation candle closed; the next-open gap is not the main cause of the distance rejection.
+- Exact two-of-three vote mix in the 658 prior-touch Train candidates:
+
+| Exact 15m vote combination | Candidate n | Median distance | Within 0.5 ATR |
+|---|---:|---:|---:|
+| PULLBACK + VOLUME | 280 | 2.127 ATR | 27 |
+| BREAKOUT + VOLUME | 216 | 5.123 ATR | 2 |
+| PULLBACK + BREAKOUT + VOLUME | 110 | 3.343 ATR | 1 |
+| PULLBACK + BREAKOUT | 52 | 3.562 ATR | 0 |
+
+Of the 30 candidates within 0.5 ATR, 27 were PULLBACK + VOLUME. All eight executed Train trades also had this exact pair; seven ended at the initial stop and one reached TP3. This Train sample is too small for a robust inference, but it shows that simply removing breakout-containing signals would not have fixed the observed Train losses.
+
+The capped OOS gross expectancy was -0.2395R before fees/slippage at every stress level. Therefore, reducing modeled trading costs alone cannot make this integrated candidate acceptable; the signal/structure itself also needs improvement.
 
 These counts indicate a timing/definition mismatch between momentum-style 15m confirmation and a strict OB-retest entry, but the same-bar sample of 25 is too small to establish a better entry rule. No threshold was loosened and no OOS data was used to select a new threshold.
 
