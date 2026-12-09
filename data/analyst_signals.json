@@ -3204,5 +3204,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T13:45:50.434132+00:00"
+  },
+  {
+    "key": "2a42435d91bb162c4be423d792a8007bac9954f073b01752aaf52178f8bc2254",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3109",
+    "url": "https://t.me/vebinar1404/3109",
+    "published_text": "DXY\nشاخص دلار قبلا تحلیل تایم بالاترش رو گذاشتیم\nالان داره از اون باکس عرضه خارج میشه و زیر این باکس کلوز بدهد\nمیتونیم شاهد نزولی شدنش و افزایش قیمت ها در سایر بازار ها باشیم",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:50:51.871828+00:00"
   }
 ]
