@@ -30,6 +30,8 @@ The official `/fapi/v1/markPriceKlines` response is a 12-field tuple. The adapte
 
 `python -m research.btc_lab.collect_mark_price --days 1095`
 
+`python -m research.btc_lab.mark_price_execution_replay --last-price-dir data/btc_usdm_history --mark-price-dir data/btc_usdm_mark_price_history`
+
 The dedicated data workflow is marker-gated to `lab/btc-direction-candidate-sweep` and runs only on a commit message containing `[BTC-LAB-DATA]`. The narrow candidate CI also runs only when `[BTC-LAB-CI]` is present.
 ## Missing archive intervals
 - The collector first reads complete monthly ZIPs and separately checks only the UTC daily packages that intersect detected holes.
