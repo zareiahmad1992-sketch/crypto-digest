@@ -162,5 +162,36 @@ class CandidateScanCapacityTests(unittest.TestCase):
         return {"stage": stage, "closed": False}
 
 
+
+
+class ManualApprovalReservationTests(unittest.TestCase):
+    def test_approved_manual_intent_reserves_both_position_and_full_risk_capacity(self):
+        positions = {"btc_usdt": {"stage": "OPEN", "closed": False}}
+        pending = {
+            "signal-2": {
+                "symbol": "eth_usdt",
+                "status": "approved",
+                "expires_at_ms": 20_000,
+            }
+        }
+        with patch.object(engine, "now_ms", return_value=10_000):
+            capacity = engine.entry_capacity(positions, pending)
+        self.assertEqual(capacity["total_open"], 2)
+        self.assertEqual(capacity["full_risk"], 2)
+        self.assertEqual(capacity["pending_reservations"], 1)
+        self.assertEqual(capacity["entry_slots"], 0)
+
+    def test_expired_or_unapproved_intents_do_not_reserve_capacity(self):
+        positions = {}
+        pending = {
+            "pending": {"symbol": "eth_usdt", "status": "pending", "expires_at_ms": 20_000},
+            "expired": {"symbol": "sol_usdt", "status": "approved", "expires_at_ms": 9_999},
+        }
+        with patch.object(engine, "now_ms", return_value=10_000):
+            capacity = engine.entry_capacity(positions, pending)
+        self.assertEqual(capacity["pending_reservations"], 0)
+        self.assertEqual(capacity["entry_slots"], engine.MAX_NEW_PER_RUN)
+
+
 if __name__ == "__main__":
     unittest.main()
