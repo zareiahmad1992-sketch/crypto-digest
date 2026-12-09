@@ -8,6 +8,7 @@ on:
 
 permissions:
   contents: read
+  actions: read
 
 jobs:
   forward-observer:
@@ -35,6 +36,62 @@ jobs:
             --last-price-dir data/btc_usdm_history \
             --mark-price-dir data/btc_usdm_mark_price_history \
             --output reports/btc_forward_observations.json
+      - name: Locate latest prior forward ledger artifact
+        id: previous-ledger
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const runs = await github.paginate(github.rest.actions.listWorkflowRuns, {
+              owner: context.repo.owner,
+              repo: context.repo.repo,
+              workflow_id: "btc-execution-replay.yml",
+              branch: "lab/btc-direction-candidate-sweep",
+              status: "success",
+              per_page: 100
+            });
+            for (const run of runs) {
+              if (run.id === context.runId) continue;
+              const artifacts = await github.paginate(github.rest.actions.listWorkflowRunArtifacts, {
+                owner: context.repo.owner,
+                repo: context.repo.repo,
+                run_id: run.id,
+                per_page: 100
+              });
+              const match = artifacts.find(a =>
+                a.name.startsWith("btc-forward-observations-") && !a.expired
+              );
+              if (match) {
+                core.setOutput("artifact_id", String(match.id));
+                core.setOutput("source_run_id", String(run.id));
+                return;
+              }
+            }
+            core.setOutput("artifact_id", "");
+            core.info("No prior forward ledger artifact found; starting first snapshot.");
+      - name: Download previous cumulative ledger
+        if: steps.previous-ledger.outputs.artifact_id != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+          ARTIFACT_ID: ${{ steps.previous-ledger.outputs.artifact_id }}
+        run: |
+          curl -fsSL -H "Authorization: Bearer $GH_TOKEN" \
+            -H "Accept: application/vnd.github+json" \
+            "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/artifacts/$ARTIFACT_ID/zip" \
+            -o /tmp/previous-forward-ledger.zip
+          mkdir -p previous-forward-ledger
+          unzip -oq /tmp/previous-forward-ledger.zip -d previous-forward-ledger
+      - name: Merge policy-pinned cumulative ledger
+        run: |
+          if [ -f previous-forward-ledger/reports/btc_forward_observations.json ]; then
+            python -m research.btc_lab.forward_ledger \
+              --current reports/btc_forward_observations.json \
+              --previous previous-forward-ledger/reports/btc_forward_observations.json \
+              --output reports/btc_forward_observations.json
+          else
+            python -m research.btc_lab.forward_ledger \
+              --current reports/btc_forward_observations.json \
+              --output reports/btc_forward_observations.json
+          fi
       - name: Upload cumulative forward observation ledger
         uses: actions/upload-artifact@v4
         with:
@@ -67,6 +124,8 @@ jobs:
           python -m unittest discover -s tests -p 'test_btc_mark_price_data.py' -v
           python -m unittest discover -s tests -p 'test_btc_mark_price_execution_replay.py' -v
           python -m unittest discover -s tests -p 'test_btc_entry_confirmation.py' -v
+          python -m unittest discover -s tests -p 'test_btc_forward_observer.py' -v
+          python -m unittest discover -s tests -p 'test_btc_forward_ledger.py' -v
           python -m unittest discover -s tests -p 'test_btc_risk_controls.py' -v
       - name: Collect Binance last-trade candles and Deribit DVOL
         run: python collect_btc_market_data.py --days 1095
