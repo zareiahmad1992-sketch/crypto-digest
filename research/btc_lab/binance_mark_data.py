@@ -112,7 +112,12 @@ def validate_mark_price_sequence(candles, interval: str):
         ):
             raise ValueError("invalid mark-price OHLC or interval boundaries")
         if previous is not None and open_time - previous != interval_ms:
-            raise ValueError("mark-price sequence contains duplicate, disorder or time gap")
+            delta = open_time - previous
+            raise ValueError(
+                "mark-price sequence contains duplicate, disorder or time gap: "
+                f"previous={previous}, current={open_time}, delta_ms={delta}, "
+                f"expected_ms={interval_ms}"
+            )
         previous = open_time
     return True
 
