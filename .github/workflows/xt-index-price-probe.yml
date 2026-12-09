@@ -1,0 +1,83 @@
+name: XT Index Price vs 1m traded-price diagnostic
+
+on:
+  pull_request:
+    branches: [main]
+    paths:
+      - "xt_index_price_probe.py"
+      - "tests/test_xt_index_price_probe.py"
+      - ".github/workflows/xt-index-price-probe.yml"
+  push:
+    branches: [main]
+    paths:
+      - "xt_index_price_probe.py"
+      - ".github/workflows/xt-index-price-probe.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  actions: read
+
+jobs:
+  unit-tests:
+    if: github.event_name == 'pull_request'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m unittest discover -s tests -p 'test_xt_index_price_probe.py' -v
+
+  immutable-index-price-probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Download immutable XT 1m trade windows
+        uses: actions/download-artifact@v4
+        with:
+          name: issue42-xt-1m-kline-probe-48233804665
+          github-token: ${{ github.token }}
+          repository: ${{ github.repository }}
+          run-id: 48233804665
+          path: input/probe
+      - name: Package immutable trade windows
+        run: zip -qr input/probe.zip input/probe
+      - name: Probe XT historical Index Price (GET only)
+        run: |
+          python xt_index_price_probe.py \
+            --probe-artifact input/probe.zip \
+            --out reports/issue42_index_price
+      - name: Enforce provenance and diagnostic-only contract
+        run: |
+          python - <<'PY'
+          import json
+          from pathlib import Path
+          result = json.loads(Path("reports/issue42_index_price/summary.json").read_text())
+          assert result["holdout_accessed"] is False
+          assert result["live_trading_enabled"] is False
+          assert result["mark_price_proven"] is False
+          assert result["interpolation_used"] is False
+          assert result["setup_count"] == 5, result["setup_count"]
+          assert result["request_count"] > 0
+          assert all(x["request_count"] <= 128 for x in result["summaries"].values())
+          print("Setups:", result["setup_count"], "requests:", result["request_count"],
+                "matched 1m closes:", result["matched_1m_closes"])
+          for setup, item in result["summaries"].items():
+              print(setup, "coverage", round(item["match_coverage"], 4),
+                    "index records", item["index_records"],
+                    "errors", len(item["request_errors"]),
+                    "truncated", len(item["truncated_windows"]))
+          PY
+      - name: Upload raw Index Price responses and basis diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-index-price-1m-probe-${{ github.run_id }}
+          path: reports/issue42_index_price/
+          if-no-files-found: error
+          retention-days: 30
