@@ -59,6 +59,19 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("چرخه‌های متوقف‌شده", message)
         self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
+    def test_btc_paused_cycle_reports_discovered_universe_but_zero_checked(self):
+        state = {}
+        window = futures_alerts.accumulate_scan_report(state, {
+            **futures_alerts.empty_scan_report(),
+            "discovered": 50,
+            "checked": 0,
+            "skipped_reason": "عدم هم‌جهتی روند بیت‌کوین",
+        })
+        message = futures_alerts.format_scan_report(window)
+        self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
+        self.assertIn("ارزهای بررسی‌شده: <b>0</b>", message)
+        self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
+
     def test_report_says_no_qualified_opportunity_when_none_exists(self):
         message = futures_alerts.format_scan_report(futures_alerts.empty_scan_report())
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
