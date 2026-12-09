@@ -2584,5 +2584,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T04:31:09.067564+00:00"
+  },
+  {
+    "key": "342ef502021ca0815abd5e1bbc43cf4f704f4c30d215ebba67e0df1b66967f99",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7672",
+    "url": "https://t.me/drarashamini/7672",
+    "published_text": "سفارشات خرید 28 همت که عدد بسیار خوبی هست\nولی امروز هم عرضه ها زیاد خواهد بود. شاید از شنبه باید انتظار شکست 10 میلیون رو داشته باشیم.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "LONG",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T05:25:45.648206+00:00"
   }
 ]
