@@ -31,7 +31,15 @@ class TelegramDeliveryTests(unittest.TestCase):
              patch("builtins.print") as output:
             self.assertFalse(futures_alerts.tg_send("preview only"))
         post.assert_not_called()
-        self.assertTrue(any("[TG-DISPLAY-ONLY]" in str(c) for c in output.call_args_list))
+        self.assertTrue(any("[TG-SUPPRESSED]" in str(c) for c in output.call_args_list))
+
+    def test_status_report_is_displayed_but_not_sent_in_display_only_mode(self):
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "0"}), \
+             patch.object(futures_alerts.SESSION, "post") as post, \
+             patch("builtins.print") as output:
+            self.assertTrue(futures_alerts.display_status_report("📡 open positions"))
+        post.assert_not_called()
+        self.assertTrue(any("[TG-STATUS-DISPLAY-ONLY] 📡 open positions" in str(c) for c in output.call_args_list))
 
     def test_legacy_notifications_are_hidden_and_not_queued_in_display_only_mode(self):
         state = {"outbox": ["stale notification"]}
