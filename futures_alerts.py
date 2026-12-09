@@ -369,6 +369,11 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
 
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str = None) -> bool:
     destination_chat = str(chat_id or CHANNEL_ID).strip()
+    # Display-only safety gate: Telegram delivery is disabled by default.
+    if os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() not in ("1", "true", "yes", "on"):
+        preview = text.replace("\n", " | ")
+        print(f"[TG-DISPLAY-ONLY] Telegram send disabled; preview: {preview}")
+        return False
     if not BOT_TOKEN or not destination_chat:
         print("[TG-ERROR] credentials_missing")
         return False
