@@ -6,9 +6,11 @@ from research.btc_lab.entry_confirmation import (
     BAR_15M_MS,
 )
 
+HOUR_MS = 60 * 60_000
+
 
 def candle(index, open_price=100.0, high=105.0, low=95.0, close=100.0):
-    open_time = index * BAR_15M_MS
+    open_time = 100_000_000_000 + index * BAR_15M_MS
     return {
         "open_time_ms": open_time,
         "close_time_ms": open_time + BAR_15M_MS - 1,
@@ -18,6 +20,23 @@ def candle(index, open_price=100.0, high=105.0, low=95.0, close=100.0):
         "close": close,
     }
 
+
+
+def history_1h(n=80):
+    rows = []
+    latest_close = 100_000_000_000 + HOUR_MS - 1
+    first_close = latest_close - (n - 1) * HOUR_MS
+    for index in range(n):
+        centre = 100.0 + index * 0.1
+        rows.append({
+            "high": centre + 1.0,
+            "low": centre - 1.0,
+            "close": centre,
+            "close_time_ms": first_close + index * HOUR_MS,
+            "atr14": 2.0,
+        })
+    rows[75]["low"] = 100.0
+    return rows
 
 def mark_bar(open_time, price=106.0):
     return {
@@ -41,12 +60,17 @@ class EntryConfirmationTests(unittest.TestCase):
         bars = self.base + [candle(5, 104, 107, 103, 106)]
         expected_open = bars[5]["close_time_ms"] + 1
         result = authorize_mark_price_entry(
-            bars, [mark_bar(expected_open)], setup_index=4, side="LONG"
+            bars, [mark_bar(expected_open)], setup_index=4, side="LONG",
+            history_1h=history_1h(), atr_1h=2.0,
         )
         self.assertEqual(result["status"], "ENTRY_READY")
         self.assertTrue(result["trade_entry_authorized"])
         self.assertEqual(result["entry_open_time_ms"], expected_open)
         self.assertEqual(result["entry_mark_price"], 106.0)
+        self.assertAlmostEqual(result["risk_plan"]["stop_loss"], 99.5)
+        self.assertIn("1R", result["risk_plan"]["targets"])
+        self.assertIn("2R", result["risk_plan"]["targets"])
+        self.assertIn("3R", result["risk_plan"]["targets"])
         self.assertFalse(result["order_submitted"])
 
     def test_short_requires_bearish_close_below_prior_range(self):
@@ -95,6 +119,28 @@ class EntryConfirmationTests(unittest.TestCase):
             bars, [], setup_index=4, side="LONG"
         )
         self.assertEqual(result["status"], "MISSING_ENTRY_MARK_PRICE")
+        self.assertFalse(result["trade_entry_authorized"])
+
+
+    def test_confirmation_without_structural_stop_input_cannot_authorize_entry(self):
+        bars = self.base + [candle(5, 104, 107, 103, 106)]
+        expected_open = bars[5]["close_time_ms"] + 1
+        result = authorize_mark_price_entry(
+            bars, [mark_bar(expected_open)], setup_index=4, side="LONG"
+        )
+        self.assertEqual(result["status"], "MISSING_STRUCTURE_STOP_INPUT")
+        self.assertFalse(result["trade_entry_authorized"])
+
+    def test_future_hourly_structure_data_is_rejected(self):
+        bars = self.base + [candle(5, 104, 107, 103, 106)]
+        expected_open = bars[5]["close_time_ms"] + 1
+        future_history = history_1h()
+        future_history[-1]["close_time_ms"] = bars[5]["close_time_ms"] + HOUR_MS
+        result = authorize_mark_price_entry(
+            bars, [mark_bar(expected_open)], setup_index=4, side="LONG",
+            history_1h=future_history, atr_1h=2.0
+        )
+        self.assertEqual(result["status"], "LOOKAHEAD_STRUCTURE_DATA")
         self.assertFalse(result["trade_entry_authorized"])
 
     def test_last_price_cannot_be_used_as_mark_price_entry(self):
