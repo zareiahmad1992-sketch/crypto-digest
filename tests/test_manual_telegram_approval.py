@@ -89,13 +89,16 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         self.token = engine.BOT_TOKEN
         self.channel = engine.CHANNEL_ID
         self.approver = engine.TELEGRAM_APPROVER_USER_ID
+        self.capital = engine.CAPITAL_USD
         engine.BOT_TOKEN = "test-token"
+        engine.CAPITAL_USD = 200.0
         engine.CHANNEL_ID = "-10012345"
         engine.TELEGRAM_APPROVER_USER_ID = "42"
 
     def tearDown(self):
         engine.BOT_TOKEN = self.token
         engine.CHANNEL_ID = self.channel
+        engine.CAPITAL_USD = self.capital
         engine.TELEGRAM_APPROVER_USER_ID = self.approver
 
     def test_unauthorized_user_cannot_approve_or_revalidate(self):
