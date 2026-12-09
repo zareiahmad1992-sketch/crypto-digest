@@ -138,25 +138,47 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(state["counter"], 0)
         self.assertFalse(changed)
 
-    def test_tp1_position_does_not_block_a_new_symbol_when_risk_capacity_exists(self):
+    def test_tp1_position_does_not_block_a_new_symbol_approval_request(self):
         positions = {"btc_usdt": self.position("TP1_HIT")}
-        state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "last_watch_alert": {}, "outbox": []}
-        with (
-            patch.object(engine, "now_ms", return_value=1_796_774_500_000),
-            patch.object(engine, "get_liquid_symbols", return_value=["btc_usdt", "eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
-            patch.object(engine, "evaluate_setup", return_value=(candidate(), "ok")),
-            patch.object(engine, "append_signal_archive"),
-            patch.object(engine, "tg_send", return_value=True) as send,
-            patch.object(engine, "format_entry_signal", return_value="entry"),
-            patch.object(engine, "get_xt_trade_button", return_value={}),
-        ):
-            changed = engine.scan_for_entries(positions, state, "BULLISH", True, {})
+        state = {
+            "counter": 0,
+            "cooldowns": {},
+            "last_signal": {},
+            "last_watch_alert": {},
+            "pending_approvals": {},
+            "outbox": [],
+        }
+        old_approver = engine.TELEGRAM_APPROVER_USER_ID
+        engine.TELEGRAM_APPROVER_USER_ID = "42"
+        try:
+            with (
+                patch.object(engine, "now_ms", return_value=1_796_774_500_000),
+                patch.object(engine, "get_liquid_symbols", return_value=["btc_usdt", "eth_usdt"]),
+                patch.object(engine, "get_klines", return_value=[]),
+                patch.object(engine, "closed_only", return_value=[]),
+                patch.object(engine, "evaluate_setup", return_value=(candidate(), "ok")),
+                patch.object(engine, "append_signal_archive"),
+                patch.object(engine, "tg_send", return_value=True) as send,
+                patch.object(engine, "format_approval_request", return_value="approval request") as approval_text,
+            ):
+                changed = engine.scan_for_entries(positions, state, "BULLISH", True, {})
+        finally:
+            engine.TELEGRAM_APPROVER_USER_ID = old_approver
+
         self.assertTrue(changed)
         self.assertIn("btc_usdt", positions)
-        self.assertIn("eth_usdt", positions)
+        self.assertNotIn("eth_usdt", positions)
+        self.assertEqual(len(state["pending_approvals"]), 1)
+        pending = next(iter(state["pending_approvals"].values()))
+        self.assertEqual(pending["symbol"], "eth_usdt")
+        self.assertEqual(pending["status"], "pending")
+        approval_text.assert_called_once()
         send.assert_called_once()
+        self.assertEqual(
+            send.call_args.kwargs["reply_markup"]["inline_keyboard"][0][0]["callback_data"].split(":")[0],
+            "approve",
+        )
+
 
     def position(self, stage="OPEN"):
         return {"stage": stage, "closed": False}
