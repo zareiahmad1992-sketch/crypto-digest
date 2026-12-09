@@ -302,7 +302,6 @@ def authorize_mark_price_entry(
         or not math.isfinite(last_history_atr)
         or last_history_atr <= 0
         or not math.isclose(atr_value, last_history_atr, rel_tol=1e-9, abs_tol=1e-9)
-        or any(close_time % (60 * 60_000) != 60 * 60_000 - 1 for close_time in history_close_times)
     ):
         return {
             **confirmation,
@@ -315,6 +314,17 @@ def authorize_mark_price_entry(
         return {
             **confirmation,
             "status": "LOOKAHEAD_STRUCTURE_DATA",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+    if any(
+        close_time % (60 * 60_000) != 60 * 60_000 - 1
+        for close_time in history_close_times
+    ):
+        return {
+            **confirmation,
+            "status": "INVALID_STRUCTURE_STOP_INPUT",
             "authorization": "BLOCKED",
             "trade_entry_authorized": False,
             "order_submitted": False,
