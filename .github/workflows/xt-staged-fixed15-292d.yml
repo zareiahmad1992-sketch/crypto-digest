@@ -1,0 +1,51 @@
+name: XT staged 12-combination fixed-cohort 292-day validation
+run-name: XT fixed 15-symbol staged matrix 292 days
+on:
+  push:
+    branches: [main]
+    paths:
+      - "staged_signal_research.py"
+      - "tests/test_staged_signal_research.py"
+      - ".github/workflows/xt-staged-fixed15-292d.yml"
+permissions:
+  contents: read
+concurrency:
+  group: xt-staged-fixed15-292d
+  cancel-in-progress: false
+jobs:
+  fixed-cohort-matrix:
+    if: contains(github.event.head_commit.message, '[run-staged-fixed15-292d]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      DAYS: "292"
+      SYMBOLS: "15"
+      END_MS: "1796774400000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Compile research modules
+        run: python -m py_compile staged_signal_research.py strategy_experiments.py backtest_xt.py
+      - name: Test staged research logic
+        run: python -m unittest discover -s tests -p "test_staged_signal_research.py"
+      - name: Run fixed 15-symbol 292-day matrix at 1x, 1.5x and 2x
+        run: |
+          python staged_signal_research.py --days "$DAYS" --symbols "$SYMBOLS" --fixed-cohort --end-ms "$END_MS" \
+            --out reports/staged_signal_research_fixed15_292d.json \
+            --csv reports/staged_signal_research_fixed15_292d.csv
+      - name: Upload fixed-cohort multi-cost matrix
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-staged-fixed15-292d-${{ github.run_number }}
+          path: |
+            reports/staged_signal_research_fixed15_292d.json
+            reports/staged_signal_research_fixed15_292d.csv
+          if-no-files-found: error
+          retention-days: 30
