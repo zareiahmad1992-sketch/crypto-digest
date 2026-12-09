@@ -1969,6 +1969,15 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
 
 
 
+def btc_scan_pause_reason(btc_trend_4h: str, btc_trend_1h: str) -> str:
+    """Keep the BTC 4H/1H regime-alignment gate for activating candidate scans."""
+    trend_4h = str(btc_trend_4h or "").strip().upper()
+    trend_1h = str(btc_trend_1h or "").strip().upper()
+    if trend_4h and trend_1h and trend_4h != trend_1h:
+        return "BTC 4H/1H mismatch"
+    return ""
+
+
 def empty_scan_report() -> dict:
     """Per-run scan facts; counts are populated only by completed scanner work."""
     return {"discovered": 0, "checked": 0, "rejected": 0, "qualified": 0,
@@ -2284,8 +2293,19 @@ def main():
             btc_trend_4h=btc_trend_4h,
         )
 
+    # Keep BTC 4H/1H disagreement as a scan-activation gate. Position management
+    # and Telegram update polling above still run; discovery count is reported,
+    # but no per-symbol scan is claimed or performed while this gate is closed.
+    btc_scan_pause = btc_scan_pause_reason(btc_trend_4h, btc_trend)
+    if can_persist and CAPITAL_USD > 0 and btc_scan_pause:
+        scan_report["discovered"] = len(get_liquid_symbols(MAX_SCAN_SYMBOLS))
+        scan_report["skipped_reason"] = btc_scan_pause
+        print(
+            f"[*] Candidate scan skipped: {btc_scan_pause}; "
+            f"discovered={scan_report['discovered']} checked=0"
+        )
     # A risk pause blocks entry messaging, not candidate discovery or research archiving.
-    if can_persist and CAPITAL_USD > 0:
+    elif can_persist and CAPITAL_USD > 0:
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
