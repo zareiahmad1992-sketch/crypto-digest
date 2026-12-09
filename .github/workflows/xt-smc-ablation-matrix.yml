@@ -5,6 +5,8 @@ on:
     branches: [main]
     paths:
       - "htf1h_smc15m_research.py"
+      - "v5_report_adapter.py"
+      - "v5_report_adapter_cli.py"
       - ".github/workflows/xt-smc-ablation-matrix.yml"
       - "tests/test_htf1h_smc15m_research.py"
 permissions:
