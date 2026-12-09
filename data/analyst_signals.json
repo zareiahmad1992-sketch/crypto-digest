@@ -2864,5 +2864,65 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T07:21:03.399097+00:00"
+  },
+  {
+    "key": "875265a535213234bd2fa12218db7c83f9a523109a810d26f4bdced42c207ac5",
+    "channel": "drarashamini",
+    "post_id": "drarashamini/7674",
+    "url": "https://t.me/drarashamini/7674",
+    "published_text": "ارزش دلاری بازار امروز به ۱۱۴.۳ میلیارد دلار رسید و این میتوانه نشان دهنده شکست روند نزولی باشه.\n———————————————————————-\n✅\nاگر در بازارهای مالی  و طلا فعال هستی کانال زیر رو دنبال کن:\n@DrArashAmini\n@drarashamini_bot",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T07:51:24.967478+00:00"
+  },
+  {
+    "key": "2aff9f5dc22e88ef3960d4d90afbf1ec7c4483912ffac2ffc9e08a2eb8a2e3c9",
+    "channel": "bitfa",
+    "post_id": "bitfa/26086",
+    "url": "https://t.me/bitfa/26086",
+    "published_text": "#Watchlist_122\nواچ‌لیست فرصت‌های امروز بازار رمزارزها\n⚠️\nسلب مسئولیت | این واچ‌لیست صرفاً شامل رمزارزهای دارای پتانسیل از دید تیم بیتفا است و به هیچ عنوان سیگنال یا توصیه خرید و فروش محسوب نمی‌شود. مسئولیت کامل هرگونه معامله، سود یا زیان بر عهده شخص معامله‌گر است. پیش از هر تصمیم، حتماً تحقیقات شخصی خود را انجام دهید.\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T07:51:28.376714+00:00"
+  },
+  {
+    "key": "7224d2595ece5037492139846d8e415d201ba0107eb032db4f5d6064cdfcceff",
+    "channel": "bitfa",
+    "post_id": "bitfa/26087",
+    "url": "https://t.me/bitfa/26087",
+    "published_text": "🧭\nسفر در بازار | قسمت ۷\n🚀\nزتا (ZETA) و ادن (EDEN) دو برابر شدن!\n🔹\nکجا سیو سود کنیم؟ خروج مهم‌تر از وروده\n🔹\nارزهای جدید: جاست (JST)، تراست (TRUST)، پورتال (PORTAL)\n🔹\n۲ عدد مهم بیت‌کوین قبل از نرخ بهره‌ی امشب\n▶️\nتماشا در یوتیوب:\nhttps://youtu.be/GtaoW-VryN4",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T07:51:30.740289+00:00"
   }
 ]
