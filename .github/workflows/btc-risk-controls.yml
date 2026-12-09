@@ -36,3 +36,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_portfolio_risk.py' -v
       - name: Run persistent paper safety latch tests
         run: python -m unittest discover -s tests -p 'test_btc_paper_safety_latch.py' -v
+      - name: Run paper contract metadata and funding-cost tests
+        run: python -m unittest discover -s tests -p 'test_btc_paper_market_costs.py' -v
