@@ -33,6 +33,30 @@ class TelegramDeliveryTests(unittest.TestCase):
         post.assert_not_called()
         self.assertTrue(any("[TG-DISPLAY-ONLY]" in str(c) for c in output.call_args_list))
 
+    def test_legacy_notifications_are_hidden_and_not_queued_in_display_only_mode(self):
+        state = {"outbox": ["stale notification"]}
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "0"}), \
+             patch.object(futures_alerts, "tg_send") as send, \
+             patch("builtins.print") as output:
+            futures_alerts.notify("legacy TP message", state)
+        send.assert_not_called()
+        self.assertEqual(state["outbox"], ["stale notification"])
+        self.assertTrue(any("[TG-SUPPRESSED]" in str(c) for c in output.call_args_list))
+
+    def test_display_only_mode_discards_stale_outbox(self):
+        state = {"outbox": ["old entry", "old exit"]}
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "0"}), \
+             patch.object(futures_alerts, "tg_send") as send:
+            futures_alerts.flush_outbox(state)
+        send.assert_not_called()
+        self.assertEqual(state["outbox"], [])
+
+    def test_callback_answer_is_blocked_in_display_only_mode(self):
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "0"}), \
+             patch.object(futures_alerts.SESSION, "post") as post:
+            self.assertFalse(futures_alerts.telegram_answer_callback("callback", "ack"))
+        post.assert_not_called()
+
     @patch.object(futures_alerts.time, "sleep")
     def test_http_200_with_ok_false_is_not_reported_as_delivered(self, _sleep):
         response = Mock(status_code=200)
