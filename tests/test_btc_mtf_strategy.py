@@ -8,6 +8,7 @@ from research.btc_lab.mtf_strategy import (
 
 def bars(interval, n, trend="up", start=None):
     step = TIMEFRAME_MS[interval]
+    start = (1_700_000_000_000 // step) * step if start is None else start
     out = []
     for i in range(n):
         base = 100 + i * (0.5 if trend == "up" else -0.5)
