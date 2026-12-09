@@ -601,7 +601,7 @@ def _expire_pending_approvals(state: dict, now: int = None) -> bool:
     return changed
 
 
-def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, now: int = None,
+def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str = None, now: int = None,
                                 btc_trend_4h: str = None):
     """Rebuild a still-fresh four-timeframe candidate before owner approval."""
     now = now_ms() if now is None else int(now)
@@ -619,8 +619,9 @@ def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, 
         btc_trend_4h = btc_trend_4h or get_4h_trend("btc_usdt")
         symbol_1h = trend_from_closed_1h(candles_1h)
         symbol_4h = trend_from_closed_1h(candles_4h)
-        side = "LONG" if btc_trend == "BULLISH" else "SHORT"
-        ob = opposing_order_block(candles_30m, side) if len(candles_30m) >= 40 else None
+        symbol_direction = aligned_direction(symbol_4h, symbol_1h)
+        side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
+        ob = opposing_order_block(candles_30m, side) if symbol_direction and len(candles_30m) >= 40 else None
         mtf_context = {
             "btc_4h": btc_trend_4h, "btc_1h": btc_trend,
             "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
@@ -629,7 +630,7 @@ def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, 
         fresh, reason = evaluate_setup(
             symbol,
             candles,
-            btc_trend,
+            symbol_direction,
             lambda: get_live_price(symbol),
             lambda: symbol_1h,
             now,
@@ -1350,7 +1351,7 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
                    now: int = None, diag: dict = None, research_mode: bool = False,
                    mtf_context: dict = None):
-    """Minimal live setup: 4H/1H aligned trend, 30m opposing OB target, 15m trigger."""
+    """Per-symbol 4H/1H aligned trend, 30m opposing OB target, 15m trigger."""
     diag = diag if diag is not None else {}
     now = now or now_ms()
     if len(kl15_closed) < 60:
@@ -1361,7 +1362,6 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
     target_ob = None
     if mtf_context is not None:
         mtf_direction = aligned_direction(
-            mtf_context.get("btc_4h"), mtf_context.get("btc_1h"),
             mtf_context.get("symbol_4h"), mtf_context.get("symbol_1h"),
         )
         if mtf_direction != direction:
@@ -1464,9 +1464,11 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2),
             "ext_atr": round(extension, 2), "atr_pct": round(atr / entry * 100, 3),
             "stop_pct": sizing["stop_pct"], "close_loc": round(close_loc, 2),
-            "btc_trend": direction, "sym_trend": sym_trend,
-            "trend_4h": (mtf_context or {}).get("btc_4h"),
-            "trend_1h": (mtf_context or {}).get("btc_1h"),
+            "symbol_direction": direction, "sym_trend": sym_trend,
+            "trend_4h": (mtf_context or {}).get("symbol_4h"),
+            "trend_1h": (mtf_context or {}).get("symbol_1h"),
+            "btc_trend_4h": (mtf_context or {}).get("btc_4h"),
+            "btc_trend_1h": (mtf_context or {}).get("btc_1h"),
             "symbol_trend_4h": (mtf_context or {}).get("symbol_4h"),
             "symbol_trend_1h": (mtf_context or {}).get("symbol_1h"),
             "order_block_30m": target_ob,
@@ -2062,8 +2064,9 @@ def scan_for_entries(
             kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
             symbol_1h = trend_from_closed_1h(kl1h)
             symbol_4h = trend_from_closed_1h(kl4h)
-            side = "LONG" if btc_trend == "BULLISH" else "SHORT"
-            ob = opposing_order_block(kl30, side) if len(kl30) >= 40 else None
+            symbol_direction = aligned_direction(symbol_4h, symbol_1h)
+            side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
+            ob = opposing_order_block(kl30, side) if symbol_direction and len(kl30) >= 40 else None
             mtf_context = {
                 "btc_4h": btc_trend_4h, "btc_1h": btc_trend,
                 "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
@@ -2072,7 +2075,7 @@ def scan_for_entries(
             def trend_fn():
                 return symbol_1h
             setup, reason = evaluate_setup(
-                sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now,
+                sym, kl, symbol_direction, lambda: get_live_price(sym), trend_fn, now,
                 research_mode=True, mtf_context=mtf_context,
             )
             return sym, setup, reason, kl
@@ -2254,10 +2257,6 @@ def main():
     daily_locked, today_r = daily_loss_status(state)
     if not can_persist:
         paused = "ذخیره‌سازی وضعیت در دسترس نیست؛ برای جلوگیری از ورود بدون کنترل ریسک، ورودهای جدید متوقف شد."
-    elif btc_trend not in ("BULLISH", "BEARISH"):
-        paused = f"روند بیت‌کوین خنثی ({btc_trend})"
-    elif btc_trend_4h != btc_trend:
-        paused = f"عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت ({btc_trend_4h}/{btc_trend})"
     elif not news_ok:
         paused = "سپر اخبار فعال"
 
@@ -2272,8 +2271,6 @@ def main():
     entry_allowed = (
         can_persist
         and CAPITAL_USD > 0
-        and btc_trend in ("BULLISH", "BEARISH")
-        and btc_trend_4h == btc_trend
         and not bool(paused)
         and not daily_locked
     )
@@ -2288,7 +2285,7 @@ def main():
         )
 
     # A risk pause blocks entry messaging, not candidate discovery or research archiving.
-    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH") and btc_trend_4h == btc_trend:
+    if can_persist and CAPITAL_USD > 0:
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
@@ -2303,7 +2300,7 @@ def main():
         )
     else:
         scan_report["skipped_reason"] = paused or "شرایط لازم برای اسکن برقرار نبود"
-        print("[*] Candidate scan skipped: writable state, positive equity and directional BTC trend are required.")
+        print("[*] Candidate scan skipped: writable state and positive equity are required.")
 
     if paused:
         print(f"[*] New entries paused: {paused}")

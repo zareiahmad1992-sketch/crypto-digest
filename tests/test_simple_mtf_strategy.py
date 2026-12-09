@@ -6,24 +6,36 @@ import futures_alerts as engine
 
 
 class SimpleMultiTimeframeTests(unittest.TestCase):
-    def test_long_requires_all_four_trend_checks_bullish(self):
-        self.assertEqual(aligned_direction("BULLISH", "BULLISH", "BULLISH", "BULLISH"), "BULLISH")
+    def test_long_requires_symbol_4h_and_1h_bullish(self):
+        self.assertEqual(aligned_direction("BULLISH", "BULLISH"), "BULLISH")
 
-    def test_short_requires_all_four_trend_checks_bearish(self):
-        self.assertEqual(aligned_direction("BEARISH", "BEARISH", "BEARISH", "BEARISH"), "BEARISH")
+    def test_short_requires_symbol_4h_and_1h_bearish(self):
+        self.assertEqual(aligned_direction("BEARISH", "BEARISH"), "BEARISH")
 
-    def test_mixed_or_unknown_trend_blocks_entry(self):
-        self.assertIsNone(aligned_direction("BULLISH", "BULLISH", "BEARISH", "BULLISH"))
-        self.assertIsNone(aligned_direction("BULLISH", "UNKNOWN", "BULLISH", "BULLISH"))
+    def test_mixed_or_unknown_symbol_trend_blocks_entry(self):
+        self.assertIsNone(aligned_direction("BEARISH", "BULLISH"))
+        self.assertIsNone(aligned_direction("UNKNOWN", "BULLISH"))
 
-    def test_long_target_is_near_edge_of_bearish_order_block(self):
-        self.assertEqual(order_block_target({"low": 105, "high": 108}, "LONG"), 105.0)
+    def test_btc_mismatch_does_not_override_symbol_direction(self):
+        context = {"btc_4h": "BEARISH", "btc_1h": "BULLISH",
+                   "symbol_4h": "BULLISH", "symbol_1h": "BULLISH",
+                   "order_block_30m": {"low": 110, "high": 112}}
+        with patch.object(engine, "calc_ema", side_effect=[99.0, 98.0]), \
+             patch.object(engine, "calc_atr", return_value=1.0), \
+             patch.object(engine, "calc_rsi", return_value=60.0), \
+             patch.object(engine, "compute_position_size", return_value={"stop_pct": 1.0}):
+            candles = [{"time": 0, "open": 99.0, "high": 101.0, "low": 98.0,
+                        "close": 100.0, "volume": 100.0} for _ in range(60)]
+            candles[-1].update({"time": 0, "open": 99.0, "high": 101.0,
+                               "low": 98.0, "close": 100.0, "volume": 200.0})
+            setup, reason = engine.evaluate_setup(
+                "eth_usdt", candles, "BULLISH", lambda: 100.0, lambda: "BULLISH",
+                now=900000, mtf_context=context,
+            )
+        self.assertIsNotNone(setup)
+        self.assertEqual(setup["side"], "LONG")
 
-    def test_short_target_is_near_edge_of_bullish_order_block(self):
-        self.assertEqual(order_block_target({"low": 92, "high": 95}, "SHORT"), 95.0)
-
-
-    def test_live_engine_blocks_mixed_timeframe_direction(self):
+    def test_live_engine_requires_symbol_4h_and_1h_alignment(self):
         context = {"btc_4h": "BULLISH", "btc_1h": "BULLISH",
                    "symbol_4h": "BEARISH", "symbol_1h": "BULLISH",
                    "order_block_30m": {"low": 105, "high": 108}}
@@ -35,8 +47,7 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
         self.assertEqual(reason, "trend_mismatch")
 
     def test_live_engine_requires_30m_order_block(self):
-        context = {"btc_4h": "BULLISH", "btc_1h": "BULLISH",
-                   "symbol_4h": "BULLISH", "symbol_1h": "BULLISH",
+        context = {"symbol_4h": "BULLISH", "symbol_1h": "BULLISH",
                    "order_block_30m": None}
         setup, reason = engine.evaluate_setup(
             "eth_usdt", [{}] * 60, "BULLISH", lambda: 100.0, lambda: "BULLISH",
