@@ -1,8 +1,17 @@
 import unittest
-from xt_funding_chart_probe import compare_overlap, detect_gaps, extract_rows, normalize_row, utc_ms
+from xt_funding_chart_probe import build_gap_windows, compare_overlap, detect_gaps, extract_rows, normalize_row, utc_ms
 
 
 class FundingChartProbeTests(unittest.TestCase):
+    def test_weekly_gap_windows_are_contiguous_and_cover_exact_range(self):
+        start, end = 1000, 1000 + 20 * 24 * 60 * 60 * 1000
+        windows = build_gap_windows(start, end, chunk_days=7)
+        self.assertEqual(len(windows), 3)
+        self.assertEqual(windows[0][1], start)
+        self.assertEqual(windows[-1][2], end)
+        self.assertTrue(all(a[2] == b[1] for a, b in zip(windows, windows[1:])))
+        self.assertEqual([w[0] for w in windows], ["gap_01", "gap_02", "gap_03"])
+
     def test_extract_list_result(self):
         self.assertEqual(extract_rows({"returnCode": 0, "result": [{"id": 1}]}), [{"id": 1}])
 
