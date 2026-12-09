@@ -10,7 +10,7 @@ on:
       symbols:
         description: Maximum liquid XT USDT-M perpetuals
         required: false
-        default: "50"
+        default: "30"
   push:
     branches: [main]
     paths:
@@ -84,7 +84,7 @@ jobs:
             report: tradingview_ideas_research.json
             extra_args: ""
     env:
-      MAX_SCAN_SYMBOLS: "50"
+      MAX_SCAN_SYMBOLS: "30"
       DAYS: ${{ github.event.inputs.days || '180' }}
       SYMBOLS: ${{ github.event.inputs.symbols || '50' }}
     steps:
