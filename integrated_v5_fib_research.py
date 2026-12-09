@@ -40,6 +40,14 @@ def two_of_three_votes(votes, side):
     return sum(bool(votes.get(f"{key}_{side}", False)) for key in keys) >= 2
 
 
+def within_first_touch_confirmation_window(first_touch_ms, signal_ms, max_bars=1):
+    """Return true when the confirmation closes on the touch candle or next N 15m bars."""
+    if first_touch_ms is None or int(max_bars) < 0:
+        return False
+    elapsed = int(signal_ms) - int(first_touch_ms)
+    return 0 <= elapsed <= int(max_bars) * IV and elapsed % IV == 0
+
+
 def entry_distance_metrics(entry, signal_close, ob, side, atr_15m):
     """Describe next-open and signal-close distance from the OB proximal edge in ATR units."""
     if atr_15m <= 0:
@@ -155,7 +163,9 @@ def build_ob_state(h1, index, side):
 def run(days=292, end_ms=1796774400000,
         out="reports/integrated_ema_adx_twoofthree_fib.json",
         csv_path="reports/integrated_ema_adx_twoofthree_fib.csv",
-        diagnostic_csv_path="reports/integrated_v5_train_entry_distance_diagnostics.csv"):
+        diagnostic_csv_path="reports/integrated_v5_train_entry_distance_diagnostics.csv",
+        retest_csv_path="reports/integrated_v5_train_ob_retest_candidates.csv",
+        retest_trades_csv_path="reports/integrated_v5_train_ob_retest_trades.csv"):
     global CANDLES
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
     end = int(end_ms)
@@ -188,6 +198,21 @@ def run(days=292, end_ms=1796774400000,
     rows_out = []
     train_entry_diagnostics = []
     train_same_bar_touch_diagnostics = []
+    train_retest_candidate_rows = []
+    train_retest_seen_ob_keys = set()
+    train_retest_counts = {
+        "first_confirmation_within_one_bar": 0,
+        "excluded_near_train_boundary": 0,
+        "valid_stop": 0,
+        "valid_fib_targets": 0,
+        "tp1_gate_pass": 0,
+        "simulated_no_distance_gate": 0,
+        "simulated_strict_0_5_atr": 0,
+    }
+    train_retest_trades = {
+        "within_one_bar_no_distance_gate": {f"{m:.1f}x": [] for m in COST_MULTIPLIERS},
+        "within_one_bar_strict_0_5_atr": {f"{m:.1f}x": [] for m in COST_MULTIPLIERS},
+    }
     train_stage_counts = {
         "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
         "prior_ob_touch": 0, "first_touch_on_signal_bar": 0, "atr_available": 0,
@@ -276,6 +301,148 @@ def run(days=292, end_ms=1796774400000,
             same_bar_first_touch = prior_touch_ms is None and current_touches_ob
             if same_bar_first_touch:
                 touch_cache[ob_key] = int(current["time"])
+
+            # Train-only hypothesis diagnostic: take the first 2-of-3 confirmation
+            # on the first OB-touch candle or the immediately following 15m candle.
+            # Keep one candidate per OB, use a full 48h exit horizon inside Train,
+            # and report both the no-distance-gate sensitivity and the unchanged 0.5 ATR gate.
+            first_touch_ms = int(current["time"]) if same_bar_first_touch else prior_touch_ms
+            if (is_train_event and ob_key not in train_retest_seen_ob_keys
+                    and within_first_touch_confirmation_window(first_touch_ms, current["time"], 1)):
+                entry_bar = rows[i + 1]
+                retest_entry = float(entry_bar["open"])
+                retest_atr = atr15(rows[max(0, i - 60):i + 1])
+                if retest_atr and retest_entry > 0:
+                    train_retest_seen_ob_keys.add(ob_key)
+                    train_retest_counts["first_confirmation_within_one_bar"] += 1
+                    distance = entry_distance_metrics(
+                        retest_entry, float(current["close"]), ob, side, retest_atr,
+                    )
+                    distance_pass = entry_distance_ok(retest_entry, ob, side, retest_atr, 0.5)
+                    row = {
+                        "symbol": symbol,
+                        "side": side,
+                        "entry_ms": entry_ms,
+                        "entry_utc": datetime.fromtimestamp(entry_ms / 1000, tz=timezone.utc).isoformat(),
+                        "signal_ms": int(current["time"]),
+                        "first_touch_ms": int(first_touch_ms),
+                        "touch_to_signal_bars": (int(current["time"]) - int(first_touch_ms)) / IV,
+                        "ob_time_ms": int(ob["time"]),
+                        "ob_available_ms": int(state["ob_available_ms"]),
+                        "ob_age_at_signal_bars": (int(current["time"]) - int(state["ob_available_ms"])) / IV,
+                        "signal_close": float(current["close"]),
+                        "next_open": retest_entry,
+                        "atr_15m": float(retest_atr),
+                        "atr_1h": float(state["atr_1h"]),
+                        "adx_1h": rr[ai].get("adx"),
+                        "pullback_vote": bool(votes[i].get(f"PULLBACK_{side}", False)),
+                        "breakout_vote": bool(votes[i].get(f"BREAKOUT_{side}", False)),
+                        "volume_vote": bool(votes[i].get(f"VOLUME_{side}", False)),
+                        "entry_vote_count": sum(bool(votes[i].get(f"{key}_{side}", False))
+                                                 for key in ("PULLBACK", "BREAKOUT", "VOLUME")),
+                        **distance,
+                        "entry_distance_pass": distance_pass,
+                        "stop_pct": None,
+                        "fib_tp1_net_rr_1_5x": None,
+                        "candidate_status": "PENDING",
+                    }
+                    # Require the full 48h trade-resolution horizon to end before Train cutoff.
+                    if entry_ms + 48 * H1 > split:
+                        row["candidate_status"] = "EXCLUDED_TRAIN_BOUNDARY_NO_FULL_48H"
+                        train_retest_counts["excluded_near_train_boundary"] += 1
+                    else:
+                        stop, stop_pct = structural_stop(
+                            retest_entry, ob, side, state["atr_1h"], buffer_atr=0.25,
+                        )
+                        row["stop_pct"] = stop_pct
+                        if ((side == "LONG" and stop >= retest_entry)
+                                or (side == "SHORT" and stop <= retest_entry)
+                                or not stop_distance_ok(stop_pct, 0.008, 0.035)):
+                            row["candidate_status"] = "REJECTED_STOP_DISTANCE"
+                        else:
+                            train_retest_counts["valid_stop"] += 1
+                            targets_map = fibonacci_targets(
+                                state["swing_start"], state["swing_end"], side,
+                            )
+                            targets = [targets_map[1.382], targets_map[1.500], targets_map[1.618]]
+                            sign = 1 if side == "LONG" else -1
+                            targets_valid = (
+                                all(sign * (target - retest_entry) > 0 for target in targets)
+                                and all(sign * (targets[k + 1] - targets[k]) > 0 for k in range(2))
+                            )
+                            if not targets_valid:
+                                row["candidate_status"] = "REJECTED_FIB_TARGETS"
+                            else:
+                                train_retest_counts["valid_fib_targets"] += 1
+                                gate_ok, net_tp1_rr = fib_tp1_gate(
+                                    retest_entry, stop, targets_map, side, fee,
+                                    fa.SLIPPAGE_RESERVE, min_net_r=1.1, cost_multiplier=1.5,
+                                )
+                                row["fib_tp1_net_rr_1_5x"] = net_tp1_rr
+                                if not gate_ok:
+                                    row["candidate_status"] = "REJECTED_TP1_NET_RR"
+                                else:
+                                    train_retest_counts["tp1_gate_pass"] += 1
+                                    row["candidate_status"] = "SIMULATED_TRAIN_ONLY"
+                                    retest_candidate = {
+                                        "symbol": symbol,
+                                        "side": side,
+                                        "trigger_ms": decision_ms,
+                                        "entry_ms": entry_ms,
+                                        "entry": retest_entry,
+                                        "atr_15m": retest_atr,
+                                        "adx_1h": rr[ai].get("adx"),
+                                        "entry_type": "FIRST_OB_TOUCH_2OF3_WITHIN_1BAR",
+                                    }
+                                    metadata = {
+                                        "ob_time": int(ob["time"]),
+                                        "ob_available_ms": int(state["ob_available_ms"]),
+                                        "first_touch_ms": int(first_touch_ms),
+                                        "touch_to_signal_bars": (int(current["time"]) - int(first_touch_ms)) / IV,
+                                        "entry_edge_distance_atr": distance["entry_edge_distance_atr"],
+                                        "entry_distance_pass": distance_pass,
+                                        "stop_mode": "OB_ONLY_ATR_0.25",
+                                        "stop_pct": stop_pct,
+                                        "fib_1382": targets[0],
+                                        "fib_1500": targets[1],
+                                        "fib_1618": targets[2],
+                                        "fib_tp1_net_rr_1_5x": net_tp1_rr,
+                                    }
+                                    train_rows_only = [c for c in rows if int(c["time"]) < split]
+                                    for multiplier in COST_MULTIPLIERS:
+                                        trade = simulate_custom(
+                                            retest_candidate, train_rows_only, fee,
+                                            structural_stop_price=stop,
+                                            target_prices=targets, tp_count=3,
+                                            tp1_fraction=0.5,
+                                            exit_policy="be_after_tp1",
+                                            max_hold_hours=48,
+                                            cost_multiplier=multiplier,
+                                            funding_records=funding_records.get(symbol, []),
+                                            funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                                        )
+                                        if trade:
+                                            trade.update(metadata)
+                                            trade["cost_scenario"] = f"{multiplier:.1f}x"
+                                            trade["diagnostic_lane"] = "within_one_bar_no_distance_gate"
+                                            train_retest_trades["within_one_bar_no_distance_gate"][f"{multiplier:.1f}x"].append(trade)
+                                            if distance_pass:
+                                                strict_trade = dict(trade)
+                                                strict_trade["diagnostic_lane"] = "within_one_bar_strict_0_5_atr"
+                                                train_retest_trades["within_one_bar_strict_0_5_atr"][f"{multiplier:.1f}x"].append(strict_trade)
+                                    train_retest_counts["simulated_no_distance_gate"] += 1 if any(
+                                        any(t["entry_ms"] == entry_ms and t["symbol"] == symbol
+                                            for t in train_retest_trades["within_one_bar_no_distance_gate"][f"{m:.1f}x"])
+                                        for m in COST_MULTIPLIERS
+                                    ) else 0
+                                    if distance_pass:
+                                        train_retest_counts["simulated_strict_0_5_atr"] += 1 if any(
+                                            any(t["entry_ms"] == entry_ms and t["symbol"] == symbol
+                                                for t in train_retest_trades["within_one_bar_strict_0_5_atr"][f"{m:.1f}x"])
+                                            for m in COST_MULTIPLIERS
+                                        ) else 0
+                    train_retest_candidate_rows.append(row)
+
             if prior_touch_ms is None or prior_touch_ms >= int(current["time"]):
                 if same_bar_first_touch and is_train_event:
                     entry_bar = rows[i + 1]
@@ -420,6 +587,27 @@ def run(days=292, end_ms=1796774400000,
                     trade["cost_scenario"] = f"{multiplier:.1f}x"
                     trades_by_cost[f"{multiplier:.1f}x"].append(trade)
 
+    train_retest_stats = {}
+    train_retest_trade_rows = []
+    for lane, scenarios in train_retest_trades.items():
+        train_retest_stats[lane] = {}
+        for cost_label, raw in scenarios.items():
+            chosen = bt.non_overlapping(raw)
+            capped_train = bt.portfolio_filter(
+                chosen, CANDLES, max_positions=fa.MAX_FULL_RISK_POSITIONS,
+            )
+            train_retest_stats[lane][cost_label] = {
+                "raw_train": bt.metrics(raw),
+                "non_overlapping_train": bt.metrics(chosen),
+                "portfolio_capped_train": bt.metrics(capped_train),
+            }
+            for trade in raw:
+                train_retest_trade_rows.append({
+                    "variant": "TRAIN_ONLY_OB_RETEST_DIAGNOSTIC",
+                    "diagnostic_lane": lane,
+                    **trade,
+                })
+
     stats_by_cost = {}
     for cost_label, raw in trades_by_cost.items():
         trades = bt.non_overlapping(raw)
@@ -458,6 +646,8 @@ def run(days=292, end_ms=1796774400000,
         "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
         "train_only_first_touch_on_signal_bar": train_entry_distance_summary(train_same_bar_touch_diagnostics),
         "train_only_funnel_counts": train_stage_counts,
+        "train_only_ob_retest_confirmation_counts": train_retest_counts,
+        "train_only_ob_retest_confirmation_stats": train_retest_stats,
         "stats_by_cost": stats_by_cost,
         "limitations": [
             "Research-only; no live engine, order path, Holdout or automation touched.",
@@ -466,7 +656,9 @@ def run(days=292, end_ms=1796774400000,
             "The 15m signal requires exactly the user's two-of-three confirmation logic; volume threshold 1.5x and pullback/breakout definitions are explicit exploratory defaults.",
             "Funding coverage is mandatory for eligibility; no reserve fallback can pass the gate.",
             "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; a separate diagnostic lane captures first-touch-on-signal-bar events. OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
-            "The first-touch-on-signal-bar lane is diagnostic only; it does not add trades to the base strategy metrics or alter the prior-touch requirement.",
+            "The first-touch-on-signal-bar and first-confirmation-within-one-bar lanes are Train-only diagnostics; they do not add trades to base strategy metrics or alter the base prior-touch or 0.5 ATR gates.",
+            "Train-only retest diagnostic trades are excluded when a full 48h resolution horizon would cross the Train/OOS split; no OOS candle is used to score these candidates.",
+            "The no-distance-gate retest lane is a Train-only sensitivity diagnostic, not a proposed live entry rule. The strict lane retains the current 0.5 ATR distance gate.",
             "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
             "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
         ],
@@ -499,12 +691,40 @@ def run(days=292, end_ms=1796774400000,
         writer = csv.DictWriter(handle, fieldnames=diagnostic_fields)
         writer.writeheader()
         writer.writerows(diagnostic_rows)
+    os.makedirs(os.path.dirname(retest_csv_path) or ".", exist_ok=True)
+    retest_fields = sorted({
+        key for row in train_retest_candidate_rows for key in row
+    }) or [
+        "symbol", "side", "entry_ms", "entry_utc", "signal_ms", "first_touch_ms",
+        "touch_to_signal_bars", "ob_time_ms", "ob_available_ms", "ob_age_at_signal_bars",
+        "signal_close", "next_open", "atr_15m", "atr_1h", "adx_1h",
+        "pullback_vote", "breakout_vote", "volume_vote", "entry_vote_count",
+        "ob_edge_price", "entry_edge_distance_atr", "entry_edge_signed_distance_atr",
+        "signal_close_edge_distance_atr", "signal_close_edge_signed_distance_atr",
+        "next_open_gap_atr", "ob_width_atr15", "entry_distance_pass",
+        "stop_pct", "fib_tp1_net_rr_1_5x", "candidate_status",
+    ]
+    with open(retest_csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=retest_fields)
+        writer.writeheader()
+        writer.writerows(train_retest_candidate_rows)
+    os.makedirs(os.path.dirname(retest_trades_csv_path) or ".", exist_ok=True)
+    with open(retest_trades_csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=staged_csv_fieldnames(train_retest_trade_rows),
+        )
+        writer.writeheader()
+        writer.writerows(train_retest_trade_rows)
     print(json.dumps({"counts": counts, "rejections": rejects, "gate": gate,
                       "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
                       "train_only_first_touch_on_signal_bar": train_entry_distance_summary(train_same_bar_touch_diagnostics),
                       "train_only_funnel_counts": train_stage_counts,
+                      "train_only_ob_retest_confirmation_counts": train_retest_counts,
+                      "train_only_ob_retest_confirmation_stats": train_retest_stats,
                       "stats_by_cost": stats_by_cost, "report": out, "csv": csv_path,
-                      "diagnostic_csv": diagnostic_csv_path},
+                      "diagnostic_csv": diagnostic_csv_path,
+                      "retest_csv": retest_csv_path,
+                      "retest_trades_csv": retest_trades_csv_path},
                      ensure_ascii=False, indent=2))
 
 
@@ -515,5 +735,8 @@ if __name__ == "__main__":
     parser.add_argument("--out", default="reports/integrated_v5_fib_research.json")
     parser.add_argument("--csv", default="reports/integrated_v5_fib_research.csv")
     parser.add_argument("--diagnostic-csv", default="reports/integrated_v5_train_entry_distance_diagnostics.csv")
+    parser.add_argument("--retest-csv", default="reports/integrated_v5_train_ob_retest_candidates.csv")
+    parser.add_argument("--retest-trades-csv", default="reports/integrated_v5_train_ob_retest_trades.csv")
     args = parser.parse_args()
-    run(args.days, args.end_ms, args.out, args.csv, args.diagnostic_csv)
+    run(args.days, args.end_ms, args.out, args.csv, args.diagnostic_csv,
+        args.retest_csv, args.retest_trades_csv)
