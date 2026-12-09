@@ -1,6 +1,7 @@
 import unittest
 
 from collect_btc_live_tail import _merge_tail
+from research.btc_lab.binance_mark_data import fetch_mark_price_rest_history
 
 
 def candle(ts, source="binance_usdm"):
@@ -18,6 +19,29 @@ def validator(rows, interval):
 
 
 class LiveTailTests(unittest.TestCase):
+    def test_mark_price_rest_parser_keeps_only_closed_valid_rows(self):
+        class Response:
+            def raise_for_status(self):
+                return None
+            def json(self):
+                return [[0, "100", "101", "99", "100.5", "0", 899_999,
+                         "0", 1, "0", "0", "0"]]
+
+        calls = []
+        def fake_get(url, params, timeout):
+            calls.append((url, params, timeout))
+            return Response()
+
+        rows = fetch_mark_price_rest_history(
+            "15m", start_time_ms=0, end_time_ms=899_999,
+            now_ms=2_000_000, request_get=fake_get,
+        )
+        self.assertEqual(len(rows), 1)
+        self.assertEqual(rows[0]["source"], "binance_usdm_mark_price")
+        self.assertEqual(calls[0][0], "https://fapi.binance.com/fapi/v1/markPriceKlines")
+        self.assertEqual(calls[0][1]["symbol"], "BTCUSDT")
+
+
     def test_empty_tail_preserves_archive(self):
         original = [candle(0)]
         self.assertEqual(_merge_tail(original, [], "15m", 900_000, validator), original)
