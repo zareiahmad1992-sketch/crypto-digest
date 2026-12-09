@@ -24,10 +24,11 @@ def _validate_candle_15m(row):
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
         raise ValueError("15m candle requires timestamps and numeric OHLC") from exc
     if (
-        row.get("symbol") not in (None, SYMBOL)
-        or row.get("source") not in (None, "binance_usdm")
-        or row.get("interval") not in (None, "15m")
+        row.get("symbol") != SYMBOL
+        or row.get("source") != "binance_usdm"
+        or row.get("interval") != "15m"
         or open_time < 0
+        or open_time % BAR_15M_MS != 0
         or close_time != open_time + BAR_15M_MS - 1
         or not all(math.isfinite(value) and value > 0 for value in (open_price, high, low, close))
         or high < max(open_price, close, low)
@@ -283,11 +284,25 @@ def authorize_mark_price_entry(
             "trade_entry_authorized": False,
             "order_submitted": False,
         }
+    try:
+        last_history_atr = float(history_1h[-1]["atr14"])
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {
+            **confirmation,
+            "status": "INVALID_STRUCTURE_STOP_INPUT",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
     if (
         not math.isfinite(atr_value)
         or atr_value <= 0
         or not math.isfinite(buffer_value)
         or buffer_value < 0
+        or not math.isfinite(last_history_atr)
+        or last_history_atr <= 0
+        or not math.isclose(atr_value, last_history_atr, rel_tol=1e-9, abs_tol=1e-9)
+        or any(close_time % (60 * 60_000) != 60 * 60_000 - 1 for close_time in history_close_times)
     ):
         return {
             **confirmation,
