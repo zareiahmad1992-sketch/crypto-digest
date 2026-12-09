@@ -120,7 +120,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
             positions, candidate(), allow_entries=False
         )
         archive.assert_called_once()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("فقط هشدار", send.call_args.args[0])
         self.assertEqual(positions, {})
         self.assertEqual(state["counter"], 0)
         self.assertFalse(changed)
@@ -134,7 +135,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
             positions, candidate(), allow_entries=True
         )
         archive.assert_called_once()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("فقط هشدار", send.call_args.args[0])
         self.assertEqual(state["counter"], 0)
         self.assertFalse(changed)
 
