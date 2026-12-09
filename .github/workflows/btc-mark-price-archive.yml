@@ -25,7 +25,7 @@ jobs:
       - name: Upload isolated mark-price archives
         uses: actions/upload-artifact@v4
         with:
-          name: btc-usdm-mark-price-\${{ github.run_id }}
+          name: btc-usdm-mark-price-${{ github.run_id }}
           path: |
             data/btc_usdm_mark_price_history/*.csv
             data/btc_usdm_mark_price_history/*.json
