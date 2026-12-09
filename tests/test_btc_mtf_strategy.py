@@ -6,7 +6,7 @@ from research.btc_lab.mtf_strategy import (
 )
 
 
-def bars(interval, n, trend="up", start=1_700_000_000_000):
+def bars(interval, n, trend="up", start=None):
     step = TIMEFRAME_MS[interval]
     out = []
     for i in range(n):
