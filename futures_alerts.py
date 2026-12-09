@@ -15,7 +15,7 @@ from simple_mtf_strategy import aligned_direction, opposing_order_block, order_b
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
-TELEGRAM_APPROVER_USER_ID = os.getenv("TELEGRAM_APPROVER_USER_ID", "").strip()
+
 MAX_MANUAL_FILL_DRIFT_R = 0.25
 
 DATA_DIR = os.getenv("FUTURES_DATA_DIR", "data")
@@ -550,12 +550,32 @@ def telegram_answer_callback(callback_id: str, message: str, show_alert: bool = 
         return False
 
 
-def _telegram_approver_matches(user_id) -> bool:
-    return bool(TELEGRAM_APPROVER_USER_ID) and str(user_id or "").strip() == TELEGRAM_APPROVER_USER_ID
-
-
 def _telegram_chat_matches(chat_id) -> bool:
-    return str(chat_id or "").strip() == str(CHANNEL_ID).strip()
+    return bool(CHANNEL_ID) and str(chat_id or "").strip() == str(CHANNEL_ID).strip()
+
+
+def _telegram_user_is_channel_admin(user_id) -> bool:
+    """Fail-closed Telegram authorization: only channel owners/admins may act."""
+    if not BOT_TOKEN or not CHANNEL_ID or not user_id:
+        return False
+    try:
+        numeric_user_id = int(user_id)
+        response = SESSION.get(
+            f"https://api.telegram.org/bot{BOT_TOKEN}/getChatMember",
+            params={"chat_id": CHANNEL_ID, "user_id": numeric_user_id},
+            timeout=8,
+        )
+        payload = response.json()
+        if response.status_code != 200 or payload.get("ok") is not True:
+            print(f"[TG-ADMIN-CHECK-ERROR] HTTP={response.status_code} error_code={payload.get('error_code', 'unknown')}")
+            return False
+        member = payload.get("result") or {}
+        return member.get("status") in {"creator", "administrator"}
+    except (TypeError, ValueError):
+        return False
+    except Exception as exc:
+        print(f"[TG-ADMIN-CHECK-EXCEPTION] type={type(exc).__name__}")
+        return False
 
 
 def _expire_pending_approvals(state: dict, now: int = None) -> bool:
@@ -724,7 +744,7 @@ def _approved_fill_position(signal_id: str, pending: dict, positions: dict, stat
 def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
                              entry_allowed: bool, btc_trend: str, now: int = None,
                              btc_trend_4h: str = None) -> bool:
-    """Process owner-only approvals and manual fill reports; never sends exchange orders."""
+    """Process channel-admin approvals and private manual fill reports; never sends exchange orders."""
     if not can_persist or not BOT_TOKEN:
         return False
     now = now_ms() if now is None else int(now)
@@ -763,11 +783,8 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
             chat_id = (message.get("chat") or {}).get("id")
             data = str(callback.get("data") or "")
             action, _, signal_id = data.partition(":")
-            if not TELEGRAM_APPROVER_USER_ID:
-                telegram_answer_callback(callback_id, "تأییدکننده در تنظیمات ربات ثبت نشده است.")
-                continue
-            if not _telegram_approver_matches(actor) or not _telegram_chat_matches(chat_id):
-                telegram_answer_callback(callback_id, "این عملیات فقط برای مالک مجاز است.")
+            if not _telegram_chat_matches(chat_id) or not _telegram_user_is_channel_admin(actor):
+                telegram_answer_callback(callback_id, "این عملیات فقط برای مدیران کانال مجاز است.")
                 continue
             record = pending_rows.get(signal_id)
             if not isinstance(record, dict) or record.get("status") != "pending":
@@ -822,17 +839,12 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
         chat_id = (message.get("chat") or {}).get("id")
         actor = (message.get("from") or {}).get("id")
         command = text_value.split()[0].split("@")[0].lower() if text_value.split() else ""
-        if command == "/myid" and str(chat_id) == str(actor):
-            tg_send(
-                f"شناسه عددی تلگرام شما: <code>{esc(actor)}</code>\nاین عدد را فقط در Secret با نام TELEGRAM_APPROVER_USER_ID ذخیره کن.",
-                chat_id=chat_id,
-            )
-            continue
         if command not in {"/filled", "/entered"}:
             continue
         # Average fill prices are account-sensitive. Accept /filled only in the
         # owner's private chat, never in the public signal room.
-        if not _telegram_approver_matches(actor) or str(chat_id) != str(actor):
+        if str(chat_id) != str(actor) or not _telegram_user_is_channel_admin(actor):
+            tg_send("⛔ ثبت اجرای دستی فقط برای مدیران کانال و در گفت‌وگوی خصوصی مجاز است.", chat_id=chat_id)
             continue
         parts = text_value.split()
         if len(parts) != 3:
@@ -2185,26 +2197,12 @@ def scan_for_entries(
         print("[APPROVAL-BLOCKED] Telegram update polling is not healthy; candidate archived, no approval card sent")
         return changed
 
-    if not TELEGRAM_APPROVER_USER_ID:
-        notices = state.setdefault("approval_setup_notice", {})
+    if not BOT_TOKEN or not CHANNEL_ID:
+        print("[APPROVAL-BLOCKED] BOT_TOKEN/CHANNEL_ID is not configured; watch-only alerts only")
         for setup in display_setups[:slots]:
-            symbol = setup["symbol"]
-            trigger = str(int(setup.get("trigger_time", 0) or 0))
-            if not trigger or notices.get(symbol) == trigger:
-                continue
-            setup_notice = (
-                "تأییدکننده انسانی هنوز تنظیم نشده است؛ این فقط هشدار فرصت بازار است. "
-                "برای فعال‌شدن دکمه تأیید، در گفت‌وگوی خصوصی ربات /myid را بفرست "
-                "و شناسه را در GitHub Secret با نام TELEGRAM_APPROVER_USER_ID ثبت کن."
-            )
-            # Keep market discovery useful without weakening the approval gate:
-            # deliver a watch-only candidate, but never create a pending approval,
-            # simulated position, or exchange order until the owner ID is configured.
-            if tg_send(format_watch_candidate(setup, setup_notice)):
-                notices[symbol] = trigger
-                changed = True
-                print(f"[WATCH-ONLY] {symbol} trigger={trigger}; approval owner is not configured")
-        print("[APPROVAL-BLOCKED] TELEGRAM_APPROVER_USER_ID is not configured; watch-only alerts only")
+            tg_send(format_watch_candidate(
+                setup, "تنظیمات اتصال تلگرام کامل نیست؛ این پیام فقط هشدار رصد بازار است."
+            ))
         return changed
 
     for setup in display_setups[:slots]:
@@ -2268,9 +2266,9 @@ def main():
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
 
-    # Poll the owner DM even when BTC/news/daily-loss gates are closed so /myid,
-    # rejection and status handling remain available. Approval/fill operations
-    # still fail closed unless every entry gate is clear.
+    # Poll Telegram updates even when BTC/news/daily-loss gates are closed so
+    # channel-admin rejection and status handling remain available. Approval/fill
+    # operations still fail closed unless every entry gate is clear.
     entry_allowed = (
         can_persist
         and CAPITAL_USD > 0
