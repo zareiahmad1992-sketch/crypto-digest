@@ -7,6 +7,8 @@ from __future__ import annotations
 
 import math
 
+from research.btc_lab.mark_price_execution_replay import make_structure_plan
+
 BAR_15M_MS = 15 * 60_000
 MARK_SOURCE = "binance_usdm_mark_price"
 SYMBOL = "BTCUSDT"
@@ -181,8 +183,11 @@ def authorize_mark_price_entry(
     side,
     lookback=4,
     max_wait_bars=4,
+    history_1h=None,
+    atr_1h=None,
+    atr_buffer=0.25,
 ):
-    """Return ENTRY_READY only when confirmation and exact Mark Price entry exist.
+    """Return ENTRY_READY only when confirmation, Mark Price and a valid stop exist.
 
     This is a research authorization record, not an exchange order and not a
     substitute for position sizing, account checks, or human risk controls.
@@ -258,8 +263,78 @@ def authorize_mark_price_entry(
             "order_submitted": False,
         }
 
+    if not history_1h or atr_1h is None:
+        return {
+            **confirmation,
+            "status": "MISSING_STRUCTURE_STOP_INPUT",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+    try:
+        history_close_times = [int(row["close_time_ms"]) for row in history_1h]
+        atr_value = float(atr_1h)
+        buffer_value = float(atr_buffer)
+    except (KeyError, TypeError, ValueError, OverflowError):
+        return {
+            **confirmation,
+            "status": "INVALID_STRUCTURE_STOP_INPUT",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+    if (
+        not math.isfinite(atr_value)
+        or atr_value <= 0
+        or not math.isfinite(buffer_value)
+        or buffer_value < 0
+    ):
+        return {
+            **confirmation,
+            "status": "INVALID_STRUCTURE_STOP_INPUT",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+    if any(close_time > int(confirmation["confirmation_close_time_ms"]) for close_time in history_close_times):
+        return {
+            **confirmation,
+            "status": "LOOKAHEAD_STRUCTURE_DATA",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+    if any(
+        current - previous != 60 * 60_000
+        for previous, current in zip(history_close_times, history_close_times[1:])
+    ):
+        return {
+            **confirmation,
+            "status": "STRUCTURE_DATA_GAP",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+
+    risk_plan = make_structure_plan(
+        history_1h,
+        float(match["open"]),
+        side,
+        atr_value,
+        buffer_value,
+    )
+    if risk_plan is None:
+        return {
+            **confirmation,
+            "status": "NO_VALID_STRUCTURE_STOP",
+            "authorization": "BLOCKED",
+            "trade_entry_authorized": False,
+            "order_submitted": False,
+        }
+
     return {
         **confirmation,
+        "risk_plan": risk_plan,
         "status": "ENTRY_READY",
         "authorization": "RESEARCH_ONLY",
         "trade_entry_authorized": True,
