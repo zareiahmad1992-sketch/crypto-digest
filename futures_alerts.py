@@ -1702,30 +1702,56 @@ def format_flip_warning(pos: dict, btc_trend: str, cur_r: float) -> str:
     ])
 
 def format_active_radar(positions: dict, live_prices: dict, btc_trend: str) -> list:
-    te = "🟢 صعودی" if btc_trend == "BULLISH" else ("🔴 نزولی" if btc_trend == "BEARISH" else "⚪️ خنثی")
-    header = ["📡 <b>وضعیت پوزیشن‌های باز</b>", f"روند ۱ساعته بیت‌کوین: {te} | تعداد: {L(len(positions))}", "━━━━━━━━━━━━━━━━━━"]
-    tot = 0.0
+    """Build a compact Persian status report for currently open positions."""
+    trend = (
+        "🟢 صعودی" if btc_trend == "BULLISH"
+        else "🔴 نزولی" if btc_trend == "BEARISH"
+        else "⚪️ خنثی"
+    )
+    total_result = 0.0
     for sym, pos in positions.items():
-        px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
-        cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
-        tot += cur_r
-    messages = []
+        price = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+        total_result += r_of(pos, price) * pos["remaining"] + pos["realized_r"]
+
     items = list(positions.items())
+    messages = []
     chunk_size = 5
-    for i in range(0, len(items), chunk_size):
-        chunk = items[i:i+chunk_size]
-        lines = header.copy()
+    stage_labels = {
+        "OPEN": "در انتظار هدف ۱",
+        "TP1_HIT": "هدف ۱ زده شد",
+        "TP2_HIT": "هدف ۲ زده شد",
+    }
+
+    for offset in range(0, len(items), chunk_size):
+        chunk = items[offset:offset + chunk_size]
+        lines = [
+            "📡 <b>پوزیشن‌های باز</b>",
+            f"روند ۱ساعته بیت‌کوین: {trend}",
+            f"تعداد پوزیشن‌ها: {L(len(items))}",
+            "━━━━━━━━━━━━━━━━━━",
+        ]
         for sym, pos in chunk:
-            px = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
-            cur_r = r_of(pos, px) * pos["remaining"] + pos["realized_r"]
-            stage = {"OPEN": "باز (هنوز به هدف ۱ نرسیده)", "TP1_HIT": "بعد از هدف ۱", "TP2_HIT": "بعد از هدف ۲"}.get(pos["stage"], pos["stage"])
-            lines += [f"{'🟢' if cur_r >= 0 else '🔴'} <b>{disp(sym)}</b> {side_icon(pos['side'])}  🏷 {L(pos['id'])}",
-                      f"ورود <code>{fmt_price(pos['entry'])}</code> | الان <code>{fmt_price(px)}</code> | حد ضرر <code>{fmt_price(pos['sl'])}</code>",
-                      f"{stage} | برآیند: <b>{sr(cur_r)}</b>", ""]
-        if i + chunk_size >= len(items):
-            lines += [f"جمع شناور: <b>{sr(tot)}</b>", "━━━━━━━━━━━━━━━━━━", "🆔 @crypto_digest_ir"]
+            price = float(live_prices.get(sym) or pos.get("last_price") or pos["entry"])
+            result_r = r_of(pos, price) * pos["remaining"] + pos["realized_r"]
+            positive = result_r >= 0
+            side = "لانگ" if pos["side"] == "LONG" else "شورت"
+            stage = stage_labels.get(pos.get("stage"), "در حال مدیریت")
+            lines.extend([
+                f"{'🟢' if positive else '🔴'} <b>{disp(sym)}</b> | {side} | شناسه: {L(pos['id'])}",
+                f"ورود: <code>{fmt_price(pos['entry'])}</code> | قیمت فعلی: <code>{fmt_price(price)}</code>",
+                f"حد ضرر: <code>{fmt_price(pos['sl'])}</code>",
+                f"وضعیت: {stage} | نتیجه: <b>{sr(result_r)}</b>",
+                "",
+            ])
+
+        if offset + chunk_size >= len(items):
+            lines.extend([
+                f"📊 <b>مجموع نتیجه پوزیشن‌ها: {sr(total_result)}</b>",
+                "━━━━━━━━━━━━━━━━━━",
+                "🆔 @crypto_digest_ir",
+            ])
         else:
-            lines.append("━ ادامه در پیام بعدی ━")
+            lines.append("ادامه وضعیت در پیام بعدی")
         messages.append("\n".join(lines))
     return messages
 
