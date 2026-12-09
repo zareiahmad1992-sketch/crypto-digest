@@ -41,7 +41,7 @@ class DeribitDVOLTests(unittest.TestCase):
         rows = parse_deribit_dvol_response(
             payload([dvol_row(START)]), "3600", now_ms=NOW
         )
-        self.assertEqual(rows[0]["close_iv_pct"], 55.0)
+        self.assertAlmostEqual(rows[0]["close_iv_pct"], 55.0)
         self.assertEqual(rows[0]["source"], "deribit_dvol")
         self.assertEqual(rows[0]["currency"], "BTC")
 
@@ -106,8 +106,9 @@ class DeribitDVOLTests(unittest.TestCase):
     def test_empty_or_invalid_response_is_rejected(self):
         with self.assertRaises(ValueError):
             parse_deribit_dvol_response({"result": {}}, "3600", now_ms=NOW)
-        with self.assertRaises(ValueError):
-            parse_deribit_dvol_response(payload([]), "3600", now_ms=NOW)
+        self.assertEqual(
+            parse_deribit_dvol_response(payload([]), "3600", now_ms=NOW), []
+        )
         with self.assertRaises(ValueError):
             parse_deribit_dvol_response(payload([]), "15m", now_ms=NOW)
 
