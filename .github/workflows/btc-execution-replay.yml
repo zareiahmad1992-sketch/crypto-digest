@@ -35,6 +35,7 @@ jobs:
       - name: Collect recent checksum-verified Mark Price candles
         run: python -m research.btc_lab.collect_mark_price --days 90
       - name: Append current-day closed Binance REST candles
+        continue-on-error: true
         run: |
           python collect_btc_live_tail.py \
             --last-price-dir data/btc_usdm_history \
@@ -101,6 +102,17 @@ jobs:
             python -m research.btc_lab.forward_ledger \
               --current reports/btc_forward_observations.json \
               --output reports/btc_forward_observations.json
+          fi
+      - name: Deliver cumulative forward status to Telegram
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          PAPER_TELEGRAM_MODE: "1"
+        run: |
+          if [ -z "$BOT_TOKEN" ] || [ -z "$CHANNEL_ID" ]; then
+            echo "Telegram secrets unavailable; cumulative report remains in the workflow artifact."
+          else
+            python -m research.btc_lab.telegram_paper_report --forward-report reports/btc_forward_observations.json
           fi
       - name: Upload cumulative forward observation ledger
         uses: actions/upload-artifact@v4
