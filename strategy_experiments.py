@@ -169,9 +169,9 @@ def simulate_custom(candidate, rows, fee_rate, stop_atr_mult=1.5,
     close_ms = None
     reason = "TIME_EXIT"
     exit_value = None
-    future = replay_window(rows, candidate["entry_ms"], end_ms)
     hold_hours = fa.MAX_HOLD_HOURS if max_hold_hours is None else float(max_hold_hours)
     end_ms = candidate["entry_ms"] + hold_hours * 3_600_000
+    future = replay_window(rows, candidate["entry_ms"], end_ms)
     for c in future:
         if c["time"] >= end_ms:
             break
