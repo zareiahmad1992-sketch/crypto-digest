@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 
 import futures_alerts
 
@@ -10,6 +11,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertEqual(report["checked"], 0)
         self.assertEqual(report["rejected"], 0)
         self.assertEqual(report["best"], [])
+        self.assertEqual(report["symbol_trends"], [])
 
     def test_accumulates_real_counts_and_top_candidates_until_delivery(self):
         state = {}
@@ -62,6 +64,50 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("ارزهای بررسی‌شده: <b>0</b>", message)
         self.assertIn("چرخه‌های متوقف‌شده", message)
         self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
+
+    def test_each_symbol_is_trend_scanned_when_btc_timeframes_diverge(self):
+        state = {"cooldowns": {}, "last_signal": {}}
+        report = futures_alerts.empty_scan_report()
+        candle_rows = [{"time": 1, "close": 100}] * 80
+        with patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), \
+             patch.object(futures_alerts, "get_klines", return_value=candle_rows), \
+             patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), \
+             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), \
+             patch.object(futures_alerts, "evaluate_setup", return_value=(None, "trend_mismatch")):
+            futures_alerts.scan_for_entries(
+                positions={}, state=state, btc_trend="BULLISH",
+                can_persist=False, diag_counts={}, allow_entries=False,
+                btc_trend_4h="BEARISH", scan_report=report,
+            )
+        self.assertEqual(report["discovered"], 1)
+        self.assertEqual(report["checked"], 1)
+        self.assertEqual(report["symbol_trends"][0]["symbol"], "eth_usdt")
+        self.assertEqual(report["symbol_trends"][0]["trend_4h"], "BULLISH")
+        self.assertEqual(report["symbol_trends"][0]["trend_1h"], "BEARISH")
+        self.assertEqual(report["symbol_trends"][0]["status"], "روندها ناهمسو")
+
+    def test_report_shows_each_symbols_independent_timeframes(self):
+        window = futures_alerts.accumulate_scan_report({}, {
+            **futures_alerts.empty_scan_report(),
+            "discovered": 2, "checked": 2,
+            "symbol_trends": [
+                {"symbol": "eth_usdt", "trend_4h": "BULLISH", "trend_1h": "BEARISH", "status": "روندها ناهمسو"},
+                {"symbol": "sol_usdt", "trend_4h": "BULLISH", "trend_1h": "BULLISH", "status": "فرصت بالقوه"},
+            ],
+        })
+        message = futures_alerts.format_scan_report(window)
+        self.assertIn("ETH/USDT", message)
+        self.assertIn("SOL/USDT", message)
+        self.assertIn("۴ساعته / ۱ساعته", message)
+        self.assertIn("صعودی", message)
+        self.assertIn("نزولی", message)
+
+    def test_long_multi_symbol_report_is_split_for_telegram(self):
+        report = "\n".join(f"• COIN{i}/USDT | 4H: صعودی | 1H: نزولی" for i in range(150))
+        chunks = futures_alerts.split_telegram_report(report)
+        self.assertGreater(len(chunks), 1)
+        self.assertTrue(all(len(chunk) <= 2800 for chunk in chunks))
+        self.assertEqual(sum(len(chunk.splitlines()) for chunk in chunks), 150)
 
     def test_report_says_no_qualified_opportunity_when_none_exists(self):
         message = futures_alerts.format_scan_report(futures_alerts.empty_scan_report())
