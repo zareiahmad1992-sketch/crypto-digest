@@ -42,3 +42,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_order_guards.py' -v
       - name: Run official Binance paper market data collector tests
         run: python -m unittest discover -s tests -p 'test_btc_binance_paper_market_data.py' -v
+      - name: Run end-to-end paper session gate tests
+        run: python -m unittest discover -s tests -p 'test_btc_paper_session.py' -v
