@@ -2294,6 +2294,15 @@ def split_telegram_report(text: str, max_chars: int = 2800) -> list:
     return chunks or [""]
 
 
+def _duration_percentile_ms(samples: list, percentile: float) -> float:
+    """Nearest-rank duration percentile for bounded scan telemetry."""
+    values = sorted(float(value) for value in samples if value is not None)
+    if not values:
+        return 0.0
+    rank = max(1, min(len(values), math.ceil((max(0.0, min(100.0, percentile)) / 100.0) * len(values))))
+    return round(values[rank - 1], 2)
+
+
 def scan_for_entries(
     positions: dict,
     state: dict,
@@ -2307,10 +2316,14 @@ def scan_for_entries(
     btc_trend_4h: str = None,
     scan_report: dict = None,
 ) -> bool:
+    scan_started = time.perf_counter()
     now = now_ms()
     scan_report = scan_report if scan_report is not None else empty_scan_report()
+    universe_started = time.perf_counter()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
+    universe_elapsed_ms = (time.perf_counter() - universe_started) * 1000.0
     scan_report["discovered"] = len(focus_symbols)
+    print(f"[SCAN-TIMING] phase=universe elapsed_ms={universe_elapsed_ms:.2f} discovered={len(focus_symbols)}")
     # Every universe symbol gets an independent 1H/4H trend check every cycle.
     # Open positions and cooldowns suppress entries, never trend visibility.
     cand = list(focus_symbols)
@@ -2404,10 +2417,17 @@ def scan_for_entries(
     fast_slots = initial_capacity["entry_slots"] if entries_allowed_now else 0
     pending_approvals = state.setdefault("pending_approvals", {})
 
+    symbol_durations_ms = []
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        future_to_symbol = {ex.submit(work, sym): sym for sym in cand}
+        future_to_symbol = {}
+        future_started_at = {}
+        for sym in cand:
+            future = ex.submit(work, sym)
+            future_to_symbol[future] = sym
+            future_started_at[future] = time.perf_counter()
         for future in as_completed(future_to_symbol):
             result = future.result()
+            symbol_durations_ms.append((time.perf_counter() - future_started_at[future]) * 1000.0)
             results.append(result)
             sym, setup, reason, kl, trend_row = result
             if kl:
@@ -2441,7 +2461,15 @@ def scan_for_entries(
                     "created_at_ms": now, "expires_at_ms": expiry, "status": "pending",
                     "setup": setup, "approval_notice_sent": False,
                 }
-                if tg_send(format_approval_request(setup, tid), reply_markup=get_approval_keyboard(tid)):
+                dispatch_started = time.perf_counter()
+                delivered = tg_send(format_approval_request(setup, tid), reply_markup=get_approval_keyboard(tid))
+                dispatch_elapsed_ms = (time.perf_counter() - dispatch_started) * 1000.0
+                trigger_age_ms = max(0, now_ms() - trigger_time)
+                print(
+                    f"[ALERT-LATENCY] kind=approval symbol={sym} "
+                    f"trigger_age_ms={trigger_age_ms} dispatch_ms={dispatch_elapsed_ms:.2f} delivered={delivered}"
+                )
+                if delivered:
                     pending_approvals[tid] = record
                     state["counter"] = int(state.get("counter", 0)) + 1
                     state.setdefault("last_signal", {})[sym] = trigger_time
@@ -2464,7 +2492,15 @@ def scan_for_entries(
                     watch_reason = "وضعیت دریافت تأیید تلگرام آماده نیست؛ فقط هشدار رصد."
                 else:
                     watch_reason = "فرصت تازه شناسایی شد؛ ورود فقط پس از دریافت و تأیید درخواست مجاز است."
-                if tg_send(format_watch_candidate(setup, watch_reason)):
+                dispatch_started = time.perf_counter()
+                delivered = tg_send(format_watch_candidate(setup, watch_reason))
+                dispatch_elapsed_ms = (time.perf_counter() - dispatch_started) * 1000.0
+                trigger_age_ms = max(0, now_ms() - trigger_time)
+                print(
+                    f"[ALERT-LATENCY] kind=watch symbol={sym} "
+                    f"trigger_age_ms={trigger_age_ms} dispatch_ms={dispatch_elapsed_ms:.2f} delivered={delivered}"
+                )
+                if delivered:
                     watch_sent[sym] = trigger
                     immediate_delivered += 1
                     setup["_watch_sent"] = True
@@ -2540,9 +2576,21 @@ def scan_for_entries(
     } for item in watch_setups[:3]]
 
     # Retry failed immediate deliveries once before returning from this scan.
+    retry_started = time.perf_counter()
     retry_delivered = send_watch_candidates(
         watch_candidates, state, "فرصت شناسایی شده است؛ ورود فقط با تأیید انسانی مجاز است."
     ) if can_persist else 0
+    retry_elapsed_ms = (time.perf_counter() - retry_started) * 1000.0
+    print(
+        "[SCAN-TIMING] phase=complete "
+        f"elapsed_ms={(time.perf_counter() - scan_started) * 1000.0:.2f} "
+        f"universe_ms={universe_elapsed_ms:.2f} symbols={len(cand)} checked={scan_report.get('checked', 0)} "
+        f"rejected={scan_report.get('rejected', 0)} qualified={scan_report.get('qualified', 0)} "
+        f"symbol_p50_ms={_duration_percentile_ms(symbol_durations_ms, 50):.2f} "
+        f"symbol_p95_ms={_duration_percentile_ms(symbol_durations_ms, 95):.2f} "
+        f"symbol_max_ms={max(symbol_durations_ms, default=0.0):.2f} "
+        f"immediate_alerts={immediate_delivered} retry_alerts={retry_delivered} retry_ms={retry_elapsed_ms:.2f}"
+    )
     changed = immediate_delivered > 0 or retry_delivered > 0
     capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
