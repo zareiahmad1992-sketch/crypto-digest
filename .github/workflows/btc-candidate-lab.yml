@@ -30,3 +30,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_mark_price_data.py' -v
       - name: Test conservative mark-price execution replay
         run: python -m unittest discover -s tests -p 'test_btc_mark_price_execution_replay.py' -v
+      - name: Test closed-candle entry confirmation and Mark Price authorization
+        run: python -m unittest discover -s tests -p 'test_btc_entry_confirmation.py' -v
