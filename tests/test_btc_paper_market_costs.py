@@ -30,6 +30,10 @@ def metadata(**overrides):
 
 
 class PaperMarketCostTests(unittest.TestCase):
+    def test_empty_metadata_is_reported_as_missing(self):
+        with self.assertRaisesRegex(MarketCostDataError, "CONTRACT_METADATA_REQUIRED"):
+            validate_usdm_contract_metadata({}, as_of_ms=2_000)
+
     def test_fresh_verified_contract_metadata_is_normalized(self):
         result = validate_usdm_contract_metadata(metadata(), as_of_ms=2_000)
         self.assertEqual(result["tick_size"], 0.1)
