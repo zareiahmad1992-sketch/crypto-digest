@@ -3484,5 +3484,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T19:35:34.105176+00:00"
+  },
+  {
+    "key": "454dd1f6980a1d15ba5e241273372dd80d2e5f8d704b80d53ec71efe52f88326",
+    "channel": "bitfa",
+    "post_id": "bitfa/26098",
+    "url": "https://t.me/bitfa/26098",
+    "published_text": "کنفرانس خبری کوین وارش، رئیس فدرال رزرو، آغاز شد!  از طریق لینک زیر می‌توانید این کنفرانس را به‌صورت زنده دنبال کنید\n👇🏻\nمشاهده کنفرانس خبری  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:56:13.346708+00:00"
   }
 ]
