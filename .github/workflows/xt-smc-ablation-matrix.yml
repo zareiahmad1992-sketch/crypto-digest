@@ -12,6 +12,9 @@ on:
       - "tests/test_htf1h_smc15m_research.py"
 permissions:
   contents: read
+concurrency:
+  group: xt-smc-ablation-matrix
+  cancel-in-progress: false
 jobs:
   ablation:
     if: github.event_name == 'push' && contains(github.event.head_commit.message, '[run-ablation]')
