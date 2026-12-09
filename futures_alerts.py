@@ -99,7 +99,7 @@ FALLBACK_SYMBOLS = [
     "ena_usdt", "jup_usdt", "strk_usdt",
 ]
 SYMBOLS = FALLBACK_SYMBOLS
-MAX_SCAN_SYMBOLS = max(12, min(50, int(os.getenv("MAX_SCAN_SYMBOLS", "50"))))
+MAX_SCAN_SYMBOLS = max(12, min(500, int(os.getenv("MAX_SCAN_SYMBOLS", "500"))))
 MIN_24H_TURNOVER_USDT = max(0.0, float(os.getenv("MIN_24H_TURNOVER_USDT", "250000")))
 CORRELATION_THRESHOLD = max(0.5, min(0.99, float(os.getenv("CORRELATION_THRESHOLD", "0.82"))))
 CORRELATION_MIN_POINTS = 32

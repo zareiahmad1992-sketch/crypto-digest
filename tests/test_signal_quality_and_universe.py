@@ -68,6 +68,9 @@ class FocusUniverseTests(unittest.TestCase):
             "confluence_score": 95, "gate_reasons": ["volume"],
         }))
 
+    def test_default_scan_universe_cap_is_500_symbols(self):
+        self.assertEqual(fa.MAX_SCAN_SYMBOLS, 500)
+
     def test_dynamic_universe_ranks_active_usdt_perpetuals_by_turnover(self):
         original = fa.http_get_json
         def fake(url, params=None, retries=2, timeout=10):
