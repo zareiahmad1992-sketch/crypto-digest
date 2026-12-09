@@ -1,0 +1,50 @@
+name: Integrated EMA ADX 2-of-3 OB Fibonacci research
+run-name: Integrated fixed-15 EMA ADX two-of-three Fibonacci replay
+on:
+  push:
+    branches: [main]
+    paths:
+      - "integrated_v5_fib_research.py"
+      - "tests/test_integrated_v5_fib_research.py"
+      - ".github/workflows/xt-integrated-fib.yml"
+permissions:
+  contents: read
+concurrency:
+  group: xt-integrated-fib-fixed15-292d
+  cancel-in-progress: false
+jobs:
+  integrated-fib:
+    if: contains(github.event.head_commit.message, '[run-integrated-fib-292d]')
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      DAYS: "292"
+      END_MS: "1796774400000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Compile integrated research modules
+        run: python -m py_compile integrated_v5_fib_research.py staged_signal_research.py htf1h_smc15m_research.py strategy_experiments.py
+      - name: Test integrated two-of-three logic
+        run: python -m unittest discover -s tests -p "test_integrated_v5_fib_research.py"
+      - name: Run integrated 292-day fixed-cohort research
+        run: |
+          python integrated_v5_fib_research.py --days "$DAYS" --end-ms "$END_MS" \
+            --out reports/integrated_v5_fib_research.json \
+            --csv reports/integrated_v5_fib_research.csv
+      - name: Upload integrated Fibonacci research
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: integrated-ema-adx-2of3-ob-fib-${{ github.run_number }}
+          path: |
+            reports/integrated_v5_fib_research.json
+            reports/integrated_v5_fib_research.csv
+          if-no-files-found: error
+          retention-days: 30
