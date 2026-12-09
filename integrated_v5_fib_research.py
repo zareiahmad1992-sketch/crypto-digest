@@ -52,6 +52,15 @@ def study_boundaries(days, end_ms, forward_start_ms=None, forward_only=False):
     return start, split
 
 
+def touch_belongs_to_validation_window(first_touch_ms, study_start_ms, forward_only):
+    """Warm-up touches may form state, but cannot start a frozen forward candidate."""
+    if not forward_only:
+        return True
+    if first_touch_ms is None:
+        return False
+    return int(first_touch_ms) >= int(study_start_ms)
+
+
 def two_of_three_votes(votes, side):
     """Require any two of EMA20 pullback, Donchian breakout and relative volume."""
     keys = ("PULLBACK", "BREAKOUT", "VOLUME")
@@ -490,6 +499,7 @@ def run(days=292, end_ms=1796774400000,
             # this historical OOS window was already examined for the baseline strategy.
             if (not is_train_event
                     and in_study_window(entry_ms, split, end)
+                    and touch_belongs_to_validation_window(first_touch_ms, start, forward_only)
                     and ob_key not in oos_retest_seen_ob_keys
                     and within_first_touch_confirmation_window(first_touch_ms, current["time"], 1)):
                 entry_bar = rows[i + 1]
