@@ -32,14 +32,24 @@ def guarded_paper_fill(book, plan, mark_bar, *, max_entry_deviation_bps, fee_bps
     total=abs(fill-stop)*qty + notional*2.0*(fee+slip)/10000.0 + funding
     if total>budget:
         return {"status":"BLOCKED","reason":"ACTUAL_FILL_RISK_BUDGET_EXCEEDED","estimated_total_risk_usdt":total,"max_total_risk_usdt":budget,"order_submitted":False}
-    position=apply_paper_fill(book,plan,mark_bar,ledger=ledger)
+    if ledger is not None:
+        try:
+            stored=ledger.recover()["positions"].get(plan.get("signal_id"))
+        except Exception:
+            return {"status":"BLOCKED","reason":"PAPER_LEDGER_RECOVERY_FAILED","order_submitted":False}
+        if stored is None or stored.get("status")!="READY_FOR_PAPER" or stored.get("plan")!=plan:
+            return {"status":"BLOCKED","reason":"PERSISTED_PLAN_MISMATCH","order_submitted":False}
+    if plan.get("signal_id") in book:
+        return {"status":"BLOCKED","reason":"DUPLICATE_SIGNAL","order_submitted":False}
+    position=apply_paper_fill({},plan,mark_bar,ledger=None)
     if position.get("status")!="PAPER_OPEN": return position
     position["entry_deviation_bps"]=deviation
     position["estimated_total_risk_at_fill_usdt"]=total
     position["max_total_risk_usdt"]=budget
     position["fill_cost_assumptions"]={"fee_bps_per_side":fee,"slippage_bps_per_side":slip,"funding_reserve_usdt":funding}
-    # Replace the just-recorded position with audited metadata is not allowed;
-    # return an enriched view while the immutable ledger preserves the source fill.
+    if ledger is not None:
+        ledger.record_fill(position)
+    book[plan["signal_id"]]=position
     return position
 
 def recover_paper_session(ledger):
