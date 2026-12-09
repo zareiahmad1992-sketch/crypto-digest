@@ -128,6 +128,7 @@ def simulate_mark_trade(
     target_r,
     fee_bps_per_side=5.0,
     slippage_bps_per_side=2.0,
+    mark_opens=None,
 ):
     """Simulate one entry-to-exit path; unresolved mark gaps make it incomplete."""
     if not mark_bars or not (0 <= entry_index < len(mark_bars)):
@@ -162,7 +163,9 @@ def simulate_mark_trade(
     target = entry + sign * risk * target_r
     horizon_end = int(signal_close_time_ms) + int(horizon_hours) * HOUR_MS
     last_eligible_open = horizon_end - BAR_15M_MS
-    available_opens = [int(bar["open_time_ms"]) for bar in mark_bars]
+    available_opens = mark_opens if mark_opens is not None else [
+        int(bar["open_time_ms"]) for bar in mark_bars
+    ]
     end_index = bisect.bisect_right(available_opens, last_eligible_open) - 1
     if end_index < entry_index:
         return {"status": "NO_HORIZON_MARK"}
@@ -293,7 +296,6 @@ def run_execution_replay(
     last_price_dir,
     mark_price_dir,
     *,
-    neutral_multiple=0.5,
     atr_buffer=0.25,
     fee_bps_per_side=5.0,
     slippage_bps_per_side=2.0,
@@ -314,6 +316,8 @@ def run_execution_replay(
         mark_root / "binance_btcusdt_mark_15m.csv", "15m", allow_gaps=True
     )
     mark_opens = [int(row["open_time_ms"]) for row in mark]
+    closes1 = [int(row["close_time_ms"]) for row in candles1]
+    closes4 = [int(row["close_time_ms"]) for row in candles4]
     mark_gaps = describe_mark_price_gaps(mark, "15m")
 
     data_cutoff_index = int(len(candles15) * 0.80) - 1
@@ -325,12 +329,8 @@ def run_execution_replay(
             origin_time = int(candles15[index15]["close_time_ms"])
             if origin_time + horizon * HOUR_MS > data_cutoff_time:
                 continue
-            i1 = bisect.bisect_right(
-                [int(row["close_time_ms"]) for row in candles1], origin_time
-            ) - 1
-            i4 = bisect.bisect_right(
-                [int(row["close_time_ms"]) for row in candles4], origin_time
-            ) - 1
+            i1 = bisect.bisect_right(closes1, origin_time) - 1
+            i4 = bisect.bisect_right(closes4, origin_time) - 1
             if i1 < 60 or i4 < 60:
                 continue
             origins.append((index15, i1, i4, origin_time))
@@ -417,6 +417,7 @@ def run_execution_replay(
                         target_r=multiple,
                         fee_bps_per_side=fee_bps_per_side,
                         slippage_bps_per_side=slippage_bps_per_side,
+                        mark_opens=mark_opens,
                     )
                     if result["status"] != "CLOSED":
                         if result["status"] == "INCOMPLETE_DATA_GAP":
@@ -467,7 +468,6 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--last-price-dir", default="data/btc_usdm_history")
     parser.add_argument("--mark-price-dir", default="data/btc_usdm_mark_price_history")
-    parser.add_argument("--neutral-multiple", type=float, default=0.5)
     parser.add_argument("--atr-buffer", type=float, default=0.25)
     parser.add_argument("--fee-bps-per-side", type=float, default=5.0)
     parser.add_argument("--slippage-bps-per-side", type=float, default=2.0)
