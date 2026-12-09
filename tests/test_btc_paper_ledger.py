@@ -41,6 +41,7 @@ def closed(**overrides):
         "status": "PAPER_CLOSED",
         "signal_id": SIGNAL_ID,
         "target_r": 1,
+        "trade": {"status": "CLOSED"},
         "order_submitted": False,
     }
     value.update(overrides)
@@ -97,6 +98,7 @@ class PaperLedgerTests(unittest.TestCase):
             "signal_id": SIGNAL_ID,
             "order_submitted": False,
             "reason": "INCOMPLETE_DATA_GAP",
+            "trade": {"status": "INCOMPLETE_DATA_GAP"},
         }
         self.ledger.record_exit(incomplete)
         self.ledger.record_exit(closed())
@@ -104,6 +106,17 @@ class PaperLedgerTests(unittest.TestCase):
             self.ledger.recover()["positions"][SIGNAL_ID]["status"],
             "PAPER_CLOSED",
         )
+
+    def test_fill_must_match_persisted_plan(self):
+        self.ledger.record_plan(plan())
+        with self.assertRaisesRegex(PaperLedgerError, "OPEN_PLAN_MISMATCH:entry_open_time_ms"):
+            self.ledger.record_fill(position(entry_open_time_ms=999))
+
+    def test_closed_event_requires_closed_replay_result(self):
+        self.ledger.record_plan(plan())
+        self.ledger.record_fill(position())
+        with self.assertRaisesRegex(PaperLedgerError, "INVALID_CLOSED_EXIT"):
+            self.ledger.record_exit(closed(trade={"status": "INCOMPLETE_DATA_GAP"}))
 
     def test_last_price_fill_is_rejected(self):
         self.ledger.record_plan(plan())
