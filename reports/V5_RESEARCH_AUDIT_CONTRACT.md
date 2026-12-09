@@ -47,3 +47,21 @@ carry bar_based_equity; OHLC does not reconstruct intrabar path.
 
 Each experiment has a separate workflow run and artifact. Train/OOS remains
 chronological 60/40, with no Holdout access. The executable V5 acceptance gate fails closed: every required cost scenario must independently have >=30 OOS trades, strictly positive net expectancy and PF >=1.20. Missing scenarios, invalid metrics, zero expectancy or any failed cost scenario block selection. Metadata defaults keep strategy_approved and selection_eligible false. No live execution or automation is enabled.
+
+## V4 report adapter
+The additive `v5_report_adapter.py` module accepts a completed V4 JSON report
+and its matching trade rows; it does not fetch market data or rerun the strategy.
+It derives the V5 stable setup identity from:
+- `ob_available_ms`: the timestamp when the fully closed 1H displacement/BOS
+  candle makes the order block knowable;
+- `trigger_ms`: the close timestamp of the 15m BOS signal candle;
+- `entry_ms`: the executable entry candle timestamp.
+
+Delayed and OB-limit execution rows must preserve `ob_available_ms` in the
+trade export so identity remains reconstructible for every entry model.
+
+The OOS acceptance gate is evaluated independently at 1.0x and 1.5x costs.
+Selection eligibility remains false unless that gate passes **and** historical
+funding coverage is complete for every symbol in the frozen cohort. Even when
+selection eligibility is true, strategy approval and live/automated execution
+remain false until a separate explicit approval process.
