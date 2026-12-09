@@ -150,19 +150,18 @@ def _dvol_range_metrics(rows):
         row["absolute_forward_move"] <= row["dvol_expected_move_abs"]
         for row in available
     ) / len(available)
-    ratios = [
-        row["dvol_expected_move_abs"] / row["absolute_forward_move"]
-        for row in available if row["absolute_forward_move"] > 0
-    ]
+    mean_expected_pct = sum(expected_pct) / len(expected_pct)
+    mean_realized_pct = sum(realized_pct) / len(realized_pct)
     return {
         "available_samples": len(available),
         "missing_or_stale_samples": missing,
         "one_sigma_close_coverage": coverage,
-        "mean_expected_move_pct": sum(expected_pct) / len(expected_pct),
-        "mean_abs_realized_move_pct": sum(realized_pct) / len(realized_pct),
+        "mean_expected_move_pct": mean_expected_pct,
+        "mean_abs_realized_move_pct": mean_realized_pct,
         "mean_expected_to_realized_ratio": (
-            sum(ratios) / len(ratios) if ratios else None
+            mean_expected_pct / mean_realized_pct if mean_realized_pct > 0 else None
         ),
+        "ratio_definition": "mean expected move percent / mean absolute realized move percent",
         "interpretation": (
             "Empirical close-to-close band coverage; not a probability guarantee."
         ),
