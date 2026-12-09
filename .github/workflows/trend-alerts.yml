@@ -5,8 +5,7 @@ permissions:
   contents: read
 jobs:
   alerts:
-    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' }}
-    if: ${{ vars.ENABLE_TREND_ALERTS == 'true' }}
+    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' && vars.ENABLE_TREND_ALERTS == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
