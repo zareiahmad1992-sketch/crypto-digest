@@ -1,7 +1,17 @@
 import unittest
-from entry_timing_research import pullback_fill
+from entry_timing_research import COHORT, pullback_fill
+
 
 class EntryTimingTests(unittest.TestCase):
+    def test_entry_timing_uses_exact_official_frozen_15_symbol_cohort(self):
+        self.assertEqual(COHORT, (
+            "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt",
+            "ada_usdt", "ltc_usdt", "doge_usdt", "link_usdt", "avax_usdt",
+            "bch_usdt", "trx_usdt", "dot_usdt", "uni_usdt", "xlm_usdt",
+        ))
+        self.assertEqual(len(COHORT), 15)
+        self.assertEqual(len(set(COHORT)), 15)
+
     def candidate(self):
         return {"symbol":"btc_usdt","side":"LONG","entry":100.0,"entry_ms":0,
                 "sl":98.0,"tp1":102.0,"tp2":104.0,"tp3":106.0}
