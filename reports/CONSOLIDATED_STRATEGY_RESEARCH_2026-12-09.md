@@ -59,7 +59,7 @@ All 12 variants failed both stressed-cost gates because expectancy remained nega
 
 Detailed comparison: [SMC ablation report](SMC_ABLATION_COMPARISON_RUN48268048462.md).
 
-## 4. 180-day walk-forward and exit-policy research — 50 symbols
+## 4. 180-day walk-forward and 90-day exit-policy research — 50 symbols
 
 Source run: [48275648615](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48275648615)
 
