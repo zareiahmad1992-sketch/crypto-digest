@@ -1,0 +1,61 @@
+name: Frozen OB Retest Forward Validation
+run-name: Frozen OB retest forward-only research validation
+on:
+  schedule:
+    - cron: "17 1 * * 1"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: frozen-ob-retest-forward-validation
+  cancel-in-progress: false
+jobs:
+  forward-validation:
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    env:
+      FROZEN_FORWARD_START_MS: "1796774400000"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install research dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Compile frozen research modules
+        run: python -m py_compile integrated_v5_fib_research.py staged_signal_research.py htf1h_smc15m_research.py strategy_experiments.py
+      - name: Run research unit tests
+        run: python -m unittest discover -s tests -p "test_integrated_v5_fib_research.py"
+      - name: Set current UTC evaluation end
+        id: window
+        run: echo "end_ms=$(($(date -u +%s) * 1000))" >> "$GITHUB_OUTPUT"
+      - name: Run frozen forward-only validation (no historical OOS reuse)
+        run: |
+          python integrated_v5_fib_research.py \
+            --forward-start-ms "$FROZEN_FORWARD_START_MS" \
+            --forward-only \
+            --end-ms "${{ steps.window.outputs.end_ms }}" \
+            --out reports/frozen_ob_retest_forward.json \
+            --csv reports/frozen_ob_retest_forward_base_context.csv \
+            --diagnostic-csv reports/frozen_ob_retest_forward_train_diagnostics.csv \
+            --retest-csv reports/frozen_ob_retest_forward_train_candidates.csv \
+            --retest-trades-csv reports/frozen_ob_retest_forward_train_trades.csv \
+            --oos-retest-csv reports/frozen_ob_retest_forward_candidates.csv \
+            --oos-retest-trades-csv reports/frozen_ob_retest_forward_trades.csv
+      - name: Upload forward-only validation artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: frozen-ob-retest-forward-${{ github.run_number }}
+          path: |
+            reports/frozen_ob_retest_forward.json
+            reports/frozen_ob_retest_forward_base_context.csv
+            reports/frozen_ob_retest_forward_train_diagnostics.csv
+            reports/frozen_ob_retest_forward_train_candidates.csv
+            reports/frozen_ob_retest_forward_train_trades.csv
+            reports/frozen_ob_retest_forward_candidates.csv
+            reports/frozen_ob_retest_forward_trades.csv
+          if-no-files-found: error
+          retention-days: 90
