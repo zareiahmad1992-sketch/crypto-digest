@@ -1954,6 +1954,70 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
     ])
 
 
+
+def empty_scan_report() -> dict:
+    """Per-run scan facts; counts are populated only by completed scanner work."""
+    return {"discovered": 0, "checked": 0, "rejected": 0, "qualified": 0,
+            "cooldown": 0, "skipped_reason": "", "best": []}
+
+
+def accumulate_scan_report(state: dict, report: dict) -> dict:
+    """Accumulate real scan results until a periodic Telegram report is delivered."""
+    window = state.setdefault("scan_report_window", {
+        "cycles": 0, "discovered": 0, "checked": 0, "rejected": 0,
+        "qualified": 0, "cooldown": 0, "skipped": {}, "best": [],
+    })
+    window["cycles"] = int(window.get("cycles", 0)) + 1
+    for key in ("discovered", "checked", "rejected", "qualified", "cooldown"):
+        window[key] = int(window.get(key, 0)) + int(report.get(key, 0) or 0)
+    reason = str(report.get("skipped_reason") or "")
+    if reason:
+        skipped = window.setdefault("skipped", {})
+        skipped[reason] = int(skipped.get(reason, 0)) + 1
+    candidates = {x.get("symbol"): x for x in window.get("best", []) if x.get("symbol")}
+    for item in report.get("best", []):
+        if item.get("symbol"):
+            candidates[item["symbol"]] = item
+    window["best"] = sorted(
+        candidates.values(),
+        key=lambda x: (int(x.get("score", 0)), int(x.get("confirmations", 0))),
+        reverse=True,
+    )[:3]
+    return window
+
+
+def format_scan_report(report: dict) -> str:
+    """Compact Persian scan summary; never implies an unperformed scan happened."""
+    lines = [
+        "📊 <b>گزارش دوره‌ای پایش بازار</b>",
+        f"🔎 ارزهای شناسایی‌شده: <b>{int(report.get('discovered', 0))}</b>",
+        f"🧪 ارزهای بررسی‌شده: <b>{int(report.get('checked', 0))}</b>",
+        f"⛔ فرصت‌های ردشده: <b>{int(report.get('rejected', 0))}</b>",
+        f"⭐ فرصت‌های واجد شرایط: <b>{int(report.get('qualified', 0))}</b>",
+    ]
+    if int(report.get("cooldown", 0)):
+        lines.append(f"⏳ در کول‌داون: <b>{int(report.get('cooldown', 0))}</b>")
+    skipped = report.get("skipped") or {}
+    if skipped:
+        reason, count = max(skipped.items(), key=lambda x: x[1])
+        lines.append(f"⏸ چرخه‌های متوقف‌شده: {esc(reason)} ({int(count)})")
+    best = report.get("best") or []
+    if best:
+        lines.append("")
+        lines.append("🏆 <b>بهترین فرصت‌های این بازه:</b>")
+        for item in best[:3]:
+            side = "لانگ" if item.get("side") == "LONG" else "شورت"
+            lines.append(
+                f"• <b>{disp(str(item.get('symbol', '')))}</b> | {side} | "
+                f"امتیاز {int(item.get('score', 0))}/100 | "
+                f"تأییدیه {int(item.get('confirmations', 0))}"
+            )
+    else:
+        lines.append("🏆 بهترین فرصت: در این بازه فرصت واجد شرایطی پیدا نشد.")
+    lines.append("<i>این گزارش آماری است؛ تأیید انسانی برای ورود همچنان الزامی است.</i>")
+    return "\n".join(lines)
+
+
 def scan_for_entries(
     positions: dict,
     state: dict,
@@ -1965,9 +2029,12 @@ def scan_for_entries(
     pause_reason: str = "",
     watch_alerts_enabled: bool = False,
     btc_trend_4h: str = None,
+    scan_report: dict = None,
 ) -> bool:
     now = now_ms()
+    scan_report = scan_report if scan_report is not None else empty_scan_report()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
+    scan_report["discovered"] = len(focus_symbols)
     cand = [sym for sym in focus_symbols if sym not in positions]
     todo = []
     for sym in cand:
@@ -2001,8 +2068,10 @@ def scan_for_entries(
             print(f"[ERROR] scan {sym}: {type(exc).__name__}")
             return sym, None, "no_data", []
 
+    scan_report["cooldown"] = sum(1 for sym in cand if state["cooldowns"].get(sym, 0) > now)
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
         results = list(ex.map(work, todo))
+    scan_report["checked"] = len(results)
 
     setups, market_series = [], {}
     for sym, setup, reason, kl in results:
@@ -2046,6 +2115,13 @@ def scan_for_entries(
     if hidden:
         diag_counts["below_display_threshold"] = hidden
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
+    scan_report["qualified"] = len(display_setups)
+    scan_report["rejected"] = max(0, scan_report["checked"] - len(display_setups))
+    scan_report["best"] = [{
+        "symbol": item["symbol"], "side": item["side"],
+        "score": int(item.get("features", {}).get("confluence_score", 0)),
+        "confirmations": int(item.get("features", {}).get("confirmation_count", 0)),
+    } for item in display_setups[:3]]
 
     changed = False
     capacity = entry_capacity(positions, state.get("pending_approvals"))
@@ -2188,6 +2264,7 @@ def main():
         paused = "سپر اخبار فعال"
 
     diag_counts = {}
+    scan_report = empty_scan_report()
     if CAPITAL_USD <= 0:
         paused = "ACCOUNT_EQUITY_USD تنظیم نشده؛ برای جلوگیری از سایزینگ اشتباه ورود متوقف شد."
 
@@ -2224,8 +2301,10 @@ def main():
             pause_reason=pause_reason,
             watch_alerts_enabled=(daily_locked and not bool(paused)),
             btc_trend_4h=btc_trend_4h,
+            scan_report=scan_report,
         )
     else:
+        scan_report["skipped_reason"] = paused or "شرایط لازم برای اسکن برقرار نبود"
         print("[*] Candidate scan skipped: writable state, positive equity and directional BTC trend are required.")
 
     if paused:
@@ -2236,6 +2315,7 @@ def main():
     pulse_due = last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
     print(f"[*] Radar heartbeat due={pulse_due} now={int(now_ts)} last={int(last_pulse)} interval={PULSE_INTERVAL_SEC}s")
     if pulse_due:
+        report_window = accumulate_scan_report(state, scan_report)
         if daily_locked and not paused:
             paused = f"محدودیت نمایش روزانه فعال ({today_r:+.1f}R): فقط سیگنال‌های دارای حداقل ۷/۹ شاخص تأییدی نمایش داده می‌شوند؛ پایش و آرشیو ادامه دارد."
         if positions:
@@ -2249,12 +2329,18 @@ def main():
             btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
             msgs = [format_flat_radar(btc_p, btc_trend, news_status, diag_counts, paused)]
         
+        if msgs:
+            msgs[0] += "\n\n" + format_scan_report(report_window)
         all_sent = True
         for msg in msgs:
             if not display_status_report(msg):
                 all_sent = False
         print(f"[*] Radar heartbeat send_all_success={all_sent}")
         if all_sent and can_persist:
+            state["scan_report_window"] = {
+                "cycles": 0, "discovered": 0, "checked": 0, "rejected": 0,
+                "qualified": 0, "cooldown": 0, "skipped": {}, "best": [],
+            }
             if write_last_pulse(now_ts):
                 print(f"[*] Radar heartbeat timestamp persisted={int(now_ts)}")
             else:
