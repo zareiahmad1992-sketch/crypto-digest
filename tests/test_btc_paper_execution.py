@@ -31,6 +31,7 @@ def risk(**overrides):
         "status": "SIZED_RESEARCH_ONLY",
         "quantity_btc": 0.01,
         "entry_reference": 100.0,
+        "stop_reference": 99.0,
         "order_submitted": False,
     }
     result.update(overrides)
@@ -70,6 +71,10 @@ class PaperExecutionTests(unittest.TestCase):
     def test_risk_entry_reference_must_match_mark_price_entry(self):
         result = prepare_paper_order(signal(), risk(entry_reference=101))
         self.assertEqual(result["reason"], "RISK_ENTRY_REFERENCE_MISMATCH")
+
+    def test_risk_stop_reference_must_match_structural_stop(self):
+        result = prepare_paper_order(signal(), risk(stop_reference=98.0))
+        self.assertEqual(result["reason"], "RISK_STOP_REFERENCE_MISMATCH")
 
     def test_fill_requires_exact_mark_price_bar(self):
         plan = prepare_paper_order(signal(), risk())
