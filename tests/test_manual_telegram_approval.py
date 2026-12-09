@@ -66,7 +66,7 @@ def make_pending(status="pending", expiry=1_000_000):
 
 
 class ManualApprovalKeyboardTests(unittest.TestCase):
-    def test_approval_keyboard_contains_only_owner_callbacks_not_trade_urls(self):
+    def test_approval_keyboard_contains_admin_callbacks_not_trade_urls(self):
         keyboard = engine.get_approval_keyboard("T1000-1-ETH")
         buttons = keyboard["inline_keyboard"][0]
         self.assertEqual(buttons[0]["callback_data"], "approve:T1000-1-ETH")
@@ -84,22 +84,19 @@ class ManualApprovalKeyboardTests(unittest.TestCase):
         self.assertNotIn("\\n", message)
 
 
-class TelegramOwnerAuthorizationTests(unittest.TestCase):
+class TelegramChannelAdminAuthorizationTests(unittest.TestCase):
     def setUp(self):
         self.token = engine.BOT_TOKEN
         self.channel = engine.CHANNEL_ID
-        self.approver = engine.TELEGRAM_APPROVER_USER_ID
         self.capital = engine.CAPITAL_USD
         engine.BOT_TOKEN = "test-token"
         engine.CAPITAL_USD = 200.0
         engine.CHANNEL_ID = "-10012345"
-        engine.TELEGRAM_APPROVER_USER_ID = "42"
 
     def tearDown(self):
         engine.BOT_TOKEN = self.token
         engine.CHANNEL_ID = self.channel
         engine.CAPITAL_USD = self.capital
-        engine.TELEGRAM_APPROVER_USER_ID = self.approver
 
     def test_unauthorized_user_cannot_approve_or_revalidate(self):
         state = {"telegram_update_offset": 0, "pending_approvals": {"T1000-1-ETH": make_pending()}}
@@ -115,6 +112,7 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback") as answer, \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=False), \
              patch.object(engine, "revalidate_pending_approval") as revalidate:
             changed = engine.process_telegram_updates(
                 state, positions, True, True, "BULLISH", now=1_000
@@ -126,7 +124,7 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         answer.assert_called_once()
         self.assertEqual(state["telegram_update_offset"], 8)
 
-    def test_owner_cannot_approve_from_wrong_chat(self):
+    def test_admin_cannot_approve_from_wrong_chat(self):
         state = {"pending_approvals": {"T1000-1-ETH": make_pending()}}
         update = {
             "update_id": 8,
@@ -139,13 +137,14 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback") as answer, \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=False), \
              patch.object(engine, "revalidate_pending_approval") as revalidate:
             engine.process_telegram_updates(state, {}, True, True, "BULLISH", now=1_000)
         self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
         revalidate.assert_not_called()
         answer.assert_called_once()
 
-    def test_owner_approval_revalidates_candidate_and_does_not_create_position(self):
+    def test_channel_admin_approval_revalidates_candidate_and_does_not_create_position(self):
         pending = make_pending()
         state = {"telegram_update_offset": 0, "pending_approvals": {"T1000-1-ETH": pending}}
         positions = {}
@@ -160,6 +159,7 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback") as answer, \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=True), \
              patch.object(engine, "revalidate_pending_approval", return_value=(make_setup(), None)) as revalidate, \
              patch.object(engine, "tg_send", return_value=True) as send:
             changed = engine.process_telegram_updates(
@@ -190,13 +190,14 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback") as answer, \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=False), \
              patch.object(engine, "revalidate_pending_approval") as revalidate:
             engine.process_telegram_updates(state, {}, True, False, "BULLISH", now=1_000)
         self.assertEqual(pending["status"], "pending")
         revalidate.assert_not_called()
         answer.assert_called_once()
 
-    def test_owner_can_reject_pending_candidate_without_creating_position(self):
+    def test_channel_admin_can_reject_pending_candidate_without_creating_position(self):
         pending = make_pending()
         state = {"pending_approvals": {"T1000-1-ETH": pending}}
         positions = {}
@@ -211,13 +212,13 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback"), \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=True), \
              patch.object(engine, "tg_send", return_value=True):
             engine.process_telegram_updates(state, positions, True, True, "BULLISH", now=1_000)
         self.assertEqual(pending["status"], "rejected")
         self.assertEqual(positions, {})
 
-    def test_myid_command_replies_to_private_chat_without_owner_secret(self):
-        engine.TELEGRAM_APPROVER_USER_ID = ""
+    def test_myid_is_not_an_authorization_or_setup_command(self):
         state = {"telegram_update_offset": 0}
         update = {
             "update_id": 14,
@@ -228,31 +229,28 @@ class TelegramOwnerAuthorizationTests(unittest.TestCase):
             },
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
-             patch.object(engine, "tg_send", return_value=True) as send:
+             patch.object(engine, "tg_send") as send, \
+             patch.object(engine, "_telegram_user_is_channel_admin") as auth:
             engine.process_telegram_updates(state, {}, True, False, "NEUTRAL", now=1_000)
-        send.assert_called_once()
-        self.assertEqual(send.call_args.kwargs["chat_id"], 42)
-        self.assertIn("42", send.call_args.args[0])
+        send.assert_not_called()
+        auth.assert_not_called()
 
 
 class ManualFillTrackingTests(unittest.TestCase):
     def setUp(self):
         self.capital = engine.CAPITAL_USD
-        self.approver = engine.TELEGRAM_APPROVER_USER_ID
         self.token = engine.BOT_TOKEN
         self.channel = engine.CHANNEL_ID
         engine.CAPITAL_USD = 200.0
-        engine.TELEGRAM_APPROVER_USER_ID = "42"
         engine.BOT_TOKEN = "test-token"
         engine.CHANNEL_ID = "-10012345"
 
     def tearDown(self):
         engine.CAPITAL_USD = self.capital
-        engine.TELEGRAM_APPROVER_USER_ID = self.approver
         engine.BOT_TOKEN = self.token
         engine.CHANNEL_ID = self.channel
 
-    def test_valid_owner_reported_fill_creates_monitored_but_unverified_position(self):
+    def test_valid_admin_reported_fill_creates_monitored_but_unverified_position(self):
         pending = make_pending(status="approved", expiry=10_000)
         state = {
             "pending_approvals": {"T1000-1-ETH": pending},
@@ -275,6 +273,7 @@ class ManualFillTrackingTests(unittest.TestCase):
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
              patch.object(engine, "telegram_answer_callback"), \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=True), \
              patch.object(engine, "tg_send", return_value=True) as send, \
              patch.object(engine, "entry_capacity", return_value={"entry_slots": 1}), \
              patch.object(engine, "compute_position_size", return_value=sizing), \
@@ -367,17 +366,14 @@ class TelegramPollingReadinessTests(unittest.TestCase):
     def setUp(self):
         self.token = engine.BOT_TOKEN
         self.channel = engine.CHANNEL_ID
-        self.approver = engine.TELEGRAM_APPROVER_USER_ID
         self.capital = engine.CAPITAL_USD
         engine.BOT_TOKEN = "test-token"
         engine.CHANNEL_ID = "-10012345"
-        engine.TELEGRAM_APPROVER_USER_ID = "42"
         engine.CAPITAL_USD = 200.0
 
     def tearDown(self):
         engine.BOT_TOKEN = self.token
         engine.CHANNEL_ID = self.channel
-        engine.TELEGRAM_APPROVER_USER_ID = self.approver
         engine.CAPITAL_USD = self.capital
 
     def test_failed_update_poll_marks_approval_worker_unready(self):
@@ -398,16 +394,11 @@ class TelegramPollingReadinessTests(unittest.TestCase):
         self.assertTrue(changed)
         self.assertTrue(state["telegram_updates_ready"])
 
-    def test_scanner_sends_watch_only_candidate_when_approver_is_unconfigured(self):
+    def test_scanner_creates_manual_approval_card_without_extra_secret(self):
         state = {
-            "counter": 0,
-            "cooldowns": {},
-            "last_signal": {},
-            "last_watch_alert": {},
-            "pending_approvals": {},
-            "approval_setup_notice": {},
-            "telegram_updates_ready": True,
-            "outbox": [],
+            "counter": 0, "cooldowns": {}, "last_signal": {},
+            "last_watch_alert": {}, "pending_approvals": {},
+            "telegram_updates_ready": True, "outbox": [],
         }
         setup = make_setup()
         with (
@@ -417,20 +408,15 @@ class TelegramPollingReadinessTests(unittest.TestCase):
             patch.object(engine, "closed_only", return_value=[]),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive"),
-            patch.object(engine, "TELEGRAM_APPROVER_USER_ID", ""),
             patch.object(engine, "tg_send", return_value=True) as send,
         ):
             changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
         self.assertTrue(changed)
-        self.assertEqual(state["pending_approvals"], {})
-        self.assertEqual(state["last_signal"], {})
-        self.assertEqual(state["approval_setup_notice"]["eth_usdt"], "900")
-        message = send.call_args.args[0]
-        self.assertIn("فرصت استثنایی بازار", message)
-        self.assertIn("لانگ", message)
-        self.assertIn("حد ضرر تحلیلی", message)
-        self.assertIn("صرفاً برای پایش", message)
-        self.assertIn("TELEGRAM_APPROVER_USER_ID", message)
+        self.assertIn("T1000-1-ETH", state["pending_approvals"])
+        self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
+        self.assertTrue(send.called)
+        self.assertIn("در انتظار تأیید مالک", send.call_args.args[0])
+
 
     def test_scanner_suppresses_approval_card_until_polling_is_healthy(self):
         state = {
@@ -462,17 +448,14 @@ class PrivateFillCommandSecurityTests(unittest.TestCase):
     def setUp(self):
         self.token = engine.BOT_TOKEN
         self.channel = engine.CHANNEL_ID
-        self.approver = engine.TELEGRAM_APPROVER_USER_ID
         engine.BOT_TOKEN = "test-token"
         engine.CHANNEL_ID = "-10012345"
-        engine.TELEGRAM_APPROVER_USER_ID = "42"
 
     def tearDown(self):
         engine.BOT_TOKEN = self.token
         engine.CHANNEL_ID = self.channel
-        engine.TELEGRAM_APPROVER_USER_ID = self.approver
 
-    def test_owner_fill_report_in_signal_channel_is_ignored(self):
+    def test_admin_fill_report_in_signal_channel_is_ignored(self):
         pending = make_pending(status="approved", expiry=10_000)
         pending["approval_notice_sent"] = True  # isolate /filled handling from the earlier approval notice
         state = {
