@@ -147,7 +147,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(state["counter"], 0)
         self.assertTrue(changed)
         self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
-        self.assertNotIn("pending_approvals", state)
+        self.assertEqual(state.get("pending_approvals"), {})
 
     def test_tp1_position_does_not_block_a_new_symbol_approval_request(self):
         positions = {"btc_usdt": self.position("TP1_HIT")}
