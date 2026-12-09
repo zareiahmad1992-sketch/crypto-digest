@@ -44,6 +44,15 @@ class DeribitDVOLTests(unittest.TestCase):
         self.assertAlmostEqual(rows[0]["close_iv_pct"], 55.0)
         self.assertEqual(rows[0]["source"], "deribit_dvol")
         self.assertEqual(rows[0]["currency"], "BTC")
+        self.assertEqual(rows[0]["input_scale"], "fraction")
+
+    def test_production_percent_scale_is_preserved(self):
+        rows = parse_deribit_dvol_response(
+            payload([[START, 37.63, 37.63, 37.34, 37.34]]),
+            "3600", now_ms=NOW,
+        )
+        self.assertAlmostEqual(rows[0]["close_iv_pct"], 37.34)
+        self.assertEqual(rows[0]["input_scale"], "percent")
 
     def test_open_dvol_candle_is_excluded(self):
         rows = parse_deribit_dvol_response(
@@ -60,7 +69,7 @@ class DeribitDVOLTests(unittest.TestCase):
             )
         with self.assertRaises(ValueError):
             parse_deribit_dvol_response(
-                payload([[START, 0.5, 5.0, 0.3, 0.5]]), "3600", now_ms=NOW
+                payload([[START, 0.5, 500.0, 0.3, 0.5]]), "3600", now_ms=NOW
             )
         with self.assertRaises(ValueError):
             parse_deribit_dvol_response(
