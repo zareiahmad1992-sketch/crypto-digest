@@ -2784,5 +2784,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T07:11:16.956661+00:00"
+  },
+  {
+    "key": "28183418afecb3914bf12b660117e1737eab985cd91f42b400158de2d946578a",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3102",
+    "url": "https://t.me/vebinar1404/3102",
+    "published_text": "BTC\nTP  1\nنوش جان",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T07:15:57.763134+00:00"
+  },
+  {
+    "key": "dacb99fce3e5fb9e4ec39f5ed76485006e85a73d3cd13116b8ff1e6e07cd2f74",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3103",
+    "url": "https://t.me/vebinar1404/3103",
+    "published_text": "BTC",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T07:16:00.803073+00:00"
   }
 ]
