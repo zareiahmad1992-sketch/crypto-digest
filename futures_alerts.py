@@ -2013,44 +2013,65 @@ def accumulate_scan_report(state: dict, report: dict) -> dict:
 
 
 def format_scan_report(report: dict) -> str:
-    """Compact Persian scan summary; never implies an unperformed scan happened."""
-    lines = [
-        "📊 <b>گزارش دوره‌ای پایش بازار</b>",
-        f"🔎 ارزهای شناسایی‌شده: <b>{int(report.get('discovered', 0))}</b>",
-        f"🧪 ارزهای بررسی‌شده: <b>{int(report.get('checked', 0))}</b>",
-        f"⛔ فرصت‌های ردشده: <b>{int(report.get('rejected', 0))}</b>",
-        f"⭐ فرصت‌های واجد شرایط: <b>{int(report.get('qualified', 0))}</b>",
+    """Readable Persian radar digest grouped by each symbol's independent 4H trend."""
+    rows = [x for x in (report.get("symbol_trends") or []) if isinstance(x, dict)]
+    labels = {"BULLISH": "صعودی", "BEARISH": "نزولی", "NEUTRAL": "خنثی", "UNKNOWN": "نامشخص"}
+    icons = {"BULLISH": "🟢", "BEARISH": "🔴", "NEUTRAL": "⚪️", "UNKNOWN": "⚫️"}
+    groups = [
+        ("BULLISH", "روند ۴ساعته صعودی"),
+        ("BEARISH", "روند ۴ساعته نزولی"),
+        ("NEUTRAL", "روند ۴ساعته خنثی"),
+        ("UNKNOWN", "داده ناکافی"),
     ]
+    counts = {key: sum(1 for row in rows if row.get("trend_4h") == key) for key, _ in groups}
+    aligned = sum(1 for row in rows if row.get("trend_4h") in {"BULLISH", "BEARISH"} and row.get("trend_4h") == row.get("trend_1h"))
+    mismatch = sum(1 for row in rows if row.get("trend_4h") in {"BULLISH", "BEARISH"} and row.get("trend_1h") in {"BULLISH", "BEARISH"} and row.get("trend_4h") != row.get("trend_1h"))
+    lines = [
+        "🧭 <b>گزارش رصد مستقل ارزها</b>",
+        f"🔎 شناسایی‌شده در چرخه‌ها: <b>{int(report.get('discovered', 0))}</b>  |  🧪 بررسی‌شده: <b>{int(report.get('checked', 0))}</b>",
+        f"⭐ فرصت واجد شرایط: <b>{int(report.get('qualified', 0))}</b>  |  ⛔ فیلترشده: <b>{int(report.get('rejected', 0))}</b>",
+        f"🧩 هم‌جهت ۴H/۱H: <b>{aligned}</b>  |  ↔️ ناهمسو: <b>{mismatch}</b>",
+    ]
+    if int(report.get("cycles", 0)) > 1:
+        lines.append(f"🔁 تعداد چرخه‌های گزارش: <b>{int(report.get('cycles', 0))}</b>")
     if int(report.get("cooldown", 0)):
-        lines.append(f"⏳ در کول‌داون: <b>{int(report.get('cooldown', 0))}</b>")
+        lines.append(f"⏳ موارد در کول‌داون: <b>{int(report.get('cooldown', 0))}</b>")
     skipped = report.get("skipped") or {}
     if skipped:
         reason, count = max(skipped.items(), key=lambda x: x[1])
         lines.append(f"⏸ چرخه‌های متوقف‌شده: {esc(reason)} ({int(count)})")
-    symbol_trends = report.get("symbol_trends") or []
-    if symbol_trends:
-        lines.append("")
-        lines.append("🧭 <b>روند مستقل ارزها | ۴ساعته / ۱ساعته</b>")
-        trend_labels = {"BULLISH": "صعودی", "BEARISH": "نزولی", "NEUTRAL": "خنثی", "UNKNOWN": "نامشخص"}
-        for item in symbol_trends:
-            t4 = trend_labels.get(item.get("trend_4h"), "نامشخص")
-            t1 = trend_labels.get(item.get("trend_1h"), "نامشخص")
+    for trend, heading in groups:
+        members = [row for row in rows if row.get("trend_4h", "UNKNOWN") == trend]
+        if not members:
+            continue
+        lines.extend(["", f"{icons[trend]} <b>{heading} ({len(members)})</b>"])
+        for item in sorted(members, key=lambda x: str(x.get("symbol", ""))):
+            t4_key = item.get("trend_4h", "UNKNOWN")
+            t1_key = item.get("trend_1h", "UNKNOWN")
+            t4 = labels.get(t4_key, "نامشخص")
+            t1 = labels.get(t1_key, "نامشخص")
             status = esc(item.get("status") or "بررسی شد")
-            lines.append(f"• <b>{disp(str(item.get('symbol', '')))}</b> | 4H: {t4} | 1H: {t1} | {status}")
+            agreement = "✅ هم‌جهت" if t4_key == t1_key and t4_key in {"BULLISH", "BEARISH"} else (
+                "⚠️ ناهمسو" if t4_key in {"BULLISH", "BEARISH"} and t1_key in {"BULLISH", "BEARISH"} else "➖ بدون جهت مشترک"
+            )
+            lines.append(
+                f"• <b>{disp(str(item.get('symbol', '')))}</b>  {agreement}\n"
+                f"   ۴H {icons.get(t4_key, '⚫️')} {t4}  |  ۱H {icons.get(t1_key, '⚫️')} {t1}\n"
+                f"   وضعیت: {status}"
+            )
     best = report.get("best") or []
+    lines.extend(["", "🏆 <b>بهترین فرصت‌های این بازه</b>"])
     if best:
-        lines.append("")
-        lines.append("🏆 <b>بهترین فرصت‌های این بازه:</b>")
-        for item in best[:3]:
+        for index, item in enumerate(best[:3], 1):
             side = "لانگ" if item.get("side") == "LONG" else "شورت"
             lines.append(
-                f"• <b>{disp(str(item.get('symbol', '')))}</b> | {side} | "
+                f"{index}) <b>{disp(str(item.get('symbol', '')))}</b> | {side} | "
                 f"امتیاز {int(item.get('score', 0))}/100 | "
                 f"تأییدیه {int(item.get('confirmations', 0))}"
             )
     else:
-        lines.append("🏆 بهترین فرصت: در این بازه فرصت واجد شرایطی پیدا نشد.")
-    lines.append("<i>این گزارش آماری است؛ تأیید انسانی برای ورود همچنان الزامی است.</i>")
+        lines.append("در این بازه فرصت واجد شرایطی پیدا نشد.")
+    lines.extend(["", "<i>این گزارش فقط وضعیت رصد است؛ ورود واقعی همچنان به تأیید انسانی نیاز دارد.</i>", "🆔 @crypto_digest_ir"])
     return "\n".join(lines)
 
 
