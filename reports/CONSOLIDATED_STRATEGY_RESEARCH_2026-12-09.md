@@ -222,6 +222,33 @@ PR [#110](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/110) merge
 
 The workflow is active at `.github/workflows/xt-ob-retest-forward.yml`, scheduled daily at **01:17 UTC (05:17 Armenia time)**, and can also be manually dispatched in GitHub Actions. It uses public XT candles and Funding history, produces research artifacts only, and applies the unchanged acceptance gate to the frozen retest candidate after portfolio/concurrency/correlation caps. Because full 48-hour trade resolution is mandatory, the first run able to score a complete trade is **2026-12-11**. A GitHub Actions Step Summary now displays capped counts, expectancy/PF at both stress levels, Funding coverage and gate status without opening the raw artifact. Passing the gate is not deployment approval; Holdout remains unaccessed and live execution remains off.
 
+## Research-to-acceptance progress — 70%
+
+**As of 2026-12-09.** This is a weighted project-roadmap completion estimate, not a probability of profitability, a validation score, or deployment approval.
+
+| Milestone | Weight | Completed |
+|---|---:|---:|
+| Reproducible research infrastructure, tests and historical replay tooling | 20% | 20% |
+| Fixed 15-symbol XT cohort, fees, funding coverage and corrected cost-stress accounting | 20% | 20% |
+| Candidate discovery, Train diagnostics, frozen hypothesis, forward-only evaluator and daily reporting | 30% | 30% |
+| Untouched forward evidence: at least 30 capped trades and all expectancy/PF/funding gates passed | 20% | 0% |
+| Separate Holdout review and final independent decision | 10% | 0% |
+| **Total roadmap completion** | **100%** | **70%** |
+
+### What the 70% means
+
+- Engineering and research preparation is substantially complete. The daily forward validator is active and its CI is passing.
+- The original integrated baseline remains rejected; it is not being presented as a viable strategy.
+- The Train-derived retest candidate has 11 capped Train trades and 8 capped trades in a previously examined historical OOS sanity window. Neither sample counts toward the required 30 untouched forward trades.
+- The independent forward sample is not yet mature: no complete 48-hour forward outcome set has been reported. The first scheduled runs begin after the freeze and only trades whose complete 48-hour horizon has elapsed may be scored.
+- Therefore, **independent acceptance evidence remains 0/20 weighted points and Holdout/final review remains 0/10**. The candidate is not approved.
+
+The percentages must only increase when the corresponding evidence milestone is actually achieved; code commits, more workflow runs, and unscored signals alone do not count as validation progress.
+
+### Forward-boundary audit correction
+
+PR [#114](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/114) adds an additional isolation rule: pre-freeze candles may warm indicators and causal OB state, but an OB touch before **2026-12-09 00:00 UTC** cannot start a forward candidate. The first-touch timestamp must itself be at or after the registered freeze. Historical Train/OOS behavior is unchanged.
+
 ## Next research priorities
 
 - Audit the cost model and executable assumptions (taker/maker fees, slippage reserve, funding event timing) without changing the historical source data.
