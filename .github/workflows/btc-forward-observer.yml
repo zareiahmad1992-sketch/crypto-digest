@@ -1,0 +1,45 @@
+name: BTC Prospective Forward Observer
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  observe:
+    if: github.ref == 'refs/heads/lab/btc-direction-candidate-sweep'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install isolated research HTTP dependency
+        run: python -m pip install "requests>=2.28.0"
+      - name: Compile frozen observer
+        run: python -m compileall -q research/btc_lab
+      - name: Run forward-policy contract test
+        run: python -m unittest discover -s tests -p 'test_btc_forward_observer.py' -v
+      - name: Collect recent Binance Last Price candles
+        run: python collect_btc_market_data.py --days 90 --skip-dvol
+      - name: Collect recent checksum-verified Mark Price candles
+        run: python -m research.btc_lab.collect_mark_price --days 90
+      - name: Build strictly post-freeze prospective observation ledger
+        run: |
+          python -m research.btc_lab.forward_observer \
+            --last-price-dir data/btc_usdm_history \
+            --mark-price-dir data/btc_usdm_mark_price_history \
+            --output reports/btc_forward_observations.json
+      - name: Upload cumulative forward observation ledger
+        uses: actions/upload-artifact@v4
+        with:
+          name: btc-forward-observations-${{ github.run_id }}
+          path: |
+            reports/btc_forward_observations.json
+            data/btc_usdm_history/*.csv
+            data/btc_usdm_mark_price_history/*.csv
+            data/btc_usdm_mark_price_history/*.json
+          if-no-files-found: error
+          retention-days: 90
