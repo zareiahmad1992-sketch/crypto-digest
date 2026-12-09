@@ -102,15 +102,25 @@ def collect_live_tail(last_price_dir, mark_price_dir, *, now_ms=None, require_af
                 lambda rows, tf: validate_mark_price_sequence(rows, tf, allow_gaps=True),
             )
             tails_by_interval[interval] = (last_tail, mark_tail, last_combined, mark_combined)
-    except requests.HTTPError as exc:
-        if _http_status(exc) != 451:
+    except requests.RequestException as exc:
+        status = _http_status(exc)
+        if status == 451:
+            diagnostics["status"] = "BLOCKED_HTTP_451"
+            diagnostics["rest_restriction"] = {
+                "http_status": 451,
+                "meaning": "Public REST access unavailable from this runner location.",
+                "bypass_attempted": False,
+            }
+        elif isinstance(exc, (requests.ConnectionError, requests.Timeout)):
+            diagnostics["status"] = "REST_UNAVAILABLE_NETWORK"
+            diagnostics["rest_restriction"] = {
+                "http_status": None,
+                "meaning": "Public REST connection was unavailable from the runner.",
+                "error_type": type(exc).__name__,
+                "bypass_attempted": False,
+            }
+        else:
             raise
-        diagnostics["status"] = "BLOCKED_HTTP_451"
-        diagnostics["rest_restriction"] = {
-            "http_status": 451,
-            "meaning": "Public REST access unavailable from this runner location.",
-            "bypass_attempted": False,
-        }
         boundary = int(require_after_ms) if require_after_ms is not None else None
         diagnostics["required_after_boundary_met"] = (
             all(
