@@ -28,10 +28,18 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_forward_observer.py' -v
       - name: Run cumulative ledger tests
         run: python -m unittest discover -s tests -p 'test_btc_forward_ledger.py' -v
+      - name: Run live-tail collector tests
+        run: python -m unittest discover -s tests -p 'test_btc_live_tail.py' -v
       - name: Collect recent Binance Last Price candles
         run: python collect_btc_market_data.py --days 90 --skip-dvol
       - name: Collect recent checksum-verified Mark Price candles
         run: python -m research.btc_lab.collect_mark_price --days 90
+      - name: Append current-day closed Binance REST candles
+        run: |
+          python collect_btc_live_tail.py \
+            --last-price-dir data/btc_usdm_history \
+            --mark-price-dir data/btc_usdm_mark_price_history \
+            --require-after-ms 1796823940000
       - name: Build strictly post-freeze prospective observation ledger
         run: |
           python -m research.btc_lab.forward_observer \
