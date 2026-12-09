@@ -40,3 +40,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_market_costs.py' -v
       - name: Run guarded paper order integration tests
         run: python -m unittest discover -s tests -p 'test_btc_paper_order_guards.py' -v
+      - name: Run official Binance paper market data collector tests
+        run: python -m unittest discover -s tests -p 'test_btc_binance_paper_market_data.py' -v
