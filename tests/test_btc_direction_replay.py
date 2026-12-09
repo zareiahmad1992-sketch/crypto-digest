@@ -112,6 +112,7 @@ class BTCDirectionReplayTests(unittest.TestCase):
         self.assertTrue(metrics["samples"] > 0)
         self.assertIn("always_neutral_baseline_accuracy", metrics)
         self.assertIn("4h_structure_only", metrics["variant_scores"])
+        self.assertIn("past_horizon_momentum", metrics["variant_scores"])
         self.assertIn("trend_4h", metrics["stage_diagnostics"])
         self.assertGreater(metrics["stage_diagnostics"]["trend_4h"]["BULLISH"], 0)
         self.assertTrue(observed)
