@@ -78,28 +78,21 @@ PULSE_INTERVAL_SEC = 300  # Send an operational heartbeat on each 5-minute scan 
 API_RATE_PER_SEC = max(8.0, min(40.0, float(os.getenv("API_RATE_PER_SEC", "40"))))
 WORKERS = 12
 
-# Focus on liquid, established XT USDT perpetuals. Each symbol has its own 4H/1H trend gate.
+# Preferred universe: established, broadly traded USDT perpetuals. These are
+# prioritized over speculative/new listings; remaining slots are filled by turnover.
 CORE_SYMBOLS = [
-    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt",
-    "xrp_usdt", "doge_usdt", "ada_usdt", "link_usdt",
-    "avax_usdt", "ltc_usdt", "bch_usdt", "trx_usdt",
+    "btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt",
+    "ada_usdt", "doge_usdt", "trx_usdt", "ton_usdt", "link_usdt",
+    "avax_usdt", "ltc_usdt", "bch_usdt", "dot_usdt", "uni_usdt",
+    "aave_usdt", "etc_usdt", "xlm_usdt", "hbar_usdt", "atom_usdt",
+    "near_usdt", "apt_usdt", "arb_usdt", "op_usdt", "inj_usdt",
+    "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
-# Dynamic universe: rank currently tradeable USDT-M perpetuals by 24h turnover.
-# The 55-symbol list is only a fallback if XT's public metadata endpoint is unavailable.
-FALLBACK_SYMBOLS = [
-    "btc_usdt", "eth_usdt", "sol_usdt", "bnb_usdt", "xrp_usdt", "doge_usdt",
-    "ada_usdt", "avax_usdt", "sui_usdt", "near_usdt", "apt_usdt", "link_usdt",
-    "arb_usdt", "op_usdt", "sei_usdt", "fet_usdt", "render_usdt", "tao_usdt",
-    "1000pepe_usdt", "wif_usdt", "dot_usdt", "inj_usdt", "tia_usdt", "wld_usdt",
-    "arkm_usdt", "io_usdt", "ondo_usdt", "bome_usdt", "1000bonk_usdt",
-    "1000shib_usdt", "1000floki_usdt", "pendle_usdt", "ltc_usdt", "bch_usdt",
-    "etc_usdt", "fil_usdt", "atom_usdt", "trx_usdt", "xlm_usdt", "hbar_usdt",
-    "kas_usdt", "stx_usdt", "crv_usdt", "aave_usdt", "uni_usdt", "snx_usdt",
-    "gala_usdt", "sand_usdt", "mana_usdt", "chz_usdt", "axs_usdt", "ldo_usdt",
-    "ena_usdt", "jup_usdt", "strk_usdt",
-]
+# Static fallback mirrors the curated core universe when XT metadata is unavailable.
+FALLBACK_SYMBOLS = list(CORE_SYMBOLS)
 SYMBOLS = FALLBACK_SYMBOLS
-MAX_SCAN_SYMBOLS = max(12, min(500, int(os.getenv("MAX_SCAN_SYMBOLS", "500"))))
+# Hard cap at 30: environment configuration may lower the universe, never expand it.
+MAX_SCAN_SYMBOLS = max(1, min(30, int(os.getenv("MAX_SCAN_SYMBOLS", "30"))))
 MIN_24H_TURNOVER_USDT = max(0.0, float(os.getenv("MIN_24H_TURNOVER_USDT", "250000")))
 CORRELATION_THRESHOLD = max(0.5, min(0.99, float(os.getenv("CORRELATION_THRESHOLD", "0.82"))))
 CORRELATION_MIN_POINTS = 32
@@ -253,9 +246,12 @@ def get_liquid_symbols(limit: int = None) -> list:
 
     if ranked:
         ranked.sort(reverse=True)
-        selected = [symbol for _, symbol in ranked[:limit]]
-        if "btc_usdt" not in selected and "btc_usdt" in by_symbol and eligible("btc_usdt", by_symbol["btc_usdt"]):
-            selected = (["btc_usdt"] + selected)[:limit]
+        ranked_symbols = [symbol for _, symbol in ranked]
+        ranked_set = set(ranked_symbols)
+        preferred = [symbol for symbol in CORE_SYMBOLS if symbol in ranked_set]
+        preferred_set = set(preferred)
+        remaining = [symbol for symbol in ranked_symbols if symbol not in preferred_set]
+        selected = (preferred + remaining)[:limit]
         print(
             f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals "
             f"(config={len(config_rows)} source={config_source} tickers={len(ticker_rows)} low_turnover={rejected_low_turnover})"
