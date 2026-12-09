@@ -41,6 +41,12 @@ class TelegramDeliveryTests(unittest.TestCase):
         post.assert_not_called()
         self.assertTrue(any("[TG-STATUS-DISPLAY-ONLY] 📡 open positions" in str(c) for c in output.call_args_list))
 
+    def test_status_report_uses_telegram_only_when_explicitly_enabled(self):
+        with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "1"}), \
+             patch.object(futures_alerts, "tg_send", return_value=True) as send:
+            self.assertTrue(futures_alerts.display_status_report("report"))
+        send.assert_called_once_with("report")
+
     def test_legacy_notifications_are_hidden_and_not_queued_in_display_only_mode(self):
         state = {"outbox": ["stale notification"]}
         with patch.dict("os.environ", {"TELEGRAM_SEND_ENABLED": "0"}), \
