@@ -5,6 +5,8 @@ The gate never sends orders. It returns ENTRY_READY only after a directional
 """
 from __future__ import annotations
 
+import math
+
 BAR_15M_MS = 15 * 60_000
 MARK_SOURCE = "binance_usdm_mark_price"
 SYMBOL = "BTCUSDT"
@@ -20,9 +22,12 @@ def _validate_candle_15m(row):
     except (KeyError, TypeError, ValueError, OverflowError) as exc:
         raise ValueError("15m candle requires timestamps and numeric OHLC") from exc
     if (
-        open_time < 0
+        row.get("symbol") not in (None, SYMBOL)
+        or row.get("source") not in (None, "binance_usdm")
+        or row.get("interval") not in (None, "15m")
+        or open_time < 0
         or close_time != open_time + BAR_15M_MS - 1
-        or min(open_price, high, low, close) <= 0
+        or not all(math.isfinite(value) and value > 0 for value in (open_price, high, low, close))
         or high < max(open_price, close, low)
         or low > min(open_price, close, high)
     ):
@@ -217,7 +222,7 @@ def authorize_mark_price_entry(
             or row.get("source") != MARK_SOURCE
             or row.get("interval") != "15m"
             or close_time != open_time + BAR_15M_MS - 1
-            or min(prices) <= 0
+            or not all(math.isfinite(value) and value > 0 for value in prices)
             or prices[1] < max(prices[0], prices[3], prices[2])
             or prices[2] > min(prices[0], prices[3], prices[1])
         ):
