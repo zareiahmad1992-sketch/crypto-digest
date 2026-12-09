@@ -26,6 +26,7 @@ NEWS_CACHE_FILE = os.path.join(DATA_DIR, "news_calendar_cache.json")
 HISTORY_FILE = os.path.join(DATA_DIR, "trade_history.json")
 SIGNAL_ARCHIVE_FILE = os.path.join(DATA_DIR, "signal_archive.jsonl")
 STATE_FILE = os.path.join(DATA_DIR, "futures_state.json")
+CANDLE_CACHE_FILE = os.path.join(DATA_DIR, "candle_cache.json")
 
 CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", os.getenv("CAPITAL_USD", "0")))
 RISK_PERCENT = 0.01
@@ -75,7 +76,7 @@ BE_OFFSET = 0.0015
 
 PULSE_INTERVAL_SEC = 300  # Send an operational heartbeat on each 5-minute scan cycle.
 API_RATE_PER_SEC = 8.0
-WORKERS = 4
+WORKERS = 12
 
 # Focus on liquid, established XT USDT perpetuals. Each symbol has its own 4H/1H trend gate.
 CORE_SYMBOLS = [
@@ -98,7 +99,7 @@ FALLBACK_SYMBOLS = [
     "ena_usdt", "jup_usdt", "strk_usdt",
 ]
 SYMBOLS = FALLBACK_SYMBOLS
-MAX_SCAN_SYMBOLS = max(12, min(100, int(os.getenv("MAX_SCAN_SYMBOLS", "50"))))
+MAX_SCAN_SYMBOLS = max(12, min(500, int(os.getenv("MAX_SCAN_SYMBOLS", "500"))))
 MIN_24H_TURNOVER_USDT = max(0.0, float(os.getenv("MIN_24H_TURNOVER_USDT", "250000")))
 CORRELATION_THRESHOLD = max(0.5, min(0.99, float(os.getenv("CORRELATION_THRESHOLD", "0.82"))))
 CORRELATION_MIN_POINTS = 32
@@ -351,6 +352,47 @@ class RateLimiter:
             time.sleep(d)
 
 RATE = RateLimiter(API_RATE_PER_SEC)
+
+# Persist short-lived candle snapshots between 5-minute GitHub Actions runs.
+# Closed-candle filtering still happens after retrieval.
+CANDLE_CACHE_TTL_SEC = max(60, min(300, int(os.getenv("CANDLE_CACHE_TTL_SEC", "240"))))
+_CANDLE_CACHE_LOCK = threading.RLock()
+_CANDLE_CACHE = None
+_CANDLE_CACHE_DIRTY = False
+
+def _load_candle_cache():
+    global _CANDLE_CACHE
+    with _CANDLE_CACHE_LOCK:
+        if _CANDLE_CACHE is not None:
+            return _CANDLE_CACHE
+        try:
+            with open(CANDLE_CACHE_FILE, "r", encoding="utf-8") as f:
+                payload = json.load(f)
+            _CANDLE_CACHE = payload if isinstance(payload, dict) else {}
+        except (OSError, ValueError, TypeError):
+            _CANDLE_CACHE = {}
+        return _CANDLE_CACHE
+
+def save_candle_cache():
+    global _CANDLE_CACHE_DIRTY
+    with _CANDLE_CACHE_LOCK:
+        cache = _load_candle_cache()
+        if not _CANDLE_CACHE_DIRTY:
+            return True
+        try:
+            os.makedirs(os.path.dirname(CANDLE_CACHE_FILE) or ".", exist_ok=True)
+            tmp = CANDLE_CACHE_FILE + ".tmp"
+            with open(tmp, "w", encoding="utf-8") as f:
+                json.dump(cache, f, ensure_ascii=False, separators=(",", ":"))
+                f.flush()
+                os.fsync(f.fileno())
+            os.replace(tmp, CANDLE_CACHE_FILE)
+            _CANDLE_CACHE_DIRTY = False
+            print(f"[*] Candle cache persisted entries={len(cache)}")
+            return True
+        except Exception as exc:
+            print(f"[WARN] candle cache persistence failed: {type(exc).__name__}")
+            return False
 
 def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int = 10):
     for attempt in range(retries + 1):
@@ -1162,6 +1204,21 @@ def radar_heartbeat_due(last_pulse: float, now_ts: float, event_name: str = None
 
 
 def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
+    global _CANDLE_CACHE_DIRTY
+    cache_key = f"{sym.lower()}:{interval}:{int(limit)}"
+    now_sec = time.time()
+    with _CANDLE_CACHE_LOCK:
+        cache = _load_candle_cache()
+        cached = cache.get(cache_key)
+        if isinstance(cached, dict):
+            try:
+                age = now_sec - float(cached.get("ts", 0))
+                rows = cached.get("rows")
+                if 0 <= age <= CANDLE_CACHE_TTL_SEC and isinstance(rows, list):
+                    return rows
+            except (TypeError, ValueError):
+                pass
+
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/kline",
                         {"symbol": sym.lower(), "interval": interval, "limit": limit})
     out = []
@@ -1176,8 +1233,13 @@ def get_klines(sym: str, interval: str = "15m", limit: int = 100) -> list:
                             "volume": float(k.get("v", 0.0) or 0.0)})
             out.sort(key=lambda x: x["time"])
     except Exception as e:
-        print(f"[ERR] get_klines {sym} {interval}: {e}")
+        print(f"[ERR] get_klines {sym} {interval}: {type(e).__name__}")
         return []
+    if out:
+        with _CANDLE_CACHE_LOCK:
+            cache = _load_candle_cache()
+            cache[cache_key] = {"ts": now_sec, "rows": out}
+            _CANDLE_CACHE_DIRTY = True
     return out
 
 def closed_only(kl: list, interval: str, now: int = None) -> list:
@@ -2093,13 +2155,9 @@ def scan_for_entries(
 
     def work(sym):
         try:
-            # Preserve the established entry-data request order for eligible symbols;
-            # open/cooldown symbols need only the independent 1H/4H trend requests.
+            # Fetch higher timeframes first. Only aligned symbols need lower-timeframe entry data.
             is_open = sym in positions
             is_cooldown = sym in cooldown_symbols
-            if not is_open and not is_cooldown:
-                kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
-                kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             kl1h = closed_only(get_klines(sym, "1h", 80), "1h", now)
             kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
             symbol_1h = trend_from_closed_1h(kl1h)
@@ -2115,8 +2173,13 @@ def scan_for_entries(
             if unknown_trend:
                 trend_row["status"] = "داده ناکافی"
             symbol_direction = aligned_direction(symbol_4h, symbol_1h)
+            if not symbol_direction:
+                trend_row["status"] = "روندها ناهمسو"
+                return sym, None, "trend_mismatch", [], trend_row
+            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+            kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
-            ob = opposing_order_block(kl30, side) if symbol_direction and len(kl30) >= 40 else None
+            ob = opposing_order_block(kl30, side) if len(kl30) >= 40 else None
             mtf_context = {
                 "btc_4h": btc_trend_4h, "btc_1h": btc_trend,
                 "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
@@ -2417,6 +2480,7 @@ def main():
             print("[WARN] Radar heartbeat delivered but timestamp not persisted because state storage is unavailable.")
 
     if can_persist:
+        save_candle_cache()
         save_positions(positions)
         save_state(state)
     print("[+] run completed.")
