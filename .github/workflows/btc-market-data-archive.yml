@@ -8,7 +8,7 @@ on:
       days:
         description: "Historical lookback days (1-3650)"
         required: false
-        default: "370"
+        default: "1095"
   schedule:
     - cron: "17 0 * * *"
 
@@ -27,7 +27,7 @@ jobs:
       - name: Install HTTP dependency
         run: python -m pip install "requests>=2.28.0"
       - name: Collect checksum-verified closed BTCUSDT USD-M candles
-        run: python collect_btc_market_data.py --days "${{ inputs.days || '370' }}"
+        run: python collect_btc_market_data.py --days "${{ inputs.days || '1095' }}"
       - name: Replay BTC direction with neutral band 0.25 ATR
         run: python btc_direction_replay.py --neutral-atr-multiple 0.25 --output reports/btc_direction_replay_atr_0.25.json
       - name: Replay BTC direction with neutral band 0.50 ATR
