@@ -4,6 +4,7 @@ from research.btc_lab.paper_market_costs import (
     MarketCostDataError,
     estimate_funding_cost,
     validate_usdm_contract_metadata,
+    validate_paper_order_constraints,
 )
 
 
@@ -23,6 +24,7 @@ def metadata(**overrides):
              "minQty": "0.001", "maxQty": "1000"},
             {"filterType": "MARKET_LOT_SIZE", "stepSize": "0.001",
              "minQty": "0.001", "maxQty": "500"},
+            {"filterType": "MIN_NOTIONAL", "notional": "100"},
         ],
     }
     value.update(overrides)
@@ -40,6 +42,25 @@ class PaperMarketCostTests(unittest.TestCase):
         self.assertEqual(result["step_size"], 0.001)
         self.assertEqual(result["metadata_age_ms"], 1_000)
         self.assertFalse(result["order_submitted"])
+
+    def test_order_must_obey_tick_lot_and_min_notional_filters(self):
+        contract = validate_usdm_contract_metadata(metadata(), as_of_ms=2_000)
+        valid = validate_paper_order_constraints(
+            contract, entry_price=100000, stop_price=99000, quantity_btc=0.01,
+        )
+        self.assertEqual(valid["notional_usdt"], 1000)
+        with self.assertRaisesRegex(MarketCostDataError, "ENTRY_PRICE_NOT_ON_TICK"):
+            validate_paper_order_constraints(
+                contract, entry_price=100000.05, stop_price=99000, quantity_btc=0.01,
+            )
+        with self.assertRaisesRegex(MarketCostDataError, "QUANTITY_NOT_ON_MARKET_STEP"):
+            validate_paper_order_constraints(
+                contract, entry_price=100000, stop_price=99000, quantity_btc=0.0105,
+            )
+        with self.assertRaisesRegex(MarketCostDataError, "ORDER_BELOW_MIN_NOTIONAL"):
+            validate_paper_order_constraints(
+                contract, entry_price=100000, stop_price=99000, quantity_btc=0.001,
+            )
 
     def test_missing_unverified_stale_or_wrong_contract_blocks(self):
         cases = [
@@ -67,6 +88,7 @@ class PaperMarketCostTests(unittest.TestCase):
              "minQty": "0.001", "maxQty": "100"},
             {"filterType": "MARKET_LOT_SIZE", "stepSize": "0.001",
              "minQty": "0.001", "maxQty": "100"},
+            {"filterType": "MIN_NOTIONAL", "notional": "100"},
         ])
         with self.assertRaisesRegex(MarketCostDataError, "INCONSISTENT_CONTRACT_FILTER_RANGE"):
             validate_usdm_contract_metadata(bad, as_of_ms=2_000)
