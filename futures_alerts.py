@@ -9,7 +9,7 @@ import math
 import html
 import threading
 import requests
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
 
@@ -99,7 +99,7 @@ FALLBACK_SYMBOLS = [
     "ena_usdt", "jup_usdt", "strk_usdt",
 ]
 SYMBOLS = FALLBACK_SYMBOLS
-MAX_SCAN_SYMBOLS = max(12, min(500, int(os.getenv("MAX_SCAN_SYMBOLS", "500"))))
+MAX_SCAN_SYMBOLS = max(12, min(50, int(os.getenv("MAX_SCAN_SYMBOLS", "50"))))
 MIN_24H_TURNOVER_USDT = max(0.0, float(os.getenv("MIN_24H_TURNOVER_USDT", "250000")))
 CORRELATION_THRESHOLD = max(0.5, min(0.99, float(os.getenv("CORRELATION_THRESHOLD", "0.82"))))
 CORRELATION_MIN_POINTS = 32
@@ -1319,6 +1319,27 @@ def closed_only(kl: list, interval: str, now: int = None) -> list:
     iv = INTERVAL_MS[interval]
     return [k for k in kl if k["time"] + iv <= now]
 
+def validate_closed_candles(kl: list, interval: str, now: int = None,
+                            max_latest_age_intervals: float = 2.0) -> tuple:
+    """Reject stale, duplicate, unordered, or materially gapped closed-candle snapshots."""
+    now = now or now_ms()
+    iv = INTERVAL_MS[interval]
+    if not isinstance(kl, list) or len(kl) < 2:
+        return False, "no_data"
+    times = [int(row.get("time", 0) or 0) for row in kl]
+    if any(t <= 0 for t in times) or times != sorted(set(times)):
+        return False, "candle_order"
+    if any(int(row["time"]) + iv > now for row in kl):
+        return False, "incomplete_candle"
+    latest_close = times[-1] + iv
+    if now - latest_close > iv * max_latest_age_intervals:
+        return False, "stale_data"
+    # The last two completed candles must be adjacent; older history may contain
+    # exchange maintenance gaps without making the current trigger unsafe.
+    if len(times) >= 2 and times[-1] - times[-2] > iv * 1.5:
+        return False, "candle_gap"
+    return True, "ok"
+
 def get_live_price(sym: str) -> float:
     res = http_get_json(f"{XT_API_BASE}/future/market/v1/public/q/ticker", {"symbol": sym.lower()}, retries=1, timeout=8)
     try:
@@ -2090,12 +2111,12 @@ def is_exceptional_candidate(setup: dict) -> bool:
 
 
 def format_watch_candidate(setup: dict, pause_reason: str) -> str:
-    """Format an explicitly non-executable research/watch-only Telegram alert."""
+    """Format a non-executable discovery alert; human approval is always required."""
     features = setup.get("features", {})
     side = "لانگ" if str(setup.get("side", "")).upper() == "LONG" else "شورت"
     return "\n".join([
-        "⭐️ <b>فرصت استثنایی بازار — فقط هشدار و رصد</b>",
-        "⛔ <b>ورود جدید متوقف است؛ این پیام سفارش یا معاملهٔ فعال نیست.</b>",
+        "🔔 <b>فرصت معاملاتی شناسایی شد — هشدار رصد</b>",
+        "⏳ <b>هنوز هیچ ورودی انجام نشده است؛ ورود فقط پس از تأیید انسانی مجاز است.</b>",
         f"🪙 <b>{disp(str(setup.get('symbol', 'UNKNOWN')))}</b> | جهت: {side}",
         "━━━━━━━━━━━━━━━━━━",
         f"📍 ورود مرجع: <code>{fmt_price(setup['entry'])}</code>",
@@ -2108,6 +2129,24 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
         "🆔 @crypto_digest_ir",
     ])
 
+
+
+def send_watch_candidates(candidates: list, state: dict, pause_reason: str) -> int:
+    """Retry delivery for qualified watch candidates; never creates entry intent."""
+    sent = state.setdefault("last_watch_alert", {})
+    delivered = 0
+    for setup in candidates:
+        symbol = str(setup.get("symbol") or "").lower()
+        trigger = str(int(setup.get("trigger_time", 0) or 0))
+        if not symbol or not trigger or sent.get(symbol) == trigger:
+            continue
+        if tg_send(format_watch_candidate(setup, pause_reason)):
+            sent[symbol] = trigger
+            delivered += 1
+            print(f"[WATCH-ONLY] {symbol} trigger={trigger} delivered=True")
+        else:
+            print(f"[WARN] watch-only alert for {symbol} not delivered; retry next scan")
+    return delivered
 
 
 def empty_scan_report() -> dict:
@@ -2147,44 +2186,57 @@ def accumulate_scan_report(state: dict, report: dict) -> dict:
 
 
 def format_scan_report(report: dict) -> str:
-    """Compact Persian scan summary; never implies an unperformed scan happened."""
-    lines = [
-        "📊 <b>گزارش دوره‌ای پایش بازار</b>",
-        f"🔎 ارزهای شناسایی‌شده: <b>{int(report.get('discovered', 0))}</b>",
-        f"🧪 ارزهای بررسی‌شده: <b>{int(report.get('checked', 0))}</b>",
-        f"⛔ فرصت‌های ردشده: <b>{int(report.get('rejected', 0))}</b>",
-        f"⭐ فرصت‌های واجد شرایط: <b>{int(report.get('qualified', 0))}</b>",
+    """Readable Persian radar digest grouped by each symbol's independent 4H trend."""
+    rows = [x for x in (report.get("symbol_trends") or []) if isinstance(x, dict)]
+    labels = {"BULLISH": "صعودی", "BEARISH": "نزولی", "NEUTRAL": "خنثی", "UNKNOWN": "نامشخص"}
+    icons = {"BULLISH": "🟢", "BEARISH": "🔴", "NEUTRAL": "⚪️", "UNKNOWN": "⚫️"}
+    groups = [
+        ("BULLISH", "روند ۴ساعته صعودی"),
+        ("BEARISH", "روند ۴ساعته نزولی"),
+        ("NEUTRAL", "روند ۴ساعته خنثی"),
+        ("UNKNOWN", "داده ناکافی"),
     ]
+    aligned = sum(1 for row in rows if row.get("trend_4h") in {"BULLISH", "BEARISH"} and row.get("trend_4h") == row.get("trend_1h"))
+    mismatch = sum(1 for row in rows if row.get("trend_4h") in {"BULLISH", "BEARISH"} and row.get("trend_1h") in {"BULLISH", "BEARISH"} and row.get("trend_4h") != row.get("trend_1h"))
+    lines = [
+        "🧭 <b>گزارش رصد مستقل ارزها</b>",
+        f"🔎 شناسایی‌شده: <b>{int(report.get('discovered', 0))}</b> | 🧪 بررسی‌شده: <b>{int(report.get('checked', 0))}</b>",
+        f"⭐ فرصت واجد شرایط: <b>{int(report.get('qualified', 0))}</b> | ⛔ فیلترشده: <b>{int(report.get('rejected', 0))}</b>",
+        f"🧩 هم‌جهت ۴H/۱H: <b>{aligned}</b> | ↔️ ناهمسو: <b>{mismatch}</b>",
+    ]
+    if int(report.get("cycles", 0)) > 1:
+        lines.append(f"🔁 چرخه‌های تجمیع‌شده: <b>{int(report.get('cycles', 0))}</b>")
     if int(report.get("cooldown", 0)):
-        lines.append(f"⏳ در کول‌داون: <b>{int(report.get('cooldown', 0))}</b>")
+        lines.append(f"⏳ کول‌داون: <b>{int(report.get('cooldown', 0))}</b>")
     skipped = report.get("skipped") or {}
     if skipped:
         reason, count = max(skipped.items(), key=lambda x: x[1])
         lines.append(f"⏸ چرخه‌های متوقف‌شده: {esc(reason)} ({int(count)})")
-    symbol_trends = report.get("symbol_trends") or []
-    if symbol_trends:
-        lines.append("")
-        lines.append("🧭 <b>روند مستقل ارزها | ۴ساعته / ۱ساعته</b>")
-        trend_labels = {"BULLISH": "صعودی", "BEARISH": "نزولی", "NEUTRAL": "خنثی", "UNKNOWN": "نامشخص"}
-        for item in symbol_trends:
-            t4 = trend_labels.get(item.get("trend_4h"), "نامشخص")
-            t1 = trend_labels.get(item.get("trend_1h"), "نامشخص")
-            status = esc(item.get("status") or "بررسی شد")
-            lines.append(f"• <b>{disp(str(item.get('symbol', '')))}</b> | 4H: {t4} | 1H: {t1} | {status}")
-    best = report.get("best") or []
-    if best:
-        lines.append("")
-        lines.append("🏆 <b>بهترین فرصت‌های این بازه:</b>")
-        for item in best[:3]:
-            side = "لانگ" if item.get("side") == "LONG" else "شورت"
-            lines.append(
-                f"• <b>{disp(str(item.get('symbol', '')))}</b> | {side} | "
-                f"امتیاز {int(item.get('score', 0))}/100 | "
-                f"تأییدیه {int(item.get('confirmations', 0))}"
+    for trend, heading in groups:
+        members = [row for row in rows if row.get("trend_4h", "UNKNOWN") == trend]
+        if not members:
+            continue
+        lines.extend(["", f"{icons[trend]} <b>{heading} ({len(members)})</b>"])
+        for item in sorted(members, key=lambda x: str(x.get("symbol", ""))):
+            t4_key, t1_key = item.get("trend_4h", "UNKNOWN"), item.get("trend_1h", "UNKNOWN")
+            agreement = "✅ هم‌جهت" if t4_key == t1_key and t4_key in {"BULLISH", "BEARISH"} else (
+                "⚠️ ناهمسو" if t4_key in {"BULLISH", "BEARISH"} and t1_key in {"BULLISH", "BEARISH"} else "➖ بدون جهت مشترک"
             )
+            lines.append(
+                f"• <b>{disp(str(item.get('symbol', '')))}</b>  {agreement}\n"
+                f"   ۴H {icons.get(t4_key, '⚫️')} {labels.get(t4_key, 'نامشخص')} | "
+                f"۱H {icons.get(t1_key, '⚫️')} {labels.get(t1_key, 'نامشخص')}\n"
+                f"   وضعیت: {esc(item.get('status') or 'بررسی شد')}"
+            )
+    best = report.get("best") or []
+    lines.extend(["", "🏆 <b>بهترین فرصت‌های این بازه</b>"])
+    if best:
+        for index, item in enumerate(best[:3], 1):
+            side = "لانگ" if item.get("side") == "LONG" else "شورت"
+            lines.append(f"{index}) <b>{disp(str(item.get('symbol', '')))}</b> | {side} | امتیاز {int(item.get('score', 0))}/100 | تأییدیه {int(item.get('confirmations', 0))}")
     else:
-        lines.append("🏆 بهترین فرصت: در این بازه فرصت واجد شرایطی پیدا نشد.")
-    lines.append("<i>این گزارش آماری است؛ تأیید انسانی برای ورود همچنان الزامی است.</i>")
+        lines.append("در این بازه فرصت واجد شرایطی پیدا نشد.")
+    lines.extend(["", "<i>این گزارش فقط وضعیت رصد است؛ ورود واقعی همچنان به تأیید انسانی نیاز دارد.</i>", "🆔 @crypto_digest_ir"])
     return "\n".join(lines)
 
 
@@ -2232,6 +2284,14 @@ def scan_for_entries(
             is_cooldown = sym in cooldown_symbols
             kl1h = closed_only(get_klines(sym, "1h", 80), "1h", now)
             kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
+            valid_1h, reason_1h = validate_closed_candles(kl1h, "1h", now)
+            valid_4h, reason_4h = validate_closed_candles(kl4h, "4h", now)
+            if not valid_1h or not valid_4h:
+                reason = reason_1h if not valid_1h else reason_4h
+                return sym, None, reason, [], {
+                    "symbol": sym, "trend_1h": "UNKNOWN", "trend_4h": "UNKNOWN",
+                    "status": "داده نامعتبر/قدیمی",
+                }
             symbol_1h = trend_from_closed_1h(kl1h)
             symbol_4h = trend_from_closed_1h(kl4h)
             trend_row = {"symbol": sym, "trend_1h": symbol_1h, "trend_4h": symbol_4h, "status": "در حال بررسی"}
@@ -2251,6 +2311,12 @@ def scan_for_entries(
                 return sym, None, "trend_mismatch", [], trend_row
             kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
             kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
+            valid_15m, reason_15m = validate_closed_candles(kl, "15m", now)
+            valid_30m, reason_30m = validate_closed_candles(kl30, "30m", now)
+            if not valid_15m or not valid_30m:
+                reason = reason_15m if not valid_15m else reason_30m
+                trend_row["status"] = "داده نامعتبر/قدیمی"
+                return sym, None, reason, [], trend_row
             side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
             ob = opposing_order_block(kl30, side) if len(kl30) >= 40 else None
             mtf_context = {
@@ -2260,7 +2326,7 @@ def scan_for_entries(
             }
             setup, reason = evaluate_setup(
                 sym, kl, symbol_direction, lambda: get_live_price(sym),
-                lambda: symbol_1h, now, research_mode=True, mtf_context=mtf_context,
+                lambda: symbol_1h, now, research_mode=False, mtf_context=mtf_context,
             )
             if unknown_trend and not setup:
                 reason = "no_data"
@@ -2275,8 +2341,34 @@ def scan_for_entries(
                 "symbol": sym, "trend_1h": "UNKNOWN", "trend_4h": "UNKNOWN", "status": "خطای داده",
             }
 
+    results = []
+    watch_sent = state.setdefault("last_watch_alert", {})
+    watch_candidates = []
+    immediate_delivered = 0
+    # Consume completed symbols as soon as each worker finishes. A qualified
+    # discovery alert is dispatched here, not after the slowest symbol completes.
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        results = list(ex.map(work, cand))
+        future_to_symbol = {ex.submit(work, sym): sym for sym in cand}
+        for future in as_completed(future_to_symbol):
+            result = future.result()
+            results.append(result)
+            sym, setup, reason, kl, trend_row = result
+            if can_persist and setup and state.get("last_signal", {}).get(sym) != setup.get("trigger_time"):
+                features = setup.get("features", {})
+                setup["grade"] = signal_grade(features)
+                if is_high_quality_signal(features):
+                    trigger = str(int(setup.get("trigger_time", 0) or 0))
+                    if trigger and watch_sent.get(sym) != trigger:
+                        if tg_send(format_watch_candidate(
+                            setup, "فرصت تازه شناسایی شد؛ برای ورود باید درخواست تأیید جداگانه دریافت و تأیید شود."
+                        )):
+                            watch_sent[sym] = trigger
+                            immediate_delivered += 1
+                            watch_candidates.append(setup)
+                            print(f"[WATCH-ONLY] {sym} trigger={trigger} delivered=True")
+                        else:
+                            watch_candidates.append(setup)
+                            print(f"[WARN] immediate watch alert for {sym} failed; final retry queued")
     trend_rows = [row for _, _, _, _, row in results]
     scan_report["symbol_trends"] = trend_rows
     scan_report["checked"] = sum(
@@ -2320,11 +2412,15 @@ def scan_for_entries(
         blocked, detail = correlated_with_open_positions(setup, positions, market_series)
         features["correlation_blocked"] = bool(blocked)
         features["correlation_with"] = detail
-        setup["display_eligible"] = is_high_quality_signal(features) and not blocked
+        setup["watch_eligible"] = is_high_quality_signal(features)
+        setup["entry_eligible"] = setup["watch_eligible"] and not blocked
+        setup["display_eligible"] = setup["entry_eligible"]  # legacy field: approval eligibility only
         trend_by_symbol[setup["symbol"]]["status"] = (
-            "فرصت واجد شرایط" if setup["display_eligible"] else "فیلتر کیفیت/ریسک"
+            "فرصت واجد شرایط" if setup["watch_eligible"] and not blocked else
+            "فرصت رصد؛ ورود به علت همبستگی مسدود" if setup["watch_eligible"] and blocked else
+            "فیلتر کیفیت"
         )
-        if not setup["display_eligible"]:
+        if not setup["watch_eligible"]:
             rejected_count += 1
         setup["daily_limit_breached"] = bool(daily_locked)
         setup["display_confirmation_threshold"] = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
@@ -2337,16 +2433,21 @@ def scan_for_entries(
     hidden = sum(1 for setup in setups if not setup.get("display_eligible"))
     if hidden:
         diag_counts["below_display_threshold"] = hidden
-    display_setups = [setup for setup in setups if setup.get("display_eligible")]
-    scan_report["qualified"] = len(display_setups)
+    watch_setups = [setup for setup in setups if setup.get("watch_eligible")]
+    display_setups = [setup for setup in setups if setup.get("entry_eligible")]
+    scan_report["qualified"] = len(watch_setups)
     scan_report["rejected"] = rejected_count
     scan_report["best"] = [{
         "symbol": item["symbol"], "side": item["side"],
         "score": int(item.get("features", {}).get("confluence_score", 0)),
         "confirmations": int(item.get("features", {}).get("confirmation_count", 0)),
-    } for item in display_setups[:3]]
+    } for item in watch_setups[:3]]
 
-    changed = False
+    # Retry failed immediate deliveries once before returning from this scan.
+    retry_delivered = send_watch_candidates(
+        watch_candidates, state, "فرصت شناسایی شده است؛ ورود فقط با تأیید انسانی مجاز است."
+    ) if can_persist else 0
+    changed = immediate_delivered > 0 or retry_delivered > 0
     capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
     slots = capacity["entry_slots"] if entries_allowed else 0
@@ -2363,26 +2464,6 @@ def scan_for_entries(
     if not entries_allowed:
         # Continue discovery/archive under a risk pause, but never send an
         # entry-style message or create a tracked paper position.
-        if daily_locked and watch_alerts_enabled and can_persist:
-            watch_sent = state.setdefault("last_watch_alert", {})
-            candidate = next(
-                (item for item in display_setups if is_exceptional_candidate(item)),
-                None,
-            )
-            if candidate is not None:
-                symbol = candidate["symbol"]
-                trigger = str(int(candidate.get("trigger_time", 0) or 0))
-                if trigger and watch_sent.get(symbol) != trigger:
-                    if tg_send(format_watch_candidate(candidate, pause_reason)):
-                        watch_sent[symbol] = trigger
-                        changed = True
-                        print(
-                            f"[WATCH-ONLY] {symbol} trigger={trigger} "
-                            f"score={candidate.get('features', {}).get('confluence_score')} "
-                            f"confirmations={candidate.get('features', {}).get('confirmation_count')}"
-                        )
-                    else:
-                        print(f"[WARN] watch-only alert for {symbol} not delivered; will retry next scan")
         if setups:
             print(
                 f"[ENTRY-PAUSED] qualified={len(setups)} "
@@ -2398,19 +2479,19 @@ def scan_for_entries(
                 else "no_entry_slot"
             )
             print(
-                f"[ENTRY-SKIP] qualified={len(display_setups)} reason={reason}; "
-                "candidates archived, no entry-style message sent"
+                f"[ENTRY-SKIP] qualified={len(watch_setups)} reason={reason}; "
+                "watch alerts dispatched independently; no entry created"
             )
         return changed
 
     pending_approvals = state.setdefault("pending_approvals", {})
     if BOT_TOKEN and state.get("telegram_updates_ready") is not True:
-        print("[APPROVAL-BLOCKED] Telegram update polling is not healthy; candidate archived, no approval card sent")
+        print("[APPROVAL-BLOCKED] Telegram update polling unhealthy; watch alerts were already dispatched independently")
         return changed
 
     if not BOT_TOKEN or not CHANNEL_ID:
         print("[APPROVAL-BLOCKED] BOT_TOKEN/CHANNEL_ID is not configured; watch-only alerts only")
-        for setup in display_setups[:slots]:
+        for setup in watch_setups:
             tg_send(format_watch_candidate(
                 setup, "تنظیمات اتصال تلگرام کامل نیست؛ این پیام فقط هشدار رصد بازار است."
             ))

@@ -97,8 +97,12 @@ class CandidateScanCapacityTests(unittest.TestCase):
         with (
             patch.object(engine, "now_ms", return_value=1_796_774_500_000),
             patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
-            patch.object(engine, "get_klines", return_value=[]),
-            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: [
+                {"time": 1_796_774_500_000 - engine.INTERVAL_MS[interval] * (80 - i) - 1000,
+                 "open": 99.0, "high": 101.0, "low": 98.0, "close": 100.0, "volume": 200.0}
+                for i in range(80)
+            ]),
+            patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
             patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
             patch.object(engine, "append_signal_archive") as archive,
@@ -121,10 +125,13 @@ class CandidateScanCapacityTests(unittest.TestCase):
             positions, candidate(), allow_entries=False
         )
         archive.assert_called_once()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("هنوز هیچ ورودی", send.call_args.args[0])
         self.assertEqual(positions, {})
         self.assertEqual(state["counter"], 0)
-        self.assertFalse(changed)
+        self.assertTrue(changed)
+        self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
+        self.assertNotIn("pending_approvals", state)
 
     def test_capacity_pause_archives_candidate_and_does_not_send_signal(self):
         positions = {
@@ -135,9 +142,12 @@ class CandidateScanCapacityTests(unittest.TestCase):
             positions, candidate(), allow_entries=True
         )
         archive.assert_called_once()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("هنوز هیچ ورودی", send.call_args.args[0])
         self.assertEqual(state["counter"], 0)
-        self.assertFalse(changed)
+        self.assertTrue(changed)
+        self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
+        self.assertNotIn("pending_approvals", state)
 
     def test_tp1_position_does_not_block_a_new_symbol_approval_request(self):
         positions = {"btc_usdt": self.position("TP1_HIT")}
@@ -156,8 +166,12 @@ class CandidateScanCapacityTests(unittest.TestCase):
             with (
                 patch.object(engine, "now_ms", return_value=1_796_774_500_000),
                 patch.object(engine, "get_liquid_symbols", return_value=["btc_usdt", "eth_usdt"]),
-                patch.object(engine, "get_klines", return_value=[]),
-                patch.object(engine, "closed_only", return_value=[]),
+                patch.object(engine, "get_klines", side_effect=lambda sym, interval, limit: [
+                    {"time": 1_796_774_500_000 - engine.INTERVAL_MS[interval] * (80 - i) - 1000,
+                     "open": 99.0, "high": 101.0, "low": 98.0, "close": 100.0, "volume": 200.0}
+                    for i in range(80)
+                ]),
+                patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
             patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
                 patch.object(engine, "evaluate_setup", return_value=(candidate(), "ok")),
                 patch.object(engine, "append_signal_archive"),
@@ -176,7 +190,8 @@ class CandidateScanCapacityTests(unittest.TestCase):
         self.assertEqual(pending["symbol"], "eth_usdt")
         self.assertEqual(pending["status"], "pending")
         approval_text.assert_called_once()
-        send.assert_called_once()
+        self.assertEqual(send.call_count, 2)  # immediate watch alert + approval card
+        self.assertIn("فرصت معاملاتی شناسایی شد", send.call_args_list[0].args[0])
         self.assertEqual(
             send.call_args.kwargs["reply_markup"]["inline_keyboard"][0][0]["callback_data"].split(":")[0],
             "approve",

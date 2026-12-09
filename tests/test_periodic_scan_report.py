@@ -38,9 +38,9 @@ class PeriodicScanReportTests(unittest.TestCase):
             "cooldown": 1, "skipped": {},
             "best": [{"symbol": "eth_usdt", "side": "LONG", "score": 90, "confirmations": 8}],
         })
-        self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
-        self.assertIn("ارزهای بررسی‌شده: <b>46</b>", message)
-        self.assertIn("فرصت‌های ردشده: <b>44</b>", message)
+        self.assertIn("شناسایی‌شده: <b>50</b>", message)
+        self.assertIn("بررسی‌شده: <b>46</b>", message)
+        self.assertIn("فیلترشده: <b>44</b>", message)
         self.assertIn("ETH/USDT", message)
         self.assertIn("تأیید انسانی", message)
 
@@ -50,8 +50,8 @@ class PeriodicScanReportTests(unittest.TestCase):
         report.update({"discovered": 50, "checked": 50, "rejected": 48})
         window = futures_alerts.accumulate_scan_report({}, report)
         message = futures_alerts.format_scan_report(window)
-        self.assertIn("ارزهای شناسایی‌شده: <b>50</b>", message)
-        self.assertIn("ارزهای بررسی‌شده: <b>50</b>", message)
+        self.assertIn("شناسایی‌شده: <b>50</b>", message)
+        self.assertIn("بررسی‌شده: <b>50</b>", message)
         self.assertNotIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
     def test_skipped_scan_report_keeps_checked_count_at_zero_and_explains_reason(self):
@@ -61,24 +61,19 @@ class PeriodicScanReportTests(unittest.TestCase):
             "skipped_reason": "عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت (BEARISH/BULLISH)",
         })
         message = futures_alerts.format_scan_report(window)
-        self.assertIn("ارزهای بررسی‌شده: <b>0</b>", message)
+        self.assertIn("بررسی‌شده: <b>0</b>", message)
         self.assertIn("چرخه‌های متوقف‌شده", message)
         self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
 
     def test_each_symbol_is_trend_scanned_when_btc_timeframes_diverge(self):
         state = {"cooldowns": {}, "last_signal": {}}
         report = futures_alerts.empty_scan_report()
-        candle_rows = [{"time": 1, "close": 100}] * 80
-        with patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), \
-             patch.object(futures_alerts, "get_klines", return_value=candle_rows), \
-             patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), \
-             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), \
-             patch.object(futures_alerts, "evaluate_setup", return_value=(None, "trend_mismatch")):
-            futures_alerts.scan_for_entries(
-                positions={}, state=state, btc_trend="BULLISH",
-                can_persist=False, diag_counts={}, allow_entries=False,
-                btc_trend_4h="BEARISH", scan_report=report,
-            )
+        now = 1_796_774_500_000
+        def candle_rows(interval):
+            step = futures_alerts.INTERVAL_MS[interval]
+            return [{"time": now - step * (80 - i) - 1000, "open": 99, "high": 101, "low": 98, "close": 100, "volume": 200} for i in range(80)]
+        with patch.object(futures_alerts, "now_ms", return_value=now), patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), patch.object(futures_alerts, "get_klines", side_effect=lambda sym, interval, limit: candle_rows(interval)), patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), patch.object(futures_alerts, "evaluate_setup", return_value=(None, "trend_mismatch")):
+            futures_alerts.scan_for_entries(positions={}, state=state, btc_trend="BULLISH", can_persist=False, diag_counts={}, allow_entries=False, btc_trend_4h="BEARISH", scan_report=report)
         self.assertEqual(report["discovered"], 1)
         self.assertEqual(report["checked"], 1)
         self.assertEqual(report["symbol_trends"][0]["symbol"], "eth_usdt")
@@ -98,7 +93,11 @@ class PeriodicScanReportTests(unittest.TestCase):
         message = futures_alerts.format_scan_report(window)
         self.assertIn("ETH/USDT", message)
         self.assertIn("SOL/USDT", message)
-        self.assertIn("۴ساعته / ۱ساعته", message)
+        self.assertIn("۴H", message)
+        self.assertIn("۱H", message)
+        self.assertIn("روند ۴ساعته صعودی", message)
+        self.assertIn("هم‌جهت", message)
+        self.assertIn("ناهمسو", message)
         self.assertIn("صعودی", message)
         self.assertIn("نزولی", message)
 
@@ -120,6 +119,22 @@ class PeriodicScanReportTests(unittest.TestCase):
         message = futures_alerts.format_scan_report(futures_alerts.empty_scan_report())
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
 
+
+
+    def test_closed_candle_validation_rejects_stale_duplicate_and_gapped_data(self):
+        now = 10_000_000
+        interval = futures_alerts.INTERVAL_MS["15m"]
+        good = [
+            {"time": now - interval * 2 - 1000},
+            {"time": now - interval - 1000},
+        ]
+        self.assertEqual(futures_alerts.validate_closed_candles(good, "15m", now), (True, "ok"))
+        stale = [{"time": now - interval * 5}, {"time": now - interval * 4}]
+        self.assertEqual(futures_alerts.validate_closed_candles(stale, "15m", now)[1], "stale_data")
+        duplicate = [good[0], good[0]]
+        self.assertEqual(futures_alerts.validate_closed_candles(duplicate, "15m", now)[1], "candle_order")
+        gap = [{"time": now - int(interval * 4.2)}, {"time": now - int(interval * 2.6)}]
+        self.assertEqual(futures_alerts.validate_closed_candles(gap, "15m", now)[1], "candle_gap")
 
     def test_candle_cache_reuses_fresh_snapshot_and_persists_atomically(self):
         import tempfile
