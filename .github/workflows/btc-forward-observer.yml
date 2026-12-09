@@ -1,6 +1,9 @@
 name: BTC Prospective Forward Observer
 
 on:
+  push:
+    branches:
+      - lab/btc-direction-candidate-sweep
   workflow_dispatch:
 
 permissions:
@@ -8,7 +11,7 @@ permissions:
 
 jobs:
   observe:
-    if: github.ref == 'refs/heads/lab/btc-direction-candidate-sweep'
+    if: github.ref == 'refs/heads/lab/btc-direction-candidate-sweep' && (github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[BTC-LAB-FORWARD]'))
     runs-on: ubuntu-latest
     timeout-minutes: 45
     steps:
