@@ -60,7 +60,7 @@ jobs:
         run: |
           read -r -a SYMBOLS <<< "$SYMBOLS_INPUT"
           python xt_funding_chart_probe.py \
-            --symbols "\${SYMBOLS[@]}" \
+            --symbols "${SYMBOLS[@]}" \
             --canonical-dir probe_artifacts/canonical \
             --out-dir probe_artifacts/chart_api
       - name: Publish probe summary
