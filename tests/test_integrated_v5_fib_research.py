@@ -5,9 +5,52 @@ from integrated_v5_fib_research import (
     within_first_touch_confirmation_window, full_trade_horizon_within_cutoff,
     study_boundaries, FROZEN_FORWARD_START_MS,
 )
+from staged_signal_research import evaluate_staged_acceptance_gate
+)
 
 
 class IntegratedFibResearchTests(unittest.TestCase):
+    def _gate_metrics(self, n=30, expectancy=0.1, profit_factor=1.2):
+        return {"n": n, "expectancy_r": expectancy, "profit_factor": profit_factor}
+
+    def test_formal_gate_rejects_29_trades_even_with_strong_metrics(self):
+        stats = {
+            "1.5x": {"oos_corr_capped": self._gate_metrics(n=29, expectancy=0.5, profit_factor=2.0)},
+            "2.0x": {"oos_corr_capped": self._gate_metrics(n=29, expectancy=0.4, profit_factor=1.8)},
+        }
+        gate = evaluate_staged_acceptance_gate(stats, funding_complete=True)
+        self.assertFalse(gate["passed"])
+        self.assertIn("insufficient_oos_trades", gate["by_cost"]["1.5x"]["reasons"])
+        self.assertIn("insufficient_oos_trades", gate["by_cost"]["2.0x"]["reasons"])
+
+    def test_formal_gate_requires_both_cost_scenarios_to_pass(self):
+        stats = {
+            "1.5x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.1, profit_factor=1.5)},
+            "2.0x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.1, profit_factor=1.19)},
+        }
+        gate = evaluate_staged_acceptance_gate(stats, funding_complete=True)
+        self.assertFalse(gate["passed"])
+        self.assertTrue(gate["by_cost"]["1.5x"]["passed"])
+        self.assertIn("profit_factor_below_threshold", gate["by_cost"]["2.0x"]["reasons"])
+
+    def test_formal_gate_fails_closed_on_incomplete_funding(self):
+        stats = {
+            "1.5x": {"oos_corr_capped": self._gate_metrics()},
+            "2.0x": {"oos_corr_capped": self._gate_metrics()},
+        }
+        gate = evaluate_staged_acceptance_gate(stats, funding_complete=False)
+        self.assertFalse(gate["passed"])
+        self.assertIn("historical_funding_coverage_incomplete", gate["by_cost"]["1.5x"]["reasons"])
+
+    def test_formal_gate_requires_strictly_positive_expectancy(self):
+        stats = {
+            "1.5x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.0, profit_factor=1.5)},
+            "2.0x": {"oos_corr_capped": self._gate_metrics(n=30, expectancy=0.01, profit_factor=1.5)},
+        }
+        gate = evaluate_staged_acceptance_gate(stats, funding_complete=True)
+        self.assertFalse(gate["passed"])
+        self.assertIn("non_positive_expectancy", gate["by_cost"]["1.5x"]["reasons"])
+
     def test_two_of_three_confirmation_accepts_any_two_votes(self):
         self.assertTrue(two_of_three_votes({
             "PULLBACK_LONG": True,
