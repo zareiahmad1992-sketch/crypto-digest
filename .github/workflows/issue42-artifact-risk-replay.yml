@@ -16,7 +16,7 @@ permissions:
 
 jobs:
   replay-immutable-oos-artifacts:
-    if: github.event_name == 'workflow_dispatch' || contains(github.event.head_commit.message, '[run-issue42-risk-audit]')
+
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
