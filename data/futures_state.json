@@ -32,5 +32,9 @@
     "day": "2026-12-09",
     "locked": false
   },
-  "last_watch_alert": {}
+  "last_watch_alert": {},
+  "pending_approvals": {},
+  "telegram_update_offset": 173748806,
+  "telegram_updates_ready": true,
+  "approval_setup_notice": {}
 }
