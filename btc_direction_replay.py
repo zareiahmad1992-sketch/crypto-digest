@@ -281,7 +281,7 @@ def replay_direction(candles_4h, candles_1h, candles_15m, *,
                     100.0 * dvol_expected_move_abs / float(origin["close"])
                     if dvol_expected_move_abs is not None else None
                 ),
-                "absolute_forward_move": actual["move_abs"] if "move_abs" in actual else abs(actual["move_abs"]),
+                "absolute_forward_move": abs(actual["move_abs"]),
             })
 
     results = {}
