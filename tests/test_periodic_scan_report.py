@@ -162,9 +162,9 @@ class PeriodicScanReportTests(unittest.TestCase):
             futures_alerts._CANDLE_CACHE = original_cache
             futures_alerts._CANDLE_CACHE_DIRTY = original_dirty
 
-    def test_scan_universe_default_is_configured_for_up_to_500_symbols(self):
-        self.assertGreaterEqual(futures_alerts.MAX_SCAN_SYMBOLS, 50)
-        self.assertLessEqual(futures_alerts.MAX_SCAN_SYMBOLS, 500)
+    def test_scan_universe_default_is_configured_for_up_to_30_symbols(self):
+        self.assertEqual(futures_alerts.MAX_SCAN_SYMBOLS, 30)
+        self.assertLessEqual(futures_alerts.MAX_SCAN_SYMBOLS, 30)
 
 
 if __name__ == "__main__":

@@ -85,5 +85,17 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
         self.assertIsNone(opposing_order_block(candles, "LONG"))
 
 
+class CuratedUniverseTests(unittest.TestCase):
+    def test_radar_universe_is_capped_at_thirty_curated_symbols(self):
+        self.assertEqual(len(engine.CORE_SYMBOLS), 30)
+        self.assertEqual(len(engine.FALLBACK_SYMBOLS), 30)
+        self.assertLessEqual(engine.MAX_SCAN_SYMBOLS, 30)
+        self.assertEqual(len(set(engine.CORE_SYMBOLS)), 30)
+
+    def test_curated_universe_prioritizes_major_liquid_markets(self):
+        expected = {"btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt"}
+        self.assertTrue(expected.issubset(set(engine.CORE_SYMBOLS)))
+
+
 if __name__ == "__main__":
     unittest.main(verbosity=2)
