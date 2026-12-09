@@ -57,6 +57,16 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
         self.assertEqual(reason, "no_order_block")
 
 
+    def test_timeframe_dispatch_uses_dedicated_4h_classifier(self):
+        candles_1h = [{"close": 1.0}]
+        candles_4h = [{"close": 2.0}]
+        with patch.object(engine, "trend_from_closed_1h", return_value="BULLISH") as trend_1h, \\
+             patch.object(engine, "trend_from_closed_4h", return_value="BEARISH") as trend_4h:
+            result = engine.symbol_trends_from_closed_candles(candles_1h, candles_4h)
+        self.assertEqual(result, ("BULLISH", "BEARISH"))
+        trend_1h.assert_called_once_with(candles_1h)
+        trend_4h.assert_called_once_with(candles_4h)
+
     def test_4h_regime_does_not_call_flat_market_bullish(self):
         candles = [{"time": i, "open": 100.0, "high": 101.0, "low": 99.0,
                     "close": 100.0, "volume": 100.0} for i in range(80)]
