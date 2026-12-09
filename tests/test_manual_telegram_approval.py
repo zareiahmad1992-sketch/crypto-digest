@@ -398,6 +398,40 @@ class TelegramPollingReadinessTests(unittest.TestCase):
         self.assertTrue(changed)
         self.assertTrue(state["telegram_updates_ready"])
 
+    def test_scanner_sends_watch_only_candidate_when_approver_is_unconfigured(self):
+        state = {
+            "counter": 0,
+            "cooldowns": {},
+            "last_signal": {},
+            "last_watch_alert": {},
+            "pending_approvals": {},
+            "approval_setup_notice": {},
+            "telegram_updates_ready": True,
+            "outbox": [],
+        }
+        setup = make_setup()
+        with (
+            patch.object(engine, "now_ms", return_value=1_000),
+            patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
+            patch.object(engine, "get_klines", return_value=[]),
+            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
+            patch.object(engine, "append_signal_archive"),
+            patch.object(engine, "TELEGRAM_APPROVER_USER_ID", ""),
+            patch.object(engine, "tg_send", return_value=True) as send,
+        ):
+            changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
+        self.assertTrue(changed)
+        self.assertEqual(state["pending_approvals"], {})
+        self.assertEqual(state["last_signal"], {})
+        self.assertEqual(state["approval_setup_notice"]["eth_usdt"], "900")
+        message = send.call_args.args[0]
+        self.assertIn("فرصت استثنایی بازار", message)
+        self.assertIn("لانگ", message)
+        self.assertIn("حد ضرر تحلیلی", message)
+        self.assertIn("صرفاً برای پایش", message)
+        self.assertIn("TELEGRAM_APPROVER_USER_ID", message)
+
     def test_scanner_suppresses_approval_card_until_polling_is_healthy(self):
         state = {
             "counter": 0,
