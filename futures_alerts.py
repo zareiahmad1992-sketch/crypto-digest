@@ -2314,8 +2314,8 @@ def main():
     last_pulse = read_last_pulse()
     pulse_due = last_pulse == 0 or (now_ts - last_pulse) >= PULSE_INTERVAL_SEC
     print(f"[*] Radar heartbeat due={pulse_due} now={int(now_ts)} last={int(last_pulse)} interval={PULSE_INTERVAL_SEC}s")
+    report_window = accumulate_scan_report(state, scan_report)
     if pulse_due:
-        report_window = accumulate_scan_report(state, scan_report)
         if daily_locked and not paused:
             paused = f"محدودیت نمایش روزانه فعال ({today_r:+.1f}R): فقط سیگنال‌های دارای حداقل ۷/۹ شاخص تأییدی نمایش داده می‌شوند؛ پایش و آرشیو ادامه دارد."
         if positions:
