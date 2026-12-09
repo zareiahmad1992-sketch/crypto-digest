@@ -44,7 +44,7 @@ The replay reports:
 - empirical fraction of absolute close-to-close realized moves that fall
   within that symmetric expected-move band;
 - mean expected movement percentage and mean absolute realized return;
-- mean expected/realized absolute move ratio where realized move is nonzero.
+- ratio of mean expected move to mean absolute realized move (ratio of means).
 
 This is descriptive range calibration only. It is not a probability guarantee,
 does not test intrabar excursions or execution fills, and does not create a
