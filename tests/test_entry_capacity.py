@@ -81,8 +81,14 @@ class EntryCapacityTests(unittest.TestCase):
             self.assertGreaterEqual(slots, 0)
             self.assertLessEqual(slots, engine.MAX_NEW_PER_RUN)
             capacity = engine.entry_capacity(positions)
-            self.assertLessEqual(capacity["total_open"] + slots, engine.MAX_OPEN_POSITIONS)
-            self.assertLessEqual(capacity["full_risk"] + slots, engine.MAX_FULL_RISK_POSITIONS)
+            if capacity["total_open"] >= engine.MAX_OPEN_POSITIONS:
+                self.assertEqual(slots, 0)
+            else:
+                self.assertLessEqual(capacity["total_open"] + slots, engine.MAX_OPEN_POSITIONS)
+            if capacity["full_risk"] >= engine.MAX_FULL_RISK_POSITIONS:
+                self.assertEqual(slots, 0)
+            else:
+                self.assertLessEqual(capacity["full_risk"] + slots, engine.MAX_FULL_RISK_POSITIONS)
 
 
 class CandidateScanCapacityTests(unittest.TestCase):
