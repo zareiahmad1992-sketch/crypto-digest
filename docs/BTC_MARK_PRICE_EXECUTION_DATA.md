@@ -39,3 +39,8 @@ The dedicated data workflow is marker-gated to `lab/btc-direction-candidate-swee
 - Monthly and daily ZIPs both require SHA-256 sidecar verification.
 - Remaining missing intervals are preserved as gaps and written to `mark_price_collection_manifest.json` with start/end timestamps and missing-candle counts.
 - No interpolation, forward-fill, or last-price substitution is allowed. A trade whose entry-to-exit window intersects an unresolved gap must be excluded from execution scoring and reported as data-incomplete.
+## Execution replay workflow
+- The full 3-year workflow is separate and marker-gated to this lab branch. A commit must include `[BTC-LAB-REPLAY]` to collect last-price candles, Deribit DVOL, mark-price candles and run execution replay.
+- Last-trade and DVOL collection runs in parallel with mark-price collection in the same isolated workflow.
+- Artifact output includes price CSVs, mark-price gap manifest and the execution replay JSON report.
+- Default scenario costs are explicitly assumed at 5 bps fee and 2 bps slippage per side; these are sensitivity assumptions, not verified account/exchange costs. Funding is not included.
