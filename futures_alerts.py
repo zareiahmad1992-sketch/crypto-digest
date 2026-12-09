@@ -12,6 +12,7 @@ import requests
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone, timedelta
 from technical_indicators import bollinger_bands, macd as calc_macd, ichimoku, fibonacci_levels, detect_order_blocks
+from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
 
 BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "-1004304924585").strip()
@@ -1200,6 +1201,11 @@ def get_1h_trend(sym: str) -> str:
     kl = closed_only(get_klines(sym, "1h", 80), "1h")
     return trend_from_closed_1h(kl)
 
+
+def get_4h_trend(sym: str) -> str:
+    kl = closed_only(get_klines(sym, "4h", 80), "4h")
+    return trend_from_closed_1h(kl)
+
 def check_news_guard() -> tuple:
     """Fail closed: calendar outages or malformed data block NEW entries."""
     now_ts = time.time()
@@ -1291,11 +1297,21 @@ def compute_position_size(entry: float, sl: float, side: str, risk_usd: float = 
     }
 
 def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_trend_fn,
-                   now: int = None, diag: dict = None, research_mode: bool = False):
+                   now: int = None, diag: dict = None, research_mode: bool = False,
+                   mtf_context: dict = None):
     diag = diag if diag is not None else {}
     now = now or now_ms()
     if len(kl15_closed) < 60:
         return None, "no_data"
+    if mtf_context is not None:
+        mtf_direction = aligned_direction(
+            mtf_context.get("btc_4h"), mtf_context.get("btc_1h"),
+            mtf_context.get("symbol_4h"), mtf_context.get("symbol_1h"),
+        )
+        if mtf_direction != direction:
+            return None, "trend_mismatch"
+        if not isinstance(mtf_context.get("order_block_30m"), dict):
+            return None, "no_order_block"
     trig = kl15_closed[-1]
     if now - (trig["time"] + INTERVAL_MS["15m"]) > MAX_SIGNAL_AGE_MS:
         return None, "stale"
@@ -1408,6 +1424,12 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
         return None, "stop_wide"
     sgn = 1 if long else -1
     tps = [entry + sgn * m * r_dist for m in TP_R]
+    target_ob = (mtf_context or {}).get("order_block_30m")
+    if target_ob:
+        ob_target = order_block_target(target_ob, "LONG" if long else "SHORT")
+        if ob_target is None or (long and ob_target <= tps[1]) or ((not long) and ob_target >= tps[1]):
+            return None, "ob_target_invalid"
+        tps[2] = ob_target
     sizing = compute_position_size(entry, sl, "LONG" if long else "SHORT", equity_usd=CAPITAL_USD, leverage=MAX_LEVERAGE)
     if not sizing:
         return None, "bad_sizing"
@@ -1421,6 +1443,12 @@ def evaluate_setup(sym: str, kl15_closed: list, direction: str, price_fn, sym_tr
             "rsi": round(rsi, 1), "vol_ratio": round(vol_ratio, 2), "ext_atr": round(ext, 2),
             "atr_pct": round(atr / entry * 100, 3), "stop_pct": sizing["stop_pct"],
             "close_loc": round(loc, 2), "btc_trend": direction, "sym_trend": sym_trend,
+            "trend_4h": (mtf_context or {}).get("btc_4h"),
+            "trend_1h": (mtf_context or {}).get("btc_1h"),
+            "symbol_trend_4h": (mtf_context or {}).get("symbol_4h"),
+            "symbol_trend_1h": (mtf_context or {}).get("symbol_1h"),
+            "order_block_30m": target_ob,
+            "tp3_source": "30m_order_block" if target_ob else "fixed_R_legacy",
             "bb_upper": round(bb["upper"], 8) if bb else None,
             "bb_middle": round(bb["middle"], 8) if bb else None,
             "bb_lower": round(bb["lower"], 8) if bb else None,
@@ -1917,6 +1945,7 @@ def scan_for_entries(
     allow_entries: bool = True,
     pause_reason: str = "",
     watch_alerts_enabled: bool = False,
+    btc_trend_4h: str = None,
 ) -> bool:
     now = now_ms()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
@@ -1932,13 +1961,23 @@ def scan_for_entries(
     def work(sym):
         try:
             kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+            kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
+            kl1h = closed_only(get_klines(sym, "1h", 80), "1h", now)
+            kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
+            symbol_1h = trend_from_closed_1h(kl1h)
+            symbol_4h = trend_from_closed_1h(kl4h)
+            side = "LONG" if btc_trend == "BULLISH" else "SHORT"
+            ob = opposing_order_block(kl30, side) if len(kl30) >= 40 else None
+            mtf_context = {
+                "btc_4h": btc_trend_4h, "btc_1h": btc_trend,
+                "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
+                "order_block_30m": ob,
+            }
             def trend_fn():
-                if sym not in trend_cache:
-                    trend_cache[sym] = get_1h_trend(sym)
-                return trend_cache[sym]
+                return symbol_1h
             setup, reason = evaluate_setup(
                 sym, kl, btc_trend, lambda: get_live_price(sym), trend_fn, now,
-                research_mode=True,
+                research_mode=True, mtf_context=mtf_context,
             )
             return sym, setup, reason, kl
         except Exception as exc:
@@ -2158,7 +2197,8 @@ def main():
         print(f"[WARN] Tabdeal order-book integration unavailable: {type(exc).__name__}")
     btc_trend = get_1h_trend("btc_usdt")
     news_ok, news_status = check_news_guard()
-    print(f"[*] BTC 1H: {btc_trend} | News: {news_status}")
+    btc_trend_4h = get_4h_trend("btc_usdt")
+    print(f"[*] BTC 4H: {btc_trend_4h} | BTC 1H: {btc_trend} | News: {news_status}")
 
     manage_positions(positions, state, btc_trend, live_prices)
 
@@ -2168,6 +2208,8 @@ def main():
         paused = "ذخیره‌سازی وضعیت در دسترس نیست؛ برای جلوگیری از ورود بدون کنترل ریسک، ورودهای جدید متوقف شد."
     elif btc_trend not in ("BULLISH", "BEARISH"):
         paused = f"روند بیت‌کوین خنثی ({btc_trend})"
+    elif btc_trend_4h != btc_trend:
+        paused = f"عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت ({btc_trend_4h}/{btc_trend})"
     elif not news_ok:
         paused = "سپر اخبار فعال"
 
@@ -2182,6 +2224,7 @@ def main():
         can_persist
         and CAPITAL_USD > 0
         and btc_trend in ("BULLISH", "BEARISH")
+        and btc_trend_4h == btc_trend
         and not bool(paused)
         and not daily_locked
     )
@@ -2195,7 +2238,7 @@ def main():
         )
 
     # A risk pause blocks entry messaging, not candidate discovery or research archiving.
-    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH"):
+    if can_persist and CAPITAL_USD > 0 and btc_trend in ("BULLISH", "BEARISH") and btc_trend_4h == btc_trend:
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
@@ -2205,6 +2248,7 @@ def main():
             allow_entries=entry_allowed,
             pause_reason=pause_reason,
             watch_alerts_enabled=(daily_locked and not bool(paused)),
+            btc_trend_4h=btc_trend_4h,
         )
     else:
         print("[*] Candidate scan skipped: writable state, positive equity and directional BTC trend are required.")
