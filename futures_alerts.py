@@ -9,7 +9,7 @@ import math
 import html
 import threading
 import requests
-from concurrent.futures import ThreadPoolExecutor
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime, timezone, timedelta
 from simple_mtf_strategy import aligned_direction, opposing_order_block, order_block_target
 
@@ -2225,6 +2225,101 @@ def scan_for_entries(
     cand = list(focus_symbols)
     cooldown_symbols = {sym for sym in cand if state["cooldowns"].get(sym, 0) > now}
 
+    # Reserve entry capacity before workers start, then notify each qualified
+    # symbol as soon as its own analysis completes instead of waiting for the
+    # slowest symbol in the universe.
+    changed = False
+    pending_approvals = state.setdefault("pending_approvals", {})
+    initial_capacity = entry_capacity(positions, pending_approvals)
+    entries_allowed = bool(allow_entries) and not bool(daily_locked)
+    fast_slots = [initial_capacity["entry_slots"] if entries_allowed else 0]
+    market_series = {}
+    if positions:
+        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
+            active_rows = list(ex.map(
+                lambda sym: (sym, closed_only(get_klines(sym, "15m", 100), "15m", now)),
+                list(positions.keys()),
+            ))
+        for active_symbol, active_kl in active_rows:
+            if active_kl:
+                market_series[active_symbol] = active_kl[-(CORRELATION_LOOKBACK + 1):]
+
+    def notify_completed_candidate(setup: dict, kl: list):
+        nonlocal changed
+        symbol = str(setup.get("symbol") or "")
+        trigger_time = int(setup.get("trigger_time", 0) or 0)
+        trigger = str(trigger_time)
+        if not symbol or not trigger_time or not can_persist:
+            return
+        features = setup.setdefault("features", {})
+        setup["grade"] = signal_grade(features)
+        blocked, detail = correlated_with_open_positions(setup, positions, market_series)
+        features["correlation_blocked"] = bool(blocked)
+        features["correlation_with"] = detail
+        quality_ok = is_high_quality_signal(features)
+        setup["display_eligible"] = quality_ok and not blocked
+        if not quality_ok:
+            return
+        if state.get("last_signal", {}).get(symbol) == trigger:
+            setup["_telegram_attempted"] = True
+            setup["_telegram_notified"] = True
+            return
+        if state.setdefault("last_watch_alert", {}).get(symbol) == trigger:
+            setup["_telegram_attempted"] = True
+            setup["_telegram_notified"] = True
+            return
+
+        reason = ""
+        can_request_approval = (
+            entries_allowed and not blocked and fast_slots[0] > 0
+            and bool(BOT_TOKEN) and bool(CHANNEL_ID)
+            and state.get("telegram_updates_ready") is True
+        )
+        if blocked:
+            other = detail[0] if detail else "پوزیشن باز"
+            reason = f"ریسک همبستگی با {other}؛ این مورد فقط برای رصد اعلام می‌شود."
+        elif not entries_allowed:
+            reason = pause_reason or "محدودیت ریسک/اخبار فعال است؛ ورود جدید متوقف است."
+        elif fast_slots[0] <= 0:
+            reason = "ظرفیت مجاز پوزیشن تکمیل است؛ این مورد فقط برای رصد اعلام می‌شود."
+        elif not state.get("telegram_updates_ready"):
+            reason = "دریافت به‌روزرسانی تلگرام آماده نیست؛ این مورد فقط برای رصد اعلام می‌شود."
+        elif not BOT_TOKEN or not CHANNEL_ID:
+            reason = "تنظیمات تلگرام کامل نیست؛ این مورد فقط برای رصد اعلام می‌شود."
+
+        setup["_telegram_attempted"] = True
+        if can_request_approval:
+            tid = f"T{now}-{int(state.get('counter', 0)) + 1}-{symbol.split('_')[0].upper()}"
+            expiry = min(now + MAX_SIGNAL_AGE_MS, trigger_time + MAX_SIGNAL_AGE_MS)
+            record = {
+                "signal_id": tid, "symbol": symbol, "trigger_time": trigger_time,
+                "created_at_ms": now, "expires_at_ms": expiry, "status": "pending",
+                "setup": setup, "approval_notice_sent": False,
+            }
+            delivered = tg_send(
+                format_approval_request(setup, tid),
+                reply_markup=get_approval_keyboard(tid),
+            )
+            if delivered:
+                pending_approvals[tid] = record
+                state["counter"] = int(state.get("counter", 0)) + 1
+                state.setdefault("last_signal", {})[symbol] = trigger_time
+                fast_slots[0] -= 1
+                setup["_telegram_notified"] = True
+                changed = True
+                print(f"[FAST-SIGNAL] {symbol} approval_sent signal_id={tid} trigger={trigger}")
+            else:
+                print(f"[WARN] fast approval delivery failed for {symbol}; next scan may retry")
+        else:
+            delivered = tg_send(format_watch_candidate(setup, reason or "فقط هشدار رصد؛ ورود جدید انجام نمی‌شود."))
+            if delivered:
+                state.setdefault("last_watch_alert", {})[symbol] = trigger
+                setup["_telegram_notified"] = True
+                changed = True
+                print(f"[FAST-WATCH] {symbol} watch_only_sent trigger={trigger} reason={reason or 'entry_gate'}")
+            else:
+                print(f"[WARN] fast watch alert delivery failed for {symbol}; next scan may retry")
+
     def work(sym):
         try:
             # Fetch higher timeframes first. Only aligned symbols need lower-timeframe entry data.
@@ -2276,7 +2371,17 @@ def scan_for_entries(
             }
 
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        results = list(ex.map(work, cand))
+        futures = [ex.submit(work, sym) for sym in cand]
+        results = []
+        for future in as_completed(futures):
+            result = future.result()
+            results.append(result)
+            sym, setup, _reason, kl, _trend_row = result
+            if kl:
+                market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
+            if setup:
+                notify_completed_candidate(setup, kl)
+    results.sort(key=lambda row: row[0])
     trend_rows = [row for _, _, _, _, row in results]
     scan_report["symbol_trends"] = trend_rows
     scan_report["checked"] = sum(
@@ -2285,12 +2390,15 @@ def scan_for_entries(
     )
     scan_report["cooldown"] = sum(1 for row in trend_rows if row.get("status") == "کول‌داون")
     rejected_count = 0
-    setups, market_series = [], {}
+    setups = []
     trend_by_symbol = {row["symbol"]: row for row in trend_rows}
     for sym, setup, reason, kl, trend_row in results:
         if kl:
             market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
         if setup:
+            if setup.get("_telegram_notified"):
+                setups.append(setup)
+                continue
             if state["last_signal"].get(sym) == setup["trigger_time"]:
                 diag_counts["dup"] = diag_counts.get("dup", 0) + 1
                 trend_by_symbol[sym]["status"] = "سیگنال تکراری"
@@ -2303,16 +2411,6 @@ def scan_for_entries(
             if reason not in {"position_open", "cooldown"}:
                 diag_counts[reason] = diag_counts.get(reason, 0) + 1
                 print(f"[-] {sym}: {reason}")
-
-    # Pull the same return window for already-open paper positions before admitting
-    # another position that would duplicate the portfolio's directional market risk.
-    if positions:
-        with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-            active_rows = list(ex.map(lambda sym: (sym, closed_only(get_klines(sym, "15m", 100), "15m", now)),
-                                      list(positions.keys())))
-        for sym, kl in active_rows:
-            if kl:
-                market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
 
     for setup in setups:
         features = setup.get("features", {})
@@ -2346,7 +2444,6 @@ def scan_for_entries(
         "confirmations": int(item.get("features", {}).get("confirmation_count", 0)),
     } for item in display_setups[:3]]
 
-    changed = False
     capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
     slots = capacity["entry_slots"] if entries_allowed else 0
@@ -2404,19 +2501,20 @@ def scan_for_entries(
         return changed
 
     pending_approvals = state.setdefault("pending_approvals", {})
+    remaining_unnotified = [item for item in display_setups if not item.get("_telegram_attempted")]
     if BOT_TOKEN and state.get("telegram_updates_ready") is not True:
         print("[APPROVAL-BLOCKED] Telegram update polling is not healthy; candidate archived, no approval card sent")
         return changed
 
     if not BOT_TOKEN or not CHANNEL_ID:
         print("[APPROVAL-BLOCKED] BOT_TOKEN/CHANNEL_ID is not configured; watch-only alerts only")
-        for setup in display_setups[:slots]:
+        for setup in remaining_unnotified[:slots]:
             tg_send(format_watch_candidate(
                 setup, "تنظیمات اتصال تلگرام کامل نیست؛ این پیام فقط هشدار رصد بازار است."
             ))
         return changed
 
-    for setup in display_setups[:slots]:
+    for setup in remaining_unnotified[:slots]:
         sym = setup["symbol"]
         trigger = str(int(setup.get("trigger_time", 0) or 0))
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
