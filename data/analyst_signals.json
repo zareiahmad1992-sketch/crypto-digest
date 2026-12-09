@@ -2604,5 +2604,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T05:25:45.648206+00:00"
+  },
+  {
+    "key": "96b954b5f2652e7cca8e44436ca59f4cc58667f1b8330e557e4048977f335108",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11072",
+    "url": "https://t.me/hamyar_crypto/11072",
+    "published_text": "🤩\nسلام به صبحی تازه، به دل‌های امیدوار و به آرزوهایی که هنوز برای رسیدن به آن‌ها فرصت داریم.\n🌞\nصبح بخیر و شادی؛ امیدوارم امروزتون پر از اتفاق‌های قشنگ و خبرهای خوب باشه.\n📆\nچهارشنبه ۱۸ آذر ۱۴۰۵\n۹ دسامبر ۲۰۲۶\n🦋\nزندگی با آرزو کردن تغییر نمی‌کند، با تصمیم‌های درست و قدم‌های کوچک اما پیوسته تغییر می‌کند. صبور باشید؛ هیچ درختی یک‌شبه به بار نمی‌نشیند.\n🤍\nدلتون آروم، لبتون خندون، روزیتون فراوان و مسیرتون پر از موفقیت.",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T05:31:07.784094+00:00"
+  },
+  {
+    "key": "45d68edbe61129622590da1c2bf2b7fe8c9b611a8895db3218b48fcbc8f4d075",
+    "channel": "hamyar_crypto",
+    "post_id": "hamyar_crypto/11073",
+    "url": "https://t.me/hamyar_crypto/11073",
+    "published_text": "📊\nشاخص ترس و طمع بازار ارز دیجیتال | ۱۸ آذر\nشاخص ترس و طمع کوین‌مارکت‌کپ امروز به عدد\n۴\nرسیده و همچنان در محدوده ترس شدید قرار دارد.\n🔹\nامروز: ۴\n🔹\nدیروز: ۳\n🔹\nهفته گذشته: ۱۰\n🔹\nماه گذشته: ۲۹\n🔹\nکمترین مقدار سال: ۲\n🔹\nبیشترین مقدار سال: ۸۲\n🔍\nتحلیل:\nبا وجود بازگشت نسبی قیمت بیت‌کوین، همچنان ترس شدیدی بر بازار حاکم است و اعتماد سرمایه‌گذاران به بازار بازنگشته است.\nاز نگاه رفتارشناسی بازار، چنین سطوحی از ترس می‌تواند زمینه‌ساز شکل‌گیری کف‌های قیمتی باشد؛ اما به‌تنهایی نشانه پایان روند نزولی نیست.",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T05:31:12.053211+00:00"
   }
 ]
