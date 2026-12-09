@@ -287,6 +287,38 @@ PR [#118](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/118) is me
 
 The corrected cohort removes the earlier universe mismatch, but this remains a retrospective 60/40 historical split, not an untouched holdout or forward sample. It is a paired entry-timing diagnostic, not the frozen first-touch OB retest candidate itself. None of these variants has positive OOS expectancy or PF near 1.20; no entry timing is promoted based on these results.
 
+### TradingView-inspired idea matrix — 180 days, 50 XT symbols
+
+Source run: [#48312322597](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48312322597) · [artifact #16294610342](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48312322597/artifacts/16294610342)
+
+- 10,866 raw baseline candidates; all 50 requested symbols downloaded.
+- Fee metadata and historical XT Funding covered 50/50 symbols; no Funding reserve fallback.
+- Eight independent idea templates were evaluated: next-open baseline, 2-of-3 regime vote, EMA20 pullback, VWAP/EMA50/200/RSI, net reward/risk gate, passive limit-at-trigger, Donchian20/EMA200 breakout, Bollinger squeeze release, and adaptive EMA/ADX/RSI/volume. (The first item is the baseline, followed by the eight idea variants.)
+- **0/8 idea variants had positive correlation/concurrency-capped OOS expectancy; 0/8 reached PF 1.20 even at base costs.** Every one weakened further at 1.5x and 2.0x costs.
+- The passive-limit variant has optimistic touch-fill assumptions; queue position, partial fills, rebates and adverse selection are not observable in this historical data. It is not evidence of executable maker performance.
+
+| Variant | Capped OOS n | Base expectancy / PF | 1.5x expectancy / PF | 2.0x expectancy / PF |
+|---|---:|---:|---:|---:|
+| Next-open baseline | 1,080 | -0.3363R / 0.4546 | -0.4889R / 0.3014 | -0.6416R / 0.1941 |
+| 2-of-3 regime vote | 785 | -0.3145R / 0.4743 | -0.4647R / 0.3144 | -0.6149R / 0.2043 |
+| EMA20 pullback | 707 | -0.3683R / 0.4192 | -0.5193R / 0.2770 | -0.6704R / 0.1799 |
+| VWAP + EMA50/200 + RSI | 1,026 | -0.3276R / 0.4602 | -0.4820R / 0.3008 | -0.6364R / 0.1914 |
+| Net reward/risk gate | 1,072 | -0.3215R / 0.4692 | -0.4661R / 0.3144 | -0.6108R / 0.2040 |
+| Passive limit at trigger close | 1,053 | -0.3401R / 0.4549 | -0.4929R / 0.3039 | -0.6456R / 0.1973 |
+| Donchian20 + EMA200 | 237 | -0.3657R / 0.4390 | -0.5358R / 0.2878 | -0.7059R / 0.1850 |
+| Bollinger squeeze release | 306 | -0.3269R / 0.4722 | -0.4947R / 0.3063 | -0.6625R / 0.1965 |
+| Adaptive EMA/ADX/RSI/volume | 761 | -0.3277R / 0.4640 | -0.4668R / 0.3145 | -0.6060R / 0.2074 |
+
+These are exploratory results on the current 50-symbol universe, not the registered frozen 15-symbol cohort and not untouched forward validation. They do not justify promoting the least-negative variant or changing the frozen OB retest hypothesis.
+
+### Latest strategy-experiments lane — explicit zero-candidate diagnostic
+
+Source run: [#48334303435](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48334303435) · [exit/cost artifact #16301080019](https://github.com/zareiahmad1992-sketch/crypto-digest/actions/runs/48334303435/artifacts/16301080019)
+
+The 90-day, 50-symbol `strategy_experiments.py` lane completed its data and fee/Funding collection (50/50 symbols; no Funding reserve fallback), but generated **zero candidates and zero variants**. Its instrumented funnel evaluated 434,700 bars: 376,850 had directional BTC context, 290,598 also matched the asset 1h regime, and all 290,598 matching bars were rejected by setup evaluation: 214,245 `no_pattern`, 75,640 `bad_sizing`, 405 `stop_wide`, and 308 `chase`. No trade outcomes or performance estimate exist for this lane.
+
+This zero-candidate result belongs to the `strategy_experiments.py` lane. It is not the separate PR #117 exit-factorial experiment that produced 54 exit/stop variants and an instrumented 75,671 structural setups. Their candidate definitions and counts must not be merged into one sample.
+
 ### Research interpretation
 
 These exploratory comparisons consistently show that additional regime, structure, momentum, delayed-entry, and exit-policy filters have not yet produced a candidate with positive capped OOS expectancy and PF >=1.20 under the relevant stress assumptions. They must not be used to select a "least bad" configuration or tune the frozen forward candidate. No live thresholds, sizing, stops, targets, or order behavior were changed. Holdout remains untouched and live/order execution remains disabled.
