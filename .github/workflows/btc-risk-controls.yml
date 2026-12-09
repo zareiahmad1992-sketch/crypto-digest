@@ -46,3 +46,5 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_btc_paper_session.py' -v
       - name: Run guarded fill and restart recovery tests
         run: python -m unittest discover -s tests -p 'test_btc_paper_fill_guards.py' -v
+      - name: Run Telegram paper report safety tests
+        run: python -m unittest discover -s tests -p 'test_btc_telegram_paper_report.py' -v
