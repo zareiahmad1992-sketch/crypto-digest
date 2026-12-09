@@ -4,6 +4,7 @@ import tempfile
 from pathlib import Path
 
 from research.btc_lab.paper_ledger import PaperLedger
+from research.btc_lab.paper_safety_latch import PaperSafetyLatch
 from research.btc_lab.paper_portfolio_risk import (
     calculate_paper_risk,
     portfolio_metrics,
@@ -94,6 +95,41 @@ class PaperPortfolioRiskTests(unittest.TestCase):
             kill_switch_active=None,
         )
         self.assertEqual(result["reason"], "KILL_SWITCH_STATE_REQUIRED")
+
+    def test_persistent_latch_active_blocks_and_survives_restart(self):
+        latch = PaperSafetyLatch(Path(self.temp.name) / "persistent-latch.json")
+        latch.activate("paper safety test")
+        restarted = PaperSafetyLatch(Path(self.temp.name) / "persistent-latch.json")
+        result = calculate_paper_risk(
+            self.ledger, equity=10000, entry=100000, stop=99000, side="LONG",
+            spread_bps=1, data_age_seconds=1, as_of_ms=self.now,
+            kill_switch_latch=restarted,
+        )
+        self.assertEqual(result["reason"], "KILL_SWITCH_ACTIVE")
+
+    def test_persistent_latch_missing_or_corrupt_blocks(self):
+        latch = PaperSafetyLatch(Path(self.temp.name) / "missing-latch.json")
+        result = calculate_paper_risk(
+            self.ledger, equity=10000, entry=100000, stop=99000, side="LONG",
+            spread_bps=1, data_age_seconds=1, as_of_ms=self.now,
+            kill_switch_latch=latch,
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("PERSISTENT_KILL_SWITCH_UNAVAILABLE", result["reason"])
+
+    def test_persistent_latch_inactive_requires_explicit_reset(self):
+        latch = PaperSafetyLatch(Path(self.temp.name) / "reset-latch.json")
+        latch.activate("initial block")
+        latch.reset(
+            acknowledgement=PaperSafetyLatch.reset_acknowledgement(),
+            reason="reviewed test reset",
+        )
+        result = calculate_paper_risk(
+            self.ledger, equity=10000, entry=100000, stop=99000, side="LONG",
+            spread_bps=1, data_age_seconds=1, as_of_ms=self.now,
+            kill_switch_latch=latch,
+        )
+        self.assertEqual(result["status"], "SIZED_RESEARCH_ONLY")
 
     def test_explicit_equity_required_no_default_balance(self):
         result = calculate_paper_risk(
