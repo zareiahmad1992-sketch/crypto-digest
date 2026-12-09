@@ -1,0 +1,28 @@
+name: v5 Research Audit Unit Tests
+on:
+  push:
+    branches: [research/**]
+    paths:
+      - "v5_audit.py"
+      - "tests/test_v5_audit.py"
+      - "reports/V5_RESEARCH_AUDIT_CONTRACT.md"
+      - ".github/workflows/v5-audit-tests.yml"
+  pull_request:
+    paths:
+      - "v5_audit.py"
+      - "tests/test_v5_audit.py"
+      - "reports/V5_RESEARCH_AUDIT_CONTRACT.md"
+      - ".github/workflows/v5-audit-tests.yml"
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  audit-unit-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run v5 audit unit tests
+        run: python -m unittest discover -s tests -p "test_v5_audit.py" -v
