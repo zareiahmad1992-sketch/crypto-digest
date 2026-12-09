@@ -139,17 +139,19 @@ def build_mtf_setup(candles_4h, candles_1h, candles_30m, candles_15m, *,
     side = "LONG" if four["direction"] == "BULLISH" else "SHORT"
     rows30 = _validate(candles_30m, "30m", min_rows=16)
     rows15 = _validate(candles_15m, "15m", min_rows=max(30, breakout_lookback + 2))
-    signal_close = rows15[-1]["close_time_ms"]
-    for interval_name, trend in (("4h", four), ("1h", one)):
-        if trend["close_time_ms"] > signal_close:
-            return {"status": "BLOCKED", "reason": "FUTURE_HTF_CANDLE", "timeframe": interval_name}
-    if rows30[-1]["close_time_ms"] > signal_close:
-        return {"status": "BLOCKED", "reason": "FUTURE_30M_CANDLE"}
     if entry_index is None:
         entry_index = len(rows15) - 1
     if not isinstance(entry_index, int) or entry_index < breakout_lookback or entry_index >= len(rows15):
         return {"status": "BLOCKED", "reason": "INVALID_ENTRY_INDEX"}
     trigger = rows15[entry_index]
+    # All higher-timeframe context must be available at the trigger candle close,
+    # not merely at the end of the supplied arrays (prevents historical look-ahead).
+    signal_close = trigger["close_time_ms"]
+    for interval_name, trend in (("4h", four), ("1h", one)):
+        if trend["close_time_ms"] > signal_close:
+            return {"status": "BLOCKED", "reason": "FUTURE_HTF_CANDLE", "timeframe": interval_name}
+    if rows30[-1]["close_time_ms"] > signal_close:
+        return {"status": "BLOCKED", "reason": "FUTURE_30M_CANDLE"}
     prior = rows15[entry_index - breakout_lookback:entry_index]
     if len(prior) != breakout_lookback:
         return {"status": "BLOCKED", "reason": "INSUFFICIENT_15M_HISTORY"}
