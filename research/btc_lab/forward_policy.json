@@ -1,0 +1,37 @@
+{
+  "policy_id": "btc-forward-v1",
+  "freeze_commit": "50a3ff6ed6d31b9e1baecde239f5a1f7c3de74d5",
+  "freeze_commit_utc": "2026-12-09T13:45:40Z",
+  "freeze_after_ms": 1796823940000,
+  "candidates": [
+    "donchian20",
+    "momentum_breakout",
+    "ema4h_rsi65"
+  ],
+  "horizons_hours": [
+    1,
+    4,
+    12
+  ],
+  "confirmation": {
+    "lookback_closed_15m_bars": 4,
+    "max_wait_closed_15m_bars": 4
+  },
+  "stop": {
+    "basis": "last_confirmed_1h_swing",
+    "atr_period": 14,
+    "atr_buffer_multiple": 0.25
+  },
+  "targets_r": [
+    1,
+    2,
+    3
+  ],
+  "assumed_costs_bps_per_side": {
+    "fee": 5,
+    "slippage": 2
+  },
+  "signal_source": "binance_usdm_last_trade_ohlc",
+  "execution_source": "binance_usdm_mark_price_ohlc",
+  "policy_change_rule": "Any policy change requires a new policy_id and new freeze boundary; never mix observations."
+}
