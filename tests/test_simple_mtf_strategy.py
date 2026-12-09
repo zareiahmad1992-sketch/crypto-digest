@@ -20,7 +20,7 @@ class SimpleMultiTimeframeTests(unittest.TestCase):
         context = {"btc_4h": "BEARISH", "btc_1h": "BULLISH",
                    "symbol_4h": "BULLISH", "symbol_1h": "BULLISH",
                    "order_block_30m": {"low": 110, "high": 112}}
-        with patch.object(engine, "calc_ema", side_effect=[90.0, 80.0]), \
+        with patch.object(engine, "calc_ema", side_effect=[99.0, 98.0]), \
              patch.object(engine, "calc_atr", return_value=1.0), \
              patch.object(engine, "calc_rsi", return_value=60.0), \
              patch.object(engine, "compute_position_size", return_value={"stop_pct": 1.0}):
