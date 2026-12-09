@@ -2439,9 +2439,13 @@ def scan_for_entries(
         "symbol": item["symbol"], "side": item["side"],
         "score": int(item.get("features", {}).get("confluence_score", 0)),
         "confirmations": int(item.get("features", {}).get("confirmation_count", 0)),
-    } for item in display_setups[:3]]
+    } for item in watch_setups[:3]]
 
-    changed = False
+    # Retry failed immediate deliveries once before returning from this scan.
+    retry_delivered = send_watch_candidates(
+        watch_candidates, state, "فرصت شناسایی شده است؛ ورود فقط با تأیید انسانی مجاز است."
+    ) if can_persist else 0
+    changed = retry_delivered > 0
     capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
     slots = capacity["entry_slots"] if entries_allowed else 0
