@@ -3524,5 +3524,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T20:10:51.050986+00:00"
+  },
+  {
+    "key": "5b581d0a99c0f4333f185d4664ec1d3a19f5f10df288c3ebb7156f41189fa6cb",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3112",
+    "url": "https://t.me/vebinar1404/3112",
+    "published_text": "XAU   در تایم بالا نظر شخصیم اینه و شاید هم اتفاق نیوفته چرا که نمیتونیم اینده دنیارو پیشبینی کنیم  اما روند بدین شکل میتونه پیش بره  یعنی طبق تحلیل قبلی اول  باکس زرد رو بگیره  سپس بریم برای شکست ترند نزولی  و ادامه ماجرا   طلا مگر اینکه خبر بسیار مهمی براش…",
+    "extracted": {
+      "symbol": null,
+      "side": "SHORT",
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T22:16:20.527480+00:00"
+  },
+  {
+    "key": "7f39d77a5dbf2f0fc300bc1b2090181a45cb73d74f3d6c2b6e8480f0e2048fe8",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3113",
+    "url": "https://t.me/vebinar1404/3113",
+    "published_text": "BTC    باکس زرد هدف احتمالی بیت هست  ۵۱۰۰۰الی ۵۲۵۰۰",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T22:16:23.207647+00:00"
   }
 ]
