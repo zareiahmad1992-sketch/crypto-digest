@@ -1,0 +1,16 @@
+services:
+  futures-radar:
+    build: .
+    container_name: crypto-digest-futures-radar
+    restart: unless-stopped
+    environment:
+      BOT_TOKEN: ${BOT_TOKEN:?Set the existing BOT_TOKEN value}
+      CHANNEL_ID: ${CHANNEL_ID:?Set the existing CHANNEL_ID value}
+      TELEGRAM_SEND_ENABLED: "1"
+      ACCOUNT_EQUITY_USD: ${ACCOUNT_EQUITY_USD:-200}
+      TRADING_MODE: ${TRADING_MODE:-semi_auto}
+      MAX_SCAN_SYMBOLS: ${MAX_SCAN_SYMBOLS:-50}
+      WORKER_SCAN_INTERVAL_SEC: ${WORKER_SCAN_INTERVAL_SEC:-15}
+      FUTURES_DATA_DIR: /app/data
+    volumes:
+      - ./data:/app/data
