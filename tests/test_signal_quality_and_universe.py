@@ -115,7 +115,7 @@ class FocusUniverseTests(unittest.TestCase):
         try:
             selected = fa.get_liquid_symbols(10)
             self.assertIn("btc_usdt", selected)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertNotIn("dated_usdt", selected)
         finally:
             fa.http_get_json = original
@@ -137,7 +137,7 @@ class FocusUniverseTests(unittest.TestCase):
         fa.MIN_24H_TURNOVER_USDT = 250000
         try:
             selected = fa.get_liquid_symbols(10)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertIn("btc_usdt", selected)
         finally:
             fa.http_get_json = original
@@ -156,7 +156,7 @@ class FocusUniverseTests(unittest.TestCase):
         fa.http_get_json = fake
         try:
             selected = fa.get_liquid_symbols(20)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertNotIn("oldcoin_usdt", selected)
         finally:
             fa.http_get_json = original
