@@ -104,7 +104,8 @@ def calculate_paper_risk(
     spread_bps,
     data_age_seconds,
     as_of_ms,
-    kill_switch_active,
+    kill_switch_active=None,
+    kill_switch_latch=None,
     limits=RiskLimits(),
     fee_bps_per_side=5.0,
     slippage_bps_per_side=2.0,
@@ -114,6 +115,15 @@ def calculate_paper_risk(
     Explicit equity and kill-switch state are mandatory inputs. This helper
     never creates an order or a paper fill.
     """
+    if kill_switch_latch is not None:
+        try:
+            latch_state = kill_switch_latch.read()
+            if not isinstance(latch_state, dict) or not isinstance(latch_state.get("active"), bool):
+                raise ValueError("INVALID_LATCH_STATE")
+        except Exception as exc:
+            return {"status": "BLOCKED", "reason": f"PERSISTENT_KILL_SWITCH_UNAVAILABLE:{exc}",
+                    "order_submitted": False}
+        kill_switch_active = latch_state["active"]
     if not isinstance(kill_switch_active, bool):
         return {"status": "BLOCKED", "reason": "KILL_SWITCH_STATE_REQUIRED",
                 "order_submitted": False}
