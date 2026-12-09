@@ -75,12 +75,25 @@ class BTCDirectionReplayTests(unittest.TestCase):
         def fake_analyzer(history4, history1, history15):
             origin_time = history15[-1]["close_time_ms"]
             observed.append((history4[-1]["close_time_ms"], history1[-1]["close_time_ms"], origin_time))
-            return {"trend": "BULLISH", "movement": {"atr_1h": 10.0}}
+            return {
+                "trend": "BULLISH", "trend_4h": "BULLISH", "trend_1h": "NEUTRAL",
+                "structure_4h": "BULLISH", "structure_1h": "BEARISH",
+                "ema20_4h": 12.0, "ema50_4h": 10.0,
+                "ema20_1h": 10.0, "ema50_1h": 11.0,
+                "dmi_4h": {"plus_di": 30.0, "minus_di": 10.0},
+                "dmi_1h": {"plus_di": 8.0, "minus_di": 15.0},
+                "movement": {"atr_1h": 10.0},
+            }
 
         with patch("btc_direction_replay.analyze_btc", side_effect=fake_analyzer):
             result = replay_direction(candles4, candles1, candles15, horizons=(1,), rolling_bars=60)
 
-        self.assertTrue(result["results"]["1h"]["samples"] > 0)
+        metrics = result["results"]["1h"]
+        self.assertTrue(metrics["samples"] > 0)
+        self.assertIn("always_neutral_baseline_accuracy", metrics)
+        self.assertIn("4h_structure_only", metrics["variant_scores"])
+        self.assertIn("trend_4h", metrics["stage_diagnostics"])
+        self.assertGreater(metrics["stage_diagnostics"]["trend_4h"]["BULLISH"], 0)
         self.assertTrue(observed)
         for close4, close1, origin in observed:
             self.assertLessEqual(close4, origin)
