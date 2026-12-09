@@ -78,12 +78,14 @@ class FocusUniverseTests(unittest.TestCase):
                 return {"returnCode": 0, "result": [
                     {"symbol": "btc_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
                     {"symbol": "eth_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "newcoin_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
                     {"symbol": "foo_usdt", "contractType": "delivery", "quoteCoin": "USDT", "tradeSwitch": True},
                     {"symbol": "bar_btc", "contractType": "perpetual", "quoteCoin": "BTC", "tradeSwitch": True},
                 ]}
             return {"returnCode": 0, "result": [
                 {"s": "btc_usdt", "v": "10000000"},
                 {"s": "eth_usdt", "v": "20000000"},
+                {"s": "newcoin_usdt", "v": "99000000"},
                 {"s": "foo_usdt", "v": "90000000"},
                 {"s": "bar_btc", "v": "80000000"},
             ]}
@@ -113,7 +115,7 @@ class FocusUniverseTests(unittest.TestCase):
         try:
             selected = fa.get_liquid_symbols(10)
             self.assertIn("btc_usdt", selected)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertNotIn("dated_usdt", selected)
         finally:
             fa.http_get_json = original
@@ -135,7 +137,7 @@ class FocusUniverseTests(unittest.TestCase):
         fa.MIN_24H_TURNOVER_USDT = 250000
         try:
             selected = fa.get_liquid_symbols(10)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertIn("btc_usdt", selected)
         finally:
             fa.http_get_json = original
@@ -154,7 +156,7 @@ class FocusUniverseTests(unittest.TestCase):
         fa.http_get_json = fake
         try:
             selected = fa.get_liquid_symbols(20)
-            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("newcoin_usdt", selected)
             self.assertNotIn("oldcoin_usdt", selected)
         finally:
             fa.http_get_json = original

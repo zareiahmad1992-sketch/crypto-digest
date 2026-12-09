@@ -210,6 +210,9 @@ def get_liquid_symbols(limit: int = None) -> list:
             return False
         return True
 
+    # Only scan the explicit 30-market allowlist. Turnover ranks these approved
+    # markets; it must never introduce an unrelated, newly listed or tokenized asset.
+    curated_symbols = set(CORE_SYMBOLS)
     ranked = []
     rejected_low_turnover = 0
     for row in ticker_rows:
@@ -217,7 +220,7 @@ def get_liquid_symbols(limit: int = None) -> list:
             continue
         symbol = str(row.get("s") or row.get("symbol") or "").lower()
         cfg = by_symbol.get(symbol, {})
-        if not eligible(symbol, cfg):
+        if symbol not in curated_symbols or not eligible(symbol, cfg):
             continue
         try:
             turnover = float(row.get("v") or 0.0)
@@ -235,7 +238,7 @@ def get_liquid_symbols(limit: int = None) -> list:
             if not isinstance(row, dict):
                 continue
             symbol = str(row.get("s") or row.get("symbol") or "").lower()
-            if eligible(symbol, by_symbol.get(symbol, {})):
+            if symbol in curated_symbols and eligible(symbol, by_symbol.get(symbol, {})):
                 try:
                     turnover = float(row.get("v") or 0.0)
                 except (TypeError, ValueError):
@@ -248,10 +251,7 @@ def get_liquid_symbols(limit: int = None) -> list:
         ranked.sort(reverse=True)
         ranked_symbols = [symbol for _, symbol in ranked]
         ranked_set = set(ranked_symbols)
-        preferred = [symbol for symbol in CORE_SYMBOLS if symbol in ranked_set]
-        preferred_set = set(preferred)
-        remaining = [symbol for symbol in ranked_symbols if symbol not in preferred_set]
-        selected = (preferred + remaining)[:limit]
+        selected = [symbol for symbol in CORE_SYMBOLS if symbol in ranked_set][:limit]
         print(
             f"[*] Dynamic XT universe: {len(selected)} USDT-M perpetuals "
             f"(config={len(config_rows)} source={config_source} tickers={len(ticker_rows)} low_turnover={rejected_low_turnover})"
@@ -262,7 +262,7 @@ def get_liquid_symbols(limit: int = None) -> list:
     # if the all-tickers endpoint is temporarily unavailable.
     config_symbols = [
         symbol for symbol, cfg in by_symbol.items()
-        if eligible(symbol, cfg)
+        if symbol in curated_symbols and eligible(symbol, cfg)
     ]
     if config_symbols:
         valid_core = [symbol for symbol in CORE_SYMBOLS if symbol in set(config_symbols)]
