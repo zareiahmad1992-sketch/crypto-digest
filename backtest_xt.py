@@ -92,7 +92,37 @@ def trend_at(hourly, hour_ends, cutoff_ms):
     return fa.trend_from_closed_1h(hourly[max(0, idx - 80):idx]) if idx >= 55 else "UNKNOWN"
 
 
-def candidate_signals(symbol, rows, btc_rows):
+def merge_candidate_diagnostics(total: dict, addition: dict) -> dict:
+    """Merge integer counters and nested reason buckets without mutating source."""
+    for key, value in (addition or {}).items():
+        if isinstance(value, dict):
+            bucket = total.setdefault(key, {})
+            for subkey, count in value.items():
+                bucket[subkey] = int(bucket.get(subkey, 0)) + int(count)
+        else:
+            total[key] = int(total.get(key, 0)) + int(value)
+    return total
+
+
+def candidate_signals(symbol, rows, btc_rows, diagnostics=None):
+    """Generate the unchanged candidate stream and optionally expose each funnel stage."""
+    diag = diagnostics if diagnostics is not None else {}
+    diag.setdefault("bars_evaluated", 0)
+    diag.setdefault("btc_directional_bars", 0)
+    diag.setdefault("btc_non_directional_bars", 0)
+    diag.setdefault("matching_1h_regime_bars", 0)
+    diag.setdefault("regime_mismatch_bars", 0)
+    diag.setdefault("setup_rejected", 0)
+    diag.setdefault("setups_returned", 0)
+    diag.setdefault("returned_with_soft_gates", 0)
+    diag.setdefault("returned_base_gate", 0)
+    diag.setdefault("btc_trend_counts", {})
+    diag.setdefault("asset_trend_counts", {})
+    diag.setdefault("evaluate_setup_reason_counts", {})
+
+    def inc(bucket, key):
+        bucket[key] = int(bucket.get(key, 0)) + 1
+
     hourly = resample_1h(rows)
     btc_hourly = resample_1h(btc_rows)
     hour_ends = [x["time"] + 3_600_000 for x in hourly]
@@ -101,23 +131,38 @@ def candidate_signals(symbol, rows, btc_rows):
     for i in range(59, len(rows) - 1):
         trigger = rows[i]
         decision_ms = trigger["time"] + IV
+        diag["bars_evaluated"] += 1
         btc_trend = trend_at(btc_hourly, btc_hour_ends, decision_ms)
+        inc(diag["btc_trend_counts"], btc_trend)
         if btc_trend not in ("BULLISH", "BEARISH"):
+            diag["btc_non_directional_bars"] += 1
             continue
+        diag["btc_directional_bars"] += 1
         sym_trend = trend_at(hourly, hour_ends, decision_ms)
+        inc(diag["asset_trend_counts"], sym_trend)
         if sym_trend != btc_trend:
+            diag["regime_mismatch_bars"] += 1
             continue
+        diag["matching_1h_regime_bars"] += 1
         history = rows[max(0, i - 99):i + 1]
         next_open = rows[i + 1]["open"]
-        setup, _reason = fa.evaluate_setup(
+        setup, reason = fa.evaluate_setup(
             symbol, history, btc_trend, lambda: next_open,
             lambda: sym_trend, now=decision_ms, research_mode=True,
         )
+        if reason:
+            inc(diag["evaluate_setup_reason_counts"], reason)
         if not setup:
+            diag["setup_rejected"] += 1
             continue
+        diag["setups_returned"] += 1
         features = setup["features"]
-        # Current live hard gates are retained for the primary backtest. Soft
-        # gate rejects remain visible in the diagnostic candidate count.
+        soft_rejects = list(features.get("gate_reasons") or [])
+        if soft_rejects:
+            diag["returned_with_soft_gates"] += 1
+        else:
+            diag["returned_base_gate"] += 1
+        # Preserve the existing candidate structure and every entry/exit rule.
         candidates.append({
             "symbol": symbol, "side": setup["side"],
             "trigger_ms": int(setup["trigger_time"]),
@@ -125,7 +170,7 @@ def candidate_signals(symbol, rows, btc_rows):
             "entry": float(setup["entry"]), "sl": float(setup["sl"]),
             "tp1": float(setup["tp1"]), "tp2": float(setup["tp2"]),
             "tp3": float(setup["tp3"]), "features": features,
-            "soft_rejects": list(features.get("gate_reasons") or []),
+            "soft_rejects": soft_rejects,
         })
     return candidates
 
@@ -466,13 +511,25 @@ def main():
     coverage = {sym: len(rows) for sym, rows in downloaded.items()}
     candles = downloaded
     candidates, all_trades = [], []
+    candidate_generation_diagnostics = {"totals": {}, "by_symbol": {}}
     fee_rates, fee_diagnostics = load_fee_schedule(fa, downloaded.keys())
     funding_records, funding_diagnostics = fetch_funding_universe(fa, downloaded.keys(), start_ms, end_ms)
     for sym, rows in downloaded.items():
         if len(rows) < 500:
             continue
         print(f"[SCAN] {sym} candles={len(rows)}")
-        candidates.extend(candidate_signals(sym, rows, btc_rows))
+        symbol_diagnostics = {}
+        symbol_candidates = candidate_signals(sym, rows, btc_rows, diagnostics=symbol_diagnostics)
+        candidate_generation_diagnostics["by_symbol"][sym] = symbol_diagnostics
+        merge_candidate_diagnostics(candidate_generation_diagnostics["totals"], symbol_diagnostics)
+        candidate_generation_diagnostics["totals"]["symbols_scanned"] = int(
+            candidate_generation_diagnostics["totals"].get("symbols_scanned", 0)
+        ) + 1
+        if symbol_candidates:
+            candidate_generation_diagnostics["totals"]["symbols_with_candidates"] = int(
+                candidate_generation_diagnostics["totals"].get("symbols_with_candidates", 0)
+            ) + 1
+        candidates.extend(symbol_candidates)
     # Evaluate the same candidate set under B-watch, A and A+ thresholds.
     for candidate in candidates:
         if candidate["soft_rejects"] or candidate["trigger_ms"] < start_ms:
@@ -525,6 +582,7 @@ def main():
         "period_days_requested": args.days, "symbols_requested": args.symbols,
         "symbols_downloaded": len(downloaded), "symbols_with_500plus_candles": sum(v >= 500 for v in coverage.values()),
         "candle_coverage": coverage, "raw_structural_candidates": len(candidates),
+        "candidate_generation_diagnostics": candidate_generation_diagnostics,
         "base_gate_candidates": sum(not x["soft_rejects"] for x in candidates),
         "soft_rejection_counts": soft_rejection_counts,
         "candidate_grade_counts": grade_counts,
