@@ -43,15 +43,29 @@ def portfolio_metrics(ledger: PaperLedger, *, as_of_ms: int):
             risk_result = state["plan"].get("risk_result")
             if not isinstance(risk_result, dict):
                 raise PaperLedgerError("MISSING_PERSISTED_RISK_RESULT")
+            if risk_result.get("status") != "SIZED_RESEARCH_ONLY" or risk_result.get("order_submitted") is not False:
+                raise PaperLedgerError("INVALID_PERSISTED_RISK_RESULT")
+            risk_quantity = _number(risk_result.get("quantity_btc"), "risk_quantity_btc", positive=True)
+            plan = state["plan"]
+            if not math.isclose(risk_quantity, quantity, rel_tol=1e-9, abs_tol=1e-12):
+                raise PaperLedgerError("PERSISTED_RISK_QUANTITY_MISMATCH")
+            if not math.isclose(
+                _number(risk_result.get("entry_reference"), "risk_entry_reference", positive=True),
+                _number(plan.get("entry_reference"), "plan_entry_reference", positive=True),
+                rel_tol=1e-9, abs_tol=1e-8,
+            ):
+                raise PaperLedgerError("PERSISTED_RISK_ENTRY_MISMATCH")
+            if not math.isclose(
+                _number(risk_result.get("stop_reference"), "risk_stop_reference", positive=True),
+                _number(plan.get("stop_loss"), "plan_stop_loss", positive=True),
+                rel_tol=1e-9, abs_tol=1e-8,
+            ):
+                raise PaperLedgerError("PERSISTED_RISK_STOP_MISMATCH")
             open_risk_amount += _number(
                 risk_result.get("estimated_loss_including_assumed_costs"),
                 "estimated_loss_including_assumed_costs",
                 positive=True,
             )
-            # Quantity is validated independently to prevent malformed positions
-            # from being treated as valid open exposure.
-            if quantity <= 0:
-                raise PaperLedgerError("INVALID_OPEN_QUANTITY")
             open_positions += 1
         elif status == "PAPER_CLOSED":
             position = state["position"]
