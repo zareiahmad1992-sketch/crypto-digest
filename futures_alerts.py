@@ -2554,7 +2554,7 @@ def scan_for_entries(
             ))
         return changed
 
-    for setup in [item for item in display_setups if not item.get("_approval_sent")][:max(0, slots - len(approval_sent_symbols))]:
+    for setup in [item for item in display_setups if not item.get("_approval_sent")][:slots]:
         sym = setup["symbol"]
         trigger = str(int(setup.get("trigger_time", 0) or 0))
         tid = f"T{now}-{state['counter'] + 1}-{sym.split('_')[0].upper()}"
