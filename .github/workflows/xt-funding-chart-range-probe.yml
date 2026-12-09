@@ -50,13 +50,13 @@ jobs:
         uses: actions/download-artifact@v4
         with:
           name: xt-funding-read-only-probe-3
-          repository: \${{ github.repository }}
+          repository: ${{ github.repository }}
           run-id: 48110822612
-          github-token: \${{ secrets.GITHUB_TOKEN }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
           path: probe_artifacts/canonical
       - name: Probe date-ranged XT chart endpoint (GET only)
         env:
-          SYMBOLS_INPUT: \${{ inputs.symbols || 'BTC/USDT ETH/USDT SOL/USDT BNB/USDT XRP/USDT ADA/USDT LTC/USDT DOGE/USDT LINK/USDT AVAX/USDT BCH/USDT TRX/USDT DOT/USDT UNI/USDT XLM/USDT' }}
+          SYMBOLS_INPUT: ${{ inputs.symbols || 'BTC/USDT ETH/USDT SOL/USDT BNB/USDT XRP/USDT ADA/USDT LTC/USDT DOGE/USDT LINK/USDT AVAX/USDT BCH/USDT TRX/USDT DOT/USDT UNI/USDT XLM/USDT' }}
         run: |
           read -r -a SYMBOLS <<< "$SYMBOLS_INPUT"
           python xt_funding_chart_probe.py \
@@ -82,7 +82,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: xt-funding-chart-range-probe-\${{ github.run_number }}
+          name: xt-funding-chart-range-probe-${{ github.run_number }}
           path: probe_artifacts/chart_api/
           if-no-files-found: warn
           retention-days: 90
