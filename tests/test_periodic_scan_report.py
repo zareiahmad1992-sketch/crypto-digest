@@ -42,6 +42,23 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertIn("ETH/USDT", message)
         self.assertIn("تأیید انسانی", message)
 
+    def test_btc_regime_gate_requires_directional_4h_1h_alignment(self):
+        self.assertEqual(futures_alerts.btc_scan_gate_reason("BULLISH", "BULLISH"), "")
+        self.assertEqual(futures_alerts.btc_scan_gate_reason("BEARISH", "BEARISH"), "")
+        self.assertIn("عدم هم‌جهتی", futures_alerts.btc_scan_gate_reason("BEARISH", "BULLISH"))
+        self.assertIn("جهت‌دار نیست", futures_alerts.btc_scan_gate_reason("UNKNOWN", "UNKNOWN"))
+
+    def test_skipped_scan_report_keeps_checked_count_at_zero_and_explains_reason(self):
+        state = {}
+        window = futures_alerts.accumulate_scan_report(state, {
+            **futures_alerts.empty_scan_report(),
+            "skipped_reason": "عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت (BEARISH/BULLISH)",
+        })
+        message = futures_alerts.format_scan_report(window)
+        self.assertIn("ارزهای بررسی‌شده: <b>0</b>", message)
+        self.assertIn("چرخه‌های متوقف‌شده", message)
+        self.assertIn("عدم هم‌جهتی روند بیت‌کوین", message)
+
     def test_report_says_no_qualified_opportunity_when_none_exists(self):
         message = futures_alerts.format_scan_report(futures_alerts.empty_scan_report())
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
