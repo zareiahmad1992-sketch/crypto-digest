@@ -305,6 +305,7 @@ class ManualFillTrackingTests(unittest.TestCase):
             },
         }
         with patch.object(engine, "telegram_get_updates", return_value=[update]), \
+             patch.object(engine, "_telegram_user_is_channel_admin", return_value=True), \
              patch.object(engine, "tg_send", return_value=True) as send, \
              patch.object(engine, "entry_capacity") as capacity:
             engine.process_telegram_updates(state, positions, True, False, "BULLISH", now=1_000)
