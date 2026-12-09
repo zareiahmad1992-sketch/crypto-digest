@@ -4,6 +4,7 @@ from integrated_v5_fib_research import (
     two_of_three_votes, entry_distance_metrics, train_entry_distance_summary,
     within_first_touch_confirmation_window, full_trade_horizon_within_cutoff,
     study_boundaries, FROZEN_FORWARD_START_MS,
+    touch_belongs_to_validation_window,
 )
 from staged_signal_research import evaluate_staged_acceptance_gate
 
@@ -102,6 +103,14 @@ class IntegratedFibResearchTests(unittest.TestCase):
             study_boundaries(
                 292, 2_000_000, forward_start_ms=1_000, forward_only=False,
             )
+
+    def test_pre_freeze_warmup_touch_cannot_create_forward_candidate(self):
+        freeze = FROZEN_FORWARD_START_MS
+        self.assertFalse(touch_belongs_to_validation_window(freeze - 1, freeze, True))
+        self.assertTrue(touch_belongs_to_validation_window(freeze, freeze, True))
+        self.assertTrue(touch_belongs_to_validation_window(freeze + 900_000, freeze, True))
+        self.assertFalse(touch_belongs_to_validation_window(None, freeze, True))
+        self.assertTrue(touch_belongs_to_validation_window(freeze - 1, freeze, False))
 
     def test_trade_horizon_must_finish_before_split_boundary(self):
         entry = 1_000_000
