@@ -34,6 +34,20 @@ COST_MULTIPLIERS = (1.0, 1.5, 2.0)
 CANDLES = {}
 
 
+def study_boundaries(days, end_ms, forward_start_ms=None, forward_only=False):
+    """Return isolated study bounds; forward mode has no Train/OOS re-split."""
+    end = int(end_ms)
+    if forward_only and forward_start_ms is None:
+        raise ValueError("forward_only requires an explicit frozen forward_start_ms")
+    if forward_start_ms is not None and not forward_only:
+        raise ValueError("forward_start_ms is only valid with forward_only=True")
+    start = int(forward_start_ms) if forward_only else end - int(days) * 86_400_000
+    if start >= end:
+        raise ValueError("study start must be earlier than study end")
+    split = start if forward_only else start + int((end - start) * 0.6)
+    return start, split
+
+
 def two_of_three_votes(votes, side):
     """Require any two of EMA20 pullback, Donchian breakout and relative volume."""
     keys = ("PULLBACK", "BREAKOUT", "VOLUME")
@@ -174,12 +188,14 @@ def run(days=292, end_ms=1796774400000,
         retest_csv_path="reports/integrated_v5_train_ob_retest_candidates.csv",
         retest_trades_csv_path="reports/integrated_v5_train_ob_retest_trades.csv",
         oos_retest_csv_path="reports/integrated_v5_oos_ob_retest_candidates.csv",
-        oos_retest_trades_csv_path="reports/integrated_v5_oos_ob_retest_trades.csv"):
+        oos_retest_trades_csv_path="reports/integrated_v5_oos_ob_retest_trades.csv",
+        forward_start_ms=None, forward_only=False):
     global CANDLES
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
     end = int(end_ms)
-    start = end - int(days) * 86_400_000
-    split = start + int((end - start) * 0.6)
+    start, split = study_boundaries(
+        days, end, forward_start_ms=forward_start_ms, forward_only=forward_only,
+    )
     symbols = list(COHORT_15)
     data_start = start - 120 * H1
 
@@ -797,11 +813,49 @@ def run(days=292, end_ms=1796774400000,
         for symbol in symbols
     )
     gate = evaluate_staged_acceptance_gate(stats_by_cost, funding_complete=funding_complete)
+    frozen_forward_gate = None
+    if forward_only:
+        forward_gate_input = {
+            cost_label: {
+                "oos_corr_capped": oos_retest_stats.get(cost_label, {}).get("portfolio_capped_oos")
+            }
+            for cost_label in ("1.5x", "2.0x")
+        }
+        frozen_forward_gate = evaluate_staged_acceptance_gate(
+            forward_gate_input, funding_complete=funding_complete,
+        )
+    limitations = [
+        "Research-only; no live engine, order path, Holdout or automation touched.",
+        "All 1H regime values use fully closed hourly bars; 15m entries use the next candle open.",
+        "The 15m signal requires exactly the user's two-of-three confirmation logic; volume threshold 1.5x and pullback/breakout definitions are explicit exploratory defaults.",
+        "Funding coverage is mandatory for eligibility; no reserve fallback can pass the gate.",
+        "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; a separate diagnostic lane captures first-touch-on-signal-bar events. OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
+        "The first-touch-on-signal-bar and first-confirmation-within-one-bar lanes are Train-only diagnostics; they do not add trades to base strategy metrics or alter the base prior-touch or 0.5 ATR gates.",
+        "Train-only retest diagnostic trades are excluded when a full 48h resolution horizon would cross the Train/OOS split; no OOS candle is used to score these candidates.",
+        "The no-distance-gate retest lane is a Train-only sensitivity diagnostic, not a proposed live entry rule. The strict lane retains the current 0.5 ATR distance gate.",
+        "A single frozen historical OOS sanity check is separate from the base gate and must not be used for further tuning.",
+        "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
+        "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
+    ]
+    if forward_only:
+        limitations.extend([
+            "Forward-only validation begins at the frozen start timestamp; no pre-freeze candle can enter the scored signal/trade set.",
+            "A full 48h trade horizon must finish before the forward evaluation end. Incomplete boundary candidates are not scored.",
+            "The frozen-candidate acceptance gate is applied only to the forward-only retest lane; base-strategy statistics are diagnostic context only.",
+            "Forward results are research-only and do not authorize deployment, live orders, automation or Holdout access.",
+        ])
+    else:
+        limitations.append(
+            "This is an integrated development replay on a previously examined 292-day window, not independent final validation."
+        )
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
         "exchange": "XT USDT-M public futures",
         "study_start_ms": start, "study_end_ms": end, "split_timestamp_ms": split,
-        "period_days": days, "universe": "frozen_15", "symbols": symbols,
+        "period_days": round((end - start) / 86_400_000, 6),
+        "validation_mode": "FROZEN_FORWARD_ONLY" if forward_only else "HISTORICAL_TRAIN_OOS",
+        "forward_only": bool(forward_only),
+        "universe": "frozen_15", "symbols": symbols,
         "funding_coverage_complete": funding_complete,
         "fee_schedule": fee_diagnostics, "funding_history": funding_diagnostics,
         "regime": "EMA20/EMA50 and ADX20/+DI/-DI must agree independently on asset and BTC; asset direction need not copy BTC",
@@ -819,7 +873,7 @@ def run(days=292, end_ms=1796774400000,
         "train_only_funnel_counts": train_stage_counts,
         "train_only_ob_retest_confirmation_counts": train_retest_counts,
         "train_only_ob_retest_confirmation_stats": train_retest_stats,
-        "frozen_oos_retest_sanity_check": {
+        "frozen_oos_retest_sanity_check": None if forward_only else {
             "hypothesis": "first two-of-three 15m confirmation on first OB-touch bar or immediately following bar; no entry-distance gate; existing stop, Fibonacci, TP1 net-RR, costs and 48h exit rules unchanged",
             "historical_oos_window_previously_examined_for_baseline": True,
             "independent_final_validation": False,
@@ -828,21 +882,16 @@ def run(days=292, end_ms=1796774400000,
             "counts": oos_retest_counts,
             "stats_by_cost": oos_retest_stats,
         },
+        "frozen_forward_validation": {
+            "freeze_start_ms": start,
+            "candidate": "first 2-of-3 confirmation on first causal OB-touch candle or immediately following 15m candle; no entry-distance gate",
+            "full_48h_trade_horizon_required": True,
+            "formal_acceptance_gate": frozen_forward_gate,
+            "counts": oos_retest_counts,
+            "stats_by_cost": oos_retest_stats,
+        } if forward_only else None,
         "stats_by_cost": stats_by_cost,
-        "limitations": [
-            "Research-only; no live engine, order path, Holdout or automation touched.",
-            "This is an integrated development replay on a previously examined 292-day window, not independent final validation.",
-            "All 1H regime values use fully closed hourly bars; 15m entries use the next candle open.",
-            "The 15m signal requires exactly the user's two-of-three confirmation logic; volume threshold 1.5x and pullback/breakout definitions are explicit exploratory defaults.",
-            "Funding coverage is mandatory for eligibility; no reserve fallback can pass the gate.",
-            "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; a separate diagnostic lane captures first-touch-on-signal-bar events. OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
-            "The first-touch-on-signal-bar and first-confirmation-within-one-bar lanes are Train-only diagnostics; they do not add trades to base strategy metrics or alter the base prior-touch or 0.5 ATR gates.",
-            "Train-only retest diagnostic trades are excluded when a full 48h resolution horizon would cross the Train/OOS split; no OOS candle is used to score these candidates.",
-            "The no-distance-gate retest lane is a Train-only sensitivity diagnostic, not a proposed live entry rule. The strict lane retains the current 0.5 ATR distance gate.",
-            "A single frozen OOS sanity check evaluates the Train-derived first-touch/next-bar no-distance variant; this same historical OOS window was already examined for the baseline, so results are not independent final validation, are not fed to the acceptance gate, and are not used for further tuning.",
-            "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
-            "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
-        ],
+        "limitations": limitations,
     }
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w", encoding="utf-8") as handle:
@@ -948,7 +997,10 @@ if __name__ == "__main__":
     parser.add_argument("--retest-trades-csv", default="reports/integrated_v5_train_ob_retest_trades.csv")
     parser.add_argument("--oos-retest-csv", default="reports/integrated_v5_oos_ob_retest_candidates.csv")
     parser.add_argument("--oos-retest-trades-csv", default="reports/integrated_v5_oos_ob_retest_trades.csv")
+    parser.add_argument("--forward-start-ms", type=int, default=None)
+    parser.add_argument("--forward-only", action="store_true")
     args = parser.parse_args()
     run(args.days, args.end_ms, args.out, args.csv, args.diagnostic_csv,
         args.retest_csv, args.retest_trades_csv, args.oos_retest_csv,
-        args.oos_retest_trades_csv)
+        args.oos_retest_trades_csv,
+        forward_start_ms=args.forward_start_ms, forward_only=args.forward_only)
