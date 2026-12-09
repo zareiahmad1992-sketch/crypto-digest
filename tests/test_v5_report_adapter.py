@@ -5,7 +5,9 @@ from htf1h_ob_ichimoku_fib import COHORT_15
 
 
 class V5ReportAdapterTests(unittest.TestCase):
-    def report(self, *, n=30, expectancy=0.01, pf=1.2, holdout=False):
+    def report(self, *, n=30, expectancy=0.01, pf=1.2, holdout=False, complete_funding=False):
+        funding = {symbol: {"coverage_complete": complete_funding} for symbol in COHORT_15}
+        funding["btc_usdt"]["coverage_complete"] = True
         return {
             "frozen_cohort": list(COHORT_15),
             "split": {"split_timestamp_ms": 60, "holdout_accessed": holdout},
@@ -15,9 +17,7 @@ class V5ReportAdapterTests(unittest.TestCase):
                 "1.5x": {"oos_corr_capped": {
                     "n": n, "expectancy_r": expectancy, "profit_factor": pf}},
             },
-            "funding_coverage_summary": {
-                "per_symbol": {"btc_usdt": {"coverage_complete": True}}
-            },
+            "funding_coverage_summary": {"per_symbol": funding},
             "experiment_configuration": {"trendline_filter_enabled": True, "stop_mode": "sr"},
         }
 
@@ -45,14 +45,23 @@ class V5ReportAdapterTests(unittest.TestCase):
         self.assertTrue(result["acceptance_gate"]["passed"])
 
     def test_passing_gate_does_not_approve_or_enable_execution(self):
-        status = self.adapt()["run_metadata"]["status"]
-        self.assertTrue(status["selection_eligible"])
+        result = self.adapt()
+        status = result["run_metadata"]["status"]
+        self.assertFalse(status["selection_eligible"])
+        self.assertIn("historical_funding_coverage_incomplete", result["selection_blockers"])
         self.assertFalse(status["strategy_approved"])
         self.assertFalse(status["live_trading_enabled"])
         self.assertFalse(status["automation_enabled"])
 
+    def test_complete_funding_and_passing_gate_allow_selection_eligibility_only(self):
+        result = self.adapt(self.report(complete_funding=True))
+        status = result["run_metadata"]["status"]
+        self.assertTrue(status["selection_eligible"])
+        self.assertFalse(status["strategy_approved"])
+        self.assertFalse(status["live_trading_enabled"])
+
     def test_weak_cost_scenario_fails_closed(self):
-        result = self.adapt(self.report(n=29))
+        result = self.adapt(self.report(n=29, complete_funding=True))
         self.assertFalse(result["acceptance_gate"]["passed"])
         self.assertFalse(result["run_metadata"]["status"]["selection_eligible"])
 
