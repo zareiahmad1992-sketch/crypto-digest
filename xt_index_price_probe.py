@@ -104,6 +104,7 @@ def _collect_window(symbol, start_ms, end_ms, out_dir, state, timeout=20):
     raw_path = out_dir / "raw" / f"{label}.json"
     raw_path.parent.mkdir(parents=True, exist_ok=True)
     raw_path.write_bytes(raw)
+    time.sleep(0.1)
     item = {
         "start_ms": start_ms, "end_ms": end_ms, "url": url,
         "http_status": status, "headers": headers, "raw_file": str(raw_path),
@@ -142,7 +143,6 @@ def _collect_window(symbol, start_ms, end_ms, out_dir, state, timeout=20):
         _collect_window(symbol, midpoint, end_ms, out_dir, state, timeout)
         return
     state["samples"].extend(rows)
-    time.sleep(0.05)
 
 
 def _write_csv(path, rows):
