@@ -841,8 +841,8 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
         command = text_value.split()[0].split("@")[0].lower() if text_value.split() else ""
         if command not in {"/filled", "/entered"}:
             continue
-        # Average fill prices are account-sensitive. Accept /filled only in the
-        # owner's private chat, never in the public signal room.
+        # Average fill prices are account-sensitive. Accept /filled only in a
+        # channel administrator's private chat, never in the public signal room.
         if str(chat_id) != str(actor) or not _telegram_user_is_channel_admin(actor):
             tg_send("⛔ ثبت اجرای دستی فقط برای مدیران کانال و در گفت‌وگوی خصوصی مجاز است.", chat_id=chat_id)
             continue
