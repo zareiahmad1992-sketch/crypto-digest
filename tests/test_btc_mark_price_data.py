@@ -67,6 +67,10 @@ class BinanceMarkPriceDataTests(unittest.TestCase):
         )
         with self.assertRaises(ValueError):
             validate_mark_price_sequence(parsed, "15m")
+        self.assertTrue(validate_mark_price_sequence(parsed, "15m", allow_gaps=True))
+        from research.btc_lab.binance_mark_data import describe_mark_price_gaps
+        gaps = describe_mark_price_gaps(parsed, "15m")
+        self.assertEqual(gaps[0]["missing_candles"], 1)
         parsed[0]["source"] = "binance_usdm"
         with self.assertRaises(ValueError):
             validate_mark_price_sequence(parsed, "15m")
