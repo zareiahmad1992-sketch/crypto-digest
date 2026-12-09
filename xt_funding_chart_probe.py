@@ -33,6 +33,18 @@ def iso_utc(ms):
     return datetime.fromtimestamp(ms / 1000, timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ")
 
 
+def build_gap_windows(start_ms, end_ms, chunk_days=7):
+    if end_ms <= start_ms or chunk_days <= 0:
+        raise ValueError("invalid funding chart window")
+    step_ms = chunk_days * 24 * 60 * 60 * 1000
+    windows, cursor, index = [], start_ms, 1
+    while cursor < end_ms:
+        next_cursor = min(cursor + step_ms, end_ms)
+        windows.append((f"gap_{index:02d}", cursor, next_cursor))
+        cursor, index = next_cursor, index + 1
+    return windows
+
+
 def sha256(raw):
     return hashlib.sha256(raw).hexdigest()
 
@@ -206,9 +218,10 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
         symbol_dir = out_dir / xt_symbol
         symbol_dir.mkdir(parents=True, exist_ok=True)
         window_results, normalized_all = {}, []
-        for label, start_ms, end_ms in (
-            ("missing_gap", gap_start, gap_end), ("overlap", overlap_start, overlap_end),
-        ):
+        request_windows = build_gap_windows(gap_start, gap_end) + [
+            ("overlap", overlap_start, overlap_end)
+        ]
+        for label, start_ms, end_ms in request_windows:
             response = request_chart(symbol, start_ms, end_ms, timeout)
             raw_path = symbol_dir / f"{label}_raw.json"
             raw_path.write_bytes(response["raw"])
@@ -236,14 +249,28 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
                 })
             window_results[label] = item
             time.sleep(sleep_sec)
+        # Adjacent range calls may both return the exact boundary settlement.
+        # Deduplicate by timestamp and prefer an in-window copy, but reject any
+        # conflicting rate for the same symbol/timestamp.
+        by_timestamp = {}
+        for row in normalized_all:
+            ts = row["timestamp_ms"]
+            if ts in by_timestamp:
+                previous = by_timestamp[ts]
+                if abs(previous["funding_rate"] - row["funding_rate"]) > 1e-12:
+                    raise ValueError(f"conflicting chart rate for {xt_symbol} at {row['timestamp_utc']}")
+                previous["in_requested_window"] = (
+                    previous["in_requested_window"] or row["in_requested_window"]
+                )
+            else:
+                by_timestamp[ts] = dict(row)
+        normalized_all = list(by_timestamp.values())
         gap_rows = sorted(
-            (r for r in normalized_all if r["in_requested_window"]
-             and gap_start <= r["timestamp_ms"] < gap_end),
+            (r for r in normalized_all if gap_start <= r["timestamp_ms"] < gap_end),
             key=lambda r: r["timestamp_ms"],
         )
         overlap_rows = sorted(
-            (r for r in normalized_all if r["in_requested_window"]
-             and overlap_start <= r["timestamp_ms"] < overlap_end),
+            (r for r in normalized_all if overlap_start <= r["timestamp_ms"] < overlap_end),
             key=lambda r: r["timestamp_ms"],
         )
         overlap_check = compare_overlap(overlap_rows, canonical, xt_symbol, overlap_start, overlap_end)
@@ -255,7 +282,14 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
             and gap_rows[0]["timestamp_ms"] <= gap_start + first_interval * 1000
             and gap_rows[-1]["timestamp_ms"] >= gap_end - last_interval * 1000
         )
-        gap_covered = bool(gap_rows) and not gaps and edge_coverage_verified
+        gap_request_errors = sum(
+            1 for label, item in window_results.items()
+            if label.startswith("gap_") and item["error"] is not None
+        )
+        gap_covered = (
+            bool(gap_rows) and not gaps and edge_coverage_verified
+            and gap_request_errors == 0
+        )
         write_csv(symbol_dir / "normalized_missing_gap.csv", gap_rows)
         write_csv(symbol_dir / "normalized_overlap.csv", overlap_rows)
         summary["symbols"][xt_symbol] = {
@@ -264,6 +298,8 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
             "gap_latest_utc": gap_rows[-1]["timestamp_utc"] if gap_rows else None,
             "gap_internal_interval_gaps": gaps, "gap_has_internal_gaps": bool(gaps),
             "gap_edge_coverage_verified": edge_coverage_verified,
+            "gap_request_error_count": gap_request_errors,
+            "gap_chunk_count": sum(label.startswith("gap_") for label in window_results),
             "overlap_check": overlap_check, "gap_covered": gap_covered,
             "eligible_for_canonical_merge": gap_covered and overlap_check["verified"],
         }
