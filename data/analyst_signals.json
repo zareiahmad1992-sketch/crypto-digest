@@ -3144,5 +3144,65 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T13:40:46.968627+00:00"
+  },
+  {
+    "key": "fef6605ace755841adc473d1c4fc7921d30e642cb2d7c064bb12c454195bc450",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3106",
+    "url": "https://t.me/vebinar1404/3106",
+    "published_text": "عزیزان امشب نرخ بهره و جلسه بانک مرکزی امریکا رو داریم\nاحتمالا نوسانات شدید ببینیم\nبازار کف هست\nاگر نرخ افزایش نداشته باشه و یا دیدگاه ها اینطور باشه که در دور بعد افزایش نداریم\nبازار رشد خفنی خواهد کرد",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:45:45.679826+00:00"
+  },
+  {
+    "key": "98c81761ab2e746c21d7407eb3af83b230ea81acdd257576b770f27d165e0105",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3107",
+    "url": "https://t.me/vebinar1404/3107",
+    "published_text": "عزیزان امشب نرخ بهره و جلسه بانک مرکزی امریکا رو داریم    احتمالا نوسانات شدید ببینیم    بازار کف هست    اگر نرخ افزایش نداشته باشه و یا دیدگاه ها اینطور باشه که در دور بعد افزایش نداریم    بازار رشد خفنی خواهد کرد",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:45:48.172635+00:00"
+  },
+  {
+    "key": "a3254630f8f3365f568be789d452468babd82ff87ad6e601e4062fd95a63ac44",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3108",
+    "url": "https://t.me/vebinar1404/3108",
+    "published_text": "BTC\nباکس زرد هدف احتمالی بیت هست\n۵۱۰۰۰الی ۵۲۵۰۰",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:45:50.434132+00:00"
   }
 ]
