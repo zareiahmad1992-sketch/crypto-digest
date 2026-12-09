@@ -63,3 +63,5 @@ The prior three-year candidate/Mark Price study was NO-GO after assumed fees and
 
 - Last Price metadata is mandatory and exact: BTCUSDT / binance_usdm / 15m. Mark Price metadata is mandatory and exact: BTCUSDT / binance_usdm_mark_price / 15m. Both OHLC inputs require finite positive prices and exact interval boundaries.
 - The 1h structure sequence must have continuous hourly close timestamps, use only closes no later than the 15m confirmation close, and the supplied ATR must exactly match the last row's closed ATR(14).
+
+- Future 1h data is classified as `LOOKAHEAD_STRUCTURE_DATA` before checks for hourly alignment or continuity, so look-ahead is explicitly reported and always blocks the entry.
