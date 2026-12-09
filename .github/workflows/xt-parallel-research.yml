@@ -41,6 +41,7 @@ concurrency:
 
 jobs:
   research:
+    if: github.event_name != 'push' || !contains(github.event.head_commit.message, '[run-staged-fixed15-292d]')
     name: ${{ matrix.lane }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
