@@ -127,7 +127,7 @@ class TelegramChannelAdminAuthorizationTests(unittest.TestCase):
                 state, positions, True, True, "BULLISH", now=1_000
             )
         self.assertTrue(changed)
-        self.assertEqual(state["pending_approvals"][f"T{now}-1-ETH"]["status"], "pending")
+        self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
         self.assertEqual(positions, {})
         revalidate.assert_not_called()
         answer.assert_called_once()
@@ -426,7 +426,7 @@ class TelegramPollingReadinessTests(unittest.TestCase):
             changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
         self.assertTrue(changed)
         self.assertIn(f"T{now}-1-ETH", state["pending_approvals"])
-        self.assertEqual(state["pending_approvals"]["T1000-1-ETH"]["status"], "pending")
+        self.assertEqual(state["pending_approvals"][f"T{now}-1-ETH"]["status"], "pending")
         self.assertTrue(send.called)
         self.assertIn("در انتظار تأیید مالک", send.call_args.args[0])
 
