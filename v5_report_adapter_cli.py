@@ -42,7 +42,7 @@ def build_artifact(
     artifact = adapt_v4_report(
         report,
         trades,
-        experiment_id=f"v4-{run_id}",
+        experiment_id=f"v4-{run_id}-{variant}",
         experiment_type="v4_controlled_research",
         variant=variant,
         commit_sha=str(resolved_commit),

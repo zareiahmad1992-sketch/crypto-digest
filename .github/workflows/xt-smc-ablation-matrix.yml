@@ -5,6 +5,9 @@ on:
     branches: [main]
     paths:
       - "htf1h_smc15m_research.py"
+      - "v5_audit.py"
+      - "v5_report_adapter.py"
+      - "v5_report_adapter_cli.py"
       - ".github/workflows/xt-smc-ablation-matrix.yml"
       - "tests/test_htf1h_smc15m_research.py"
 permissions:
@@ -55,6 +58,12 @@ jobs:
           python htf1h_smc15m_research.py --days "$DAYS" \
             --out "reports/ablation/$VARIANT_NAME.json" \
             --csv "reports/ablation/$VARIANT_NAME.csv"
+      - name: Build normalized V5 artifact for this variant
+        run: |
+          python v5_report_adapter_cli.py \
+            --report "reports/ablation/$VARIANT_NAME.json" \
+            --trades "reports/ablation/$VARIANT_NAME.csv" \
+            --out "reports/ablation/$VARIANT_NAME.v5.json"
       - name: Upload variant report, trades and snapshots
         if: always()
         uses: actions/upload-artifact@v4
