@@ -1,6 +1,8 @@
 name: BTC USD-M Market Data Archive
 
 on:
+  push:
+    branches: [feat/btc-three-stage-engine]
   workflow_dispatch:
     inputs:
       days:
