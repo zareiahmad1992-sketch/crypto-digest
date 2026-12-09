@@ -43,7 +43,7 @@ The strict combined setup funnel is a major source of low trade count. Disabling
 
 ## OOS trade forensics
 
-The five OOS trades in each Trendline-OFF variant were all net losers at 1x costs: three stop-outs on LONG setups (XRP, LINK, DOT) and two XRP SHORT time exits. The Trendline-ON variant contains two OOS trades (XRP SHORT time exit and XRP LONG stop-out), both net losers.
+The five OOS trades in each Trendline-OFF variant were all net losers at 1x costs: four LONG stop-outs (XRP, LINK, and two DOT setups) and one XRP SHORT time exit. The Trendline-ON variant contains two OOS trades (XRP SHORT time exit and XRP LONG stop-out), both net losers.
 
 Observed path diagnostics:
 - The XRP SHORT time exit reached MFE about 1.23R but did not touch TP1; gross result was approximately flat and costs made it negative.
