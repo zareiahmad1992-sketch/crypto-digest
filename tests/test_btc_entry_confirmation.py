@@ -10,8 +10,11 @@ HOUR_MS = 60 * 60_000
 
 
 def candle(index, open_price=100.0, high=105.0, low=95.0, close=100.0):
-    open_time = 100_000_000_000 + index * BAR_15M_MS
+    open_time = 100_000_800_000 + index * BAR_15M_MS
     return {
+        "symbol": "BTCUSDT",
+        "source": "binance_usdm",
+        "interval": "15m",
         "open_time_ms": open_time,
         "close_time_ms": open_time + BAR_15M_MS - 1,
         "open": open_price,
@@ -24,7 +27,7 @@ def candle(index, open_price=100.0, high=105.0, low=95.0, close=100.0):
 
 def history_1h(n=80):
     rows = []
-    latest_close = 100_000_000_000 + HOUR_MS - 1
+    latest_close = 100_000_800_000 + HOUR_MS - 1
     first_close = latest_close - (n - 1) * HOUR_MS
     for index in range(n):
         centre = 100.0 + index * 0.1
@@ -152,6 +155,23 @@ class EntryConfirmationTests(unittest.TestCase):
             bars, [wrong_source], setup_index=4, side="LONG"
         )
         self.assertEqual(result["status"], "INVALID_MARK_PRICE_DATA")
+        self.assertFalse(result["trade_entry_authorized"])
+
+
+    def test_last_price_source_metadata_is_mandatory_and_exact(self):
+        bars = self.base + [candle(5, 104, 107, 103, 106)]
+        bars[2]["source"] = "binance_usdm_mark_price"
+        with self.assertRaises(ValueError):
+            evaluate_entry_confirmation(bars, setup_index=4, side="LONG")
+
+    def test_atr_must_match_the_latest_closed_hourly_row(self):
+        bars = self.base + [candle(5, 104, 107, 103, 106)]
+        expected_open = bars[5]["close_time_ms"] + 1
+        result = authorize_mark_price_entry(
+            bars, [mark_bar(expected_open)], setup_index=4, side="LONG",
+            history_1h=history_1h(), atr_1h=2.5
+        )
+        self.assertEqual(result["status"], "INVALID_STRUCTURE_STOP_INPUT")
         self.assertFalse(result["trade_entry_authorized"])
 
     def test_invalid_side_and_parameters_are_rejected(self):
