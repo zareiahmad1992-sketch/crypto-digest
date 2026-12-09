@@ -41,7 +41,9 @@ jobs:
             --csv reports/integrated_v5_fib_research.csv \
             --diagnostic-csv reports/integrated_v5_train_entry_distance_diagnostics.csv \
             --retest-csv reports/integrated_v5_train_ob_retest_candidates.csv \
-            --retest-trades-csv reports/integrated_v5_train_ob_retest_trades.csv
+            --retest-trades-csv reports/integrated_v5_train_ob_retest_trades.csv \
+            --oos-retest-csv reports/integrated_v5_oos_ob_retest_candidates.csv \
+            --oos-retest-trades-csv reports/integrated_v5_oos_ob_retest_trades.csv
       - name: Upload integrated Fibonacci research
         if: always()
         uses: actions/upload-artifact@v4
@@ -53,5 +55,7 @@ jobs:
             reports/integrated_v5_train_entry_distance_diagnostics.csv
             reports/integrated_v5_train_ob_retest_candidates.csv
             reports/integrated_v5_train_ob_retest_trades.csv
+            reports/integrated_v5_oos_ob_retest_candidates.csv
+            reports/integrated_v5_oos_ob_retest_trades.csv
           if-no-files-found: error
           retention-days: 30

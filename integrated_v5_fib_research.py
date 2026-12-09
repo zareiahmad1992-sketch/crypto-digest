@@ -40,6 +40,13 @@ def two_of_three_votes(votes, side):
     return sum(bool(votes.get(f"{key}_{side}", False)) for key in keys) >= 2
 
 
+def full_trade_horizon_within_cutoff(entry_ms, cutoff_ms, max_hold_hours=48):
+    """Require the entire simulated trade horizon to finish before a data-split cutoff."""
+    if float(max_hold_hours) < 0:
+        return False
+    return int(entry_ms) + int(float(max_hold_hours) * H1) <= int(cutoff_ms)
+
+
 def within_first_touch_confirmation_window(first_touch_ms, signal_ms, max_bars=1):
     """Return true when the confirmation closes on the touch candle or next N 15m bars."""
     if first_touch_ms is None or int(max_bars) < 0:
@@ -165,7 +172,9 @@ def run(days=292, end_ms=1796774400000,
         csv_path="reports/integrated_ema_adx_twoofthree_fib.csv",
         diagnostic_csv_path="reports/integrated_v5_train_entry_distance_diagnostics.csv",
         retest_csv_path="reports/integrated_v5_train_ob_retest_candidates.csv",
-        retest_trades_csv_path="reports/integrated_v5_train_ob_retest_trades.csv"):
+        retest_trades_csv_path="reports/integrated_v5_train_ob_retest_trades.csv",
+        oos_retest_csv_path="reports/integrated_v5_oos_ob_retest_candidates.csv",
+        oos_retest_trades_csv_path="reports/integrated_v5_oos_ob_retest_trades.csv"):
     global CANDLES
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
     end = int(end_ms)
@@ -213,6 +222,17 @@ def run(days=292, end_ms=1796774400000,
         "within_one_bar_no_distance_gate": {f"{m:.1f}x": [] for m in COST_MULTIPLIERS},
         "within_one_bar_strict_0_5_atr": {f"{m:.1f}x": [] for m in COST_MULTIPLIERS},
     }
+    oos_retest_candidate_rows = []
+    oos_retest_seen_ob_keys = set()
+    oos_retest_counts = {
+        "first_confirmation_within_one_bar": 0,
+        "excluded_near_oos_boundary": 0,
+        "valid_stop": 0,
+        "valid_fib_targets": 0,
+        "tp1_gate_pass": 0,
+        "simulated": 0,
+    }
+    oos_retest_trades = {f"{m:.1f}x": [] for m in COST_MULTIPLIERS}
     train_stage_counts = {
         "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
         "prior_ob_touch": 0, "first_touch_on_signal_bar": 0, "atr_available": 0,
@@ -347,7 +367,7 @@ def run(days=292, end_ms=1796774400000,
                         "candidate_status": "PENDING",
                     }
                     # Require the full 48h trade-resolution horizon to end before Train cutoff.
-                    if entry_ms + 48 * H1 > split:
+                    if not full_trade_horizon_within_cutoff(entry_ms, split, 48):
                         row["candidate_status"] = "EXCLUDED_TRAIN_BOUNDARY_NO_FULL_48H"
                         train_retest_counts["excluded_near_train_boundary"] += 1
                     else:
@@ -442,6 +462,139 @@ def run(days=292, end_ms=1796774400000,
                                             for m in COST_MULTIPLIERS
                                         ) else 0
                     train_retest_candidate_rows.append(row)
+
+            # One-time OOS sanity check of the frozen Train-derived hypothesis:
+            # first 2-of-3 confirmation on the first OB-touch candle or next 15m bar,
+            # with the distance gate removed. This does not enter the formal base gate,
+            # is not used for tuning, and is not independent final validation because
+            # this historical OOS window was already examined for the baseline strategy.
+            if (not is_train_event
+                    and in_study_window(entry_ms, split, end)
+                    and ob_key not in oos_retest_seen_ob_keys
+                    and within_first_touch_confirmation_window(first_touch_ms, current["time"], 1)):
+                entry_bar = rows[i + 1]
+                oos_entry = float(entry_bar["open"])
+                oos_atr = atr15(rows[max(0, i - 60):i + 1])
+                if oos_atr and oos_entry > 0:
+                    oos_retest_seen_ob_keys.add(ob_key)
+                    oos_retest_counts["first_confirmation_within_one_bar"] += 1
+                    oos_distance = entry_distance_metrics(
+                        oos_entry, float(current["close"]), ob, side, oos_atr,
+                    )
+                    oos_row = {
+                        "symbol": symbol,
+                        "side": side,
+                        "entry_ms": entry_ms,
+                        "entry_utc": datetime.fromtimestamp(entry_ms / 1000, tz=timezone.utc).isoformat(),
+                        "signal_ms": int(current["time"]),
+                        "first_touch_ms": int(first_touch_ms),
+                        "touch_to_signal_bars": (int(current["time"]) - int(first_touch_ms)) / IV,
+                        "ob_time_ms": int(ob["time"]),
+                        "ob_available_ms": int(state["ob_available_ms"]),
+                        "ob_age_at_signal_bars": (int(current["time"]) - int(state["ob_available_ms"])) / IV,
+                        "signal_close": float(current["close"]),
+                        "next_open": oos_entry,
+                        "atr_15m": float(oos_atr),
+                        "atr_1h": float(state["atr_1h"]),
+                        "adx_1h": rr[ai].get("adx"),
+                        "pullback_vote": bool(votes[i].get(f"PULLBACK_{side}", False)),
+                        "breakout_vote": bool(votes[i].get(f"BREAKOUT_{side}", False)),
+                        "volume_vote": bool(votes[i].get(f"VOLUME_{side}", False)),
+                        "entry_vote_count": sum(bool(votes[i].get(f"{key}_{side}", False))
+                                                 for key in ("PULLBACK", "BREAKOUT", "VOLUME")),
+                        **oos_distance,
+                        "candidate_status": "PENDING",
+                        "stop_pct": None,
+                        "fib_tp1_net_rr_1_5x": None,
+                    }
+                    if not full_trade_horizon_within_cutoff(entry_ms, end, 48):
+                        oos_row["candidate_status"] = "EXCLUDED_OOS_BOUNDARY_NO_FULL_48H"
+                        oos_retest_counts["excluded_near_oos_boundary"] += 1
+                    else:
+                        oos_stop, oos_stop_pct = structural_stop(
+                            oos_entry, ob, side, state["atr_1h"], buffer_atr=0.25,
+                        )
+                        oos_row["stop_pct"] = oos_stop_pct
+                        if ((side == "LONG" and oos_stop >= oos_entry)
+                                or (side == "SHORT" and oos_stop <= oos_entry)
+                                or not stop_distance_ok(oos_stop_pct, 0.008, 0.035)):
+                            oos_row["candidate_status"] = "REJECTED_STOP_DISTANCE"
+                        else:
+                            oos_retest_counts["valid_stop"] += 1
+                            oos_targets_map = fibonacci_targets(
+                                state["swing_start"], state["swing_end"], side,
+                            )
+                            oos_targets = [
+                                oos_targets_map[1.382],
+                                oos_targets_map[1.500],
+                                oos_targets_map[1.618],
+                            ]
+                            sign = 1 if side == "LONG" else -1
+                            targets_valid = (
+                                all(sign * (target - oos_entry) > 0 for target in oos_targets)
+                                and all(sign * (oos_targets[k + 1] - oos_targets[k]) > 0 for k in range(2))
+                            )
+                            if not targets_valid:
+                                oos_row["candidate_status"] = "REJECTED_FIB_TARGETS"
+                            else:
+                                oos_retest_counts["valid_fib_targets"] += 1
+                                gate_ok, oos_tp1_rr = fib_tp1_gate(
+                                    oos_entry, oos_stop, oos_targets_map, side, fee,
+                                    fa.SLIPPAGE_RESERVE, min_net_r=1.1, cost_multiplier=1.5,
+                                )
+                                oos_row["fib_tp1_net_rr_1_5x"] = oos_tp1_rr
+                                if not gate_ok:
+                                    oos_row["candidate_status"] = "REJECTED_TP1_NET_RR"
+                                else:
+                                    oos_retest_counts["tp1_gate_pass"] += 1
+                                    oos_row["candidate_status"] = "SIMULATED_FROZEN_OOS_SANITY_ONLY"
+                                    oos_candidate = {
+                                        "symbol": symbol,
+                                        "side": side,
+                                        "trigger_ms": decision_ms,
+                                        "entry_ms": entry_ms,
+                                        "entry": oos_entry,
+                                        "atr_15m": oos_atr,
+                                        "adx_1h": rr[ai].get("adx"),
+                                        "entry_type": "FIRST_OB_TOUCH_2OF3_WITHIN_1BAR",
+                                    }
+                                    oos_metadata = {
+                                        "ob_time": int(ob["time"]),
+                                        "ob_available_ms": int(state["ob_available_ms"]),
+                                        "first_touch_ms": int(first_touch_ms),
+                                        "touch_to_signal_bars": (int(current["time"]) - int(first_touch_ms)) / IV,
+                                        "entry_edge_distance_atr": oos_distance["entry_edge_distance_atr"],
+                                        "entry_distance_pass": entry_distance_ok(oos_entry, ob, side, oos_atr, 0.5),
+                                        "stop_mode": "OB_ONLY_ATR_0.25",
+                                        "stop_pct": oos_stop_pct,
+                                        "fib_1382": oos_targets[0],
+                                        "fib_1500": oos_targets[1],
+                                        "fib_1618": oos_targets[2],
+                                        "fib_tp1_net_rr_1_5x": oos_tp1_rr,
+                                    }
+                                    for multiplier in COST_MULTIPLIERS:
+                                        trade = simulate_custom(
+                                            oos_candidate, rows, fee,
+                                            structural_stop_price=oos_stop,
+                                            target_prices=oos_targets, tp_count=3,
+                                            tp1_fraction=0.5,
+                                            exit_policy="be_after_tp1",
+                                            max_hold_hours=48,
+                                            cost_multiplier=multiplier,
+                                            funding_records=funding_records.get(symbol, []),
+                                            funding_coverage_complete=funding_diag.get("coverage_complete", False),
+                                        )
+                                        if trade:
+                                            trade.update(oos_metadata)
+                                            trade["cost_scenario"] = f"{multiplier:.1f}x"
+                                            trade["diagnostic_lane"] = "frozen_first_touch_one_bar_no_distance_gate"
+                                            oos_retest_trades[f"{multiplier:.1f}x"].append(trade)
+                                    oos_retest_counts["simulated"] += 1 if any(
+                                        any(t["entry_ms"] == entry_ms and t["symbol"] == symbol
+                                            for t in oos_retest_trades[f"{m:.1f}x"])
+                                        for m in COST_MULTIPLIERS
+                                    ) else 0
+                    oos_retest_candidate_rows.append(oos_row)
 
             if prior_touch_ms is None or prior_touch_ms >= int(current["time"]):
                 if same_bar_first_touch and is_train_event:
@@ -608,6 +761,24 @@ def run(days=292, end_ms=1796774400000,
                     **trade,
                 })
 
+    oos_retest_stats = {}
+    oos_retest_trade_rows = []
+    for cost_label, raw in oos_retest_trades.items():
+        chosen = bt.non_overlapping(raw)
+        capped_oos = bt.portfolio_filter(
+            chosen, CANDLES, max_positions=fa.MAX_FULL_RISK_POSITIONS,
+        )
+        oos_retest_stats[cost_label] = {
+            "raw_oos": bt.metrics(raw),
+            "non_overlapping_oos": bt.metrics(chosen),
+            "portfolio_capped_oos": bt.metrics(capped_oos),
+        }
+        for trade in raw:
+            oos_retest_trade_rows.append({
+                "variant": "FROZEN_OOS_RETEST_SANITY_DIAGNOSTIC",
+                **trade,
+            })
+
     stats_by_cost = {}
     for cost_label, raw in trades_by_cost.items():
         trades = bt.non_overlapping(raw)
@@ -648,6 +819,15 @@ def run(days=292, end_ms=1796774400000,
         "train_only_funnel_counts": train_stage_counts,
         "train_only_ob_retest_confirmation_counts": train_retest_counts,
         "train_only_ob_retest_confirmation_stats": train_retest_stats,
+        "frozen_oos_retest_sanity_check": {
+            "hypothesis": "first two-of-three 15m confirmation on first OB-touch bar or immediately following bar; no entry-distance gate; existing stop, Fibonacci, TP1 net-RR, costs and 48h exit rules unchanged",
+            "historical_oos_window_previously_examined_for_baseline": True,
+            "independent_final_validation": False,
+            "used_for_tuning": False,
+            "formal_acceptance_gate_applied": False,
+            "counts": oos_retest_counts,
+            "stats_by_cost": oos_retest_stats,
+        },
         "stats_by_cost": stats_by_cost,
         "limitations": [
             "Research-only; no live engine, order path, Holdout or automation touched.",
@@ -659,6 +839,7 @@ def run(days=292, end_ms=1796774400000,
             "The first-touch-on-signal-bar and first-confirmation-within-one-bar lanes are Train-only diagnostics; they do not add trades to base strategy metrics or alter the base prior-touch or 0.5 ATR gates.",
             "Train-only retest diagnostic trades are excluded when a full 48h resolution horizon would cross the Train/OOS split; no OOS candle is used to score these candidates.",
             "The no-distance-gate retest lane is a Train-only sensitivity diagnostic, not a proposed live entry rule. The strict lane retains the current 0.5 ATR distance gate.",
+            "A single frozen OOS sanity check evaluates the Train-derived first-touch/next-bar no-distance variant; this same historical OOS window was already examined for the baseline, so results are not independent final validation, are not fed to the acceptance gate, and are not used for further tuning.",
             "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
             "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
         ],
@@ -715,6 +896,28 @@ def run(days=292, end_ms=1796774400000,
         )
         writer.writeheader()
         writer.writerows(train_retest_trade_rows)
+    os.makedirs(os.path.dirname(oos_retest_csv_path) or ".", exist_ok=True)
+    oos_fields = sorted({key for row in oos_retest_candidate_rows for key in row}) or [
+        "symbol", "side", "entry_ms", "entry_utc", "signal_ms", "first_touch_ms",
+        "touch_to_signal_bars", "ob_time_ms", "ob_available_ms", "ob_age_at_signal_bars",
+        "signal_close", "next_open", "atr_15m", "atr_1h", "adx_1h",
+        "pullback_vote", "breakout_vote", "volume_vote", "entry_vote_count",
+        "ob_edge_price", "entry_edge_distance_atr", "entry_edge_signed_distance_atr",
+        "signal_close_edge_distance_atr", "signal_close_edge_signed_distance_atr",
+        "next_open_gap_atr", "ob_width_atr15", "candidate_status",
+        "stop_pct", "fib_tp1_net_rr_1_5x",
+    ]
+    with open(oos_retest_csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=oos_fields)
+        writer.writeheader()
+        writer.writerows(oos_retest_candidate_rows)
+    os.makedirs(os.path.dirname(oos_retest_trades_csv_path) or ".", exist_ok=True)
+    with open(oos_retest_trades_csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(
+            handle, fieldnames=staged_csv_fieldnames(oos_retest_trade_rows),
+        )
+        writer.writeheader()
+        writer.writerows(oos_retest_trade_rows)
     print(json.dumps({"counts": counts, "rejections": rejects, "gate": gate,
                       "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
                       "train_only_first_touch_on_signal_bar": train_entry_distance_summary(train_same_bar_touch_diagnostics),
@@ -724,7 +927,13 @@ def run(days=292, end_ms=1796774400000,
                       "stats_by_cost": stats_by_cost, "report": out, "csv": csv_path,
                       "diagnostic_csv": diagnostic_csv_path,
                       "retest_csv": retest_csv_path,
-                      "retest_trades_csv": retest_trades_csv_path},
+                      "retest_trades_csv": retest_trades_csv_path,
+                      "frozen_oos_retest_sanity_check": {
+                          "counts": oos_retest_counts,
+                          "stats_by_cost": oos_retest_stats,
+                      },
+                      "oos_retest_csv": oos_retest_csv_path,
+                      "oos_retest_trades_csv": oos_retest_trades_csv_path},
                      ensure_ascii=False, indent=2))
 
 
@@ -737,6 +946,9 @@ if __name__ == "__main__":
     parser.add_argument("--diagnostic-csv", default="reports/integrated_v5_train_entry_distance_diagnostics.csv")
     parser.add_argument("--retest-csv", default="reports/integrated_v5_train_ob_retest_candidates.csv")
     parser.add_argument("--retest-trades-csv", default="reports/integrated_v5_train_ob_retest_trades.csv")
+    parser.add_argument("--oos-retest-csv", default="reports/integrated_v5_oos_ob_retest_candidates.csv")
+    parser.add_argument("--oos-retest-trades-csv", default="reports/integrated_v5_oos_ob_retest_trades.csv")
     args = parser.parse_args()
     run(args.days, args.end_ms, args.out, args.csv, args.diagnostic_csv,
-        args.retest_csv, args.retest_trades_csv)
+        args.retest_csv, args.retest_trades_csv, args.oos_retest_csv,
+        args.oos_retest_trades_csv)

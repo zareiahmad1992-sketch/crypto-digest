@@ -2,7 +2,7 @@ import unittest
 
 from integrated_v5_fib_research import (
     two_of_three_votes, entry_distance_metrics, train_entry_distance_summary,
-    within_first_touch_confirmation_window,
+    within_first_touch_confirmation_window, full_trade_horizon_within_cutoff,
 )
 
 
@@ -23,6 +23,12 @@ class IntegratedFibResearchTests(unittest.TestCase):
             "BREAKOUT_LONG": True,
             "VOLUME_LONG": True,
         }, "LONG"))
+
+    def test_trade_horizon_must_finish_before_split_boundary(self):
+        entry = 1_000_000
+        self.assertTrue(full_trade_horizon_within_cutoff(entry, entry + 48 * 3_600_000))
+        self.assertFalse(full_trade_horizon_within_cutoff(entry, entry + 48 * 3_600_000 - 1))
+        self.assertFalse(full_trade_horizon_within_cutoff(entry, entry - 1))
 
     def test_first_touch_confirmation_window_includes_touch_and_next_bar_only(self):
         self.assertTrue(within_first_touch_confirmation_window(900000, 900000))
