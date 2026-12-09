@@ -1969,6 +1969,15 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
 
 
 
+def btc_scan_gate_reason(btc_trend_4h: str, btc_trend_1h: str) -> str:
+    """Keep the market-regime gate: scan only when BTC 4H and 1H agree directionally."""
+    if btc_trend_1h not in ("BULLISH", "BEARISH"):
+        return f"روند ۱ساعته بیت‌کوین جهت‌دار نیست ({btc_trend_1h})"
+    if btc_trend_4h != btc_trend_1h:
+        return f"عدم هم‌جهتی روند بیت‌کوین در ۴ساعت و ۱ساعت ({btc_trend_4h}/{btc_trend_1h})"
+    return ""
+
+
 def empty_scan_report() -> dict:
     """Per-run scan facts; counts are populated only by completed scanner work."""
     return {"discovered": 0, "checked": 0, "rejected": 0, "qualified": 0,
@@ -2255,8 +2264,11 @@ def main():
 
     paused = ""
     daily_locked, today_r = daily_loss_status(state)
+    btc_gate_reason = btc_scan_gate_reason(btc_trend_4h, btc_trend)
     if not can_persist:
         paused = "ذخیره‌سازی وضعیت در دسترس نیست؛ برای جلوگیری از ورود بدون کنترل ریسک، ورودهای جدید متوقف شد."
+    elif btc_gate_reason:
+        paused = btc_gate_reason
     elif not news_ok:
         paused = "سپر اخبار فعال"
 
@@ -2285,7 +2297,7 @@ def main():
         )
 
     # A risk pause blocks entry messaging, not candidate discovery or research archiving.
-    if can_persist and CAPITAL_USD > 0:
+    if can_persist and CAPITAL_USD > 0 and not btc_gate_reason:
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
