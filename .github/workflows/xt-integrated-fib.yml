@@ -39,7 +39,9 @@ jobs:
           python integrated_v5_fib_research.py --days "$DAYS" --end-ms "$END_MS" \
             --out reports/integrated_v5_fib_research.json \
             --csv reports/integrated_v5_fib_research.csv \
-            --diagnostic-csv reports/integrated_v5_train_entry_distance_diagnostics.csv
+            --diagnostic-csv reports/integrated_v5_train_entry_distance_diagnostics.csv \
+            --retest-csv reports/integrated_v5_train_ob_retest_candidates.csv \
+            --retest-trades-csv reports/integrated_v5_train_ob_retest_trades.csv
       - name: Upload integrated Fibonacci research
         if: always()
         uses: actions/upload-artifact@v4
@@ -49,5 +51,7 @@ jobs:
             reports/integrated_v5_fib_research.json
             reports/integrated_v5_fib_research.csv
             reports/integrated_v5_train_entry_distance_diagnostics.csv
+            reports/integrated_v5_train_ob_retest_candidates.csv
+            reports/integrated_v5_train_ob_retest_trades.csv
           if-no-files-found: error
           retention-days: 30
