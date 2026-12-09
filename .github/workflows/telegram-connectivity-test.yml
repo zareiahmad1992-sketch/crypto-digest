@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   telegram-connectivity:
+    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
