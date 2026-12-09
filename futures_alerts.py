@@ -367,10 +367,15 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
         time.sleep(0.4 * (attempt + 1))
     return None
 
+def telegram_send_enabled() -> bool:
+    """Single fail-closed switch for every outbound Telegram operation."""
+    return os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() in ("1", "true", "yes", "on")
+
+
 def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str = None) -> bool:
     destination_chat = str(chat_id or CHANNEL_ID).strip()
     # Display-only safety gate: Telegram delivery is disabled by default.
-    if os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() not in ("1", "true", "yes", "on"):
+    if not telegram_send_enabled():
         preview = text.replace("\n", " | ")
         print(f"[TG-DISPLAY-ONLY] Telegram send disabled; preview: {preview}")
         return False
@@ -415,6 +420,9 @@ def tg_send(text: str, reply_markup: dict = None, retries: int = 3, chat_id: str
     return False
 
 def notify(text: str, state: dict, reply_markup: dict = None):
+    if not telegram_send_enabled():
+        print("[TG-SUPPRESSED] legacy notification hidden in display-only mode")
+        return
     if not tg_send(text, reply_markup):
         ob = state.setdefault("outbox", [])
         ob.append(text)
@@ -422,6 +430,11 @@ def notify(text: str, state: dict, reply_markup: dict = None):
 
 def flush_outbox(state: dict):
     ob = state.get("outbox") or []
+    if not telegram_send_enabled():
+        if ob:
+            print(f"[TG-OUTBOX-DISCARDED] stale Telegram notifications={len(ob)}")
+        state["outbox"] = []
+        return
     keep = []
     for i, t in enumerate(ob):
         if not tg_send(t, retries=1):
@@ -507,7 +520,7 @@ def telegram_get_updates(offset: int = 0):
 
 
 def telegram_answer_callback(callback_id: str, message: str, show_alert: bool = True) -> bool:
-    if not BOT_TOKEN or not callback_id:
+    if not telegram_send_enabled() or not BOT_TOKEN or not callback_id:
         return False
     try:
         response = SESSION.post(
