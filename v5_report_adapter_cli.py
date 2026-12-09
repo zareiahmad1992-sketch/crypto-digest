@@ -82,6 +82,8 @@ def main() -> None:
         "acceptance_gate_passed": artifact["acceptance_gate"]["passed"],
         "selection_eligible": artifact["run_metadata"]["status"]["selection_eligible"],
         "selection_blockers": artifact["selection_blockers"],
+        "acceptance_gate_by_cost": artifact["acceptance_gate"]["by_cost"],
+        "funding_coverage": artifact["run_metadata"]["funding"],
         "strategy_approved": artifact["run_metadata"]["status"]["strategy_approved"],
         "live_trading_enabled": artifact["run_metadata"]["status"]["live_trading_enabled"],
     }, ensure_ascii=False, indent=2))
