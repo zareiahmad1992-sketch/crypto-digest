@@ -209,3 +209,15 @@ class FocusUniverseTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+
+class ScanTimingTelemetryTests(unittest.TestCase):
+    def test_duration_percentiles_use_nearest_rank_and_handle_empty_samples(self):
+        self.assertEqual(fa._duration_percentile_ms([], 95), 0.0)
+        self.assertEqual(fa._duration_percentile_ms([40, 10, 30, 20], 50), 20.0)
+        self.assertEqual(fa._duration_percentile_ms([40, 10, 30, 20], 95), 40.0)
+
+    def test_duration_percentiles_clamp_percentile_bounds(self):
+        self.assertEqual(fa._duration_percentile_ms([3, 1, 2], -5), 1.0)
+        self.assertEqual(fa._duration_percentile_ms([3, 1, 2], 150), 3.0)
