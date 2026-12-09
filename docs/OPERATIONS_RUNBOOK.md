@@ -114,3 +114,13 @@ For each future incident, append:
 - A successful CI run proves code/test execution, not Telegram delivery.
 - A tracked/simulated position is not proof of an exchange fill.
 - Do not disable risk guards to make alerts appear.
+
+
+## Position capacity and risk-pause watch alerts
+
+- Total tracked positions and full-risk positions are separate limits. TP1/TP2 positions remain monitored and count toward the tracked-position cap, but only active positions still at stage `OPEN` consume a full-risk slot. Closed positions consume neither limit.
+- Entry capacity is clamped to zero or above and remains bounded by the existing limits: one new candidate per scan, eight tracked positions and two full-risk positions. No risk limit is increased.
+- Candidate discovery and research archiving continue during news or capacity pauses when state persistence, positive account equity and a directional BTC regime are available. The pause forces entry slots to zero; no entry-style Telegram message or paper position is created.
+- During the daily-loss lock, the engine may send at most one exceptional watch-only alert per scan, requiring confluence score >= 80 and at least six confirmations. It carries no entry button, states explicitly that it is not an order or active position, and is deduplicated by symbol and trigger candle only after Telegram confirms delivery.
+- Watch-only alerts are suppressed when another hard pause is active or state persistence is unavailable. Failed sends are not marked as delivered, so a later scan can retry.
+- A passing unit test proves only local logic; it does not prove Telegram delivery. No XT exchange order execution is enabled by this change.

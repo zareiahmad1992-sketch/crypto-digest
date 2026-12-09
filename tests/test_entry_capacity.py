@@ -1,0 +1,166 @@
+import unittest
+from unittest.mock import patch
+
+import futures_alerts as engine
+
+
+def candidate(symbol="eth_usdt", score=88, confirmations=8, trigger=1_796_774_400_000):
+    return {
+        "symbol": symbol,
+        "side": "LONG",
+        "entry": 100.0,
+        "sl": 98.0,
+        "tp1": 102.4,
+        "tp2": 105.0,
+        "tp3": 108.0,
+        "trigger_time": trigger,
+        "trigger_age_min": 1.0,
+        "features": {
+            "confluence_score": score,
+            "confirmation_count": confirmations,
+            "available_confirmation_count": 9,
+            "required_confirmation_count": 7,
+            "vol_ratio": 1.8,
+            "stop_pct": 2.0,
+            "gate_reasons": [],
+        },
+        "sizing": {
+            "risk_usd": 2.0,
+            "required_margin": 10.0,
+            "safe_leverage": 10,
+            "notional": 100.0,
+            "risk_pct_equity": 1.0,
+        },
+    }
+
+
+class EntryCapacityTests(unittest.TestCase):
+    def position(self, stage="OPEN", closed=False):
+        return {"stage": stage, "closed": closed}
+
+    def test_tp1_and_tp2_positions_remain_tracked_but_release_full_risk_slots(self):
+        capacity = engine.entry_capacity({
+            "btc_usdt": self.position("OPEN"),
+            "eth_usdt": self.position("TP1_HIT"),
+            "sol_usdt": self.position("TP2_HIT"),
+        })
+        self.assertEqual(capacity["total_open"], 3)
+        self.assertEqual(capacity["full_risk"], 1)
+        self.assertEqual(capacity["entry_slots"], 1)
+
+    def test_two_full_risk_positions_block_new_entries(self):
+        capacity = engine.entry_capacity({
+            "btc_usdt": self.position("OPEN"),
+            "eth_usdt": self.position("OPEN"),
+        })
+        self.assertEqual(capacity["free_full_risk_slots"], 0)
+        self.assertEqual(capacity["entry_slots"], 0)
+
+    def test_total_tracked_position_cap_is_independent_of_full_risk_cap(self):
+        positions = {f"coin{i}_usdt": self.position("TP1_HIT") for i in range(engine.MAX_OPEN_POSITIONS)}
+        capacity = engine.entry_capacity(positions)
+        self.assertEqual(capacity["free_position_slots"], 0)
+        self.assertEqual(capacity["entry_slots"], 0)
+
+    def test_closed_positions_consume_neither_capacity_limit(self):
+        capacity = engine.entry_capacity({"btc_usdt": self.position("OPEN", closed=True)})
+        self.assertEqual(capacity["total_open"], 0)
+        self.assertEqual(capacity["full_risk"], 0)
+        self.assertEqual(engine.available_entry_slots({"btc_usdt": self.position("OPEN", closed=True)}), 1)
+
+    def test_entry_capacity_is_never_negative_over_1000_portfolios(self):
+        import random
+        rng = random.Random(20261209)
+        stages = ["OPEN", "TP1_HIT", "TP2_HIT"]
+        for _ in range(1000):
+            positions = {
+                f"coin{i}_usdt": self.position(rng.choice(stages), closed=(rng.random() < 0.1))
+                for i in range(rng.randrange(0, 20))
+            }
+            slots = engine.available_entry_slots(positions)
+            self.assertGreaterEqual(slots, 0)
+            self.assertLessEqual(slots, engine.MAX_NEW_PER_RUN)
+            capacity = engine.entry_capacity(positions)
+            if capacity["total_open"] >= engine.MAX_OPEN_POSITIONS:
+                self.assertEqual(slots, 0)
+            else:
+                self.assertLessEqual(capacity["total_open"] + slots, engine.MAX_OPEN_POSITIONS)
+            if capacity["full_risk"] >= engine.MAX_FULL_RISK_POSITIONS:
+                self.assertEqual(slots, 0)
+            else:
+                self.assertLessEqual(capacity["full_risk"] + slots, engine.MAX_FULL_RISK_POSITIONS)
+
+
+class CandidateScanCapacityTests(unittest.TestCase):
+    def _scan(self, positions, setup, *, allow_entries=True, daily_locked=False):
+        state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "last_watch_alert": {}, "outbox": []}
+        with (
+            patch.object(engine, "now_ms", return_value=1_796_774_500_000),
+            patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt"]),
+            patch.object(engine, "get_klines", return_value=[]),
+            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "evaluate_setup", return_value=(setup, "ok")),
+            patch.object(engine, "append_signal_archive") as archive,
+            patch.object(engine, "tg_send", return_value=True) as send,
+            patch.object(engine, "format_entry_signal", return_value="entry"),
+            patch.object(engine, "get_xt_trade_button", return_value={}),
+        ):
+            changed = engine.scan_for_entries(
+                positions, state, "BULLISH", True, {},
+                daily_locked=daily_locked,
+                allow_entries=allow_entries,
+                pause_reason="test pause",
+                watch_alerts_enabled=False,
+            )
+        return changed, state, archive, send
+
+    def test_paused_entry_gate_still_archives_but_never_sends_entry(self):
+        positions = {}
+        changed, state, archive, send = self._scan(
+            positions, candidate(), allow_entries=False
+        )
+        archive.assert_called_once()
+        send.assert_not_called()
+        self.assertEqual(positions, {})
+        self.assertEqual(state["counter"], 0)
+        self.assertFalse(changed)
+
+    def test_capacity_pause_archives_candidate_and_does_not_send_signal(self):
+        positions = {
+            "btc_usdt": self.position("OPEN"),
+            "sol_usdt": self.position("OPEN"),
+        }
+        changed, state, archive, send = self._scan(
+            positions, candidate(), allow_entries=True
+        )
+        archive.assert_called_once()
+        send.assert_not_called()
+        self.assertEqual(state["counter"], 0)
+        self.assertFalse(changed)
+
+    def test_tp1_position_does_not_block_a_new_symbol_when_risk_capacity_exists(self):
+        positions = {"btc_usdt": self.position("TP1_HIT")}
+        state = {"counter": 0, "cooldowns": {}, "last_signal": {}, "last_watch_alert": {}, "outbox": []}
+        with (
+            patch.object(engine, "now_ms", return_value=1_796_774_500_000),
+            patch.object(engine, "get_liquid_symbols", return_value=["btc_usdt", "eth_usdt"]),
+            patch.object(engine, "get_klines", return_value=[]),
+            patch.object(engine, "closed_only", return_value=[]),
+            patch.object(engine, "evaluate_setup", return_value=(candidate(), "ok")),
+            patch.object(engine, "append_signal_archive"),
+            patch.object(engine, "tg_send", return_value=True) as send,
+            patch.object(engine, "format_entry_signal", return_value="entry"),
+            patch.object(engine, "get_xt_trade_button", return_value={}),
+        ):
+            changed = engine.scan_for_entries(positions, state, "BULLISH", True, {})
+        self.assertTrue(changed)
+        self.assertIn("btc_usdt", positions)
+        self.assertIn("eth_usdt", positions)
+        send.assert_called_once()
+
+    def position(self, stage="OPEN"):
+        return {"stage": stage, "closed": False}
+
+
+if __name__ == "__main__":
+    unittest.main()
