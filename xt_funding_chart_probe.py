@@ -155,6 +155,9 @@ def request_chart(symbol, start_ms, end_ms, timeout):
     request = Request(url, headers={
         "Accept": "application/json", "User-Agent": "xt-funding-chart-read-only-probe/1.0",
     }, method="GET")
+    raw = b""
+    status = None
+    headers = {}
     try:
         with urlopen(request, timeout=timeout) as response:
             status, raw = response.getcode(), response.read()
@@ -167,8 +170,8 @@ def request_chart(symbol, start_ms, end_ms, timeout):
         return {"request_params": params, "url": url, "http_status": exc.code,
                 "headers": {}, "raw": exc.read(), "rows": [], "error": f"HTTPError:{exc.code}"}
     except (URLError, TimeoutError, json.JSONDecodeError, ValueError) as exc:
-        return {"request_params": params, "url": url, "http_status": None,
-                "headers": {}, "raw": b"", "rows": [],
+        return {"request_params": params, "url": url, "http_status": status,
+                "headers": headers, "raw": raw, "rows": [],
                 "error": f"{type(exc).__name__}:{exc}"}
 
 
@@ -233,12 +236,26 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
                 })
             window_results[label] = item
             time.sleep(sleep_sec)
-        gap_rows = [r for r in normalized_all if r["in_requested_window"]
-                    and gap_start <= r["timestamp_ms"] < gap_end]
-        overlap_rows = [r for r in normalized_all if r["in_requested_window"]
-                        and overlap_start <= r["timestamp_ms"] < overlap_end]
+        gap_rows = sorted(
+            (r for r in normalized_all if r["in_requested_window"]
+             and gap_start <= r["timestamp_ms"] < gap_end),
+            key=lambda r: r["timestamp_ms"],
+        )
+        overlap_rows = sorted(
+            (r for r in normalized_all if r["in_requested_window"]
+             and overlap_start <= r["timestamp_ms"] < overlap_end),
+            key=lambda r: r["timestamp_ms"],
+        )
         overlap_check = compare_overlap(overlap_rows, canonical, xt_symbol, overlap_start, overlap_end)
         gaps = detect_gaps(gap_rows)
+        first_interval = gap_rows[0].get("collection_internal_seconds") if gap_rows else None
+        last_interval = gap_rows[-1].get("collection_internal_seconds") if gap_rows else None
+        edge_coverage_verified = bool(
+            gap_rows and first_interval and last_interval
+            and gap_rows[0]["timestamp_ms"] <= gap_start + first_interval * 1000
+            and gap_rows[-1]["timestamp_ms"] >= gap_end - last_interval * 1000
+        )
+        gap_covered = bool(gap_rows) and not gaps and edge_coverage_verified
         write_csv(symbol_dir / "normalized_missing_gap.csv", gap_rows)
         write_csv(symbol_dir / "normalized_overlap.csv", overlap_rows)
         summary["symbols"][xt_symbol] = {
@@ -246,9 +263,9 @@ def run_probe(symbols, canonical_root, out_dir, timeout=20.0, sleep_sec=0.15):
             "gap_earliest_utc": gap_rows[0]["timestamp_utc"] if gap_rows else None,
             "gap_latest_utc": gap_rows[-1]["timestamp_utc"] if gap_rows else None,
             "gap_internal_interval_gaps": gaps, "gap_has_internal_gaps": bool(gaps),
-            "overlap_check": overlap_check,
-            "gap_covered": bool(gap_rows) and not gaps,
-            "eligible_for_canonical_merge": bool(gap_rows) and not gaps and overlap_check["verified"],
+            "gap_edge_coverage_verified": edge_coverage_verified,
+            "overlap_check": overlap_check, "gap_covered": gap_covered,
+            "eligible_for_canonical_merge": gap_covered and overlap_check["verified"],
         }
     values = list(summary["symbols"].values())
     if values and all(r["eligible_for_canonical_merge"] for r in values):
