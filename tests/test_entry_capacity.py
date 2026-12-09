@@ -1,4 +1,6 @@
 import unittest
+import threading
+import time
 from unittest.mock import patch
 
 import futures_alerts as engine
@@ -114,6 +116,55 @@ class CandidateScanCapacityTests(unittest.TestCase):
                 watch_alerts_enabled=False,
             )
         return changed, state, archive, send
+
+    def test_first_qualified_symbol_is_sent_before_a_slow_symbol_finishes(self):
+        slow_symbol_done = threading.Event()
+        sent_before_slow_done = []
+        state = {
+            "counter": 0, "cooldowns": {}, "last_signal": {},
+            "last_watch_alert": {}, "pending_approvals": {},
+            "telegram_updates_ready": True, "outbox": [],
+        }
+        old_token, old_channel = engine.BOT_TOKEN, engine.CHANNEL_ID
+        engine.BOT_TOKEN, engine.CHANNEL_ID = "test-token", "-10012345"
+
+        def fake_klines(symbol, interval, limit):
+            if symbol == "sol_usdt" and interval == "1h":
+                time.sleep(0.5)
+                slow_symbol_done.set()
+            return [{"time": 1, "open": 100, "high": 101, "low": 99, "close": 100, "volume": 10}] * 80
+
+        def fake_setup(symbol, *args, **kwargs):
+            return (candidate(symbol=symbol), "ok") if symbol == "eth_usdt" else (None, "no_pattern")
+
+        try:
+            with (
+                patch.object(engine, "now_ms", return_value=1_796_774_500_000),
+                patch.object(engine, "get_liquid_symbols", return_value=["eth_usdt", "sol_usdt"]),
+                patch.object(engine, "get_klines", side_effect=fake_klines),
+                patch.object(engine, "closed_only", side_effect=lambda rows, interval, now=None: rows),
+                patch.object(engine, "trend_from_closed_1h", return_value="BULLISH"),
+                patch.object(engine, "evaluate_setup", side_effect=fake_setup),
+                patch.object(engine, "is_high_quality_signal", return_value=True),
+                patch.object(engine, "signal_grade", return_value="A"),
+                patch.object(engine, "correlated_with_open_positions", return_value=(False, None)),
+                patch.object(engine, "entry_capacity", return_value={
+                    "entry_slots": 1, "total_open": 0, "full_risk": 0,
+                    "free_position_slots": 8, "free_full_risk_slots": 2,
+                }),
+                patch.object(engine, "append_signal_archive"),
+                patch.object(engine, "format_approval_request", return_value="approval"),
+                patch.object(engine, "get_approval_keyboard", return_value={}),
+                patch.object(engine, "tg_send", side_effect=lambda *args, **kwargs: sent_before_slow_done.append(not slow_symbol_done.is_set()) or True),
+            ):
+                changed = engine.scan_for_entries({}, state, "BULLISH", True, {})
+        finally:
+            engine.BOT_TOKEN, engine.CHANNEL_ID = old_token, old_channel
+
+        self.assertTrue(changed)
+        self.assertEqual(sent_before_slow_done, [True])
+        self.assertEqual(len(state["pending_approvals"]), 1)
+        self.assertIn("eth_usdt", state["last_signal"])
 
     def test_paused_entry_gate_still_archives_but_never_sends_entry(self):
         positions = {}
