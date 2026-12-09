@@ -439,6 +439,7 @@ class PrivateFillCommandSecurityTests(unittest.TestCase):
 
     def test_owner_fill_report_in_signal_channel_is_ignored(self):
         pending = make_pending(status="approved", expiry=10_000)
+        pending["approval_notice_sent"] = True  # isolate /filled handling from the earlier approval notice
         state = {
             "pending_approvals": {"T1000-1-ETH": pending},
             "telegram_update_offset": 0,
