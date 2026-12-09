@@ -38,14 +38,315 @@
   "telegram_updates_ready": true,
   "approval_setup_notice": {},
   "scan_report_window": {
-    "cycles": 0,
-    "discovered": 0,
-    "checked": 0,
-    "rejected": 0,
+    "cycles": 1,
+    "discovered": 50,
+    "checked": 50,
+    "rejected": 50,
     "qualified": 0,
     "cooldown": 0,
     "skipped": {},
     "best": [],
-    "symbol_trends": []
+    "symbol_trends": [
+      {
+        "symbol": "1000bonk_usdt",
+        "trend_1h": "NEUTRAL",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "1000floki_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "1000pepe_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BULLISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "1000shib_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "aave_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "ada_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "apt_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "arb_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "arkm_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "atom_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "avax_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "bch_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "bnb_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "bome_usdt",
+        "trend_1h": "NEUTRAL",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "btc_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "chz_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "crv_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "doge_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "dot_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "etc_usdt",
+        "trend_1h": "NEUTRAL",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "eth_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "fet_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "fil_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "gala_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "hbar_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "inj_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "io_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "kas_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BULLISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "link_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "ltc_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "mana_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "near_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "ondo_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "op_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "pendle_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "render_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "sand_usdt",
+        "trend_1h": "NEUTRAL",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "sei_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "snx_usdt",
+        "trend_1h": "NEUTRAL",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "sol_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "stx_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "sui_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "tao_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "tia_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "trx_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "uni_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "wif_usdt",
+        "trend_1h": "BEARISH",
+        "trend_4h": "BEARISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "wld_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      },
+      {
+        "symbol": "xlm_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BULLISH",
+        "status": "فیلتر شد"
+      },
+      {
+        "symbol": "xrp_usdt",
+        "trend_1h": "BULLISH",
+        "trend_4h": "BEARISH",
+        "status": "روندها ناهمسو"
+      }
+    ]
   }
 }
