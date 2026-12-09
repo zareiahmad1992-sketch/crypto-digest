@@ -68,11 +68,16 @@ class PeriodicScanReportTests(unittest.TestCase):
     def test_each_symbol_is_trend_scanned_when_btc_timeframes_diverge(self):
         state = {"cooldowns": {}, "last_signal": {}}
         report = futures_alerts.empty_scan_report()
-        candle_rows = [{"time": 1, "close": 100}] * 80
-        with patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), \
-             patch.object(futures_alerts, "get_klines", return_value=candle_rows), \
-             patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), \
-             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), \
+        now = 1_796_774_500_000
+        def candle_rows(interval):
+            step = futures_alerts.INTERVAL_MS[interval]
+            return [{"time": now - step * (80 - i) - 1000, "open": 99, "high": 101,
+                     "low": 98, "close": 100, "volume": 200} for i in range(80)]
+        with patch.object(futures_alerts, "now_ms", return_value=now), \\
+             patch.object(futures_alerts, "get_liquid_symbols", return_value=["eth_usdt"]), \\
+             patch.object(futures_alerts, "get_klines", side_effect=lambda sym, interval, limit: candle_rows(interval)), \\
+             patch.object(futures_alerts, "closed_only", side_effect=lambda rows, interval, now=None: rows), \\
+             patch.object(futures_alerts, "trend_from_closed_1h", side_effect=["BEARISH", "BULLISH"]), \\
              patch.object(futures_alerts, "evaluate_setup", return_value=(None, "trend_mismatch")):
             futures_alerts.scan_for_entries(
                 positions={}, state=state, btc_trend="BULLISH",
