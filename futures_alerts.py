@@ -2344,6 +2344,7 @@ def scan_for_entries(
     results = []
     watch_sent = state.setdefault("last_watch_alert", {})
     watch_candidates = []
+    immediate_delivered = 0
     # Consume completed symbols as soon as each worker finishes. A qualified
     # discovery alert is dispatched here, not after the slowest symbol completes.
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
@@ -2352,7 +2353,7 @@ def scan_for_entries(
             result = future.result()
             results.append(result)
             sym, setup, reason, kl, trend_row = result
-            if setup and state.get("last_signal", {}).get(sym) != setup.get("trigger_time"):
+            if can_persist and setup and state.get("last_signal", {}).get(sym) != setup.get("trigger_time"):
                 features = setup.get("features", {})
                 setup["grade"] = signal_grade(features)
                 if is_high_quality_signal(features):
@@ -2362,6 +2363,7 @@ def scan_for_entries(
                             setup, "فرصت تازه شناسایی شد؛ برای ورود باید درخواست تأیید جداگانه دریافت و تأیید شود."
                         )):
                             watch_sent[sym] = trigger
+                            immediate_delivered += 1
                             watch_candidates.append(setup)
                             print(f"[WATCH-ONLY] {sym} trigger={trigger} delivered=True")
                         else:
@@ -2445,7 +2447,7 @@ def scan_for_entries(
     retry_delivered = send_watch_candidates(
         watch_candidates, state, "فرصت شناسایی شده است؛ ورود فقط با تأیید انسانی مجاز است."
     ) if can_persist else 0
-    changed = retry_delivered > 0
+    changed = immediate_delivered > 0 or retry_delivered > 0
     capacity = entry_capacity(positions, state.get("pending_approvals"))
     entries_allowed = bool(allow_entries) and not bool(daily_locked)
     slots = capacity["entry_slots"] if entries_allowed else 0
