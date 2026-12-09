@@ -29,6 +29,7 @@ jobs:
           python -m unittest discover -s tests -p 'test_btc_mark_price_data.py' -v
           python -m unittest discover -s tests -p 'test_btc_mark_price_execution_replay.py' -v
           python -m unittest discover -s tests -p 'test_btc_entry_confirmation.py' -v
+          python -m unittest discover -s tests -p 'test_btc_risk_controls.py' -v
       - name: Collect Binance last-trade candles and Deribit DVOL
         run: python collect_btc_market_data.py --days 1095
       - name: Collect checksum-verified Binance mark-price archives
