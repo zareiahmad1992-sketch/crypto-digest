@@ -216,6 +216,12 @@ The 1.5x outcomes were 3 SL, 2 TIME_EXIT, 2 TP3 and 1 BE_STOP. The eight-trade s
 5. **Do not tune against these OOS results.** Use Train-only diagnostics to formulate one new, pre-registered hypothesis, then test it on a later untouched period. Do not lower the gate or access Holdout.
 6. **Keep data limits explicit.** No fabricated XT Funding, no exchange substitution for XT Mark Price, no invented account equity or leverage.
 
+## Forward-validation pipeline status
+
+PR [#110](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/110) merged the isolated forward-only evaluator and scheduled GitHub Actions workflow. Its registered start is **2026-12-09 00:00 UTC**; pre-freeze candles are used only for indicator/causal-OB warmup and cannot enter scored entries or outcomes. Every scored candidate requires a full 48-hour resolution horizon before the evaluation cutoff.
+
+The workflow is active at `.github/workflows/xt-ob-retest-forward.yml`, scheduled Mondays at **01:17 UTC (05:17 Armenia time)**, and can also be manually dispatched in GitHub Actions. It uses public XT candles and Funding history, produces research artifacts only, and applies the unchanged acceptance gate to the frozen retest candidate after portfolio/concurrency/correlation caps. The first scheduled execution is **2026-12-14**. Passing the gate is not deployment approval; Holdout remains unaccessed and live execution remains off.
+
 ## Next research priorities
 
 - Audit the cost model and executable assumptions (taker/maker fees, slippage reserve, funding event timing) without changing the historical source data.
