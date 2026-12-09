@@ -31,3 +31,9 @@ The official `/fapi/v1/markPriceKlines` response is a 12-field tuple. The adapte
 `python -m research.btc_lab.collect_mark_price --days 1095`
 
 The dedicated data workflow is marker-gated to `lab/btc-direction-candidate-sweep` and runs only on a commit message containing `[BTC-LAB-DATA]`. The narrow candidate CI also runs only when `[BTC-LAB-CI]` is present.
+## Missing archive intervals
+- The collector first reads complete monthly ZIPs and separately checks only the UTC daily packages that intersect detected holes.
+- Recovered rows are merged only when the mark-price timestamp is absent; conflicting observations are rejected.
+- Monthly and daily ZIPs both require SHA-256 sidecar verification.
+- Remaining missing intervals are preserved as gaps and written to `mark_price_collection_manifest.json` with start/end timestamps and missing-candle counts.
+- No interpolation, forward-fill, or last-price substitution is allowed. A trade whose entry-to-exit window intersects an unresolved gap must be excluded from execution scoring and reported as data-incomplete.
