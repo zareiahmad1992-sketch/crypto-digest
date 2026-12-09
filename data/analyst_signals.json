@@ -3084,5 +3084,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T12:31:12.018599+00:00"
+  },
+  {
+    "key": "c4c3a8172ae3361c7d254964c0c4de59563d35cedbba29c4cbdb8ee1abeb1131",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3104",
+    "url": "https://t.me/vebinar1404/3104",
+    "published_text": "BTC\nTP 2\nنوش جان",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T13:02:08.136911+00:00"
   }
 ]
