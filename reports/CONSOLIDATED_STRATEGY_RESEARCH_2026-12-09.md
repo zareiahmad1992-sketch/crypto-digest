@@ -220,7 +220,7 @@ The 1.5x outcomes were 3 SL, 2 TIME_EXIT, 2 TP3 and 1 BE_STOP. The eight-trade s
 
 PR [#110](https://github.com/zareiahmad1992-sketch/crypto-digest/pull/110) merged the isolated forward-only evaluator and scheduled GitHub Actions workflow. Its registered start is **2026-12-09 00:00 UTC**; pre-freeze candles are used only for indicator/causal-OB warmup and cannot enter scored entries or outcomes. Every scored candidate requires a full 48-hour resolution horizon before the evaluation cutoff.
 
-The workflow is active at `.github/workflows/xt-ob-retest-forward.yml`, scheduled Mondays at **01:17 UTC (05:17 Armenia time)**, and can also be manually dispatched in GitHub Actions. It uses public XT candles and Funding history, produces research artifacts only, and applies the unchanged acceptance gate to the frozen retest candidate after portfolio/concurrency/correlation caps. The first scheduled execution is **2026-12-14**. Passing the gate is not deployment approval; Holdout remains unaccessed and live execution remains off.
+The workflow is active at `.github/workflows/xt-ob-retest-forward.yml`, scheduled daily at **01:17 UTC (05:17 Armenia time)**, and can also be manually dispatched in GitHub Actions. It uses public XT candles and Funding history, produces research artifacts only, and applies the unchanged acceptance gate to the frozen retest candidate after portfolio/concurrency/correlation caps. Because full 48-hour trade resolution is mandatory, the first run able to score a complete trade is **2026-12-11**. Passing the gate is not deployment approval; Holdout remains unaccessed and live execution remains off.
 
 ## Next research priorities
 
