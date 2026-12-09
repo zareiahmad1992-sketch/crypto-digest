@@ -1971,14 +1971,14 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
 def empty_scan_report() -> dict:
     """Per-run scan facts; counts are populated only by completed scanner work."""
     return {"discovered": 0, "checked": 0, "rejected": 0, "qualified": 0,
-            "cooldown": 0, "skipped_reason": "", "best": []}
+            "cooldown": 0, "skipped_reason": "", "best": [], "symbol_trends": []}
 
 
 def accumulate_scan_report(state: dict, report: dict) -> dict:
     """Accumulate real scan results until a periodic Telegram report is delivered."""
     window = state.setdefault("scan_report_window", {
         "cycles": 0, "discovered": 0, "checked": 0, "rejected": 0,
-        "qualified": 0, "cooldown": 0, "skipped": {}, "best": [],
+        "qualified": 0, "cooldown": 0, "skipped": {}, "best": [], "symbol_trends": [],
     })
     window["cycles"] = int(window.get("cycles", 0)) + 1
     for key in ("discovered", "checked", "rejected", "qualified", "cooldown"):
@@ -1996,6 +1996,11 @@ def accumulate_scan_report(state: dict, report: dict) -> dict:
         key=lambda x: (int(x.get("score", 0)), int(x.get("confirmations", 0))),
         reverse=True,
     )[:3]
+    trends = {x.get("symbol"): x for x in window.get("symbol_trends", []) if x.get("symbol")}
+    for item in report.get("symbol_trends", []):
+        if item.get("symbol"):
+            trends[item["symbol"]] = item
+    window["symbol_trends"] = [trends[key] for key in sorted(trends)]
     return window
 
 
@@ -2014,8 +2019,17 @@ def format_scan_report(report: dict) -> str:
     if skipped:
         reason, count = max(skipped.items(), key=lambda x: x[1])
         lines.append(f"⏸ چرخه‌های متوقف‌شده: {esc(reason)} ({int(count)})")
+    symbol_trends = report.get("symbol_trends") or []
+    if symbol_trends:
+        lines.append("")
+        lines.append("🧭 <b>روند مستقل ارزها | ۴ساعته / ۱ساعته</b>")
+        trend_labels = {"BULLISH": "صعودی", "BEARISH": "نزولی", "NEUTRAL": "خنثی", "UNKNOWN": "نامشخص"}
+        for item in symbol_trends:
+            t4 = trend_labels.get(item.get("trend_4h"), "نامشخص")
+            t1 = trend_labels.get(item.get("trend_1h"), "نامشخص")
+            status = esc(item.get("status") or "بررسی شد")
+            lines.append(f"• <b>{disp(str(item.get('symbol', '')))}</b> | 4H: {t4} | 1H: {t1} | {status}")
     best = report.get("best") or []
-    if best:
         lines.append("")
         lines.append("🏆 <b>بهترین فرصت‌های این بازه:</b>")
         for item in best[:3]:
@@ -2029,6 +2043,21 @@ def format_scan_report(report: dict) -> str:
         lines.append("🏆 بهترین فرصت: در این بازه فرصت واجد شرایطی پیدا نشد.")
     lines.append("<i>این گزارش آماری است؛ تأیید انسانی برای ورود همچنان الزامی است.</i>")
     return "\n".join(lines)
+
+
+def split_telegram_report(text: str, max_chars: int = 2800) -> list:
+    """Split long multi-symbol radar reports into Telegram-safe messages."""
+    chunks, current = [], ""
+    for line in str(text).splitlines():
+        candidate = f"{current}\n{line}" if current else line
+        if len(candidate) > max_chars and current:
+            chunks.append(current)
+            current = line
+        else:
+            current = candidate
+    if current:
+        chunks.append(current)
+    return chunks or [""]
 
 
 def scan_for_entries(
@@ -2048,21 +2077,29 @@ def scan_for_entries(
     scan_report = scan_report if scan_report is not None else empty_scan_report()
     focus_symbols = get_liquid_symbols(MAX_SCAN_SYMBOLS)
     scan_report["discovered"] = len(focus_symbols)
-    cand = [sym for sym in focus_symbols if sym not in positions]
-    todo = []
-    for sym in cand:
-        if state["cooldowns"].get(sym, 0) > now:
-            diag_counts["cooldown"] = diag_counts.get("cooldown", 0) + 1
-        else:
-            todo.append(sym)
+    # Every universe symbol gets an independent 1H/4H trend check every cycle.
+    # Open positions and cooldowns suppress entries, never trend visibility.
+    cand = list(focus_symbols)
+    cooldown_symbols = {sym for sym in cand if state["cooldowns"].get(sym, 0) > now}
+
     def work(sym):
         try:
-            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
-            kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             kl1h = closed_only(get_klines(sym, "1h", 80), "1h", now)
             kl4h = closed_only(get_klines(sym, "4h", 80), "4h", now)
             symbol_1h = trend_from_closed_1h(kl1h)
             symbol_4h = trend_from_closed_1h(kl4h)
+            trend_row = {"symbol": sym, "trend_1h": symbol_1h, "trend_4h": symbol_4h, "status": "در حال بررسی"}
+            if symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN":
+                trend_row["status"] = "داده ناکافی"
+                return sym, None, "no_data", [], trend_row
+            if sym in positions:
+                trend_row["status"] = "پوزیشن باز"
+                return sym, None, "position_open", [], trend_row
+            if sym in cooldown_symbols:
+                trend_row["status"] = "کول‌داون"
+                return sym, None, "cooldown", [], trend_row
+            kl = closed_only(get_klines(sym, "15m", 100), "15m", now)
+            kl30 = closed_only(get_klines(sym, "30m", 80), "30m", now)
             symbol_direction = aligned_direction(symbol_4h, symbol_1h)
             side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
             ob = opposing_order_block(kl30, side) if symbol_direction and len(kl30) >= 40 else None
@@ -2071,34 +2108,48 @@ def scan_for_entries(
                 "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
                 "order_block_30m": ob,
             }
-            def trend_fn():
-                return symbol_1h
             setup, reason = evaluate_setup(
-                sym, kl, symbol_direction, lambda: get_live_price(sym), trend_fn, now,
-                research_mode=True, mtf_context=mtf_context,
+                sym, kl, symbol_direction, lambda: get_live_price(sym),
+                lambda: symbol_1h, now, research_mode=True, mtf_context=mtf_context,
             )
-            return sym, setup, reason, kl
+            trend_row["status"] = "فرصت بالقوه" if setup else (
+                "روندها ناهمسو" if reason == "trend_mismatch" else "فیلتر شد"
+            )
+            return sym, setup, reason, kl, trend_row
         except Exception as exc:
             print(f"[ERROR] scan {sym}: {type(exc).__name__}")
-            return sym, None, "no_data", []
+            return sym, None, "no_data", [], {
+                "symbol": sym, "trend_1h": "UNKNOWN", "trend_4h": "UNKNOWN", "status": "خطای داده",
+            }
 
-    scan_report["cooldown"] = sum(1 for sym in cand if state["cooldowns"].get(sym, 0) > now)
     with ThreadPoolExecutor(max_workers=WORKERS) as ex:
-        results = list(ex.map(work, todo))
-    scan_report["checked"] = len(results)
-
+        results = list(ex.map(work, cand))
+    trend_rows = [row for _, _, _, _, row in results]
+    scan_report["symbol_trends"] = trend_rows
+    scan_report["checked"] = sum(
+        1 for row in trend_rows
+        if row.get("trend_1h") != "UNKNOWN" and row.get("trend_4h") != "UNKNOWN"
+    )
+    scan_report["cooldown"] = sum(1 for row in trend_rows if row.get("status") == "کول‌داون")
+    rejected_count = 0
     setups, market_series = [], {}
-    for sym, setup, reason, kl in results:
+    trend_by_symbol = {row["symbol"]: row for row in trend_rows}
+    for sym, setup, reason, kl, trend_row in results:
         if kl:
             market_series[sym] = kl[-(CORRELATION_LOOKBACK + 1):]
         if setup:
             if state["last_signal"].get(sym) == setup["trigger_time"]:
                 diag_counts["dup"] = diag_counts.get("dup", 0) + 1
+                trend_by_symbol[sym]["status"] = "سیگنال تکراری"
+                rejected_count += 1
                 continue
             setups.append(setup)
         else:
-            diag_counts[reason] = diag_counts.get(reason, 0) + 1
-            print(f"[-] {sym}: {reason}")
+            if reason not in {"position_open", "cooldown", "no_data"}:
+                rejected_count += 1
+            if reason not in {"position_open", "cooldown"}:
+                diag_counts[reason] = diag_counts.get(reason, 0) + 1
+                print(f"[-] {sym}: {reason}")
 
     # Pull the same return window for already-open paper positions before admitting
     # another position that would duplicate the portfolio's directional market risk.
@@ -2117,6 +2168,11 @@ def scan_for_entries(
         features["correlation_blocked"] = bool(blocked)
         features["correlation_with"] = detail
         setup["display_eligible"] = is_high_quality_signal(features) and not blocked
+        trend_by_symbol[setup["symbol"]]["status"] = (
+            "فرصت واجد شرایط" if setup["display_eligible"] else "فیلتر کیفیت/ریسک"
+        )
+        if not setup["display_eligible"]:
+            rejected_count += 1
         setup["daily_limit_breached"] = bool(daily_locked)
         setup["display_confirmation_threshold"] = int(features.get("required_confirmation_count", MIN_CORE_CONFIRMATIONS))
         if blocked:
@@ -2130,7 +2186,7 @@ def scan_for_entries(
         diag_counts["below_display_threshold"] = hidden
     display_setups = [setup for setup in setups if setup.get("display_eligible")]
     scan_report["qualified"] = len(display_setups)
-    scan_report["rejected"] = max(0, scan_report["checked"] - len(display_setups))
+    scan_report["rejected"] = rejected_count
     scan_report["best"] = [{
         "symbol": item["symbol"], "side": item["side"],
         "score": int(item.get("features", {}).get("confluence_score", 0)),
@@ -2285,7 +2341,7 @@ def main():
 
     # BTC is market context only. It must never stop independent symbol scans.
     # Global safety/news pauses may suppress entries, but discovery and research continue.
-    if can_persist and CAPITAL_USD > 0:
+    if can_persist:
         pause_reason = paused
         if daily_locked and not pause_reason:
             pause_reason = f"قفل ضرر روزانه فعال است ({today_r:+.1f}R)"
@@ -2325,7 +2381,9 @@ def main():
             msgs = [format_flat_radar(btc_p, btc_trend, news_status, diag_counts, paused)]
         
         if msgs:
-            msgs[0] += "\n\n" + format_scan_report(report_window)
+            report_messages = split_telegram_report(format_scan_report(report_window))
+            msgs[0] += "\n\n" + report_messages[0]
+            msgs.extend(report_messages[1:])
         all_sent = True
         for msg in msgs:
             if not display_status_report(msg):
@@ -2334,7 +2392,7 @@ def main():
         if all_sent and can_persist:
             state["scan_report_window"] = {
                 "cycles": 0, "discovered": 0, "checked": 0, "rejected": 0,
-                "qualified": 0, "cooldown": 0, "skipped": {}, "best": [],
+                "qualified": 0, "cooldown": 0, "skipped": {}, "best": [], "symbol_trends": [],
             }
             if write_last_pulse(now_ts):
                 print(f"[*] Radar heartbeat timestamp persisted={int(now_ts)}")
