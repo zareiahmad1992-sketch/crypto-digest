@@ -5,8 +5,10 @@ on:
     paths:
       - "v5_audit.py"
       - "v5_report_adapter.py"
+      - "v5_report_adapter_cli.py"
       - "tests/test_v5_audit.py"
       - "tests/test_v5_report_adapter.py"
+      - "tests/test_v5_report_adapter_cli.py"
       - "reports/V5_RESEARCH_AUDIT_CONTRACT.md"
       - ".github/workflows/v5-audit-tests.yml"
   pull_request:
