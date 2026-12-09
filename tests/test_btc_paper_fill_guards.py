@@ -5,7 +5,7 @@ from research.btc_lab.paper_fill_guards import guarded_paper_fill,recover_paper_
 from research.btc_lab.paper_ledger import PaperLedger
 
 def plan():
- return {"status":"READY_FOR_PAPER","signal_id":"a"*64,"policy_id":"btc-forward-v1","candidate":"donchian20","horizon_hours":1,"setup_close_time_ms":1000,"signal_close_time_ms":2000,"entry_open_time_ms":2001,"side":"LONG","entry_reference":100.0,"stop_loss":99.0,"quantity_btc":0.1,"risk_per_btc":1.0,"execution_mode":"PAPER_ONLY","exchange_order_id":None,"order_submitted":False,"market_cost_validation":{"status":"VALIDATED","max_total_risk_usdt":2.0,"funding_reserve_usdt":0.0}}
+ return {"status":"READY_FOR_PAPER","signal_id":"a"*64,"policy_id":"btc-forward-v1","candidate":"donchian20","horizon_hours":1,"setup_close_time_ms":1000,"signal_close_time_ms":2000,"entry_open_time_ms":2001,"side":"LONG","entry_reference":100.0,"stop_loss":99.0,"quantity_btc":0.1,"risk_per_btc":1.0,"execution_mode":"PAPER_ONLY","exchange_order_id":None,"order_submitted":False,"market_cost_validation":{"status":"VALIDATED","max_total_risk_usdt":0.05,"funding_reserve_usdt":0.0}}
 def bar(price=100.0):
  return {"source":"binance_usdm_mark_price","symbol":"BTCUSDT","interval":"15m","open_time_ms":2001,"open":price}
 
