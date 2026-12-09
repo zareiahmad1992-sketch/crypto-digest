@@ -1975,6 +1975,24 @@ def format_watch_candidate(setup: dict, pause_reason: str) -> str:
     ])
 
 
+def send_watch_candidates(candidates: list, state: dict, pause_reason: str) -> int:
+    """Notify every qualified candidate without granting or consuming entry capacity."""
+    sent = state.setdefault("last_watch_alert", {})
+    delivered = 0
+    for setup in candidates:
+        symbol = str(setup.get("symbol") or "").lower()
+        trigger = str(int(setup.get("trigger_time", 0) or 0))
+        if not symbol or not trigger or sent.get(symbol) == trigger:
+            continue
+        if tg_send(format_watch_candidate(setup, pause_reason)):
+            sent[symbol] = trigger
+            delivered += 1
+            print(f"[WATCH-ONLY] {symbol} trigger={trigger} delivered=True")
+        else:
+            print(f"[WARN] watch-only alert for {symbol} not delivered; will retry next scan")
+    return delivered
+
+
 
 def empty_scan_report() -> dict:
     """Per-run scan facts; counts are populated only by completed scanner work."""
@@ -2225,32 +2243,16 @@ def scan_for_entries(
     )
 
     if not entries_allowed:
-        # Continue discovery/archive under a risk pause, but never send an
-        # entry-style message or create a tracked paper position.
-        if daily_locked and watch_alerts_enabled and can_persist:
-            watch_sent = state.setdefault("last_watch_alert", {})
-            candidate = next(
-                (item for item in display_setups if is_exceptional_candidate(item)),
-                None,
+        # Discovery alerts are independent from entry permission and risk capacity.
+        if can_persist and display_setups:
+            delivered = send_watch_candidates(
+                display_setups, state, pause_reason or "ورود جدید فعلاً متوقف است؛ فقط رصد بازار."
             )
-            if candidate is not None:
-                symbol = candidate["symbol"]
-                trigger = str(int(candidate.get("trigger_time", 0) or 0))
-                if trigger and watch_sent.get(symbol) != trigger:
-                    if tg_send(format_watch_candidate(candidate, pause_reason)):
-                        watch_sent[symbol] = trigger
-                        changed = True
-                        print(
-                            f"[WATCH-ONLY] {symbol} trigger={trigger} "
-                            f"score={candidate.get('features', {}).get('confluence_score')} "
-                            f"confirmations={candidate.get('features', {}).get('confirmation_count')}"
-                        )
-                    else:
-                        print(f"[WARN] watch-only alert for {symbol} not delivered; will retry next scan")
+            changed = changed or delivered > 0
         if setups:
             print(
                 f"[ENTRY-PAUSED] qualified={len(setups)} "
-                f"reason={pause_reason or 'risk_pause'}; candidates archived, no entry sent"
+                f"reason={pause_reason or 'risk_pause'}; watch alerts only, no entry sent"
             )
         return changed
 
@@ -2261,20 +2263,28 @@ def scan_for_entries(
                 else "full_risk_capacity" if capacity["free_full_risk_slots"] == 0
                 else "no_entry_slot"
             )
+            delivered = send_watch_candidates(
+                display_setups, state, f"ظرفیت ورود پر است ({reason})؛ این پیام فقط هشدار رصد است."
+            )
+            changed = changed or delivered > 0
             print(
                 f"[ENTRY-SKIP] qualified={len(display_setups)} reason={reason}; "
-                "candidates archived, no entry-style message sent"
+                f"watch_alerts_delivered={delivered}; no entry created"
             )
         return changed
 
     pending_approvals = state.setdefault("pending_approvals", {})
     if BOT_TOKEN and state.get("telegram_updates_ready") is not True:
-        print("[APPROVAL-BLOCKED] Telegram update polling is not healthy; candidate archived, no approval card sent")
+        delivered = send_watch_candidates(
+            display_setups, state, "دریافت پاسخ‌های تلگرام آماده نیست؛ ورود متوقف و فقط رصد فعال است."
+        )
+        changed = changed or delivered > 0
+        print(f"[APPROVAL-BLOCKED] Telegram update polling unhealthy; watch_alerts_delivered={delivered}")
         return changed
 
     if not BOT_TOKEN or not CHANNEL_ID:
         print("[APPROVAL-BLOCKED] BOT_TOKEN/CHANNEL_ID is not configured; watch-only alerts only")
-        for setup in display_setups[:slots]:
+        for setup in display_setups:
             tg_send(format_watch_candidate(
                 setup, "تنظیمات اتصال تلگرام کامل نیست؛ این پیام فقط هشدار رصد بازار است."
             ))
