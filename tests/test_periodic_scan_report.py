@@ -109,6 +109,13 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertTrue(all(len(chunk) <= 2800 for chunk in chunks))
         self.assertEqual(sum(len(chunk.splitlines()) for chunk in chunks), 150)
 
+    def test_scheduled_five_minute_tick_always_triggers_channel_report(self):
+        self.assertTrue(futures_alerts.radar_heartbeat_due(1000, 1100, event_name="schedule"))
+
+    def test_manual_and_push_runs_still_respect_heartbeat_interval(self):
+        self.assertFalse(futures_alerts.radar_heartbeat_due(1000, 1100, event_name="workflow_dispatch"))
+        self.assertTrue(futures_alerts.radar_heartbeat_due(1000, 1300, event_name="push"))
+
     def test_report_says_no_qualified_opportunity_when_none_exists(self):
         message = futures_alerts.format_scan_report(futures_alerts.empty_scan_report())
         self.assertIn("فرصت واجد شرایطی پیدا نشد", message)
