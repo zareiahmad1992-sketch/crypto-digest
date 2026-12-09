@@ -40,6 +40,78 @@ def two_of_three_votes(votes, side):
     return sum(bool(votes.get(f"{key}_{side}", False)) for key in keys) >= 2
 
 
+def entry_distance_metrics(entry, signal_close, ob, side, atr_15m):
+    """Describe next-open and signal-close distance from the OB proximal edge in ATR units."""
+    if atr_15m <= 0:
+        raise ValueError("atr_15m must be positive")
+    direction = 1 if side.upper() == "LONG" else -1
+    edge = float(ob["high"]) if side.upper() == "LONG" else float(ob["low"])
+    signed_entry = (float(entry) - edge) * direction / float(atr_15m)
+    signed_close = (float(signal_close) - edge) * direction / float(atr_15m)
+    return {
+        "ob_edge_price": edge,
+        "entry_edge_distance_atr": abs(signed_entry),
+        "entry_edge_signed_distance_atr": signed_entry,
+        "signal_close_edge_distance_atr": abs(signed_close),
+        "signal_close_edge_signed_distance_atr": signed_close,
+        "next_open_gap_atr": (float(entry) - float(signal_close)) * direction / float(atr_15m),
+        "ob_width_atr15": (float(ob["high"]) - float(ob["low"])) / float(atr_15m),
+    }
+
+
+def _nearest_quantile(values, q):
+    ordered = sorted(float(value) for value in values)
+    if not ordered:
+        return None
+    index = int(round((len(ordered) - 1) * q))
+    return ordered[index]
+
+
+def train_entry_distance_summary(rows):
+    """Summarize Train-only prior-touch candidates; no thresholds are optimized here."""
+    distances = [row["entry_edge_distance_atr"] for row in rows]
+    buckets = {
+        "<=0.25": sum(value <= 0.25 for value in distances),
+        "0.25-0.50": sum(0.25 < value <= 0.50 for value in distances),
+        "0.50-1.00": sum(0.50 < value <= 1.00 for value in distances),
+        "1.00-2.00": sum(1.00 < value <= 2.00 for value in distances),
+        ">2.00": sum(value > 2.00 for value in distances),
+    }
+
+    def grouped(key):
+        result = {}
+        for group in sorted({str(row[key]) for row in rows}):
+            values = [row["entry_edge_distance_atr"] for row in rows if str(row[key]) == group]
+            result[group] = {
+                "n": len(values),
+                "median_distance_atr": _nearest_quantile(values, 0.50),
+                "p90_distance_atr": _nearest_quantile(values, 0.90),
+                "current_0_5_atr_pass_n": sum(value <= 0.50 for value in values),
+            }
+        return result
+
+    return {
+        "sample_n": len(rows),
+        "current_0_5_atr_pass_n": sum(row["entry_distance_pass"] for row in rows),
+        "current_0_5_atr_reject_n": sum(not row["entry_distance_pass"] for row in rows),
+        "distance_quantiles_atr": {
+            "p50": _nearest_quantile(distances, 0.50),
+            "p75": _nearest_quantile(distances, 0.75),
+            "p90": _nearest_quantile(distances, 0.90),
+            "p95": _nearest_quantile(distances, 0.95),
+        },
+        "distance_buckets_atr": buckets,
+        "by_side": grouped("side"),
+        "by_symbol": grouped("symbol"),
+        "mean_prior_touch_to_signal_bars": (
+            sum(row["prior_touch_to_signal_bars"] for row in rows) / len(rows) if rows else None
+        ),
+        "mean_ob_age_at_signal_bars": (
+            sum(row["ob_age_at_signal_bars"] for row in rows) / len(rows) if rows else None
+        ),
+    }
+
+
 def build_ob_state(h1, index, side):
     """Build the latest causal 1H OB and its impulse anchors using closed bars only."""
     history = h1[:index + 1]
@@ -82,11 +154,13 @@ def build_ob_state(h1, index, side):
 
 def run(days=292, end_ms=1796774400000,
         out="reports/integrated_ema_adx_twoofthree_fib.json",
-        csv_path="reports/integrated_ema_adx_twoofthree_fib.csv"):
+        csv_path="reports/integrated_ema_adx_twoofthree_fib.csv",
+        diagnostic_csv_path="reports/integrated_v5_train_entry_distance_diagnostics.csv"):
     global CANDLES
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
     end = int(end_ms)
     start = end - int(days) * 86_400_000
+    split = start + int((end - start) * 0.6)
     symbols = list(COHORT_15)
     data_start = start - 120 * H1
 
@@ -112,6 +186,11 @@ def run(days=292, end_ms=1796774400000,
 
     trades_by_cost = {f"{m:.1f}x": [] for m in COST_MULTIPLIERS}
     rows_out = []
+    train_entry_diagnostics = []
+    train_stage_counts = {
+        "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
+        "prior_ob_touch": 0, "atr_available": 0,
+    }
     counts = {
         "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
         "prior_ob_touch": 0, "entry_distance_pass": 0,
@@ -137,6 +216,8 @@ def run(days=292, end_ms=1796774400000,
 
         for i in range(100, len(rows) - 1):
             decision_ms = int(rows[i]["time"] + IV)
+            entry_ms = int(rows[i + 1]["time"])
+            is_train_event = entry_ms < split
             if not in_study_window(decision_ms, start, end):
                 continue
             ai = closed_hour_index(ends, decision_ms)
@@ -152,9 +233,13 @@ def run(days=292, end_ms=1796774400000,
                 rejects["no_regime_agreement"] += 1
                 continue
             counts["regime_pass"] += 1
+            if is_train_event:
+                train_stage_counts["regime_pass"] += 1
             if not two_of_three_votes(votes[i], side):
                 continue
             counts["two_of_three_pass"] += 1
+            if is_train_event:
+                train_stage_counts["two_of_three_pass"] += 1
 
             state_key = (symbol, ai, side)
             if state_key not in ob_state_cache:
@@ -164,6 +249,8 @@ def run(days=292, end_ms=1796774400000,
                 rejects["no_valid_ob"] += 1
                 continue
             counts["valid_ob"] += 1
+            if is_train_event:
+                train_stage_counts["valid_ob"] += 1
 
             ob = state["ob"]
             ob_key = (symbol, int(ob["time"]), int(state["ob_available_ms"]))
@@ -188,12 +275,43 @@ def run(days=292, end_ms=1796774400000,
                 rejects["no_prior_ob_touch"] += 1
                 continue
             counts["prior_ob_touch"] += 1
+            if is_train_event:
+                train_stage_counts["prior_ob_touch"] += 1
 
             entry_bar = rows[i + 1]
             entry = float(entry_bar["open"])
             atr_15m = atr15(rows[max(0, i - 60):i + 1])
             if not atr_15m or entry <= 0:
                 continue
+            if is_train_event:
+                train_stage_counts["atr_available"] += 1
+                distance = entry_distance_metrics(
+                    entry, float(current["close"]), ob, side, atr_15m,
+                )
+                entry_distance_pass = entry_distance_ok(entry, ob, side, atr_15m, 0.5)
+                train_entry_diagnostics.append({
+                    "symbol": symbol,
+                    "side": side,
+                    "entry_ms": entry_ms,
+                    "entry_utc": datetime.fromtimestamp(entry_ms / 1000, tz=timezone.utc).isoformat(),
+                    "signal_close": float(current["close"]),
+                    "next_open": entry,
+                    "atr_15m": float(atr_15m),
+                    "atr_1h": float(state["atr_1h"]),
+                    "ob_time_ms": int(ob["time"]),
+                    "ob_available_ms": int(state["ob_available_ms"]),
+                    "prior_touch_ms": int(prior_touch_ms),
+                    "prior_touch_to_signal_bars": (int(current["time"]) - int(prior_touch_ms)) / IV,
+                    "ob_age_at_signal_bars": (int(current["time"]) - int(state["ob_available_ms"])) / IV,
+                    "adx_1h": rr[ai].get("adx"),
+                    "pullback_vote": bool(votes[i].get(f"PULLBACK_{side}", False)),
+                    "breakout_vote": bool(votes[i].get(f"BREAKOUT_{side}", False)),
+                    "volume_vote": bool(votes[i].get(f"VOLUME_{side}", False)),
+                    "entry_vote_count": sum(bool(votes[i].get(f"{key}_{side}", False))
+                                             for key in ("PULLBACK", "BREAKOUT", "VOLUME")),
+                    **distance,
+                    "entry_distance_pass": entry_distance_pass,
+                })
             if not entry_distance_ok(entry, ob, side, atr_15m, 0.5):
                 rejects["entry_too_far_from_ob"] += 1
                 continue
@@ -261,7 +379,6 @@ def run(days=292, end_ms=1796774400000,
                     trade["cost_scenario"] = f"{multiplier:.1f}x"
                     trades_by_cost[f"{multiplier:.1f}x"].append(trade)
 
-    split = start + int((end - start) * 0.6)
     stats_by_cost = {}
     for cost_label, raw in trades_by_cost.items():
         trades = bt.non_overlapping(raw)
@@ -297,6 +414,8 @@ def run(days=292, end_ms=1796774400000,
         "acceptance_gate": gate,
         "counts": counts, "rejections": rejects,
         "candidate_count": counts["fib_tp1_gate_pass"],
+        "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
+        "train_only_funnel_counts": train_stage_counts,
         "stats_by_cost": stats_by_cost,
         "limitations": [
             "Research-only; no live engine, order path, Holdout or automation touched.",
@@ -304,6 +423,8 @@ def run(days=292, end_ms=1796774400000,
             "All 1H regime values use fully closed hourly bars; 15m entries use the next candle open.",
             "The 15m signal requires exactly the user's two-of-three confirmation logic; volume threshold 1.5x and pullback/breakout definitions are explicit exploratory defaults.",
             "Funding coverage is mandatory for eligibility; no reserve fallback can pass the gate.",
+            "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
+            "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
             "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
         ],
     }
@@ -315,8 +436,27 @@ def run(days=292, end_ms=1796774400000,
         writer = csv.DictWriter(handle, fieldnames=staged_csv_fieldnames(rows_out))
         writer.writeheader()
         writer.writerows(rows_out)
+    os.makedirs(os.path.dirname(diagnostic_csv_path) or ".", exist_ok=True)
+    diagnostic_fields = sorted({
+        key for row in train_entry_diagnostics for key in row
+    }) or [
+        "symbol", "side", "entry_ms", "entry_utc", "signal_close", "next_open",
+        "atr_15m", "atr_1h", "ob_time_ms", "ob_available_ms", "prior_touch_ms",
+        "prior_touch_to_signal_bars", "ob_age_at_signal_bars", "adx_1h",
+        "pullback_vote", "breakout_vote", "volume_vote", "entry_vote_count",
+        "ob_edge_price", "entry_edge_distance_atr", "entry_edge_signed_distance_atr",
+        "signal_close_edge_distance_atr", "signal_close_edge_signed_distance_atr",
+        "next_open_gap_atr", "ob_width_atr15", "entry_distance_pass",
+    ]
+    with open(diagnostic_csv_path, "w", newline="", encoding="utf-8") as handle:
+        writer = csv.DictWriter(handle, fieldnames=diagnostic_fields)
+        writer.writeheader()
+        writer.writerows(train_entry_diagnostics)
     print(json.dumps({"counts": counts, "rejections": rejects, "gate": gate,
-                      "stats_by_cost": stats_by_cost, "report": out, "csv": csv_path},
+                      "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
+                      "train_only_funnel_counts": train_stage_counts,
+                      "stats_by_cost": stats_by_cost, "report": out, "csv": csv_path,
+                      "diagnostic_csv": diagnostic_csv_path},
                      ensure_ascii=False, indent=2))
 
 
@@ -326,5 +466,6 @@ if __name__ == "__main__":
     parser.add_argument("--end-ms", type=int, default=1796774400000)
     parser.add_argument("--out", default="reports/integrated_v5_fib_research.json")
     parser.add_argument("--csv", default="reports/integrated_v5_fib_research.csv")
+    parser.add_argument("--diagnostic-csv", default="reports/integrated_v5_train_entry_distance_diagnostics.csv")
     args = parser.parse_args()
-    run(args.days, args.end_ms, args.out, args.csv)
+    run(args.days, args.end_ms, args.out, args.csv, args.diagnostic_csv)

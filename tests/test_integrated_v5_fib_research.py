@@ -1,6 +1,8 @@
 import unittest
 
-from integrated_v5_fib_research import two_of_three_votes
+from integrated_v5_fib_research import (
+    two_of_three_votes, entry_distance_metrics, train_entry_distance_summary,
+)
 
 
 class IntegratedFibResearchTests(unittest.TestCase):
@@ -20,6 +22,35 @@ class IntegratedFibResearchTests(unittest.TestCase):
             "BREAKOUT_LONG": True,
             "VOLUME_LONG": True,
         }, "LONG"))
+
+    def test_entry_distance_metrics_are_directional_for_long_and_short(self):
+        long_metrics = entry_distance_metrics(
+            103.0, 101.0, {"low": 98.0, "high": 102.0}, "LONG", 2.0,
+        )
+        short_metrics = entry_distance_metrics(
+            97.0, 99.0, {"low": 98.0, "high": 102.0}, "SHORT", 2.0,
+        )
+        self.assertAlmostEqual(long_metrics["entry_edge_distance_atr"], 0.5)
+        self.assertAlmostEqual(long_metrics["entry_edge_signed_distance_atr"], 0.5)
+        self.assertAlmostEqual(long_metrics["signal_close_edge_signed_distance_atr"], -0.5)
+        self.assertAlmostEqual(short_metrics["entry_edge_distance_atr"], 0.5)
+        self.assertAlmostEqual(short_metrics["entry_edge_signed_distance_atr"], 0.5)
+        self.assertAlmostEqual(short_metrics["signal_close_edge_signed_distance_atr"], -0.5)
+
+    def test_train_summary_buckets_only_supplied_train_rows(self):
+        rows = [
+            {"symbol": "btc_usdt", "side": "LONG", "entry_edge_distance_atr": 0.2,
+             "entry_distance_pass": True, "prior_touch_to_signal_bars": 2.0,
+             "ob_age_at_signal_bars": 5.0},
+            {"symbol": "eth_usdt", "side": "SHORT", "entry_edge_distance_atr": 0.8,
+             "entry_distance_pass": False, "prior_touch_to_signal_bars": 4.0,
+             "ob_age_at_signal_bars": 9.0},
+        ]
+        summary = train_entry_distance_summary(rows)
+        self.assertEqual(summary["sample_n"], 2)
+        self.assertEqual(summary["current_0_5_atr_pass_n"], 1)
+        self.assertEqual(summary["distance_buckets_atr"]["<=0.25"], 1)
+        self.assertEqual(summary["distance_buckets_atr"]["0.50-1.00"], 1)
 
     def test_two_of_three_confirmation_rejects_only_one_or_wrong_side(self):
         self.assertFalse(two_of_three_votes({
