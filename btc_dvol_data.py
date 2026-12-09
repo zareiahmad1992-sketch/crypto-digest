@@ -1,7 +1,8 @@
 """Read-only Deribit BTC DVOL history adapter.
 
-Deribit's public API returns annualized volatility as a fraction (e.g. 0.75).
-This module converts its OHLC fields to percent (75.0) for the BTC engine.
+Deribit's API response examples can use fractional values (e.g. 0.75), while
+the production feed may return percentage-point values (e.g. 37.63). This
+adapter accepts both encodings per candle and normalizes every output to percent.
 """
 from __future__ import annotations
 
@@ -25,6 +26,7 @@ RESOLUTION_MS = {
 CSV_FIELDS = (
     "source", "currency", "resolution", "open_time_ms", "close_time_ms",
     "open_iv_pct", "high_iv_pct", "low_iv_pct", "close_iv_pct",
+    "input_scale",
 )
 
 
@@ -58,13 +60,21 @@ def parse_deribit_dvol_response(payload, resolution: str, *, now_ms: int | None 
 
         raw_values = (raw_open, raw_high, raw_low, raw_close)
         if (open_time < 0 or not all(math.isfinite(value) for value in raw_values)
-                or min(raw_values) <= 0 or max(raw_values) >= 5
+                or min(raw_values) <= 0 or max(raw_values) >= 500
                 or raw_high < max(raw_open, raw_close, raw_low)
                 or raw_low > min(raw_open, raw_close, raw_high)):
             raise ValueError(
                 "Deribit DVOL candle violates value/OHLC constraints: "
                 f"timestamp={open_time}, ohlc={raw_values!r}"
             )
+
+        # Production observations use percentage points (e.g. 37.63), while
+        # documented example payloads can be fractional (e.g. 0.212). BTC
+        # annualized DVOL below 5 is treated as fractional and scaled to percent.
+        scale = 100.0 if max(raw_values) < 5.0 else 1.0
+        normalized = tuple(value * scale for value in raw_values)
+        if max(normalized) >= 500:
+            raise ValueError("normalized DVOL exceeds the supported 500% limit")
 
         close_time = open_time + interval_ms - 1
         if close_time >= now_ms:
@@ -75,10 +85,11 @@ def parse_deribit_dvol_response(payload, resolution: str, *, now_ms: int | None 
             "resolution": resolution,
             "open_time_ms": open_time,
             "close_time_ms": close_time,
-            "open_iv_pct": raw_open * 100.0,
-            "high_iv_pct": raw_high * 100.0,
-            "low_iv_pct": raw_low * 100.0,
-            "close_iv_pct": raw_close * 100.0,
+            "open_iv_pct": normalized[0],
+            "high_iv_pct": normalized[1],
+            "low_iv_pct": normalized[2],
+            "close_iv_pct": normalized[3],
+            "input_scale": "fraction" if scale == 100.0 else "percent",
         })
 
     timestamps = [item["open_time_ms"] for item in candles]
@@ -225,6 +236,7 @@ def load_dvol_csv(path, resolution: str = "3600"):
             "high_iv_pct": float(row["high_iv_pct"]),
             "low_iv_pct": float(row["low_iv_pct"]),
             "close_iv_pct": float(row["close_iv_pct"]),
+            "input_scale": row.get("input_scale", "unknown"),
         } for row in csv.DictReader(handle)]
     validate_dvol_sequence(candles, resolution)
     return candles
