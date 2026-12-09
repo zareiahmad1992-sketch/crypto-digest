@@ -10,7 +10,7 @@ on:
       symbols:
         description: Maximum liquid XT USDT-M perpetuals
         required: false
-        default: "50"
+        default: "30"
       persist_archive:
         description: Persist replayed archive outcomes (normally keep research read-only)
         required: false
@@ -31,7 +31,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
-      MAX_SCAN_SYMBOLS: "50"
+      MAX_SCAN_SYMBOLS: "30"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
