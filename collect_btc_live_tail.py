@@ -47,8 +47,11 @@ def collect_live_tail(last_price_dir, mark_price_dir, *, now_ms=None, require_af
         last_start = int(last_existing[-1]["open_time_ms"]) + LAST_INTERVAL_MS[interval]
         mark_start = int(mark_existing[-1]["open_time_ms"]) + MARK_INTERVAL_MS[interval]
 
-        last_tail = fetch_binance_history(
-            interval, start_time_ms=last_start, end_time_ms=now_ms, now_ms=now_ms
+        last_tail = (
+            fetch_binance_history(
+                interval, start_time_ms=last_start, end_time_ms=now_ms, now_ms=now_ms
+            )
+            if last_start <= now_ms else []
         )
         mark_tail = fetch_mark_price_rest_history(
             interval, start_time_ms=mark_start, end_time_ms=now_ms, now_ms=now_ms
