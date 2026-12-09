@@ -1,5 +1,8 @@
+import tempfile
 import unittest
+from pathlib import Path
 
+from research.btc_lab.paper_ledger import PaperLedger
 from research.btc_lab.paper_execution import (
     apply_paper_fill, prepare_paper_order, simulate_paper_exit,
 )
@@ -101,6 +104,37 @@ class PaperExecutionTests(unittest.TestCase):
         self.assertEqual(result["status"], "PAPER_CLOSED")
         self.assertFalse(result["order_submitted"])
         self.assertEqual(result["trade"]["exit_reason"], "TARGET")
+
+    def test_durable_ledger_recovers_and_blocks_duplicate_after_restart(self):
+        with tempfile.TemporaryDirectory() as directory:
+            path = Path(directory) / "paper.jsonl"
+            ledger = PaperLedger(path)
+            plan = prepare_paper_order(signal(), risk(), ledger=ledger)
+            reopened_ledger = PaperLedger(path)
+            book = {}
+            position = apply_paper_fill(
+                book, plan, mark_bar(2001, 100, 100.5, 99.5, 100.2),
+                ledger=reopened_ledger,
+            )
+            self.assertEqual(position["status"], "PAPER_OPEN")
+            duplicate = apply_paper_fill(
+                {}, plan, mark_bar(2001, 100, 100.5, 99.5, 100.2),
+                ledger=PaperLedger(path),
+            )
+            self.assertEqual(duplicate["reason"], "DUPLICATE_SIGNAL")
+            bars = [
+                mark_bar(2001, 100, 100.5, 99.5, 100.2),
+                mark_bar(902001, 100.2, 101.2, 100.0, 101.0),
+                mark_bar(1802001, 101.0, 101.3, 100.8, 101.1),
+                mark_bar(2702001, 101.1, 101.3, 100.9, 101.0),
+            ]
+            exit_result = simulate_paper_exit(
+                position, bars, target_r=1, ledger=PaperLedger(path),
+            )
+            self.assertEqual(exit_result["status"], "PAPER_CLOSED")
+            recovered = PaperLedger(path).recover()
+            self.assertEqual(recovered["positions"][plan["signal_id"]]["status"], "PAPER_CLOSED")
+            self.assertFalse(recovered["order_submitted"])
 
     def test_missing_mark_gap_keeps_exit_incomplete(self):
         plan = prepare_paper_order(signal(), risk())
