@@ -2386,10 +2386,8 @@ def main():
             btc_p = live_prices.get("btc_usdt") or get_live_price("btc_usdt")
             msgs = [format_flat_radar(btc_p, btc_trend, news_status, diag_counts, paused)]
         
-        if msgs:
-            report_messages = split_telegram_report(format_scan_report(report_window))
-            msgs[0] += "\n\n" + report_messages[0]
-            msgs.extend(report_messages[1:])
+        report_messages = split_telegram_report(format_scan_report(report_window))
+        msgs.extend(report_messages)
         all_sent = True
         for msg in msgs:
             if not display_status_report(msg):
