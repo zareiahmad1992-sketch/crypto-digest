@@ -72,11 +72,7 @@ jobs:
       - name: Run fixed 15-symbol large-cap 1H/15m backtest
         run: python htf1h_smc15m_research.py --days "$DAYS"
       - name: Build normalized V5 audit artifact
-        run: |
-          python v5_report_adapter_cli.py \\
-            --report reports/htf1h_smc15m_research.json \\
-            --trades reports/htf1h_smc15m_trades.csv \\
-            --out reports/v5_research_artifact.json
+        run: python v5_report_adapter_cli.py --report reports/htf1h_smc15m_research.json --trades reports/htf1h_smc15m_trades.csv --out reports/v5_research_artifact.json
       - name: Upload report and trade log
         if: always()
         uses: actions/upload-artifact@v4
