@@ -134,7 +134,7 @@ class PeriodicScanReportTests(unittest.TestCase):
         self.assertEqual(futures_alerts.validate_closed_candles(stale, "15m", now)[1], "stale_data")
         duplicate = [good[0], good[0]]
         self.assertEqual(futures_alerts.validate_closed_candles(duplicate, "15m", now)[1], "candle_order")
-        gap = [good[0], {"time": now - 1_000_000}]
+        gap = [{"time": now - int(interval * 4.2)}, {"time": now - int(interval * 2.6)}]
         self.assertEqual(futures_alerts.validate_closed_candles(gap, "15m", now)[1], "candle_gap")
 
     def test_candle_cache_reuses_fresh_snapshot_and_persists_atomically(self):
