@@ -68,8 +68,16 @@ def run_confirmation_comparison(last_price_dir, mark_price_dir, *,
                 if side is None:
                     continue
                 counts["setups"] += 1
+                # Bound Mark Price validation to the only possible entry window.
+                # Passing the entire 3-year archive here would rescan ~105k rows
+                # for every setup (quadratic runtime) without adding information.
+                mark_start = bisect.bisect_left(mark_opens, origin + 1)
+                mark_end = bisect.bisect_right(
+                    mark_opens, origin + (max_wait_bars + 1) * 15 * 60_000
+                )
+                mark_window = mark[mark_start:mark_end]
                 decision = authorize_mark_price_entry(
-                    candles15[:cutoff_index + 1], mark,
+                    candles15[:cutoff_index + 1], mark_window,
                     setup_index=setup_i, side=side,
                     max_wait_bars=max_wait_bars,
                     history_1h=candles1[:bisect.bisect_right(closes1, origin)],
