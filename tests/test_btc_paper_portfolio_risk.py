@@ -21,6 +21,9 @@ def seed_plan(signal_id):
         "risk_result": {
             "status": "SIZED_RESEARCH_ONLY",
             "estimated_loss_including_assumed_costs": 12.0,
+            "quantity_btc": 0.01,
+            "entry_reference": 100000.0,
+            "stop_reference": 99000.0,
             "order_submitted": False,
         },
         "execution_mode": "PAPER_ONLY", "order_submitted": False,
@@ -125,6 +128,19 @@ class PaperPortfolioRiskTests(unittest.TestCase):
             kill_switch_active=False,
         )
         self.assertEqual(result["reason"], "DAILY_LOSS_LIMIT_REACHED")
+
+    def test_persisted_risk_quantity_mismatch_fails_closed(self):
+        plan = seed_plan("f" * 64)
+        plan["risk_result"]["quantity_btc"] = 0.02
+        self.ledger.record_plan(plan)
+        self.ledger.record_fill(seed_position(plan))
+        result = calculate_paper_risk(
+            self.ledger, equity=10000, entry=100000, stop=99000, side="LONG",
+            spread_bps=1, data_age_seconds=1, as_of_ms=self.now,
+            kill_switch_active=False,
+        )
+        self.assertEqual(result["status"], "BLOCKED")
+        self.assertIn("PERSISTED_RISK_QUANTITY_MISMATCH", result["reason"])
 
     def test_incomplete_exit_remains_open_risk(self):
         plan = seed_plan("e" * 64)
