@@ -647,6 +647,7 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
                 "net_tp1_rr_1x": candidate["net_tp1_rr_1x"],
                 "net_tp1_rr_1_5x": candidate["net_tp1_rr_1_5x"],
                 "entry_model": "A_next_open", "setup_id": f"{symbol}:{candidate['trigger_ms']}",
+                "trigger_ms": candidate["trigger_ms"],
                 "entry_wait_bars": 0,
             })
             trades_by_cost[f"{multiplier:.1f}x"].append(trade)
@@ -882,6 +883,10 @@ def run(days=360, out="reports/htf1h_smc15m_research.json",
 
     report = {
         "generated_at_utc": datetime.now(timezone.utc).isoformat(),
+        "run_id": os.environ.get("GITHUB_RUN_ID", "local"),
+        "source_commit_sha": os.environ.get("GITHUB_SHA", "unknown"),
+        "study_start_ms": int(start_ms),
+        "study_end_ms": int(end_ms),
         "exchange": "XT USDT-M public futures",
         "period_days": days,
         "split": {"train_pct": 60, "oos_pct": 40, "split_timestamp_ms": split_ms,
