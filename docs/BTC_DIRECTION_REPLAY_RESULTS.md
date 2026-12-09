@@ -1,86 +1,114 @@
-# BTCUSDT direction replay — initial findings
+# BTCUSDT direction replay — validation findings
 
-**Decision: NO-GO for live signal use.** This is an engineering/research result,
-not a strategy-performance claim.
+**Decision: NO-GO for live signal use.** The current three-stage rule and
+benchmarks do not demonstrate incremental directional value on this sample.
 
-## Data set
-- Product/source: Binance USD-M BTCUSDT public market-data archive.
-- Range: 2025-12-04 12:00 UTC through 2026-12-08 (last completed UTC session).
-- 15m: 35,472 candles.
-- 1h: 8,868 candles.
-- 4h: 2,217 candles.
-- All three timeframes were collected from the same exchange/product; ZIP
-  archives were SHA-256 verified. The collector rejects gaps and duplicates.
-- Results below use 120-bar rolling inputs, closed bars only, and HTF bars
-  whose close times do not exceed the forecast timestamp.
+## Data set and execution
+- Product/source: Binance USD-M BTCUSDT official public market-data archive.
+- Archive span: 2025-12-04 12:00 UTC through 2026-12-08 (last completed UTC day).
+- 15m: 35,472 candles; 1h: 8,868; 4h: 2,217.
+- All intervals use one exchange/product. ZIP archives were SHA-256 verified.
+  The collector rejects duplicates, gaps, invalid OHLCV and mixed sources.
+- Forecast sample after warm-up: 8,623 (1h), 2,155 (4h), 717 (12h).
+- Every prediction uses closed candles only. Higher-timeframe input candles
+  must close no later than the 15m forecast origin.
+- Rolling input is capped at 120 closed bars per timeframe.
 
-## Combined 4H + 1H engine versus always-neutral
+## Combined 4H + 1H rule versus always-neutral
 
-Three-class accuracy is not informative on its own because the neutral label
-occupies a large fraction of the realized outcomes. The mandatory baseline is
-therefore an always-NEUTRAL prediction on the exact same sample.
+The target has three labels (BULLISH / BEARISH / NEUTRAL). Since a large
+fraction of realized moves fall inside the neutral band, three-class accuracy
+must be compared with an always-NEUTRAL classifier on the exact same sample.
 
-| Horizon | Neutral band | Samples | Engine accuracy | Always-neutral | Difference |
+| Horizon | Neutral band | N | Rule accuracy | Always neutral | Delta |
 |---|---:|---:|---:|---:|---:|
-| 1h | 0.25 ATR | 8,627 | 38.43% | 39.07% | -0.65 pp |
-| 4h | 0.25 ATR | 2,156 | 38.31% | 39.19% | -0.88 pp |
-| 12h | 0.25 ATR | 718 | 36.21% | 36.91% | -0.70 pp |
-| 1h | 0.50 ATR | 8,627 | 61.97% | 66.44% | -4.47 pp |
-| 4h | 0.50 ATR | 2,156 | 61.27% | 65.40% | -4.13 pp |
-| 12h | 0.50 ATR | 718 | 57.80% | 61.84% | -4.04 pp |
-| 1h | 0.75 ATR | 8,627 | 73.97% | 81.04% | -7.07 pp |
-| 4h | 0.75 ATR | 2,156 | 73.89% | 80.43% | -6.54 pp |
-| 12h | 0.75 ATR | 718 | 70.33% | 76.74% | -6.41 pp |
+| 1h | 0.25 ATR | 8,623 | 38.72% | 39.59% | -0.87 pp |
+| 4h | 0.25 ATR | 2,155 | 38.42% | 39.35% | -0.93 pp |
+| 12h | 0.25 ATR | 717 | 37.52% | 38.49% | -0.98 pp |
+| 1h | 0.50 ATR | 8,623 | 62.33% | 67.13% | -4.80 pp |
+| 4h | 0.50 ATR | 2,155 | 61.21% | 65.52% | -4.32 pp |
+| 12h | 0.50 ATR | 717 | 58.44% | 62.48% | -4.04 pp |
+| 1h | 0.75 ATR | 8,623 | 74.34% | 81.62% | -7.28 pp |
+| 4h | 0.75 ATR | 2,155 | 73.50% | 79.91% | -6.40 pp |
+| 12h | 0.75 ATR | 717 | 70.29% | 76.15% | -5.86 pp |
 
-At the 0.50 ATR setting, directional precision / recall for the combined engine:
-- 1h: 19.55% / 5.98%; only 885 of 8,627 predictions were directional.
-- 4h: 20.36% / 6.03%; only 221 of 2,156 predictions were directional.
-- 12h: 24.36% / 6.93%; only 78 of 718 predictions were directional.
+At 0.50 ATR, full-period directional precision / recall:
+- 1h: 18.53% / 5.79%; 885 directional calls out of 8,623.
+- 4h: 19.46% / 5.79%; 221 directional calls out of 2,155.
+- 12h: 24.36% / 7.06%; 78 directional calls out of 717.
 
-## Ablation
+## Chronological 60/20/20 diagnostic slices
 
-At 0.50 ATR, none of the individual components or simpler combinations beat
-the always-neutral baseline:
+The code also partitions each horizon's observations chronologically into an
+earlier 60%, middle 20%, and latest 20%. No model fitting or threshold
+selection is performed in these slices. The last partition is reported as a
+holdout diagnostic for this already-frozen rule.
+
+At 0.50 ATR, the rule remains below always-neutral on the latest 20%:
+
+| Horizon | Latest-20% N | Rule accuracy | Always-neutral | Delta |
+|---|---:|---:|---:|---:|
+| 1h | 1,725 | 63.01% | 68.64% | -5.62 pp |
+| 4h | 431 | 60.09% | 65.20% | -5.10 pp |
+| 12h | 144 | 62.50% | 66.67% | -4.17 pp |
+
+The latest-20% deltas are negative at every tested neutral-band setting:
+- 0.25 ATR: -1.28 pp (1h), -1.86 pp (4h), -0.69 pp (12h).
+- 0.50 ATR: -5.62 pp (1h), -5.10 pp (4h), -4.17 pp (12h).
+- 0.75 ATR: -7.01 pp (1h), -6.73 pp (4h), -5.56 pp (12h).
+
+These observations are still serially dependent market data, not independent
+Bernoulli trials. No statistical confidence interval is claimed.
+
+## Ablation and simple momentum benchmark
+
+At 0.50 ATR, none of the tested components or simple combinations beats
+always-neutral:
 
 | Variant | 1h accuracy | 4h accuracy | 12h accuracy |
 |---|---:|---:|---:|
-| Always-neutral baseline | 66.44% | 65.40% | 61.84% |
-| Combined 4H + 1H | 61.97% | 61.27% | 57.80% |
-| 4H full vote | 50.56% | 51.25% | 47.49% |
-| 1H full vote | 49.83% | 50.00% | 47.63% |
-| 4H structure only | 38.32% | 39.61% | 37.47% |
-| 1H structure only | 37.42% | 38.13% | 38.02% |
-| 4H EMA + DMI only | 28.29% | 28.76% | 30.36% |
-| 1H EMA + DMI only | 29.42% | 29.78% | 30.08% |
-| 4H/1H EMA + DMI agreement | 43.12% | 43.18% | 41.92% |
+| Always-neutral | 67.13% | 65.52% | 62.48% |
+| Combined 4H + 1H | 62.33% | 61.21% | 58.44% |
+| 4H full vote | 50.09% | 50.49% | 48.95% |
+| 1H full vote | 50.20% | 50.16% | 48.12% |
+| 4H structure only | 38.48% | 38.33% | 38.08% |
+| 1H structure only | 37.96% | 38.19% | 37.80% |
+| 4H EMA + DMI only | 27.47% | 28.54% | 30.40% |
+| 1H EMA + DMI only | 29.33% | 29.74% | 30.82% |
+| 4H/1H EMA + DMI agreement | 42.95% | 42.97% | 42.96% |
+| Past-horizon momentum | 54.22% | 50.95% | 47.84% |
 
-This means the poor result is not explained only by the strict two-timeframe
-agreement gate: the individual filters and simple combinations also fail the
-baseline on this sample. Relaxing the filter or adjusting weights on the same
-370-day history would risk fitting noise.
+The momentum comparator predicts the next horizon from the sign of the preceding
+equal-length move, using the same ATR neutral band. It is deliberately simple
+and untuned. It also fails the always-neutral baseline in all three horizons.
+On the latest 20% at 0.50 ATR, momentum accuracy is 56.12% / 52.67% / 47.92%
+against neutral baselines of 68.64% / 65.20% / 66.67%.
 
-## Interpretation and limits
-1. Current fixed rules do not demonstrate incremental directional value over
-   the trivial neutral classifier for the tested labels and horizons.
-2. The rise in apparent accuracy at the 0.75 ATR band is a label-prevalence
-   effect: the neutral outcome class becomes dominant; the neutral baseline
-   rises even more.
-3. Per-horizon samples do not overlap within that horizon, but market regimes
-   are serially dependent. These counts must not be treated as independent
-   Bernoulli trials and no confidence interval is claimed.
-4. These are same-period diagnostic results, not a clean train/validation/test
-   or prospective out-of-sample acceptance test.
-5. Labels use close-to-close last-trade OHLC and a provisional ATR neutral band.
-   This does not prove tradable edge and does not test mark-price fills, fees,
-   funding, slippage, stops or targets.
-6. DVOL fetching/calibration has not been connected.
+The poor result is not explained only by the strict two-timeframe gate. Neither
+structure alone, EMA+DMI alone, timeframe agreement, nor simple past momentum
+shows an advantage on this sample. Do not relax filters or tune weights using
+these same results.
+
+## Interpretation and remaining limits
+1. The current fixed rule has no demonstrated directional advantage over the
+   trivial neutral classifier for the tested targets and horizons.
+2. Higher apparent accuracy at 0.75 ATR is a neutral-label prevalence effect;
+   the always-neutral baseline rises even more.
+3. The chronological latest-20% slice is no longer an untouched holdout for
+   future model development, because these results have now been inspected.
+   A new candidate must be tested prospectively on later, unseen data.
+4. These are close-to-close last-trade OHLC labels, not a tradable execution
+   simulation. Mark price, fills, spread, slippage, fees, funding, stops and
+   targets are not simulated.
+5. DVOL fetching and calibration are not connected.
+6. The model is not linked to the live Telegram or order execution path.
 
 ## Next gate
-Keep the live bot unchanged. The next research iteration should first freeze
-this baseline, then define a new candidate signal independently. Evaluate it
-with chronological train/validation/holdout partitions and compare on the
-untouched holdout against always-neutral plus simple price-momentum baselines.
-Do not tune thresholds against the reported full-period results. Only after a
-directional edge survives the holdout should a separate mark-price-based
-execution replay test swing/ATR stops, structure targets, fees, funding and
-slippage. No candidate is approved for Telegram/live alerts by this report.
+Keep the live bot unchanged. Freeze this baseline and do not tune against the
+reported sample. Develop any new candidate without using the inspected latest
+20% as a blind holdout; obtain a prospective forward sample after the
+candidate, thresholds and acceptance criteria are frozen. Compare against
+always-neutral and simple momentum. Only if directional value survives that
+prospective test should a separate mark-price execution replay evaluate
+structure/ATR stops, targets, fills, fees, funding and slippage. No candidate
+is approved for Telegram/live alerts by this report.
