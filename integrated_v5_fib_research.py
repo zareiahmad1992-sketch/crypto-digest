@@ -187,9 +187,10 @@ def run(days=292, end_ms=1796774400000,
     trades_by_cost = {f"{m:.1f}x": [] for m in COST_MULTIPLIERS}
     rows_out = []
     train_entry_diagnostics = []
+    train_same_bar_touch_diagnostics = []
     train_stage_counts = {
         "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
-        "prior_ob_touch": 0, "atr_available": 0,
+        "prior_ob_touch": 0, "first_touch_on_signal_bar": 0, "atr_available": 0,
     }
     counts = {
         "regime_pass": 0, "two_of_three_pass": 0, "valid_ob": 0,
@@ -264,14 +265,54 @@ def run(days=292, end_ms=1796774400000,
                         touch_cache[ob_key] = int(candle["time"])
                         break
             prior_touch_ms = touch_cache[ob_key]
-            # The current signal candle may establish a touch only for a later signal.
+            # Preserve the original prior-touch rule for the base strategy, but separately
+            # record the exact first-touch candle when it also carries a two-of-three signal.
             current = rows[i]
-            if (prior_touch_ms is None
-                    and int(current["time"]) >= int(state["ob_available_ms"])
-                    and float(current["low"]) <= float(ob["high"])
-                    and float(current["high"]) >= float(ob["low"])):
+            current_touches_ob = (
+                int(current["time"]) >= int(state["ob_available_ms"])
+                and float(current["low"]) <= float(ob["high"])
+                and float(current["high"]) >= float(ob["low"])
+            )
+            same_bar_first_touch = prior_touch_ms is None and current_touches_ob
+            if same_bar_first_touch:
                 touch_cache[ob_key] = int(current["time"])
             if prior_touch_ms is None or prior_touch_ms >= int(current["time"]):
+                if same_bar_first_touch and is_train_event:
+                    entry_bar = rows[i + 1]
+                    same_bar_entry = float(entry_bar["open"])
+                    same_bar_atr = atr15(rows[max(0, i - 60):i + 1])
+                    if same_bar_atr and same_bar_entry > 0:
+                        distance = entry_distance_metrics(
+                            same_bar_entry, float(current["close"]), ob, side, same_bar_atr,
+                        )
+                        train_same_bar_touch_diagnostics.append({
+                            "touch_context": "FIRST_TOUCH_ON_SIGNAL_BAR",
+                            "symbol": symbol,
+                            "side": side,
+                            "entry_ms": entry_ms,
+                            "entry_utc": datetime.fromtimestamp(entry_ms / 1000, tz=timezone.utc).isoformat(),
+                            "signal_close": float(current["close"]),
+                            "next_open": same_bar_entry,
+                            "atr_15m": float(same_bar_atr),
+                            "atr_1h": float(state["atr_1h"]),
+                            "ob_time_ms": int(ob["time"]),
+                            "ob_available_ms": int(state["ob_available_ms"]),
+                            "prior_touch_ms": int(current["time"]),
+                            "prior_touch_to_signal_bars": 0.0,
+                            "ob_age_at_signal_bars": (int(current["time"]) - int(state["ob_available_ms"])) / IV,
+                            "adx_1h": rr[ai].get("adx"),
+                            "pullback_vote": bool(votes[i].get(f"PULLBACK_{side}", False)),
+                            "breakout_vote": bool(votes[i].get(f"BREAKOUT_{side}", False)),
+                            "volume_vote": bool(votes[i].get(f"VOLUME_{side}", False)),
+                            "entry_vote_count": sum(bool(votes[i].get(f"{key}_{side}", False))
+                                                     for key in ("PULLBACK", "BREAKOUT", "VOLUME")),
+                            **distance,
+                            "entry_distance_pass": entry_distance_ok(
+                                same_bar_entry, ob, side, same_bar_atr, 0.5,
+                            ),
+                        })
+                        train_stage_counts["first_touch_on_signal_bar"] += 1
+                        train_stage_counts["atr_available"] += 1
                 rejects["no_prior_ob_touch"] += 1
                 continue
             counts["prior_ob_touch"] += 1
@@ -415,6 +456,7 @@ def run(days=292, end_ms=1796774400000,
         "counts": counts, "rejections": rejects,
         "candidate_count": counts["fib_tp1_gate_pass"],
         "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
+        "train_only_first_touch_on_signal_bar": train_entry_distance_summary(train_same_bar_touch_diagnostics),
         "train_only_funnel_counts": train_stage_counts,
         "stats_by_cost": stats_by_cost,
         "limitations": [
@@ -423,7 +465,8 @@ def run(days=292, end_ms=1796774400000,
             "All 1H regime values use fully closed hourly bars; 15m entries use the next candle open.",
             "The 15m signal requires exactly the user's two-of-three confirmation logic; volume threshold 1.5x and pullback/breakout definitions are explicit exploratory defaults.",
             "Funding coverage is mandatory for eligibility; no reserve fallback can pass the gate.",
-            "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
+            "The entry-distance diagnostic CSV contains only Train-period prior-touch candidates; a separate diagnostic lane captures first-touch-on-signal-bar events. OOS candidate diagnostics are deliberately omitted and no thresholds are selected from OOS.",
+            "The first-touch-on-signal-bar lane is diagnostic only; it does not add trades to the base strategy metrics or alter the prior-touch requirement.",
             "The diagnostic rows describe rejected and accepted entry candidates, not executed trades or realized outcomes; candidate signals may share the same OB and are not independent observations.",
             "Current historical OHLC cannot prove tick order or actual maker fill; no XT historical Mark Price series was available.",
         ],
@@ -437,10 +480,14 @@ def run(days=292, end_ms=1796774400000,
         writer.writeheader()
         writer.writerows(rows_out)
     os.makedirs(os.path.dirname(diagnostic_csv_path) or ".", exist_ok=True)
+    diagnostic_rows = [
+        {**row, "touch_context": "PRIOR_TOUCH_BEFORE_SIGNAL"}
+        for row in train_entry_diagnostics
+    ] + train_same_bar_touch_diagnostics
     diagnostic_fields = sorted({
-        key for row in train_entry_diagnostics for key in row
+        key for row in diagnostic_rows for key in row
     }) or [
-        "symbol", "side", "entry_ms", "entry_utc", "signal_close", "next_open",
+        "touch_context", "symbol", "side", "entry_ms", "entry_utc", "signal_close", "next_open",
         "atr_15m", "atr_1h", "ob_time_ms", "ob_available_ms", "prior_touch_ms",
         "prior_touch_to_signal_bars", "ob_age_at_signal_bars", "adx_1h",
         "pullback_vote", "breakout_vote", "volume_vote", "entry_vote_count",
@@ -451,9 +498,10 @@ def run(days=292, end_ms=1796774400000,
     with open(diagnostic_csv_path, "w", newline="", encoding="utf-8") as handle:
         writer = csv.DictWriter(handle, fieldnames=diagnostic_fields)
         writer.writeheader()
-        writer.writerows(train_entry_diagnostics)
+        writer.writerows(diagnostic_rows)
     print(json.dumps({"counts": counts, "rejections": rejects, "gate": gate,
                       "train_only_entry_distance_diagnostics": train_entry_distance_summary(train_entry_diagnostics),
+                      "train_only_first_touch_on_signal_bar": train_entry_distance_summary(train_same_bar_touch_diagnostics),
                       "train_only_funnel_counts": train_stage_counts,
                       "stats_by_cost": stats_by_cost, "report": out, "csv": csv_path,
                       "diagnostic_csv": diagnostic_csv_path},

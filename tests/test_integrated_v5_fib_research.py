@@ -52,6 +52,18 @@ class IntegratedFibResearchTests(unittest.TestCase):
         self.assertEqual(summary["distance_buckets_atr"]["<=0.25"], 1)
         self.assertEqual(summary["distance_buckets_atr"]["0.50-1.00"], 1)
 
+    def test_first_touch_on_signal_bar_summary_records_zero_lag(self):
+        rows = [{
+            "touch_context": "FIRST_TOUCH_ON_SIGNAL_BAR",
+            "symbol": "btc_usdt", "side": "LONG",
+            "entry_edge_distance_atr": 0.35, "entry_distance_pass": True,
+            "prior_touch_to_signal_bars": 0.0, "ob_age_at_signal_bars": 4.0,
+        }]
+        summary = train_entry_distance_summary(rows)
+        self.assertEqual(summary["sample_n"], 1)
+        self.assertEqual(summary["current_0_5_atr_pass_n"], 1)
+        self.assertEqual(summary["mean_prior_touch_to_signal_bars"], 0.0)
+
     def test_two_of_three_confirmation_rejects_only_one_or_wrong_side(self):
         self.assertFalse(two_of_three_votes({
             "PULLBACK_LONG": True,
