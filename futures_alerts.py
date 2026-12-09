@@ -456,8 +456,10 @@ def save_candle_cache():
 def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int = 10):
     for attempt in range(retries + 1):
         RATE.wait()
+        status_code = None
         try:
             r = SESSION.get(url, params=params, timeout=timeout)
+            status_code = r.status_code
             if r.status_code == 200:
                 return r.json()
             if r.status_code == 429:
@@ -472,7 +474,7 @@ def http_get_json(url: str, params: dict = None, retries: int = 2, timeout: int 
                 return None
         except Exception as exc:
             print(f"[API-ERROR] {type(exc).__name__} endpoint={url.rsplit('/', 1)[-1]}")
-        if attempt < retries and r.status_code != 429:
+        if attempt < retries and status_code != 429:
             time.sleep(0.4 * (attempt + 1))
     return None
 
