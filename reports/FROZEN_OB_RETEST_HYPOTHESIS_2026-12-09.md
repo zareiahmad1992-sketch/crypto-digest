@@ -90,7 +90,18 @@ All results remain R-normalized. No account equity or leverage assumption may be
 - If the frozen hypothesis fails the gate, record the failure. Any new hypothesis must be formulated from a separate Train-only dataset and then receive a new, untouched forward period.
 - The historical OOS sanity run above must never be relabeled as independent validation.
 
-## 7. Operational safety and approval state
+## 7. Forward-only evaluator and cadence
+
+The repository's forward evaluator is invoked with the fixed `--forward-only` mode. The start timestamp is hard-coded and regression-tested as **2026-12-09 00:00 UTC** (`1796774400000` milliseconds); any different start override is rejected. In forward-only mode, the historical 60/40 Train/OOS split is disabled and the scored interval runs from the freeze timestamp to the current UTC end.
+
+The evaluator downloads five days of pre-freeze candles only for closed-bar indicator and causal OB warmup. These warmup bars cannot become scored entries or exit outcomes. A candidate must have a complete 48-hour resolution horizon ending before the current evaluation cutoff.
+
+GitHub Actions workflow `.github/workflows/xt-ob-retest-forward.yml` is configured for **Mondays at 01:17 UTC**, with manual dispatch also available. It only fetches public market/funding history, calculates R-based research metrics, evaluates the unchanged acceptance gate and uploads a 90-day artifact. It has read-only repository permissions and contains no order-routing or exchange-authentication steps.
+
+The forward gate is calculated only from the frozen first-touch/one-bar retest lane after portfolio and concurrency/correlation caps. The legacy 0.5 ATR baseline is context only and cannot satisfy or replace the frozen candidate gate.
+
+## 8. Operational safety and approval state
+
 
 - Live trading: **OFF**.
 - Automated order execution: **OFF**.
