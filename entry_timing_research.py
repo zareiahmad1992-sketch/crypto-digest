@@ -9,10 +9,10 @@ import futures_alerts as fa
 import backtest_xt as bt
 from xt_fee_schedule import load_fee_schedule,fee_for_symbol
 from xt_funding_history import fetch_funding_universe
+from htf1h_ob_ichimoku_fib import COHORT_15
 
-COHORT=["btc_usdt","eth_usdt","bnb_usdt","sol_usdt","xrp_usdt",
-"ada_usdt","doge_usdt","avax_usdt","link_usdt","ltc_usdt",
-"bch_usdt","trx_usdt","sui_usdt","near_usdt","apt_usdt"]
+# Single source of truth shared with the frozen OB/Fibonacci research.
+COHORT = tuple(COHORT_15)
 
 def pullback_fill(candidate,rows,wait_bars=4,offset_atr=0.25):
     """Return a conservative limit fill; ambiguous fill-candles are rejected."""
