@@ -447,8 +447,6 @@ def main():
     ap.add_argument("--csv", default="reports/xt_trades.csv")
     args = ap.parse_args()
 
-    fa.CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", "200"))
-    fa.DEFAULT_RISK_USD = fa.CAPITAL_USD * fa.RISK_PERCENT
     fa.COINGLASS_MARKET_MAP = {}
     fa.TABDEAL_MARKET_MAP = {}
     end_ms = fa.now_ms()
