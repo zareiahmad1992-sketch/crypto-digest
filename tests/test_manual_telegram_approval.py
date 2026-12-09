@@ -484,7 +484,8 @@ class PrivateFillCommandSecurityTests(unittest.TestCase):
         self.assertEqual(positions, {})
         self.assertEqual(pending["status"], "approved")
         create_position.assert_not_called()
-        send.assert_not_called()
+        send.assert_called_once()
+        self.assertIn("گفت\u200cوگوی خصوصی", send.call_args.args[0])
 
 
 if __name__ == "__main__":
