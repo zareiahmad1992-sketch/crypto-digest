@@ -24,7 +24,7 @@ def _finite_positive(value, field):
 
 def validate_usdm_contract_metadata(metadata, *, as_of_ms, max_age_ms=86_400_000):
     """Validate a fresh Binance USD-M BTCUSDT perpetual metadata snapshot."""
-    if not isinstance(metadata, dict):
+    if not isinstance(metadata, dict) or not metadata:
         raise MarketCostDataError("CONTRACT_METADATA_REQUIRED")
     if metadata.get("source") != "binance_usdm_exchange_info":
         raise MarketCostDataError("UNVERIFIED_CONTRACT_METADATA_SOURCE")
