@@ -90,6 +90,47 @@ class FocusUniverseTests(unittest.TestCase):
         finally:
             fa.http_get_json = original
 
+    def test_universe_uses_valid_tickers_when_turnover_threshold_excludes_everything(self):
+        original = fa.http_get_json
+        original_threshold = fa.MIN_24H_TURNOVER_USDT
+        def fake(url, params=None, retries=2, timeout=10):
+            if url.endswith("/future/market/v3/public/symbol/list"):
+                return {"returnCode": 0, "result": [
+                    {"symbol": "btc_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "newcoin_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                ]}
+            return {"returnCode": 0, "result": [
+                {"s": "btc_usdt", "v": "10"},
+                {"s": "newcoin_usdt", "v": "20"},
+            ]}
+        fa.http_get_json = fake
+        fa.MIN_24H_TURNOVER_USDT = 250000
+        try:
+            selected = fa.get_liquid_symbols(10)
+            self.assertIn("newcoin_usdt", selected)
+            self.assertIn("btc_usdt", selected)
+        finally:
+            fa.http_get_json = original
+            fa.MIN_24H_TURNOVER_USDT = original_threshold
+
+    def test_universe_uses_configuration_when_ticker_feed_is_unavailable(self):
+        original = fa.http_get_json
+        def fake(url, params=None, retries=2, timeout=10):
+            if url.endswith("/future/market/v3/public/symbol/list"):
+                return {"returnCode": 0, "result": [
+                    {"symbol": "btc_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "newcoin_usdt", "contractType": "perpetual", "quoteCoin": "USDT", "tradeSwitch": True},
+                    {"symbol": "oldcoin_usdt", "contractType": "delivery", "quoteCoin": "USDT", "tradeSwitch": True},
+                ]}
+            return None
+        fa.http_get_json = fake
+        try:
+            selected = fa.get_liquid_symbols(20)
+            self.assertIn("newcoin_usdt", selected)
+            self.assertNotIn("oldcoin_usdt", selected)
+        finally:
+            fa.http_get_json = original
+
     def test_directional_correlation_recognizes_same_risk_direction(self):
         a = [{"time": i * 900000, "close": 100 + i} for i in range(40)]
         b = [{"time": i * 900000, "close": 200 + 2 * i} for i in range(40)]
