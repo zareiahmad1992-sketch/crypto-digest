@@ -41,6 +41,7 @@ def replay_trade_snapshots_1m(trade, candles, funding_records):
     remaining, stage, realized, funding_cost = 1.0, 0, 0.0, 0.0
     funding = sorted(funding_records, key=lambda x: int(x["time"]))
     fi, closed, snapshots = 0, False, []
+    exit_minute_ms = None
     conflicts = []
 
     def emit(ts, mark, opened):
@@ -97,14 +98,16 @@ def replay_trade_snapshots_1m(trade, candles, funding_records):
                     break
                 tightened_hit = lo <= stop if side == "LONG" else hi >= stop
                 if tightened_hit and stage > 0:
-                    conflicts.append({"timestamp_ms": c["time"],
-                                      "event": "target_and_post_tp1_stop_same_minute",
-                                      "target_stages": target_hits})
+                    if target_hits:
+                        conflicts.append({"timestamp_ms": c["time"],
+                                          "event": "target_and_post_tp1_stop_same_minute",
+                                          "target_stages": target_hits})
                     realized += remaining * sign * (stop-entry) / distance
                     remaining, closed = 0.0, True
                     break
         emit(c["time"] + MINUTE_MS, c["close"], not closed)
         if closed:
+            exit_minute_ms = c["time"]
             break
 
     if not closed:
@@ -113,6 +116,7 @@ def replay_trade_snapshots_1m(trade, candles, funding_records):
         last = bars[-1]
         realized += remaining * sign * (last["close"]-entry) / distance
         remaining, closed = 0.0, True
+        exit_minute_ms = last["time"]
         snapshots[-1].update({"realized_r": realized, "unrealized_r": 0.0,
                               "open_risk_r": 0.0, "is_open": False})
 
@@ -124,7 +128,7 @@ def replay_trade_snapshots_1m(trade, candles, funding_records):
         "snapshot_count": len(snapshots),
         "conflicts": conflicts,
         "missing_minutes": sorted(int(t) for t in trade.get("_missing_timestamps_ms", [])),
-        "exit_minute_ms": bars[-1]["time"] if closed else None,
+        "exit_minute_ms": exit_minute_ms,
     }
     if any(checks[k] > TOL for k in (
         "gross_r_abs_diff", "funding_cost_abs_diff", "fee_cost_abs_diff", "slippage_cost_abs_diff"
