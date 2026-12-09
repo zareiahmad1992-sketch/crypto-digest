@@ -115,7 +115,7 @@ jobs:
           assert len(files) == 8, len(files)
           for path in files:
               result = json.loads(path.read_text())
-              variant = path.name.rsplit("_", 2)[0]
+              variant = path.name.removesuffix("_1.0x.json").removesuffix("_1.5x.json")
               assert result["trade_count"] == expected[variant], (path, result["trade_count"])
               assert result["trade_terminal_checks_passed"] is True, path
               assert result["holdout_accessed"] is False, path
