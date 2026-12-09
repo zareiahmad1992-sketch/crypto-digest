@@ -1,6 +1,6 @@
 import unittest
 from staged_signal_research import (ema_series, adx_di, ichimoku, supertrend, entry_votes,
-                                    closed_hour_index, agreed_side, ema_regime, evaluate_staged_acceptance_gate, resolve_universe, COHORT_15)
+                                    closed_hour_index, agreed_side, ema_regime, evaluate_staged_acceptance_gate, resolve_universe, COHORT_15, in_study_window, staged_csv_fieldnames)
 
 
 def candles(n=180):
@@ -113,6 +113,21 @@ class StagedResearchTests(unittest.TestCase):
     def test_fixed_universe_is_exact_frozen_15_symbol_cohort(self):
         self.assertEqual(resolve_universe(50,fixed_cohort=True),list(COHORT_15))
         self.assertEqual(len(resolve_universe(50,fixed_cohort=True)),15)
+
+
+    def test_study_window_includes_start_and_excludes_end(self):
+        self.assertFalse(in_study_window(99,100,200))
+        self.assertTrue(in_study_window(100,100,200))
+        self.assertTrue(in_study_window(199,100,200))
+        self.assertFalse(in_study_window(200,100,200))
+
+    def test_staged_csv_fieldnames_has_one_variant_column(self):
+        fields = staged_csv_fieldnames([
+            {"variant": "A", "symbol": "btc_usdt"},
+            {"variant": "B", "side": "LONG"},
+        ])
+        self.assertEqual(fields.count("variant"),1)
+        self.assertEqual(fields[0],"variant")
 
 
 if __name__=="__main__":

@@ -202,6 +202,17 @@ def entry_votes(rows):
 
 
 
+
+def in_study_window(timestamp_ms, start_ms, end_ms):
+    """True only for decisions inside the requested half-open study interval."""
+    return int(start_ms) <= int(timestamp_ms) < int(end_ms)
+
+
+def staged_csv_fieldnames(rows):
+    """Keep the variant column exactly once in exported trade CSVs."""
+    return ["variant"] + sorted({key for row in rows for key in row if key != "variant"})
+
+
 def resolve_universe(symbols_count=50, fixed_cohort=False):
     """Return either the frozen project cohort or the current liquid XT universe."""
     if fixed_cohort:
@@ -241,6 +252,7 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
           ev=emap[sym]
           for i in range(100,len(kl)-1):
             decision=kl[i]["time"]+IV
+            if not in_study_window(decision,start,end):continue
             si=closed_hour_index(hour_ends,decision)
             bi=closed_hour_index(btc_hour_ends,decision)
             if si<0 or bi<0:continue
@@ -321,9 +333,8 @@ def run(days=90,symbols_count=50,out="reports/staged_signal_research.json",csv_p
     os.makedirs(os.path.dirname(out) or ".",exist_ok=True)
     with open(out,"w") as f:json.dump(report,f,indent=2)
     os.makedirs(os.path.dirname(csv_path) or ".",exist_ok=True)
-    fields=sorted({k for x in rows_out for k in x})
     with open(csv_path,"w",newline="") as f:
-      w=csv.DictWriter(f,fieldnames=["variant"]+fields);w.writeheader();w.writerows(rows_out)
+      w=csv.DictWriter(f,fieldnames=staged_csv_fieldnames(rows_out));w.writeheader();w.writerows(rows_out)
     ranked=sorted(results.items(),key=lambda kv:min(
         kv[1]["stats_by_cost"][cost]["oos_corr_capped"]["expectancy_r"] for cost in ("1.5x","2.0x")
     ),reverse=True)
