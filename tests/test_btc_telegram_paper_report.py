@@ -9,6 +9,9 @@ class TelegramPaperReportTests(unittest.TestCase):
   self.assertIn("NO-GO",text)
   self.assertIn("هیچ سفارش واقعی ارسال نشده",text)
   self.assertIn("67.09%",text)
+  self.assertIn("۴h+۱h",text)
+  self.assertIn("Order Block مخالف ۳۰m",text)
+  self.assertIn("هنوز به دریافت زنده",text)
  def test_forward_report_metrics_are_dynamic_and_non_promotional(self):
   report_data={"metadata":{"prospective_data_available":True,"live_tail_collection":{"status":"HTTP_451"}},"summary":{"observations_total":7,"confirmed":3,"matured":1,"pending_horizon":2}}
   text=report.build_report(report_data)
