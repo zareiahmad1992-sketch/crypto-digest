@@ -2464,11 +2464,6 @@ def scan_for_entries(
     if not entries_allowed:
         # Continue discovery/archive under a risk pause, but never send an
         # entry-style message or create a tracked paper position.
-        if can_persist and watch_setups:
-            delivered = send_watch_candidates(
-                watch_setups, state, pause_reason or "ورود جدید فعلاً متوقف است؛ فقط رصد بازار."
-            )
-            changed = changed or delivered > 0
         if setups:
             print(
                 f"[ENTRY-PAUSED] qualified={len(setups)} "
@@ -2483,28 +2478,20 @@ def scan_for_entries(
                 else "full_risk_capacity" if capacity["free_full_risk_slots"] == 0
                 else "no_entry_slot"
             )
-            delivered = send_watch_candidates(
-                watch_setups, state, f"ظرفیت ورود پر است ({reason})؛ این پیام فقط هشدار رصد است."
-            )
-            changed = changed or delivered > 0
             print(
                 f"[ENTRY-SKIP] qualified={len(watch_setups)} reason={reason}; "
-                f"watch_alerts_delivered={delivered}; no entry created"
+                "watch alerts dispatched independently; no entry created"
             )
         return changed
 
     pending_approvals = state.setdefault("pending_approvals", {})
     if BOT_TOKEN and state.get("telegram_updates_ready") is not True:
-        delivered = send_watch_candidates(
-            watch_setups, state, "پاسخ‌گویی تلگرام آماده نیست؛ فقط رصد، ورود تا بازیابی متوقف است."
-        )
-        changed = changed or delivered > 0
-        print(f"[APPROVAL-BLOCKED] Telegram update polling unhealthy; watch_alerts_delivered={delivered}")
+        print("[APPROVAL-BLOCKED] Telegram update polling unhealthy; watch alerts were already dispatched independently")
         return changed
 
     if not BOT_TOKEN or not CHANNEL_ID:
         print("[APPROVAL-BLOCKED] BOT_TOKEN/CHANNEL_ID is not configured; watch-only alerts only")
-        for setup in display_setups[:slots]:
+        for setup in watch_setups:
             tg_send(format_watch_candidate(
                 setup, "تنظیمات اتصال تلگرام کامل نیست؛ این پیام فقط هشدار رصد بازار است."
             ))
