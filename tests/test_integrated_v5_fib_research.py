@@ -3,7 +3,7 @@ import unittest
 from integrated_v5_fib_research import (
     two_of_three_votes, entry_distance_metrics, train_entry_distance_summary,
     within_first_touch_confirmation_window, full_trade_horizon_within_cutoff,
-    study_boundaries,
+    study_boundaries, FROZEN_FORWARD_START_MS,
 )
 
 
@@ -26,11 +26,9 @@ class IntegratedFibResearchTests(unittest.TestCase):
         }, "LONG"))
 
     def test_forward_only_bounds_start_exactly_at_freeze_and_do_not_resplit(self):
-        freeze = 1_796_774_400_000
+        freeze = FROZEN_FORWARD_START_MS
         end = freeze + 9 * 86_400_000
-        start, split = study_boundaries(
-            292, end, forward_start_ms=freeze, forward_only=True,
-        )
+        start, split = study_boundaries(292, end, forward_only=True)
         self.assertEqual(start, freeze)
         self.assertEqual(split, freeze)
 
@@ -42,11 +40,16 @@ class IntegratedFibResearchTests(unittest.TestCase):
 
     def test_forward_only_requires_explicit_start_and_valid_window(self):
         with self.assertRaises(ValueError):
-            study_boundaries(292, 2_000_000, forward_only=True)
+            study_boundaries(292, FROZEN_FORWARD_START_MS, forward_only=True)
         with self.assertRaises(ValueError):
-            study_boundaries(292, 1_000, forward_start_ms=1_000, forward_only=True)
+            study_boundaries(
+                292, FROZEN_FORWARD_START_MS + 1_000,
+                forward_start_ms=FROZEN_FORWARD_START_MS + 1, forward_only=True,
+            )
         with self.assertRaises(ValueError):
-            study_boundaries(292, 2_000_000, forward_start_ms=1_000, forward_only=False)
+            study_boundaries(
+                292, 2_000_000, forward_start_ms=1_000, forward_only=False,
+            )
 
     def test_trade_horizon_must_finish_before_split_boundary(self):
         entry = 1_000_000
