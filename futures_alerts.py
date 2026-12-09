@@ -558,8 +558,9 @@ def _expire_pending_approvals(state: dict, now: int = None) -> bool:
     return changed
 
 
-def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, now: int = None):
-    """Rebuild a still-fresh candidate and recheck quality/correlation before approval."""
+def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, now: int = None,
+                                btc_trend_4h: str = None):
+    """Rebuild a still-fresh four-timeframe candidate before owner approval."""
     now = now_ms() if now is None else int(now)
     symbol = str(pending.get("symbol", "")).lower()
     trigger_time = int(pending.get("trigger_time", 0) or 0)
@@ -569,14 +570,28 @@ def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str, 
         return None, "symbol_already_tracked"
     try:
         candles = closed_only(get_klines(symbol, "15m", 100), "15m", now)
+        candles_30m = closed_only(get_klines(symbol, "30m", 80), "30m", now)
+        candles_1h = closed_only(get_klines(symbol, "1h", 80), "1h", now)
+        candles_4h = closed_only(get_klines(symbol, "4h", 80), "4h", now)
+        btc_trend_4h = btc_trend_4h or get_4h_trend("btc_usdt")
+        symbol_1h = trend_from_closed_1h(candles_1h)
+        symbol_4h = trend_from_closed_1h(candles_4h)
+        side = "LONG" if btc_trend == "BULLISH" else "SHORT"
+        ob = opposing_order_block(candles_30m, side) if len(candles_30m) >= 40 else None
+        mtf_context = {
+            "btc_4h": btc_trend_4h, "btc_1h": btc_trend,
+            "symbol_4h": symbol_4h, "symbol_1h": symbol_1h,
+            "order_block_30m": ob,
+        }
         fresh, reason = evaluate_setup(
             symbol,
             candles,
             btc_trend,
             lambda: get_live_price(symbol),
-            lambda: get_1h_trend(symbol),
+            lambda: symbol_1h,
             now,
             research_mode=True,
+            mtf_context=mtf_context,
         )
     except Exception as exc:
         print(f"[APPROVAL-REVALIDATION-ERROR] {symbol} type={type(exc).__name__}")
@@ -684,7 +699,8 @@ def _approved_fill_position(signal_id: str, pending: dict, positions: dict, stat
 
 
 def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
-                             entry_allowed: bool, btc_trend: str, now: int = None) -> bool:
+                             entry_allowed: bool, btc_trend: str, now: int = None,
+                             btc_trend_4h: str = None) -> bool:
     """Process owner-only approvals and manual fill reports; never sends exchange orders."""
     if not can_persist or not BOT_TOKEN:
         return False
@@ -756,7 +772,7 @@ def process_telegram_updates(state: dict, positions: dict, can_persist: bool,
             if capacity["entry_slots"] <= 0:
                 telegram_answer_callback(callback_id, "ظرفیت ریسک/پوزیشن در حال حاضر پر است.")
                 continue
-            fresh, reason = revalidate_pending_approval(record, positions, btc_trend, now)
+            fresh, reason = revalidate_pending_approval(record, positions, btc_trend, now, btc_trend_4h)
             if not fresh:
                 record["status"] = "invalidated"
                 record["invalidated_at_ms"] = now
@@ -2235,6 +2251,7 @@ def main():
             can_persist=can_persist,
             entry_allowed=entry_allowed,
             btc_trend=btc_trend,
+            btc_trend_4h=btc_trend_4h,
         )
 
     # A risk pause blocks entry messaging, not candidate discovery or research archiving.
