@@ -3324,5 +3324,45 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-09T18:55:56.421593+00:00"
+  },
+  {
+    "key": "cfd1ffa108b599f700e135fe688b840705d85a4b480cf40f73aa29b52e77f404",
+    "channel": "bitfa",
+    "post_id": "bitfa/26092",
+    "url": "https://t.me/bitfa/26092",
+    "published_text": "نرخ بهره آمریکا مطابق انتظارات با افزایش ۰.۲۵ واحد درصدی به ۴.۲۵٪ رسید!\nاگرچه افزایش نرخ بهره به نفع بازار کریپتو نیست، اما به نظر می‌رسد بخش زیادی از تأثیر منفی این تصمیم در ریزش اخیر بازار پیش‌خور شده باشد!\n@BITFA\n|\nBitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:01:28.207692+00:00"
+  },
+  {
+    "key": "d3c2429493ba6b1a74a8b300cd55e3f6773ae311c310a96e22dffc5f02159251",
+    "channel": "bitfa",
+    "post_id": "bitfa/26093",
+    "url": "https://t.me/bitfa/26093",
+    "published_text": "نرخ بهره آمریکا مطابق انتظارات با افزایش ۰.۲۵ واحد درصدی به ۴.۲۵٪ رسید!  اگرچه افزایش نرخ بهره به نفع بازار کریپتو نیست، اما به نظر می‌رسد بخش زیادی از تأثیر منفی این تصمیم در ریزش اخیر بازار پیش‌خور شده باشد!  @BITFA | Bitfa Futures",
+    "extracted": {
+      "symbol": null,
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 0,
+      "candidate": false,
+      "field_count": 0,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-09T19:01:30.884606+00:00"
   }
 ]
