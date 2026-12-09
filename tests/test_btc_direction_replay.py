@@ -1,6 +1,35 @@
 import unittest
+from unittest.mock import patch
 
-from btc_direction_replay import _score_rows, classify_forward_return
+from btc_direction_replay import (
+    _score_rows,
+    classify_forward_return,
+    replay_direction,
+)
+
+
+INTERVALS = {"15m": 15 * 60_000, "1h": 60 * 60_000, "4h": 4 * 60 * 60_000}
+
+
+def make_candles(interval, count, start=1_700_000_000_000):
+    step = INTERVALS[interval]
+    result = []
+    for index in range(count):
+        price = 50_000 + index * 0.5
+        open_time = start + index * step
+        result.append({
+            "symbol": "BTCUSDT",
+            "source": "binance_usdm",
+            "interval": interval,
+            "open_time_ms": open_time,
+            "close_time_ms": open_time + step - 1,
+            "open": price - 1,
+            "high": price + 2,
+            "low": price - 2,
+            "close": price,
+            "volume": 1.0,
+        })
+    return result
 
 
 class BTCDirectionReplayTests(unittest.TestCase):
@@ -36,6 +65,26 @@ class BTCDirectionReplayTests(unittest.TestCase):
         ])
         self.assertIsNone(score["directional_precision"])
         self.assertEqual(score["directional_recall"], 0.0)
+
+    def test_replay_passes_only_closed_higher_timeframe_candles(self):
+        candles4 = make_candles("4h", 64)
+        candles1 = make_candles("1h", 64 * 4)
+        candles15 = make_candles("15m", 64 * 16)
+        observed = []
+
+        def fake_analyzer(history4, history1, history15):
+            origin_time = history15[-1]["close_time_ms"]
+            observed.append((history4[-1]["close_time_ms"], history1[-1]["close_time_ms"], origin_time))
+            return {"trend": "BULLISH", "movement": {"atr_1h": 10.0}}
+
+        with patch("btc_direction_replay.analyze_btc", side_effect=fake_analyzer):
+            result = replay_direction(candles4, candles1, candles15, horizons=(1,), rolling_bars=60)
+
+        self.assertTrue(result["results"]["1h"]["samples"] > 0)
+        self.assertTrue(observed)
+        for close4, close1, origin in observed:
+            self.assertLessEqual(close4, origin)
+            self.assertLessEqual(close1, origin)
 
     def test_invalid_forward_return_inputs_are_rejected(self):
         for args in ((0, 100, 1, 1), (100, 101, 1, 0), (100, 101, 1, 1, -0.2)):
