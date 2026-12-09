@@ -2463,7 +2463,8 @@ def scan_for_entries(
         if daily_locked and watch_alerts_enabled and can_persist:
             watch_sent = state.setdefault("last_watch_alert", {})
             candidate = next(
-                (item for item in display_setups if is_exceptional_candidate(item)),
+                (item for item in display_setups
+                 if not item.get("_telegram_attempted") and is_exceptional_candidate(item)),
                 None,
             )
             if candidate is not None:
