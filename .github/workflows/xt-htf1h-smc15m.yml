@@ -45,7 +45,7 @@ jobs:
   backtest:
     # Avoid surprise backtests on merge/push. Run manually, or deliberately
     # opt in on a push commit whose message contains [run-backtest].
-    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && contains(github.event.head_commit.message, '[run-backtest]'))
+    if: github.event_name == 'workflow_dispatch' || (github.event_name == 'push' && (contains(github.event.head_commit.message, '[run-backtest]') || contains(github.event.head_commit.message, '[run-backtest-292]')))
     runs-on: ubuntu-latest
     timeout-minutes: 75
     env:
