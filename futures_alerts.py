@@ -2069,16 +2069,19 @@ def scan_for_entries(
             trigger = str(int(setup.get("trigger_time", 0) or 0))
             if not trigger or notices.get(symbol) == trigger:
                 continue
-            warning = (
-                "⚙️ <b>تأیید انسانی هنوز پیکربندی نشده است.</b>\n"
-                "برای ایمنی هیچ لینک ورود، سفارش یا پوزیشن جدیدی ایجاد نشد. "
-                "شناسه عددی مالک را در GitHub Secret با نام "
-                "<code>TELEGRAM_APPROVER_USER_ID</code> ثبت کن؛ برای دیدن شناسه در گفت‌وگوی خصوصی ربات دستور <code>/myid</code> را بفرست."
+            setup_notice = (
+                "تأییدکننده انسانی هنوز تنظیم نشده است؛ این فقط هشدار فرصت بازار است. "
+                "برای فعال‌شدن دکمه تأیید، در گفت‌وگوی خصوصی ربات /myid را بفرست "
+                "و شناسه را در GitHub Secret با نام TELEGRAM_APPROVER_USER_ID ثبت کن."
             )
-            if tg_send(warning):
+            # Keep market discovery useful without weakening the approval gate:
+            # deliver a watch-only candidate, but never create a pending approval,
+            # simulated position, or exchange order until the owner ID is configured.
+            if tg_send(format_watch_candidate(setup, setup_notice)):
                 notices[symbol] = trigger
                 changed = True
-        print("[APPROVAL-BLOCKED] TELEGRAM_APPROVER_USER_ID is not configured; no paper entry or order created")
+                print(f"[WATCH-ONLY] {symbol} trigger={trigger}; approval owner is not configured")
+        print("[APPROVAL-BLOCKED] TELEGRAM_APPROVER_USER_ID is not configured; watch-only alerts only")
         return changed
 
     for setup in display_setups[:slots]:
