@@ -124,6 +124,7 @@ class BTCDirectionReplayTests(unittest.TestCase):
             "high_iv_pct": 56.0,
             "low_iv_pct": 54.0,
             "close_iv_pct": 55.0,
+            "input_scale": "percent",
         } for i in range(64 * 4)]
         observed = []
 
