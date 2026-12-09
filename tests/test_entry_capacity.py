@@ -145,7 +145,7 @@ class CandidateScanCapacityTests(unittest.TestCase):
         send.assert_called_once()
         self.assertIn("هنوز هیچ ورودی", send.call_args.args[0])
         self.assertEqual(state["counter"], 0)
-        self.assertFalse(changed)
+        self.assertTrue(changed)
         self.assertEqual(state["last_watch_alert"]["eth_usdt"], str(candidate()["trigger_time"]))
         self.assertNotIn("pending_approvals", state)
 
