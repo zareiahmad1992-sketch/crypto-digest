@@ -1,13 +1,15 @@
 """Send a read-only BTC paper/research status report to Telegram."""
+import argparse
+import json
 import os
-import sys
+from pathlib import Path
 import requests
 
-def build_report():
-    return "\n".join([
+def build_report(forward_report=None):
+    lines = [
         "🧪 BTC LAB | PAPER / SHADOW STATUS",
         "",
-        "وضعیت زیرساخت: سبز — تمام تست‌های CI مربوط به کنترل ریسک، تأیید ورود، دفترکل، Paper Session، کنترل Fill و بازیابی پس از Restart پاس شده‌اند.",
+        "وضعیت زیرساخت: سبز — تست‌های کنترل ریسک، تأیید ورود، دفترکل، Paper Session، کنترل Fill و بازیابی پس از Restart پاس شده‌اند.",
         "",
         "نتیجه پژوهش تاریخی (نه عملکرد زنده):",
         "• افق ۱h: دقت 62.31% در برابر خط مبنای خنثی 67.09%",
@@ -15,20 +17,35 @@ def build_report():
         "• افق ۱۲h: دقت 57.45% در برابر خط مبنای خنثی 62.11%",
         "• بازپخش Mark Price: 26 از 27 سناریو منفی؛ یک مورد فقط +0.015R",
         "• هر ۲۷ سناریوی تأیید ورود نیز منفی بودند.",
-        "",
-        "داده آینده‌نگر: آخرین مشاهده ثبت‌شده صفر نمونه واجد شرایط داشت؛ دریافت زنده با محدودیت HTTP 451 مواجه شد. بنابراین هنوز نتیجه اجرای آینده‌نگر قابل ارزیابی نیست.",
-        "",
-        "تصمیم: NO-GO برای معامله واقعی؛ فقط پایش و Paper/Shadow. هیچ سفارش واقعی ارسال نشده است.",
-        "برای ورود به هر معامله، تأیید صریح کاربر همچنان الزامی است.",
-    ])
+    ]
+    if isinstance(forward_report, dict):
+        meta = forward_report.get("metadata", {})
+        summary = forward_report.get("summary", {})
+        lines += ["", "وضعیت مشاهده آینده‌نگر (فقط داده پس از Freeze):",
+                  f"• تعداد مشاهدات: {summary.get('observations_total', summary.get('setups', 0))}",
+                  f"• تأییدشده: {summary.get('confirmed', 0)} | بالغ‌شده: {summary.get('matured', 0)} | در انتظار افق: {summary.get('pending_horizon', 0)}",
+                  f"• داده آینده‌نگر قابل استفاده: {'بله' if meta.get('prospective_data_available') else 'خیر'}",
+                  f"• وضعیت دریافت زنده: {(meta.get('live_tail_collection') or {}).get('status', 'NOT_RECORDED')}",
+                  "• این آمار نتیجه سودآوری نیست؛ تا تکمیل نمونه کافی، هیچ ادعای موفقیت معاملاتی نمی‌شود."]
+    else:
+        lines += ["", "داده آینده‌نگر: آخرین مشاهده ثبت‌شده صفر نمونه واجد شرایط داشت؛ دریافت زنده با محدودیت HTTP 451 مواجه شد. هنوز نتیجه اجرای آینده‌نگر قابل ارزیابی نیست."]
+    lines += ["", "تصمیم: NO-GO برای معامله واقعی؛ فقط پایش و Paper/Shadow. هیچ سفارش واقعی ارسال نشده است.",
+              "برای ورود به هر معامله، تأیید صریح کاربر همچنان الزامی است."]
+    return "\\n".join(lines)
 
 def main():
+    parser = argparse.ArgumentParser()
+    parser.add_argument("--forward-report")
+    args = parser.parse_args()
     if os.getenv("PAPER_TELEGRAM_MODE") != "1":
         raise SystemExit("BLOCKED: PAPER_TELEGRAM_MODE must equal 1")
     token = os.getenv("BOT_TOKEN", "").strip()
     chat_id = os.getenv("CHANNEL_ID", "").strip()
     if not token or not chat_id:
         raise SystemExit("BLOCKED: Telegram credentials are not configured")
+    forward_report = None
+    if args.forward_report:
+        forward_report = json.loads(Path(args.forward_report).read_text(encoding="utf-8"))
     session = requests.Session()
     base = "https://api.telegram.org/bot" + token
     me = session.get(base + "/getMe", timeout=12)
@@ -36,7 +53,7 @@ def main():
     if me.status_code != 200 or me_data.get("ok") is not True:
         raise SystemExit("FAIL: Telegram bot authentication failed")
     sent = session.post(base + "/sendMessage", json={
-        "chat_id": chat_id, "text": build_report(),
+        "chat_id": chat_id, "text": build_report(forward_report),
         "disable_web_page_preview": True,
     }, timeout=12)
     data = sent.json()
