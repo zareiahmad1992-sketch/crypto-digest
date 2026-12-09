@@ -291,8 +291,6 @@ CANDLES = {}
 def run(days=90, symbols_count=50, out="reports/strategy_experiments.json",
         csv_path="reports/strategy_experiments.csv"):
     global CANDLES
-    fa.CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", "200"))
-    fa.DEFAULT_RISK_USD = fa.CAPITAL_USD * fa.RISK_PERCENT
     fa.COINGLASS_MARKET_MAP, fa.TABDEAL_MARKET_MAP = {}, {}
     end_ms = fa.now_ms()
     start_ms = end_ms - max(60, days) * 86_400_000
