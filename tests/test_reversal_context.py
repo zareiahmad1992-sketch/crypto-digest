@@ -30,7 +30,7 @@ class ReversalContextTests(unittest.TestCase):
 
     @patch("reversal_context.ichimoku_values", side_effect=[BEARISH_CLOUD, BEARISH_CLOUD])
     def test_bullish_stochastic_reversal_is_labeled_countertrend(self, _cloud):
-        closes = [10.0] * 18 + [50.0] * 4
+        closes = [10.0] * 20 + [50.0]
         result = classify_reversal_context(
             candles_from_closes(closes), candles_from_closes([60.0] * 80),
             self.snapshot(),
