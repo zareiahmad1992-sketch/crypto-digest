@@ -1,4 +1,5 @@
 name: Corrected Futures Breakout Event-Time Validation
+# Methodology-only research workflow; no production scanner or notifications.
 
 on:
   push:
