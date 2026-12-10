@@ -22,10 +22,10 @@ SYMBOLS = [
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
 TIMEFRAMES = {"4h": 4 * 3600_000, "1h": 3600_000, "30m": 1800_000}
-LIMIT = 160
-START_INDEX = 60
-HORIZON = 12
-STEP = 12
+LIMIT = 500
+START_INDEX = 100
+HORIZON = 18
+STEP = 24
 TRAIN_FRACTION = 0.65
 CONFIGS = [
     {"name": f"tol{tol}_zone{zone}", "min_touches": 1, "min_score": 0,
@@ -279,10 +279,18 @@ def main():
         for config in CONFIGS:
             metric = timeframe_metrics(market_results, timeframe, "train", config["name"])
             if metric["touched_observations"] >= 60 and metric["reaction_rate_on_touches"] is not None:
-                candidates.append((metric["reaction_rate_on_touches"], config["name"]))
+                # Tie-break toward the baseline's ATR merge tolerance and avoid
+                # preferring an arbitrary string-sorted configuration.
+                candidates.append((
+                    metric["reaction_rate_on_touches"],
+                    -abs(config["tolerance_atr"] - 0.25),
+                    -abs(config["zone_atr"] - 0.18),
+                    metric["touched_observations"],
+                    config["name"],
+                ))
         best = max(candidates) if candidates else None
         if best and base_train["reaction_rate_on_touches"] is not None and best[0] > base_train["reaction_rate_on_touches"]:
-            chosen = best[1]
+            chosen = best[4]
             chosen_test = timeframe_metrics(market_results, timeframe, "test", chosen)
             timeframe_policy[timeframe] = {
                 "detector": "adaptive", "config": chosen,
@@ -325,13 +333,13 @@ def main():
             "baseline": baseline_train_summary,
             "adaptive_configs": train_summary,
             "selected_config": selected_name,
-            "selection_rule": "highest training reaction rate among configs with at least 100 touched observations",
+            "selection_rule": "highest training reaction rate among configs with at least 100 touched observations; ties prefer baseline ATR tolerance and narrower parameter departure",
         },
         "out_of_sample_test": {
             "baseline": baseline_test_summary,
             "selected_adaptive_config": selected_name,
             "selected_adaptive": selected_test,
-            "default_adaptive": test_summary["tol0.35_zone0.18"],
+            "default_adaptive": test_summary["tol0.25_zone0.25"],
             "all_configs": test_summary,
             "training_selected_timeframe_policy": timeframe_policy,
             "hybrid_test": hybrid_test_summary,
