@@ -186,7 +186,7 @@ def detect_support_resistance(rows,as_of_index=None,left=3,right=3,atr_period=14
         pivot_count=len(group["pivot_indices"])
         latest_pivot=max(group["pivot_indices"])
         age=max(0,end-latest_pivot)
-        recency=0.75+0.25*(0.5**(age/max(1,len(view)*0.2)))
+        recency=0.5**(age/max(1,len(view)*0.2))
         pivot_component=min(1.0,pivot_count/4.0)
         touch_component=min(1.0,len(reactions)/4.0)
         volume_component=min(1.0,volume_factor/1.5)
@@ -196,6 +196,7 @@ def detect_support_resistance(rows,as_of_index=None,left=3,right=3,atr_period=14
             "low":round(lower,12),"high":round(upper,12),"center":round(center,12),"score":score,
             "touches":len(reactions),"touch_indices":reactions,"pivot_count":pivot_count,
             "last_pivot_index":latest_pivot,"last_confirmed_index":max(group["confirmed_indices"]),
+            "age_bars":age,"recency_score":round(recency*100,2),
             "break_index":break_at,"distance_atr":round(abs(current-center)/current_atr,3),
             "volume_factor":round(volume_factor,3)})
     levels.sort(key=lambda level:(-level["score"],level["distance_atr"]))
