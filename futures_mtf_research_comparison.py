@@ -152,6 +152,19 @@ def summarize(events):
     return result
 
 
+def summarize_by_symbol_period(events):
+    result = {}
+    for symbol in sorted({event["symbol"] for event in events}):
+        result[symbol] = {}
+        for period in ("development_60d", "out_of_sample_30d"):
+            subset = [
+                event for event in events
+                if event["symbol"] == symbol and event.get("period") == period
+            ]
+            result[symbol][period] = summarize(subset)
+    return result
+
+
 def main():
     end_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     start_ms = end_ms - DAYS * 24 * 60 * 60 * 1000
@@ -175,16 +188,48 @@ def main():
         events.extend(rows)
         print(f"[EVAL] {symbol}: {len(rows)} MTF research observations")
 
+    split_ms = start_ms + 60 * 24 * 60 * 60 * 1000
+    max_outcome_horizon_ms = max(
+        BREAKOUT_HORIZON_15M * 15 * 60_000,
+        FLAG_HORIZON_4H * 4 * 60 * 60_000,
+    )
+    retained_events, purged_boundary_events = [], 0
+    for event in events:
+        if event["snapshot_time"] < split_ms:
+            if event["snapshot_time"] + max_outcome_horizon_ms > split_ms:
+                purged_boundary_events += 1
+                continue
+            event["period"] = "development_60d"
+        else:
+            event["period"] = "out_of_sample_30d"
+        retained_events.append(event)
+
+    events = retained_events
     metrics = summarize(events)
+    metrics_by_period = {
+        period: summarize([event for event in events if event["period"] == period])
+        for period in ("development_60d", "out_of_sample_30d")
+    }
+    metrics_by_symbol_period = summarize_by_symbol_period(events)
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "lookback_days": DAYS, "snapshot_step_1h_bars": STEP_1H,
+        "lookback_days": DAYS,
+        "split": {
+            "development_days": 60,
+            "out_of_sample_days": 30,
+            "split_time_utc": datetime.fromtimestamp(split_ms / 1000, timezone.utc).isoformat(),
+            "purged_boundary_events": purged_boundary_events,
+            "purge_horizon_hours": max_outcome_horizon_ms / 3_600_000,
+        },
+        "snapshot_step_1h_bars": STEP_1H,
         "breakout_outcome_horizon_15m_bars": BREAKOUT_HORIZON_15M,
         "flag_outcome_horizon_4h_bars": FLAG_HORIZON_4H,
         "symbols_requested": len(market_data.SYMBOLS),
         "symbols_fetched": len(fetched),
         "symbols_with_sufficient_history": sum(row["status"] == "ok" for row in coverage),
         "fetch_failures": failures, "coverage": coverage, "metrics": metrics,
+        "metrics_by_period": metrics_by_period,
+        "metrics_by_symbol_period": metrics_by_symbol_period,
         "methodology": {
             "4h": "per-symbol EMA20/EMA50 plus confirmed swing structure; flag geometry and measured-move target",
             "1h": "causal adaptive support/resistance and Stochastic reversal context",
@@ -200,6 +245,8 @@ def main():
         "# Futures Multi-Timeframe Research",
         "",
         f"- Window: {DAYS} days; fetched: {len(fetched)}/{len(market_data.SYMBOLS)} symbols",
+        "- Split: first 60 days development; final 30 days out-of-sample",
+        f"- Boundary events purged to prevent horizon leakage: {purged_boundary_events}",
         f"- Sufficient history: {report['symbols_with_sufficient_history']}",
         f"- Snapshot step: {STEP_1H} completed 1H bars",
         f"- 15m breakout outcome horizon: {BREAKOUT_HORIZON_15M} bars",
@@ -208,10 +255,33 @@ def main():
         "| Group | Observations | Outcomes |",
         "|---|---:|---|",
     ]
-    for group, values in metrics.items():
-        outcomes = ", ".join(f"{key}={value}" for key, value in sorted(values.items())
-                             if key != "observations")
-        lines.append(f"| {group} | {values['observations']} | {outcomes} |")
+    for period, period_metrics in metrics_by_period.items():
+        lines += ["", f"## {period.replace('_', ' ').title()}"]
+        for group, values in period_metrics.items():
+            outcomes = ", ".join(
+                f"{key}={value}" for key, value in sorted(values.items())
+                if key != "observations"
+            )
+            lines.append(f"- {group}: n={values['observations']}; {outcomes}")
+
+    lines += ["", "## Per-symbol out-of-sample results"]
+    for symbol, periods in metrics_by_symbol_period.items():
+        groups = periods["out_of_sample_30d"]
+        if not groups:
+            lines.append(f"- {symbol}: no resolved OOS observations")
+            continue
+        summary = "; ".join(
+            f"{group}: {values.get('success_rate_of_resolved_pct', 'n/a')}% "
+            f"(resolved={values.get('resolved', 0)}, n={values['observations']})"
+            for group, values in groups.items()
+            if group in (
+                "breakout_confirmed_retested",
+                "breakout_confirmed_unretested",
+                "flag_breakout_confirmed",
+            )
+        )
+        lines.append(f"- {symbol}: {summary or 'no confirmed candidate outcomes'}")
+
     lines += [
         "", "## Interpretation",
         "This is a candidate-quality and pattern-follow-through audit, not a trading strategy, "
@@ -223,8 +293,12 @@ def main():
                  for row in coverage)
     with open(OUT_MD, "w", encoding="utf-8") as file:
         file.write("\n".join(lines) + "\n")
-    print(json.dumps({"metrics": metrics, "symbols_fetched": len(fetched),
-                      "sufficient": report["symbols_with_sufficient_history"]}, indent=2))
+    print(json.dumps({
+        "metrics_by_period": metrics_by_period,
+        "symbols_fetched": len(fetched),
+        "sufficient": report["symbols_with_sufficient_history"],
+        "purged_boundary_events": purged_boundary_events,
+    }, indent=2))
 
 
 if __name__ == "__main__":
