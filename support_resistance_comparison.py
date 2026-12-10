@@ -88,10 +88,23 @@ def _adaptive_levels(history, timeframe):
         min_tick_pct=0.0005, min_touches=1,
         max_levels=12, break_confirmations=2, timeframe=timeframe,
     )
-    return float(result.get("atr") or 0), [
-        level for level in result.get("levels", [])
-        if level.get("status") == "ACTIVE"
-    ]
+    current = float(history[-1]["close"])
+    active = [level for level in result.get("levels", [])
+              if level.get("status") == "ACTIVE"]
+    # Match the legacy detector's output cardinality: at most the nearest
+    # support below price and nearest resistance above price per snapshot.
+    selected = []
+    for role in ("SUPPORT", "RESISTANCE"):
+        candidates = [
+            level for level in active
+            if level.get("role") == role
+            and ((role == "SUPPORT" and float(level["center"]) < current)
+                 or (role == "RESISTANCE" and float(level["center"]) > current))
+        ]
+        if candidates:
+            selected.append(min(candidates,
+                                key=lambda level: abs(float(level["center"]) - current)))
+    return float(result.get("atr") or 0), selected
 
 
 def evaluate_symbol(symbol, rows):
