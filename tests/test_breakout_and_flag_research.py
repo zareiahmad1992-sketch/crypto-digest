@@ -64,7 +64,8 @@ class FlagPatternResearchTests(unittest.TestCase):
         results = scan_flag_candidates(rows, direction="BULLISH", atr=1.0)
         self.assertTrue(results)
         self.assertEqual(results[0]["status"], "BREAKOUT_CONFIRMED")
-        self.assertEqual(results[0]["timeframe"] if "timeframe" in results[0] else "4h", "4h")
+        self.assertGreaterEqual(results[0]["pole_bars"], 2)
+        self.assertGreaterEqual(results[0]["flag_start_index"], 4)
 
     def test_wrong_direction_pole_rejected(self):
         rows = [candle(110), candle(105), candle(100)] + [candle(99)] * 5
