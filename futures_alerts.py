@@ -735,8 +735,18 @@ def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str =
         candles_1h = closed_only(get_klines(symbol, "1h", 80), "1h", now)
         candles_4h = closed_only(get_klines(symbol, "4h", 80), "4h", now)
         btc_trend_4h = btc_trend_4h or get_4h_trend("btc_usdt")
+        snapshots = (
+            (candles, "15m"),
+            (candles_30m, "30m"),
+            (candles_1h, "1h"),
+            (candles_4h, "4h"),
+        )
+        for snapshot, interval in snapshots:
+            valid, validation_reason = validate_closed_candles(snapshot, interval, now)
+            if not valid:
+                return None, f"market_data_{interval}:{validation_reason}"
         symbol_1h = trend_from_closed_1h(candles_1h)
-        symbol_4h = trend_from_closed_1h(candles_4h)
+        symbol_4h = trend_from_closed_4h(candles_4h)
         symbol_direction = aligned_direction(symbol_4h, symbol_1h)
         side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
         ob = opposing_order_block(candles_30m, side) if symbol_direction and len(candles_30m) >= 40 else None
@@ -2345,7 +2355,7 @@ def scan_for_entries(
                     "status": "داده نامعتبر/قدیمی",
                 }
             symbol_1h = trend_from_closed_1h(kl1h)
-            symbol_4h = trend_from_closed_1h(kl4h)
+            symbol_4h = trend_from_closed_4h(kl4h)
             trend_row = {"symbol": sym, "trend_1h": symbol_1h, "trend_4h": symbol_4h, "status": "در حال بررسی"}
             unknown_trend = symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN"
             if is_open:
