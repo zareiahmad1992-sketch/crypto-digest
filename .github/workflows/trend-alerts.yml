@@ -6,7 +6,6 @@ permissions:
 jobs:
   alerts:
     if: false # hard stop: legacy Telegram delivery disabled
-    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' && vars.ENABLE_TREND_ALERTS == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
