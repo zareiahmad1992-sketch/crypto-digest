@@ -280,7 +280,7 @@ def main():
             "baseline": baseline_test_summary,
             "selected_adaptive_config": selected_name,
             "selected_adaptive": selected_test,
-            "default_adaptive": test_summary["adaptive_default"],
+            "default_adaptive": test_summary["tol0.35_zone0.18"],
             "all_configs": test_summary,
         },
         "markets": market_results,
