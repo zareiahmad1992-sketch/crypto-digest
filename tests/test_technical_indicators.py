@@ -31,7 +31,7 @@ class TechnicalIndicatorTests(unittest.TestCase):
 
 
     def test_stochastic_detects_closed_bar_exit_from_oversold(self):
-        closes = [10.0] * 18 + [50.0] * 4
+        closes = [10.0] * 20 + [50.0]
         highs = [100.0] * len(closes)
         lows = [0.0] * len(closes)
         result = stochastic_oscillator(highs, lows, closes)
