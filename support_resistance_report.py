@@ -125,6 +125,48 @@ def atr(candles, period=14):
     return value
 
 
+def ema(values, period):
+    if len(values) < period:
+        return None
+    value = sum(values[:period]) / period
+    for item in values[period:]:
+        value = (item * (2 / (period + 1))) + value * (1 - 2 / (period + 1))
+    return value
+
+
+def timeframe_trend(candles):
+    """Closed-candle EMA structure; never uses the currently forming candle."""
+    closes = [item["close"] for item in candles]
+    if len(closes) < 55:
+        return "unknown"
+    fast = ema(closes, 20)
+    slow = ema(closes, 50)
+    fast_previous = ema(closes[:-5], 20)
+    if fast is None or slow is None or fast_previous is None:
+        return "unknown"
+    if closes[-1] > fast > slow and fast > fast_previous:
+        return "bullish"
+    if closes[-1] < fast < slow and fast < fast_previous:
+        return "bearish"
+    return "neutral"
+
+
+def overall_direction(candles_by_tf):
+    trends = {tf: timeframe_trend(candles_by_tf.get(tf, [])) for tf in ("4h", "1h", "30m")}
+    h4, h1, m30 = trends["4h"], trends["1h"], trends["30m"]
+    if h4 == h1 == "bullish":
+        label = "صعودی؛ اصلاح کوتاه‌مدت" if m30 == "bearish" else "صعودی"
+        emoji = "🟢"
+    elif h4 == h1 == "bearish":
+        label = "نزولی؛ پولبک کوتاه‌مدت" if m30 == "bullish" else "نزولی"
+        emoji = "🔴"
+    elif h4 == h1 == "neutral" and m30 == "neutral":
+        label, emoji = "خنثی", "⚪"
+    else:
+        label, emoji = "ناهمسو / بدون جهت قطعی", "🟡"
+    return {"label": label, "emoji": emoji, "timeframes": trends}
+
+
 def confirmed_levels(candles, left=3, right=3):
     """Confirmed pivots only; the last right candles are never used as pivots."""
     highs, lows = [], []
@@ -250,6 +292,14 @@ def scan_symbol(symbol, state):
                     "distance_pct": distance / level * 100,
                     "cluster_touches": levels[f"{side}_touches"],
                     "confirmed_15m": confirmed,
+                    "direction": overall_direction(candles_by_tf),
+                    "levels_snapshot": {
+                        tf: {
+                            "support": levels_by_tf[tf].get("support"),
+                            "resistance": levels_by_tf[tf].get("resistance"),
+                        }
+                        for tf in LEVEL_TIMEFRAMES if levels_by_tf.get(tf)
+                    },
                     "state_key": key,
                 })
     return events
@@ -260,8 +310,8 @@ def format_report(events):
         timezone(timedelta(hours=4))
     ).strftime("%Y-%m-%d %H:%M")
     lines = [
-        "📍 <b>گزارش برخورد حمایت و مقاومت فیوچرز</b>",
-        "⏱ تایم‌فریم سطوح: ۴ساعته | ۱ساعته | ۳۰دقیقه",
+        "📍 <b>رادار حمایت، مقاومت و جهت بازار فیوچرز</b>",
+        "⏱ سطوح: ۴ساعته | ۱ساعته | ۳۰دقیقه  •  جهت: ساختار EMA روی کندل‌های بسته‌شده",
         "🔎 تأیید واکنش: کندل بسته‌شده ۱۵دقیقه",
         f"🕒 زمان: {local_time} (UTC+4)",
         "━━━━━━━━━━━━━━━━━━",
@@ -271,6 +321,20 @@ def format_report(events):
         label = "حمایت" if support else "مقاومت"
         emoji = "🟢" if support else "🔴"
         confirmation = "🟢 کندل ۱۵دقیقه نشانه برگشت از سطح دارد" if event["confirmed_15m"] else "⏳ در کندل ۱۵دقیقه هنوز نشانه برگشت دیده نشد"
+        direction = event.get("direction", {})
+        trends = direction.get("timeframes", {})
+        trend_text = " | ".join(
+            f"{TIMEFRAMES[tf]['label']}: { {'bullish': 'صعودی', 'bearish': 'نزولی', 'neutral': 'خنثی', 'unknown': 'نامشخص'}.get(trends.get(tf), 'نامشخص') }"
+            for tf in ("4h", "1h", "30m")
+        )
+        level_lines = []
+        for tf in LEVEL_TIMEFRAMES:
+            snapshot = event.get("levels_snapshot", {}).get(tf, {})
+            support_level = snapshot.get("support")
+            resistance_level = snapshot.get("resistance")
+            support_text = f"{support_level:.10g}" if support_level is not None else "—"
+            resistance_text = f"{resistance_level:.10g}" if resistance_level is not None else "—"
+            level_lines.append(f"{TIMEFRAMES[tf]['label']}: حمایت {support_text} | مقاومت {resistance_text}")
         lines.extend([
             f"{emoji} <b>{html.escape(event['symbol'])}</b>",
             f"سطح: <b>{label}</b> | تایم‌فریم: <b>{event['timeframe_label']}</b>",
@@ -278,6 +342,9 @@ def format_report(events):
             f"قیمت فعلی: <code>{event['price']:.10g}</code>",
             f"فاصله از سطح: <code>{event['distance_pct']:.3f}%</code>",
             f"قدرت ساختاری: <b>{event['cluster_touches']} برخورد پیوت</b>",
+            f"جهت غالب: <b>{direction.get('emoji', '🟡')} {direction.get('label', 'نامشخص')}</b>",
+            f"<i>{html.escape(trend_text)}</i>",
+            *[html.escape(item) for item in level_lines],
             confirmation,
             "──────────────",
         ])
