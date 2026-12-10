@@ -173,6 +173,15 @@ def find_levels(history):
     }
 
 
+def bar_touch_distance(candle, level, tolerance):
+    """Return distance to a level when the candle range intersects its tolerance."""
+    if candle["high"] < level - tolerance or candle["low"] > level + tolerance:
+        return None
+    if candle["low"] <= level <= candle["high"]:
+        return 0.0
+    return min(abs(candle["high"] - level), abs(candle["low"] - level))
+
+
 def classify_outcome(event, future):
     level, side, volatility = event["level"], event["side"], event["atr"]
     if side == "support":
@@ -226,11 +235,9 @@ def backtest_symbol(symbol, rows):
                 level, tolerance = item["price"], levels["tolerance"]
                 # Live radar polls the ticker intrabar; OHLC range intersection is
                 # the closest reproducible historical proxy for that touch.
-                if candle["high"] < level - tolerance or candle["low"] > level + tolerance:
+                touch_distance = bar_touch_distance(candle, level, tolerance)
+                if touch_distance is None:
                     continue
-                touch_distance = 0.0 if candle["low"] <= level <= candle["high"] else min(
-                    abs(candle["high"] - level), abs(candle["low"] - level)
-                )
                 dedupe_key = (tf, side)
                 previous = last_event.get(dedupe_key)
                 if previous and i - previous["index"] <= 4 and abs(level - previous["level"]) <= 2 * max(tolerance, previous["tolerance"]):
