@@ -31,19 +31,21 @@ def classify_level_breakout(candles, level, atr, direction="UP",
     closes = [float(c["close"]) for c in candles]
     buffer = float(atr) * buffer_atr
     beyond = (lambda x: x > high + buffer) if direction == "UP" else (lambda x: x < low - buffer)
-    confirmation_index = None
+    confirmation_start_index = None
     for start in range(len(closes) - confirmations, -1, -1):
         if all(beyond(value) for value in closes[start:start + confirmations]):
-            confirmation_index = start
+            confirmation_start_index = start
             break
-    if confirmation_index is None:
-        return {"status": "WAIT", "direction": direction, "confirmation_index": None}
+    if confirmation_start_index is None:
+        return {"status": "WAIT", "direction": direction,
+                "confirmation_index": None, "confirmation_start_index": None}
+    confirmation_index = confirmation_start_index + confirmations - 1
 
     tolerance = float(atr) * retest_tolerance_atr
-    end = min(len(candles), confirmation_index + confirmations + retest_bars + 1)
+    end = min(len(candles), confirmation_index + retest_bars + 1)
     retest_index = None
     failed = False
-    for i in range(confirmation_index + confirmations, end):
+    for i in range(confirmation_index + 1, end):
         candle = candles[i]
         candle_low, candle_high, close = (float(candle[k]) for k in ("low", "high", "close"))
         if direction == "UP":
@@ -64,5 +66,6 @@ def classify_level_breakout(candles, level, atr, direction="UP",
               else "CONFIRMED_UNRETESTED")
     return {"status": status, "direction": direction,
             "confirmation_index": confirmation_index,
+            "confirmation_start_index": confirmation_start_index,
             "retest_index": retest_index, "buffer": buffer,
             "level": {"low": low, "high": high}}
