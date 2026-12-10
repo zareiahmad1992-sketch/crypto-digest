@@ -78,3 +78,51 @@ def evaluate_flag_pattern(candles, pole_start, pole_end, flag_start,
             "measured_move_target": target,
             "invalidation_close": last_lower - buffer if direction == "BULLISH" else last_upper + buffer,
             "bars_in_flag": len(flag)}
+
+def scan_flag_candidates(candles, direction="BULLISH", atr=None,
+                         min_pole_bars=2, max_pole_bars=8,
+                         min_flag_bars=4, max_flag_bars=12,
+                         max_retrace=0.50, breakout_buffer_atr=0.10):
+    """Scan completed candles for conservative 4H/1H flag candidates.
+
+    Searches bounded pole/flag windows and ranks valid geometries by pole
+    height relative to ATR. The final candle is the only possible breakout
+    candle; prior bars form the channel, avoiding look-ahead.
+    """
+    if direction not in ("BULLISH", "BEARISH"):
+        raise ValueError("direction must be BULLISH or BEARISH")
+    if min_pole_bars < 2 or max_pole_bars < min_pole_bars:
+        raise ValueError("invalid pole window")
+    if min_flag_bars < 4 or max_flag_bars < min_flag_bars:
+        raise ValueError("invalid flag window")
+    candidates = []
+    n = len(candles)
+    for flag_bars in range(min_flag_bars, min(max_flag_bars, n - min_pole_bars) + 1):
+        flag_start = n - flag_bars - 1
+        pole_end = flag_start - 1
+        for pole_bars in range(min_pole_bars, max_pole_bars + 1):
+            pole_start = pole_end - pole_bars + 1
+            if pole_start < 0:
+                continue
+            result = evaluate_flag_pattern(
+                candles, pole_start, pole_end, flag_start,
+                direction=direction, atr=atr,
+                max_retrace=max_retrace,
+                breakout_buffer_atr=breakout_buffer_atr,
+            )
+            if result["status"] in ("FORMING", "BREAKOUT_CONFIRMED"):
+                scale = float(atr) if atr and float(atr) > 0 else abs(
+                    float(candles[pole_end]["close"]) - float(candles[pole_start]["close"])
+                )
+                result.update({
+                    "pole_bars": pole_bars,
+                    "flag_start_index": flag_start,
+                    "score": round(result["pole_height"] / scale, 4) if scale else 0.0,
+                })
+                candidates.append(result)
+    candidates.sort(key=lambda row: (
+        row["status"] == "BREAKOUT_CONFIRMED", row["score"],
+        row["pole_height"], -row["retracement_ratio"]
+    ), reverse=True)
+    return candidates
+
