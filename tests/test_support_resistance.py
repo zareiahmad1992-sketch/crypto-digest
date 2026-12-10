@@ -64,6 +64,71 @@ class SupportResistanceTests(unittest.TestCase):
         self.assertEqual(supports[0]["status"],"ACTIVE")
         self.assertEqual(supports[0]["role"],"SUPPORT")
 
+    def test_level_freshness_metadata_is_exposed(self):
+        rows = []
+        for _ in range(60):
+            rows.append({"open": 10.5, "high": 11.0, "low": 10.0,
+                         "close": 10.5, "volume": 100})
+        for i, low in ((15, 9.80), (30, 9.82), (45, 9.81)):
+            rows[i] = {"open": 10.5, "high": 10.8, "low": low,
+                       "close": 10.4, "volume": 150}
+        result = detect_support_resistance(
+            rows, left=2, right=2, atr_period=5, timeframe="30m"
+        )
+        support = next(x for x in result["levels"] if x["origin_side"] == "LOW")
+        self.assertGreaterEqual(support["age_bars"], 0)
+        self.assertGreaterEqual(support["recency_score"], 0)
+        self.assertLessEqual(support["recency_score"], 100)
+
+    def test_support_break_and_retest_flips_role_to_resistance(self):
+        rows = [
+            {"open": 10.5, "high": 11.0, "low": 10.0,
+             "close": 10.5, "volume": 100}
+            for _ in range(62)
+        ]
+        for i, low in ((15, 9.80), (30, 9.82), (45, 9.81)):
+            rows[i] = {"open": 10.5, "high": 10.8, "low": low,
+                       "close": 10.4, "volume": 150}
+        for i in (55, 56):
+            rows[i] = {"open": 9.3, "high": 9.4, "low": 9.1,
+                       "close": 9.3, "volume": 180}
+        rows[57] = {"open": 9.7, "high": 9.9, "low": 9.5,
+                    "close": 9.7, "volume": 160}
+        rows[58] = {"open": 9.7, "high": 9.85, "low": 9.55,
+                    "close": 9.65, "volume": 120}
+        rows[59] = {"open": 9.65, "high": 9.8, "low": 9.5,
+                    "close": 9.6, "volume": 120}
+        result = detect_support_resistance(
+            rows, left=2, right=2, atr_period=5, timeframe="30m"
+        )
+        flipped = [
+            x for x in result["levels"]
+            if x["origin_side"] == "LOW" and x["status"] == "ROLE_FLIPPED"
+        ]
+        self.assertTrue(flipped)
+        self.assertEqual(flipped[0]["role"], "RESISTANCE")
+
+    def test_confirmed_break_without_retest_stays_broken(self):
+        rows = [
+            {"open": 10.5, "high": 11.0, "low": 10.0,
+             "close": 10.5, "volume": 100}
+            for _ in range(62)
+        ]
+        for i, low in ((15, 9.80), (30, 9.82), (45, 9.81)):
+            rows[i] = {"open": 10.5, "high": 10.8, "low": low,
+                       "close": 10.4, "volume": 150}
+        for i in (55, 56, 57, 58, 59):
+            rows[i] = {"open": 9.3, "high": 9.4, "low": 9.1,
+                       "close": 9.3, "volume": 180}
+        result = detect_support_resistance(
+            rows, left=2, right=2, atr_period=5, timeframe="30m"
+        )
+        broken = [
+            x for x in result["levels"]
+            if x["origin_side"] == "LOW" and x["status"] == "BROKEN"
+        ]
+        self.assertTrue(broken)
+
     def test_timeframe_confluence_is_merged(self):
         merged=merge_timeframe_levels([
             [{"role":"SUPPORT","center":100,"low":99,"high":101,"score":70,"timeframe":"30m"}],
