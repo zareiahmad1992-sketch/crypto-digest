@@ -1,4 +1,5 @@
 name: Support Resistance Shadow Monitor
+# Shadow implementation is loaded from research/sr-stage1-benchmark; production radar remains isolated.
 
 on:
   schedule:
