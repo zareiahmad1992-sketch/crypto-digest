@@ -1,9 +1,5 @@
 #!/usr/bin/env python3
-"""Compare adaptive S/R zones with the production baseline on closed XT candles.
-
-This is a level-quality study, not a trading strategy or a trade win-rate test.
-Every detector snapshot receives only candles available at that snapshot.
-"""
+"""Out-of-sample comparison of adaptive S/R zones vs the current scanner baseline."""
 from __future__ import annotations
 
 import json
@@ -26,12 +22,20 @@ SYMBOLS = [
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
 TIMEFRAMES = {"4h": 4 * 3600_000, "1h": 3600_000, "30m": 1800_000}
-LIMIT = 160
-START_INDEX = 80
-HORIZON = 12
-STEP = 4
+LIMIT = 500
+START_INDEX = 100
+HORIZON = 18
+STEP = 6
+TRAIN_FRACTION = 0.65
+CONFIGS = [
+    {"name": "adaptive_default", "min_touches": 1, "min_score": 0},
+    {"name": "adaptive_retest2", "min_touches": 2, "min_score": 35},
+    {"name": "adaptive_retest2_score50", "min_touches": 2, "min_score": 50},
+    {"name": "adaptive_retest3_score50", "min_touches": 3, "min_score": 50},
+    {"name": "adaptive_retest3_score60", "min_touches": 3, "min_score": 60},
+]
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "crypto-digest-sr-stage1-benchmark/1.0"})
+SESSION.headers.update({"User-Agent": "crypto-digest-sr-stage1-benchmark/1.1"})
 
 
 def fetch_candles(symbol, timeframe):
@@ -40,7 +44,7 @@ def fetch_candles(symbol, timeframe):
             response = SESSION.get(
                 API + "/future/market/v1/public/q/kline",
                 params={"symbol": symbol, "interval": timeframe, "limit": LIMIT},
-                timeout=15,
+                timeout=20,
             )
             if response.status_code == 429:
                 time.sleep(2 + attempt * 2)
@@ -70,7 +74,7 @@ def fetch_candles(symbol, timeframe):
             rows.sort(key=lambda item: item["time"])
             unique = {item["time"]: item for item in rows}
             closed = [unique[k] for k in sorted(unique) if k + interval <= now_ms]
-            if len(closed) < START_INDEX + HORIZON + 5:
+            if len(closed) < START_INDEX + HORIZON * 2 + 5:
                 return []
             if now_ms - (closed[-1]["time"] + interval) > 2 * interval:
                 return []
@@ -92,7 +96,7 @@ def _clusters(prices, tolerance):
 
 
 def baseline_levels(prefix):
-    """Reproduce the current scanner's confirmed-pivot + fixed ATR clustering."""
+    """Reproduce current scanner: confirmed pivots, ATR merge, nearest S/R."""
     if len(prefix) < 55:
         return {"atr": 0, "levels": []}
     atr_series = atr_values(prefix, 14)
@@ -122,10 +126,12 @@ def baseline_levels(prefix):
     return {"atr": volatility, "levels": levels}
 
 
-def evaluate(rows, detector):
+def evaluate_range(rows, detector, start, end, min_score=0):
+    """Use only prefix candles for levels and later candles for outcome labels."""
     observations = []
     snapshots = 0
-    for index in range(START_INDEX, len(rows) - HORIZON, STEP):
+    stop = min(end - HORIZON, len(rows) - HORIZON)
+    for index in range(start, stop, STEP):
         prefix = rows[:index + 1]
         snapshot = detector(prefix)
         snapshots += 1
@@ -134,7 +140,9 @@ def evaluate(rows, detector):
             continue
         future = rows[index + 1:index + 1 + HORIZON]
         for level in snapshot.get("levels", []):
-            if level.get("status", "ACTIVE") not in ("ACTIVE",):
+            if level.get("status", "ACTIVE") != "ACTIVE":
+                continue
+            if float(level.get("score", 100)) < min_score:
                 continue
             label = _label(level, future, HORIZON, volatility, 0.5, 0.2, 2)
             observations.append({
@@ -155,13 +163,38 @@ def evaluate(rows, detector):
         "no_touch": sum(item["outcome"] == "NO_TOUCH" for item in observations),
         "reaction_rate_on_touches": reactions / len(touched) if touched else None,
         "break_rate_on_touches": breaks / len(touched) if touched else None,
-        "observations": observations,
     }
 
 
+def aggregate(items):
+    touched = sum(item["touched_observations"] for item in items)
+    reactions = sum(item["reactions"] for item in items)
+    breaks = sum(item["breaks"] for item in items)
+    return {
+        "markets_tested": len(items),
+        "snapshots": sum(item["snapshots"] for item in items),
+        "level_observations": sum(item["level_observations"] for item in items),
+        "touched_observations": touched,
+        "reactions": reactions,
+        "breaks": breaks,
+        "unresolved_touches": sum(item["unresolved_touches"] for item in items),
+        "no_touch": sum(item["no_touch"] for item in items),
+        "reaction_rate_on_touches": reactions / touched if touched else None,
+        "break_rate_on_touches": breaks / touched if touched else None,
+    }
+
+
+def adaptive_detector(timeframe, config):
+    return lambda prefix: detect_support_resistance(
+        prefix, left=3, right=3, atr_period=14,
+        tolerance_atr=0.35, zone_atr=0.18,
+        min_touches=config["min_touches"], max_levels=12,
+        timeframe=timeframe,
+    )
+
+
 def main():
-    results = []
-    skipped = []
+    datasets, skipped = [], []
     symbol_limit = min(len(SYMBOLS), max(1, int(os.getenv("SR_BENCHMARK_SYMBOL_LIMIT", "30"))))
     for symbol in SYMBOLS[:symbol_limit]:
         for timeframe in TIMEFRAMES:
@@ -169,77 +202,90 @@ def main():
             if not candles:
                 skipped.append({"symbol": symbol, "timeframe": timeframe, "reason": "stale_or_insufficient_data"})
                 continue
-            adaptive = evaluate(
-                candles,
-                lambda prefix: detect_support_resistance(
-                    prefix, left=3, right=3, atr_period=14,
-                    tolerance_atr=0.35, zone_atr=0.18,
-                    min_touches=1, max_levels=12, timeframe=timeframe,
-                ),
-            )
-            baseline = evaluate(candles, baseline_levels)
-            results.append({
-                "symbol": symbol, "timeframe": timeframe,
-                "candles": len(candles),
-                "adaptive": adaptive, "baseline": baseline,
-            })
-            print(
-                f"[RESULT] {symbol} {timeframe} bars={len(candles)} "
-                f"adaptive_touch={adaptive['touched_observations']} "
-                f"adaptive_reaction={adaptive['reaction_rate_on_touches']} "
-                f"baseline_touch={baseline['touched_observations']} "
-                f"baseline_reaction={baseline['reaction_rate_on_touches']}"
-            )
+            datasets.append({"symbol": symbol, "timeframe": timeframe, "candles": candles})
+            print(f"[DATA] {symbol} {timeframe} closed_bars={len(candles)}")
             time.sleep(0.12)
 
-    def aggregate(key):
-        groups = [row[key] for row in results]
-        touched = sum(item["touched_observations"] for item in groups)
-        reactions = sum(item["reactions"] for item in groups)
-        breaks = sum(item["breaks"] for item in groups)
-        return {
-            "markets_tested": len(results),
-            "snapshots": sum(item["snapshots"] for item in groups),
-            "level_observations": sum(item["level_observations"] for item in groups),
-            "touched_observations": touched,
-            "reactions": reactions,
-            "breaks": breaks,
-            "unresolved_touches": sum(item["unresolved_touches"] for item in groups),
-            "no_touch": sum(item["no_touch"] for item in groups),
-            "reaction_rate_on_touches": reactions / touched if touched else None,
-            "break_rate_on_touches": breaks / touched if touched else None,
-        }
+    train_rows = {config["name"]: [] for config in CONFIGS}
+    test_rows = {config["name"]: [] for config in CONFIGS}
+    baseline_train, baseline_test, market_results = [], [], []
+    for dataset in datasets:
+        rows = dataset["candles"]
+        split = max(START_INDEX + HORIZON + 1, int(len(rows) * TRAIN_FRACTION))
+        base_detector = baseline_levels
+        base_train = evaluate_range(rows, base_detector, START_INDEX, split)
+        base_test = evaluate_range(rows, base_detector, split, len(rows))
+        baseline_train.append(base_train)
+        baseline_test.append(base_test)
+        config_results = {}
+        for config in CONFIGS:
+            detector = adaptive_detector(dataset["timeframe"], config)
+            train = evaluate_range(rows, detector, START_INDEX, split, config["min_score"])
+            test = evaluate_range(rows, detector, split, len(rows), config["min_score"])
+            train_rows[config["name"]].append(train)
+            test_rows[config["name"]].append(test)
+            config_results[config["name"]] = {"train": train, "test": test}
+        market_results.append({
+            "symbol": dataset["symbol"], "timeframe": dataset["timeframe"],
+            "closed_bars": len(rows), "train_test_split_index": split,
+            "baseline": {"train": base_train, "test": base_test},
+            "adaptive_configs": config_results,
+        })
+
+    train_summary = {name: aggregate(items) for name, items in train_rows.items()}
+    test_summary = {name: aggregate(items) for name, items in test_rows.items()}
+    eligible = [
+        (metrics["reaction_rate_on_touches"], name)
+        for name, metrics in train_summary.items()
+        if metrics["touched_observations"] >= 250 and metrics["reaction_rate_on_touches"] is not None
+    ]
+    selected_name = max(eligible)[1] if eligible else None
+    selected_test = test_summary.get(selected_name) if selected_name else None
+    baseline_train_summary = aggregate(baseline_train)
+    baseline_test_summary = aggregate(baseline_test)
 
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "methodology": {
             "universe": SYMBOLS[:symbol_limit],
             "timeframes": list(TIMEFRAMES),
-            "candles_per_market": LIMIT,
-            "start_index": START_INDEX,
-            "snapshot_step": STEP,
+            "requested_candles_per_market": LIMIT,
+            "start_index": START_INDEX, "snapshot_step": STEP,
             "future_horizon_bars": HORIZON,
-            "labeling": "future-only; first confirmed reaction or two-close break; overlapping level observations are not independent trades",
+            "train_fraction": TRAIN_FRACTION,
+            "split": "chronological; detector parameters selected only on training period",
+            "labeling": "future-only; first confirmed reaction or two-close break; overlapping observations are not independent trades",
             "comparison": "adaptive causal zones vs current scanner's confirmed-pivot nearest-level baseline",
         },
-        "summary": {
-            "adaptive": aggregate("adaptive"),
-            "baseline": aggregate("baseline"),
+        "training": {
+            "baseline": baseline_train_summary,
+            "adaptive_configs": train_summary,
+            "selected_config": selected_name,
+            "selection_rule": "highest training reaction rate among configs with at least 250 touched observations",
         },
-        "markets": results,
+        "out_of_sample_test": {
+            "baseline": baseline_test_summary,
+            "selected_adaptive_config": selected_name,
+            "selected_adaptive": selected_test,
+            "default_adaptive": test_summary["adaptive_default"],
+            "all_configs": test_summary,
+        },
+        "markets": market_results,
         "skipped": skipped,
         "limitations": [
-            "This is a historical level-quality evaluation, not a strategy PnL or win-rate backtest.",
-            "Overlapping snapshots can observe the same price zone and are not statistically independent.",
-            "Only current available XT history is used; results may vary with data availability.",
+            "This is a level-quality evaluation, not a strategy PnL or win-rate backtest.",
+            "Overlapping snapshots can observe the same zone and are not statistically independent.",
+            "The detector uses only currently available XT history; check the returned candle count before interpreting sample size.",
+            "Parameters are selected on the earlier chronological segment and evaluated on the later segment.",
         ],
     }
     os.makedirs("artifacts", exist_ok=True)
     with open("artifacts/sr_stage1_benchmark.json", "w", encoding="utf-8") as handle:
         json.dump(report, handle, ensure_ascii=False, indent=2)
-    print("[SUMMARY] " + json.dumps(report["summary"], ensure_ascii=False))
-    print(f"[DONE] markets={len(results)} skipped={len(skipped)} report=artifacts/sr_stage1_benchmark.json")
-    if not results:
+    print("[TRAIN] " + json.dumps(report["training"], ensure_ascii=False))
+    print("[OUT_OF_SAMPLE] " + json.dumps(report["out_of_sample_test"], ensure_ascii=False))
+    print(f"[DONE] markets={len(datasets)} skipped={len(skipped)} selected={selected_name} report=artifacts/sr_stage1_benchmark.json")
+    if not datasets:
         raise SystemExit("No market/timeframe produced enough fresh closed candles")
 
 
