@@ -45,8 +45,10 @@ class ComparisonTests(unittest.TestCase):
 
     def test_summary_keeps_detectors_separate(self):
         rows = [
-            {"timeframe": "30m", "detector": "legacy", "outcome": "REACTION"},
-            {"timeframe": "30m", "detector": "adaptive", "outcome": "BREAK"},
+            {"symbol": "btc_usdt", "timeframe": "30m", "detector": "legacy",
+             "role": "SUPPORT", "snapshot_index": 100, "outcome": "REACTION"},
+            {"symbol": "btc_usdt", "timeframe": "30m", "detector": "adaptive",
+             "role": "SUPPORT", "snapshot_index": 100, "outcome": "BREAK"},
         ]
         result = summarize(rows)
         self.assertEqual(result["all_observations"]["30m"]["legacy"]["reactions"], 1)
