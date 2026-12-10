@@ -1,19 +1,17 @@
-name: Futures Multi-Timeframe 90-Day OOS Research
+name: Corrected Futures Breakout Event-Time Validation
 
 on:
   push:
     branches:
       - research/adaptive-support-resistance
     paths:
+      - futures_mtf_corrected_breakout_validation.py
       - futures_mtf_research.py
-      - futures_mtf_research_comparison.py
-      - breakout_confirmation.py
-      - flag_pattern_research.py
-      - reversal_context.py
       - support_resistance.py
-      - technical_indicators.py
       - support_resistance_backtest.py
       - htf1h_ob_ichimoku_fib.py
+      - reversal_context.py
+      - technical_indicators.py
       - .github/workflows/futures-mtf-research.yml
   workflow_dispatch:
 
@@ -21,18 +19,19 @@ permissions:
   contents: read
 
 concurrency:
-  group: futures-mtf-research
+  group: futures-mtf-corrected-breakout-validation
   cancel-in-progress: false
 
 jobs:
-  compare:
+  validate:
     runs-on: ubuntu-latest
     timeout-minutes: 60
     env:
       BACKTEST_DAYS: "90"
-      FUTURES_MTF_SNAPSHOT_STEP_1H: "4"
-      FUTURES_MTF_BREAKOUT_HORIZON_15M: "4"
-      FUTURES_MTF_FLAG_HORIZON_4H: "4"
+      CORRECTED_BREAKOUT_HORIZON_15M: "4"
+      CORRECTED_BREAKOUT_BUFFER_ATR: "0.15"
+      CORRECTED_BREAKOUT_BARRIER_ATR: "0.5"
+      CORRECTED_BREAKOUT_RETEST_BARS: "6"
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -43,15 +42,17 @@ jobs:
         run: |
           python -m pip install --upgrade pip
           pip install -r requirements.txt
-      - name: Run futures MTF walk-forward research
-        run: python futures_mtf_research_comparison.py
-      - name: Upload research report
+      - name: Run corrected event-time validation
+        run: python futures_mtf_corrected_breakout_validation.py
+      - name: Run focused validation tests
+        run: python -m unittest tests.test_futures_mtf_corrected_breakout_validation -v
+      - name: Upload corrected research report
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: futures-mtf-30-symbol-research
+          name: futures-mtf-corrected-breakout-validation
           path: |
-            futures_mtf_research_comparison.json
-            futures_mtf_research_comparison.md
+            futures_mtf_corrected_breakout_validation.json
+            futures_mtf_corrected_breakout_validation.md
           if-no-files-found: warn
           retention-days: 14
