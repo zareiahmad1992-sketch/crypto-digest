@@ -12,7 +12,6 @@ permissions:
 jobs:
   pulse:
     if: false # hard stop: legacy Telegram delivery disabled
-    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
