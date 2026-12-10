@@ -82,7 +82,12 @@ def fetch_15m(symbol, start_ms, end_ms):
                     "high": float(row["h"]), "low": float(row["l"]),
                     "close": float(row["c"]), "volume": float(row.get("v", 0) or 0),
                 }
-                if start_ms <= stamp < end_ms and candle["low"] > 0 and candle["high"] >= candle["low"]:
+                values = (candle["open"], candle["high"], candle["low"], candle["close"], candle["volume"])
+                if (start_ms <= stamp < end_ms and stamp % INTERVAL_MS == 0
+                        and all(math.isfinite(value) for value in values)
+                        and candle["low"] > 0 and candle["high"] >= candle["low"]
+                        and candle["low"] <= min(candle["open"], candle["close"])
+                        and candle["high"] >= max(candle["open"], candle["close"])):
                     found[stamp] = candle
             except (KeyError, TypeError, ValueError):
                 continue
@@ -198,6 +203,10 @@ def backtest_symbol(symbol, rows):
     for i, candle in enumerate(rows):
         event_time = candle["time"] + INTERVAL_MS
         if i + 4 >= len(rows):
+            continue
+        # Do not score a forward outcome across missing 15m bars.
+        if any(rows[i + offset]["time"] != candle["time"] + offset * INTERVAL_MS
+               for offset in range(1, 5)):
             continue
         for tf, bars in htf.items():
             # Only use higher-timeframe bars that had fully closed at this timestamp.
