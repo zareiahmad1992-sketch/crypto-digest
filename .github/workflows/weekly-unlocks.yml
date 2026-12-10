@@ -9,7 +9,6 @@ permissions:
 jobs:
   token-unlocks:
     if: false # hard stop: legacy Telegram delivery disabled
-    if: ${{ vars.ENABLE_WEEKLY_UNLOCKS == 'true' }}
     runs-on: ubuntu-latest
     steps:
       - name: Checkout repository
