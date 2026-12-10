@@ -25,6 +25,8 @@ jobs:
           python-version: '3.12'
       - name: Install dependencies
         run: python -m pip install --upgrade requests
+      - name: Validate scanner syntax
+        run: python -m py_compile support_resistance_report.py
       - name: Scan 30 markets across 4H, 1H, 30m and 15m; report only touched levels
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
