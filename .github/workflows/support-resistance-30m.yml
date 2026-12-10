@@ -1,6 +1,11 @@
 name: Multi-TF Futures Support Resistance Radar
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "support_resistance_report.py"
+      - ".github/workflows/support-resistance-30m.yml"
   schedule:
     - cron: '*/5 * * * *'
   workflow_dispatch:
