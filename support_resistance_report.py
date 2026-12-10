@@ -231,7 +231,6 @@ def scan_symbol(symbol, state):
             distance = abs(price - level)
             if distance > tolerance * 2:
                 record["notified"] = False
-            record["last_seen"] = int(time.time())
             if distance <= tolerance and not record.get("notified", False):
                 confirmed = rejection_confirmation(confirm_candles, side, level, tolerance)
                 events.append({
