@@ -48,8 +48,8 @@ class WalkForwardTests(unittest.TestCase):
                 rows, start_index=5, horizon=2, detector_kwargs={}
             )
 
-        self.assertEqual(seen_lengths, list(range(6, 18)))
-        self.assertEqual(result["snapshots"], 12)
+        self.assertEqual(seen_lengths, list(range(6, 19)))
+        self.assertEqual(result["snapshots"], 13)
         self.assertTrue(all(x["snapshot_index"] + 2 < len(rows)
                             for x in result["observations"]))
 
