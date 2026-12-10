@@ -52,6 +52,18 @@ class SupportResistanceTests(unittest.TestCase):
     def test_empty_input_returns_empty_levels(self):
         self.assertEqual(detect_support_resistance([]),{"as_of_index":-1,"levels":[]})
 
+    def test_upside_move_does_not_break_a_support_zone(self):
+        rows=[]
+        for i in range(60):
+            rows.append({"open":10.5,"high":11.0,"low":10.0,"close":10.5,"volume":100})
+        for i,low in ((15,9.80),(30,9.82),(45,9.81)):
+            rows[i]={"open":10.5,"high":10.8,"low":low,"close":10.4,"volume":150}
+        result=detect_support_resistance(rows,left=2,right=2,atr_period=5,timeframe="30m")
+        supports=[level for level in result["levels"] if level["origin_side"]=="LOW"]
+        self.assertTrue(supports)
+        self.assertEqual(supports[0]["status"],"ACTIVE")
+        self.assertEqual(supports[0]["role"],"SUPPORT")
+
     def test_timeframe_confluence_is_merged(self):
         merged=merge_timeframe_levels([
             [{"role":"SUPPORT","center":100,"low":99,"high":101,"score":70,"timeframe":"30m"}],
