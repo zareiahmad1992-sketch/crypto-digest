@@ -1,0 +1,54 @@
+name: Stochastic Reversal 30-Symbol Research
+
+on:
+  push:
+    branches:
+      - research/adaptive-support-resistance
+    paths:
+      - technical_indicators.py
+      - reversal_context.py
+      - stochastic_reversal_comparison.py
+      - support_resistance.py
+      - support_resistance_backtest.py
+      - htf1h_ob_ichimoku_fib.py
+      - .github/workflows/stochastic-reversal-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: stochastic-reversal-research
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BACKTEST_DAYS: "30"
+      STOCHASTIC_SNAPSHOT_STEP: "4"
+      STOCHASTIC_HORIZON_BARS: "4"
+      STOCHASTIC_NEAR_ATR: "0.35"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run stochastic and adaptive S/R walk-forward comparison
+        run: python stochastic_reversal_comparison.py
+      - name: Upload research report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: stochastic-reversal-30-symbol-research
+          path: |
+            stochastic_reversal_comparison.json
+            stochastic_reversal_comparison.md
+          if-no-files-found: warn
+          retention-days: 14
