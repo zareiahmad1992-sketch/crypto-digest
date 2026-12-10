@@ -22,17 +22,15 @@ SYMBOLS = [
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
 TIMEFRAMES = {"4h": 4 * 3600_000, "1h": 3600_000, "30m": 1800_000}
-LIMIT = 500
-START_INDEX = 100
-HORIZON = 18
-STEP = 6
+LIMIT = 160
+START_INDEX = 60
+HORIZON = 12
+STEP = 12
 TRAIN_FRACTION = 0.65
 CONFIGS = [
     {"name": "adaptive_default", "min_touches": 1, "min_score": 0},
     {"name": "adaptive_retest2", "min_touches": 2, "min_score": 35},
     {"name": "adaptive_retest2_score50", "min_touches": 2, "min_score": 50},
-    {"name": "adaptive_retest3_score50", "min_touches": 3, "min_score": 50},
-    {"name": "adaptive_retest3_score60", "min_touches": 3, "min_score": 60},
 ]
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "crypto-digest-sr-stage1-benchmark/1.1"})
@@ -139,11 +137,17 @@ def evaluate_range(rows, detector, start, end, min_score=0):
         if volatility <= 0:
             continue
         future = rows[index + 1:index + 1 + HORIZON]
+        nearest = {}
         for level in snapshot.get("levels", []):
             if level.get("status", "ACTIVE") != "ACTIVE":
                 continue
             if float(level.get("score", 100)) < min_score:
                 continue
+            role = level["role"]
+            distance = float(level.get("distance_atr", 0))
+            if role not in nearest or distance < float(nearest[role].get("distance_atr", 0)):
+                nearest[role] = level
+        for level in nearest.values():
             label = _label(level, future, HORIZON, volatility, 0.5, 0.2, 2)
             observations.append({
                 "role": level["role"],
@@ -249,7 +253,7 @@ def main():
         "methodology": {
             "universe": SYMBOLS[:symbol_limit],
             "timeframes": list(TIMEFRAMES),
-            "requested_candles_per_market": LIMIT,
+            "requested_candles_per_market": LIMIT, "compared_levels_per_snapshot": "nearest active support and nearest active resistance only",
             "start_index": START_INDEX, "snapshot_step": STEP,
             "future_horizon_bars": HORIZON,
             "train_fraction": TRAIN_FRACTION,
