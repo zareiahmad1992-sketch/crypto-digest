@@ -206,6 +206,18 @@ def adaptive_detector(timeframe, config):
     )
 
 
+def timeframe_metrics(market_results, timeframe, period, config_name=None):
+    metrics = []
+    for market in market_results:
+        if market["timeframe"] != timeframe:
+            continue
+        if config_name is None:
+            metrics.append(market["baseline"][period])
+        else:
+            metrics.append(market["adaptive_configs"][config_name][period])
+    return aggregate(metrics)
+
+
 def main():
     datasets, skipped = [], []
     symbol_limit = min(len(SYMBOLS), max(1, int(os.getenv("SR_BENCHMARK_SYMBOL_LIMIT", "30"))))
@@ -257,6 +269,45 @@ def main():
     baseline_train_summary = aggregate(baseline_train)
     baseline_test_summary = aggregate(baseline_test)
 
+    # Choose the detector per timeframe using training data only. If no adaptive
+    # configuration beats the baseline on the training segment, keep the baseline.
+    timeframe_policy = {}
+    hybrid_test_items = []
+    for timeframe in TIMEFRAMES:
+        base_train = timeframe_metrics(market_results, timeframe, "train")
+        candidates = []
+        for config in CONFIGS:
+            metric = timeframe_metrics(market_results, timeframe, "train", config["name"])
+            if metric["touched_observations"] >= 25 and metric["reaction_rate_on_touches"] is not None:
+                candidates.append((metric["reaction_rate_on_touches"], config["name"]))
+        best = max(candidates) if candidates else None
+        if best and base_train["reaction_rate_on_touches"] is not None and best[0] > base_train["reaction_rate_on_touches"]:
+            chosen = best[1]
+            chosen_test = timeframe_metrics(market_results, timeframe, "test", chosen)
+            timeframe_policy[timeframe] = {
+                "detector": "adaptive", "config": chosen,
+                "training_reaction_rate": best[0],
+                "baseline_training_reaction_rate": base_train["reaction_rate_on_touches"],
+                "test": chosen_test,
+            }
+        else:
+            chosen = None
+            chosen_test = timeframe_metrics(market_results, timeframe, "test")
+            timeframe_policy[timeframe] = {
+                "detector": "baseline", "config": None,
+                "training_reaction_rate": None,
+                "baseline_training_reaction_rate": base_train["reaction_rate_on_touches"],
+                "test": chosen_test,
+            }
+        for market in market_results:
+            if market["timeframe"] != timeframe:
+                continue
+            hybrid_test_items.append(
+                market["baseline"]["test"] if chosen is None
+                else market["adaptive_configs"][chosen]["test"]
+            )
+    hybrid_test_summary = aggregate(hybrid_test_items)
+
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "methodology": {
@@ -266,7 +317,7 @@ def main():
             "start_index": START_INDEX, "snapshot_step": STEP,
             "future_horizon_bars": HORIZON,
             "train_fraction": TRAIN_FRACTION,
-            "split": "chronological; detector parameters selected only on training period",
+            "split": "chronological; detector parameters and timeframe policy selected only on training period",
             "labeling": "future-only; first confirmed reaction or two-close break; overlapping observations are not independent trades",
             "comparison": "adaptive causal zones vs current scanner's confirmed-pivot nearest-level baseline",
         },
@@ -282,6 +333,8 @@ def main():
             "selected_adaptive": selected_test,
             "default_adaptive": test_summary["tol0.35_zone0.18"],
             "all_configs": test_summary,
+            "training_selected_timeframe_policy": timeframe_policy,
+            "hybrid_test": hybrid_test_summary,
         },
         "markets": market_results,
         "skipped": skipped,
