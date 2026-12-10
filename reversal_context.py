@@ -57,9 +57,9 @@ def classify_reversal_context(candles_1h, candles_4h, support_snapshot,
     trend_1h = _cloud_trend(candles_1h)
     price = closes[-1]
     setups = []
-    for side, role, extreme_key, trigger_keys in (
-        ("LONG", "SUPPORT", "oversold", ("bullish_cross", "exiting_oversold")),
-        ("SHORT", "RESISTANCE", "overbought", ("bearish_cross", "exiting_overbought")),
+    for side, role, extreme_key, cross_key, exit_key in (
+        ("LONG", "SUPPORT", "oversold", "bullish_cross", "exiting_oversold"),
+        ("SHORT", "RESISTANCE", "overbought", "bearish_cross", "exiting_overbought"),
     ):
         candidates = []
         for level in support_snapshot.get("levels", []):
@@ -72,7 +72,9 @@ def classify_reversal_context(candles_1h, candles_4h, support_snapshot,
             continue
         distance, level = min(candidates, key=lambda item: item[0])
         extreme = bool(stoch[extreme_key])
-        trigger = any(bool(stoch[key]) for key in trigger_keys)
+        near_extreme = (stoch["k"] <= oversold + 15.0 if side == "LONG"
+                        else stoch["k"] >= overbought - 15.0)
+        trigger = bool(stoch[exit_key]) or (bool(stoch[cross_key]) and near_extreme)
         if not extreme and not trigger:
             continue
         aligned = trend_4h == side_to_trend(side) and trend_1h == side_to_trend(side)
