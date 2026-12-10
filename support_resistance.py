@@ -127,8 +127,7 @@ def detect_support_resistance(rows, as_of_index=None, left=3, right=3,
                 broken_at = i
             elif cluster["side"] == "HIGH" and close > upper+buffer:
                 broken_at = i
-        if broken_at is not None and broken_at >= max(cluster["confirmed_indices"]):
-            continue
+        flipped = broken_at is not None and broken_at >= max(cluster["confirmed_indices"])
         ratios = []
         for i in evidence:
             baseline = [float(x["volume"]) for x in view[max(0,i-20):i]
@@ -144,7 +143,9 @@ def detect_support_resistance(rows, as_of_index=None, left=3, right=3,
             role = "SUPPORT" if current >= center else "RESISTANCE"
         else:
             role = "RESISTANCE" if current <= center else "SUPPORT"
-        levels.append({"role":role, "source":"CONFIRMED_SWING_CLUSTER",
+        levels.append({"role":role, "status":"ROLE_FLIPPED" if flipped else "ACTIVE",
+            "broken_at_index":broken_at if flipped else None,
+            "source":"CONFIRMED_SWING_CLUSTER",
             "low":round(lower,12), "high":round(upper,12), "center":round(center,12),
             "score":score, "touches":len(evidence), "pivot_count":len(cluster["pivot_indices"]),
             "last_pivot_index":max(cluster["pivot_indices"]),
