@@ -40,6 +40,9 @@ class SupportResistanceBacktestTests(unittest.TestCase):
         self.assertEqual(favorable, 1.5)
         self.assertEqual(adverse, 1.0)
 
+    def test_outcome_horizon_scales_with_level_timeframe(self):
+        self.assertEqual(bt.OUTCOME_HORIZON_BARS, {"30m": 8, "1h": 16, "4h": 64})
+
     def test_levels_need_sixty_closed_candles(self):
         self.assertIsNone(bt.find_levels([{
             "time": i * bt.INTERVAL_MS, "open": 100, "high": 101,
