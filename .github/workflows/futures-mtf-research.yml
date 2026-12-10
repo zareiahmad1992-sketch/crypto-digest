@@ -6,6 +6,7 @@ on:
       - research/adaptive-support-resistance
     paths:
       - futures_mtf_corrected_breakout_validation.py
+      - tests/test_futures_mtf_corrected_breakout_validation.py
       - futures_mtf_research.py
       - support_resistance.py
       - support_resistance_backtest.py
@@ -45,7 +46,7 @@ jobs:
       - name: Run corrected event-time validation
         run: python futures_mtf_corrected_breakout_validation.py
       - name: Run focused validation tests
-        run: python -m unittest tests.test_futures_mtf_corrected_breakout_validation -v
+        run: python -m unittest discover -s tests -p 'test_futures_mtf_corrected_breakout_validation.py' -v
       - name: Upload corrected research report
         if: always()
         uses: actions/upload-artifact@v4
