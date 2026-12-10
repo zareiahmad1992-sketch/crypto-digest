@@ -152,7 +152,8 @@ def detect_support_resistance(rows,as_of_index=None,left=3,right=3,atr_period=14
         break_direction=None
         for i in range(available_from,end+1):
             close=float(view[i]["close"])
-            beyond="DOWN" if close<lower-buffer else "UP" if close>upper+buffer else None
+            beyond=("DOWN" if group["origin_side"]=="LOW" and close<lower-buffer
+                    else "UP" if group["origin_side"]=="HIGH" and close>upper+buffer else None)
             if beyond is None:
                 run,direction=0,None
             elif beyond!=direction:
