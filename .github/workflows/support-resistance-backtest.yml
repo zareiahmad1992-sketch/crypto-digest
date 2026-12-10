@@ -34,7 +34,7 @@ jobs:
       - name: Validate and test backtest engine
         run: |
           python -m py_compile support_resistance_backtest.py
-          python -m unittest tests.test_support_resistance_backtest
+          python -m unittest discover -s tests -p 'test_support_resistance_backtest.py'
       - name: Run 30-symbol historical walk-forward backtest
         env:
           BACKTEST_DAYS: ${{ github.event.inputs.days || '30' }}
