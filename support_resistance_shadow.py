@@ -50,12 +50,19 @@ def _load_state():
     }
 
 
-def _nearest_by_role(levels):
+def _nearest_by_role(levels, current_price):
     result = {}
     for level in levels:
         if level.get("status", "ACTIVE") != "ACTIVE":
             continue
         role = level.get("role")
+        center = float(level["center"])
+        # Match production semantics: support must be below price and
+        # resistance must be above price; do not report already-crossed levels.
+        if role == "SUPPORT" and center >= current_price:
+            continue
+        if role == "RESISTANCE" and center <= current_price:
+            continue
         if role not in ("SUPPORT", "RESISTANCE"):
             continue
         distance = float(level.get("distance_atr", 0))
@@ -172,8 +179,8 @@ def run_shadow():
                 min_tick_pct=MIN_TICK_PCT,
                 min_touches=1, max_levels=12, timeframe=timeframe,
             )
-            baseline_levels_by_role = _nearest_by_role(baseline.get("levels", []))
-            adaptive_levels_by_role = _nearest_by_role(adaptive.get("levels", []))
+            baseline_levels_by_role = _nearest_by_role(baseline.get("levels", []), rows[-1]["close"])
+            adaptive_levels_by_role = _nearest_by_role(adaptive.get("levels", []), rows[-1]["close"])
             baseline_atr = float(baseline.get("atr") or 0)
             adaptive_atr = float(adaptive.get("atr") or 0)
 
