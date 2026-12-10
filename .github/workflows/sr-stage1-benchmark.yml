@@ -3,6 +3,7 @@ name: Stage 1 Support Resistance Benchmark
 # Benchmark includes chronological holdout and ATR parameter grid selection.
 # Latest run also fixes the selected-config report key.
 # Per-timeframe adaptive selection requires at least 60 training touches.
+# Final validation uses up to 500 closed candles and wider-spaced snapshots.
 
 on:
   push:
