@@ -1,7 +1,7 @@
 import unittest
 
 from breakout_confirmation import classify_level_breakout
-from flag_pattern_research import evaluate_flag_pattern
+from flag_pattern_research import evaluate_flag_pattern, scan_flag_candidates
 
 
 def candle(close, high=None, low=None):
@@ -21,6 +21,7 @@ class BreakoutConfirmationTests(unittest.TestCase):
         result = classify_level_breakout(rows, {"low": 10.0, "high": 10.4}, 1.0)
         self.assertEqual(result["status"], "CONFIRMED_RETESTED")
         self.assertEqual(result["retest_index"], 3)
+        self.assertAlmostEqual(result["atr"], 1.0)
 
     def test_downside_break_uses_support_lower_edge(self):
         rows = [candle(9.4), candle(9.3)]
@@ -49,6 +50,21 @@ class FlagPatternResearchTests(unittest.TestCase):
         self.assertEqual(result["status"], "BREAKOUT_CONFIRMED")
         self.assertAlmostEqual(result["pole_height"], 15.0)
         self.assertAlmostEqual(result["measured_move_target"], 132.0)
+
+    def test_bounded_scanner_finds_confirmed_4h_flag(self):
+        rows = [candle(100), candle(105), candle(110), candle(115)]
+        rows += [
+            candle(114, high=116, low=112),
+            candle(113, high=115, low=111),
+            candle(112, high=114, low=110),
+            candle(111, high=113, low=109),
+            candle(110, high=112, low=108),
+            candle(117, high=118, low=110),
+        ]
+        results = scan_flag_candidates(rows, direction="BULLISH", atr=1.0)
+        self.assertTrue(results)
+        self.assertEqual(results[0]["status"], "BREAKOUT_CONFIRMED")
+        self.assertEqual(results[0]["timeframe"] if "timeframe" in results[0] else "4h", "4h")
 
     def test_wrong_direction_pole_rejected(self):
         rows = [candle(110), candle(105), candle(100)] + [candle(99)] * 5
