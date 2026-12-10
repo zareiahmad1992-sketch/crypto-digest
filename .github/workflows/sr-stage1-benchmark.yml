@@ -1,5 +1,6 @@
 name: Stage 1 Support Resistance Benchmark
 # Runs only on the isolated research branch; never touches production Telegram delivery.
+# Benchmark includes chronological holdout and global threshold selection.
 
 on:
   push:
