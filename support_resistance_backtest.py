@@ -224,8 +224,13 @@ def backtest_symbol(symbol, rows):
                 if not item:
                     continue
                 level, tolerance = item["price"], levels["tolerance"]
-                if abs(candle["close"] - level) > tolerance:
+                # Live radar polls the ticker intrabar; OHLC range intersection is
+                # the closest reproducible historical proxy for that touch.
+                if candle["high"] < level - tolerance or candle["low"] > level + tolerance:
                     continue
+                touch_distance = 0.0 if candle["low"] <= level <= candle["high"] else min(
+                    abs(candle["high"] - level), abs(candle["low"] - level)
+                )
                 dedupe_key = (tf, side)
                 previous = last_event.get(dedupe_key)
                 if previous and i - previous["index"] <= 4 and abs(level - previous["level"]) <= 2 * max(tolerance, previous["tolerance"]):
@@ -238,7 +243,7 @@ def backtest_symbol(symbol, rows):
                 event = {
                     "symbol": symbol, "timeframe": tf, "side": side,
                     "timestamp": event_time, "level": level, "price": candle["close"],
-                    "distance_pct": abs(candle["close"] - level) / level * 100,
+                    "distance_pct": touch_distance / level * 100,
                     "atr": levels["atr"], "cluster_touches": item["touches"],
                     "confirmed_15m": confirmed,
                 }
@@ -334,7 +339,7 @@ def main():
         "methodology": {
             "data": "XT historical 15m OHLCV; complete 30m/1h/4h bars resampled from 15m",
             "lookahead": "Only fully closed higher-timeframe bars and confirmed pivots are used",
-            "touch": "15m close within live scanner ATR/price tolerance of nearest support/resistance",
+            "touch": "15m OHLC range intersects the live scanner ATR/price tolerance; candle close is the conservative forward-outcome reference",
             "confirmation": "Same latest completed 15m candle wick-through and close-back check",
             "outcome": "Next four 15m candles; clean bounce requires >=0.5 ATR favorable excursion and <0.5 ATR adverse excursion",
             "limitations": "Outcome horizons are 2h for 30m, 4h for 1h and 16h for 4h; OHLC path within each 15m candle is unknown; both-sides-hit is kept separate, not counted as success",
