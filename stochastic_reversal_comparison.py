@@ -206,7 +206,7 @@ def main():
             f"| {group} | {values['observations']} | {values['reactions']} | "
             f"{values['breaks']} | {values['ambiguous']} | {values['unresolved']} | "
             f"{values['reaction_rate_of_resolved_pct']}% | "
-            f"{values.get('paired_zone_baseline', {}).get('reaction_rate_of_resolved_pct', '—')}% |"
+            f"{values.get('zone_only_overall_baseline_reaction_rate_pct', values['reaction_rate_of_resolved_pct'])}% |"
         )
     lines += [
         "", "## Interpretation",
