@@ -28,9 +28,17 @@ HORIZON = 12
 STEP = 12
 TRAIN_FRACTION = 0.65
 CONFIGS = [
-    {"name": "adaptive_default", "min_touches": 1, "min_score": 0},
-    {"name": "adaptive_retest2", "min_touches": 2, "min_score": 35},
-    {"name": "adaptive_retest2_score50", "min_touches": 2, "min_score": 50},
+    {"name": f"tol{tol}_zone{zone}", "min_touches": 1, "min_score": 0,
+     "tolerance_atr": tol, "zone_atr": zone, "min_tick_pct": 0.001}
+    for tol in (0.20, 0.25, 0.35)
+    for zone in (0.12, 0.18, 0.25)
+] + [
+    {"name": "tol0.25_zone0.18_retest2", "min_touches": 2, "min_score": 0,
+     "tolerance_atr": 0.25, "zone_atr": 0.18, "min_tick_pct": 0.001},
+    {"name": "tol0.25_zone0.18_retest2_score40", "min_touches": 2, "min_score": 40,
+     "tolerance_atr": 0.25, "zone_atr": 0.18, "min_tick_pct": 0.001},
+    {"name": "tol0.25_zone0.18_retest2_score50", "min_touches": 2, "min_score": 50,
+     "tolerance_atr": 0.25, "zone_atr": 0.18, "min_tick_pct": 0.001},
 ]
 SESSION = requests.Session()
 SESSION.headers.update({"User-Agent": "crypto-digest-sr-stage1-benchmark/1.1"})
@@ -191,7 +199,8 @@ def aggregate(items):
 def adaptive_detector(timeframe, config):
     return lambda prefix: detect_support_resistance(
         prefix, left=3, right=3, atr_period=14,
-        tolerance_atr=0.35, zone_atr=0.18,
+        tolerance_atr=config["tolerance_atr"], zone_atr=config["zone_atr"],
+        min_tick_pct=config["min_tick_pct"],
         min_touches=config["min_touches"], max_levels=12,
         timeframe=timeframe,
     )
@@ -241,7 +250,7 @@ def main():
     eligible = [
         (metrics["reaction_rate_on_touches"], name)
         for name, metrics in train_summary.items()
-        if metrics["touched_observations"] >= 250 and metrics["reaction_rate_on_touches"] is not None
+        if metrics["touched_observations"] >= 100 and metrics["reaction_rate_on_touches"] is not None
     ]
     selected_name = max(eligible)[1] if eligible else None
     selected_test = test_summary.get(selected_name) if selected_name else None
@@ -265,7 +274,7 @@ def main():
             "baseline": baseline_train_summary,
             "adaptive_configs": train_summary,
             "selected_config": selected_name,
-            "selection_rule": "highest training reaction rate among configs with at least 250 touched observations",
+            "selection_rule": "highest training reaction rate among configs with at least 100 touched observations",
         },
         "out_of_sample_test": {
             "baseline": baseline_test_summary,
