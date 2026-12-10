@@ -143,10 +143,11 @@ def evaluate_symbol(symbol, rows):
                 if atr_value <= 0:
                     continue
                 threshold = edge + BUFFER_ATR * atr_value if side == "LONG" else edge - BUFFER_ATR * atr_value
+                if not _has_contiguous_15m(rows, j - 2, 3):
+                    continue
+                pre_breakout_close = float(rows[j - 2]["close"])
                 prior_close, confirm_close = float(rows[j - 1]["close"]), float(rows[j]["close"])
-                confirmed = (prior_close > threshold and confirm_close > threshold) if side == "LONG" else (
-                    prior_close < threshold and confirm_close < threshold
-                )
+                confirmed = _is_confirmed_cross(side, pre_breakout_close, prior_close, confirm_close, threshold)
                 if not confirmed:
                     continue
                 diagnostics["breakout_candidates"] += 1
@@ -156,13 +157,15 @@ def evaluate_symbol(symbol, rows):
                     diagnostics["overlap_skipped"] += 1
                     continue
                 future = rows[j + 1:j + 1 + max(HORIZON, RETEST_BARS)]
-                if len(future) < HORIZON:
+                if len(future) < max(HORIZON, RETEST_BARS) or not _has_contiguous_15m(rows, j + 1, max(HORIZON, RETEST_BARS)):
                     continue
                 entry = float(rows[j]["close"])
                 events.append({
                     "symbol": symbol, "side": side,
                     "confirmation_time": close_15m[j],
                     "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                    "pre_breakout_close": pre_breakout_close,
+                    "first_confirming_close": prior_close,
                     "entry_close": entry, "atr_at_confirmation": atr_value,
                     "target_distance_atr": BARRIER_ATR, "stop_distance_atr": BARRIER_ATR,
                     "outcome": _symmetric_outcome(side, entry, atr_value, future[:HORIZON]),
