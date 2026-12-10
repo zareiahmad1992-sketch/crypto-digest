@@ -20,6 +20,7 @@ permissions:
 
 jobs:
   alerts:
+    if: false # hard stop: replaced by 30m support/resistance-only reporting
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
