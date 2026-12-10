@@ -37,6 +37,13 @@ def _nearest_zone(levels, role, price):
     return min(choices, key=lambda item: item[0])[1] if choices else None
 
 
+def _is_confirmed_cross(side, pre_breakout_close, first_close, confirm_close, threshold):
+    """A new threshold crossing plus two completed closes on the breakout side."""
+    if side == "LONG":
+        return pre_breakout_close <= threshold and first_close > threshold and confirm_close > threshold
+    return pre_breakout_close >= threshold and first_close < threshold and confirm_close < threshold
+
+
 def _symmetric_outcome(side, entry, atr_value, future):
     target = entry + BARRIER_ATR * atr_value if side == "LONG" else entry - BARRIER_ATR * atr_value
     stop = entry - BARRIER_ATR * atr_value if side == "LONG" else entry + BARRIER_ATR * atr_value
