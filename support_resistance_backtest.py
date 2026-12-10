@@ -30,6 +30,7 @@ SYMBOLS = [
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
 TIMEFRAMES = {"30m": 2, "1h": 4, "4h": 16}
+OUTCOME_HORIZON_BARS = {"30m": 8, "1h": 16, "4h": 64}
 _rate_lock = threading.Lock()
 _last_request = 0.0
 
@@ -202,13 +203,14 @@ def backtest_symbol(symbol, rows):
     events, last_event = [], {}
     for i, candle in enumerate(rows):
         event_time = candle["time"] + INTERVAL_MS
-        if i + 4 >= len(rows):
-            continue
-        # Do not score a forward outcome across missing 15m bars.
-        if any(rows[i + offset]["time"] != candle["time"] + offset * INTERVAL_MS
-               for offset in range(1, 5)):
-            continue
         for tf, bars in htf.items():
+            horizon = OUTCOME_HORIZON_BARS[tf]
+            if i + horizon >= len(rows):
+                continue
+            # Do not score a forward outcome across missing 15m bars.
+            if any(rows[i + offset]["time"] != candle["time"] + offset * INTERVAL_MS
+                   for offset in range(1, horizon + 1)):
+                continue
             # Only use higher-timeframe bars that had fully closed at this timestamp.
             available = 0
             while available < len(ends[tf]) and ends[tf][available] <= event_time:
@@ -240,9 +242,11 @@ def backtest_symbol(symbol, rows):
                     "atr": levels["atr"], "cluster_touches": item["touches"],
                     "confirmed_15m": confirmed,
                 }
-                outcome, favorable_r, adverse_r = classify_outcome(event, rows[i + 1:i + 5])
+                outcome, favorable_r, adverse_r = classify_outcome(
+                    event, rows[i + 1:i + 1 + horizon]
+                )
                 event.update({"outcome": outcome, "favorable_atr": favorable_r,
-                              "adverse_atr": adverse_r})
+                              "adverse_atr": adverse_r, "horizon_15m_bars": horizon})
                 events.append(event)
     return events, {"symbol": symbol, "status": "ok", "candles_15m": len(rows),
                     "bars_30m": len(htf["30m"]), "bars_1h": len(htf["1h"]),
@@ -314,7 +318,7 @@ def main():
             "touch": "15m close within live scanner ATR/price tolerance of nearest support/resistance",
             "confirmation": "Same latest completed 15m candle wick-through and close-back check",
             "outcome": "Next four 15m candles; clean bounce requires >=0.5 ATR favorable excursion and <0.5 ATR adverse excursion",
-            "limitations": "OHLC path within each 15m candle is unknown; both-sides-hit is kept separate, not counted as success",
+            "limitations": "Outcome horizons are 2h for 30m, 4h for 1h and 16h for 4h; OHLC path within each 15m candle is unknown; both-sides-hit is kept separate, not counted as success",
             "execution": "No fees are applied because this evaluates level quality, not a trade-entry strategy",
         },
     }
