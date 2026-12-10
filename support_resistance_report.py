@@ -30,6 +30,7 @@ SESSION.headers.update({"User-Agent": "crypto-digest-support-resistance/1.0"})
 def fetch_json(path, params):
     for attempt in range(3):
         try:
+            time.sleep(0.12)  # keep public XT requests below a conservative steady rate
             response = SESSION.get(API + path, params=params, timeout=10)
             if response.status_code == 429:
                 time.sleep(min(8, 1 + attempt * 2))
