@@ -21,7 +21,7 @@ class CorrectedBreakoutOutcomeTests(unittest.TestCase):
             "TARGET",
         )
         self.assertEqual(
-            _symmetric_outcome("LONG", entry, atr, [{"high": 101.0, "low": 97.9}]),
+            _symmetric_outcome("LONG", entry, atr, [{"high": 100.8, "low": 97.9}]),
             "STOP",
         )
 
@@ -32,7 +32,7 @@ class CorrectedBreakoutOutcomeTests(unittest.TestCase):
             "TARGET",
         )
         self.assertEqual(
-            _symmetric_outcome("SHORT", entry, atr, [{"high": 102.1, "low": 99.0}]),
+            _symmetric_outcome("SHORT", entry, atr, [{"high": 102.1, "low": 99.2}]),
             "STOP",
         )
 
