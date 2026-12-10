@@ -153,7 +153,7 @@ def evaluate_futures_mtf_research(candles_4h, candles_1h, candles_15m,
                 candles_4h, direction=direction, atr=atr_4h,
                 min_pole_bars=2, max_pole_bars=8,
                 min_flag_bars=4, max_flag_bars=12,
-            )[:2]:
+            )[:1]:
                 flags.append({"timeframe": "4h", **candidate})
 
     return {
