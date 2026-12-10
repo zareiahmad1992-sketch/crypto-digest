@@ -37,6 +37,14 @@ def _nearest_zone(levels, role, price):
     return min(choices, key=lambda item: item[0])[1] if choices else None
 
 
+def _has_contiguous_15m(rows, start, count):
+    """Return true only when the requested candle window has no missing 15m bars."""
+    if start < 0 or start + count > len(rows):
+        return False
+    return all(int(rows[start + offset]["time"]) == int(rows[start]["time"]) + offset * 900_000
+               for offset in range(count))
+
+
 def _is_confirmed_cross(side, pre_breakout_close, first_close, confirm_close, threshold):
     """A new threshold crossing plus two completed closes on the breakout side."""
     if side == "LONG":
@@ -229,7 +237,7 @@ def main():
             "outcome_start": "the 15m candle immediately after the confirmation candle",
             "barriers": "symmetric +0.5 ATR target and -0.5 ATR stop from confirmation close, ATR measured at confirmation",
             "same_bar": "if target and stop are both touched in one OHLC candle, label AMBIGUOUS",
-            "overlap": "at most one event per symbol until the longer of the four-bar outcome and six-bar retest windows ends; events do not overlap",
+            "overlap": "at most one event per symbol until the longer of the four-bar outcome and six-bar retest windows ends; events do not overlap",\n            "gaps": "confirmation and all forward outcome/retest bars must be contiguous 15m candles; windows containing gaps are excluded",
             "retest": "descriptive only, detected separately in the next six bars; never delays outcome start",
             "limitations": "OHLC intrabar ordering is unknown; ambiguous and unresolved outcomes excluded from resolved target rate; this is not PnL or live execution testing",
         },
