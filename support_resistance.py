@@ -122,6 +122,8 @@ def detect_support_resistance(rows,as_of_index=None,left=3,right=3,atr_period=14
     atr=atr_values(view,atr_period)
     pivots=confirmed_pivots(view,left,right,as_of_index=end)
     groups=_cluster_pivots(pivots,atr,tolerance_atr,min_tick_pct)
+    if not _valid_candle(view[-1]):
+        raise ValueError("latest candle must be valid and fully closed")
     current=float(view[-1]["close"])
     current_atr=atr[-1] or current*min_tick_pct
     levels=[]
@@ -150,7 +152,9 @@ def detect_support_resistance(rows,as_of_index=None,left=3,right=3,atr_period=14
         run=0
         direction=None
         break_direction=None
-        for i in range(available_from,end+1):
+        # A later confirmed pivot can re-establish a previously broken zone.
+        break_scan_from=max(group["confirmed_indices"])
+        for i in range(break_scan_from,end+1):
             close=float(view[i]["close"])
             beyond=("DOWN" if group["origin_side"]=="LOW" and close<lower-buffer
                     else "UP" if group["origin_side"]=="HIGH" and close>upper+buffer else None)
