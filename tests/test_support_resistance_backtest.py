@@ -40,6 +40,17 @@ class SupportResistanceBacktestTests(unittest.TestCase):
         self.assertEqual(favorable, 1.5)
         self.assertEqual(adverse, 1.0)
 
+    def test_intrabar_touch_uses_candle_range_and_tolerance(self):
+        self.assertEqual(
+            bt.bar_touch_distance({"low": 99, "high": 101}, 100, 0.2), 0.0
+        )
+        self.assertAlmostEqual(
+            bt.bar_touch_distance({"low": 100.1, "high": 101}, 100, 0.2), 0.1
+        )
+        self.assertIsNone(
+            bt.bar_touch_distance({"low": 100.3, "high": 101}, 100, 0.2)
+        )
+
     def test_outcome_horizon_scales_with_level_timeframe(self):
         self.assertEqual(bt.OUTCOME_HORIZON_BARS, {"30m": 8, "1h": 16, "4h": 64})
 
