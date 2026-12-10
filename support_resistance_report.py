@@ -148,7 +148,10 @@ def cluster_levels(levels, tolerance):
             clusters.append([level])
         else:
             clusters[-1].append(level)
-    return [sum(group) / len(group) for group in clusters if group]
+    return [
+        {"price": sum(group) / len(group), "touches": len(group)}
+        for group in clusters if group
+    ]
 
 
 def nearest_levels(candles, price):
@@ -157,11 +160,15 @@ def nearest_levels(candles, price):
         return None
     highs, lows = confirmed_levels(candles)
     merge_tolerance = max(volatility * 0.25, price * 0.001)
-    supports = [x for x in cluster_levels(lows, merge_tolerance) if x < price]
-    resistances = [x for x in cluster_levels(highs, merge_tolerance) if x > price]
+    supports = [x for x in cluster_levels(lows, merge_tolerance) if x["price"] < price]
+    resistances = [x for x in cluster_levels(highs, merge_tolerance) if x["price"] > price]
+    support = max(supports, key=lambda x: x["price"]) if supports else None
+    resistance = min(resistances, key=lambda x: x["price"]) if resistances else None
     return {
-        "support": max(supports) if supports else None,
-        "resistance": min(resistances) if resistances else None,
+        "support": support["price"] if support else None,
+        "support_touches": support["touches"] if support else 0,
+        "resistance": resistance["price"] if resistance else None,
+        "resistance_touches": resistance["touches"] if resistance else 0,
         "atr": volatility,
         "tolerance": max(volatility * 0.18, price * 0.0012),
     }
@@ -241,6 +248,7 @@ def scan_symbol(symbol, state):
                     "level": level,
                     "price": price,
                     "distance_pct": distance / level * 100,
+                    "cluster_touches": levels[f"{side}_touches"],
                     "confirmed_15m": confirmed,
                     "state_key": key,
                 })
@@ -269,6 +277,7 @@ def format_report(events):
             f"قیمت سطح: <code>{event['level']:.10g}</code>",
             f"قیمت فعلی: <code>{event['price']:.10g}</code>",
             f"فاصله از سطح: <code>{event['distance_pct']:.3f}%</code>",
+            f"قدرت ساختاری: <b>{event['cluster_touches']} برخورد پیوت</b>",
             confirmation,
             "──────────────",
         ])
