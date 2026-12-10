@@ -49,9 +49,9 @@ class ComparisonTests(unittest.TestCase):
             {"timeframe": "30m", "detector": "adaptive", "outcome": "BREAK"},
         ]
         result = summarize(rows)
-        self.assertEqual(result["30m"]["legacy"]["reactions"], 1)
-        self.assertEqual(result["30m"]["adaptive"]["breaks"], 1)
-        self.assertEqual(result["1h"]["legacy"]["observations"], 0)
+        self.assertEqual(result["all_observations"]["30m"]["legacy"]["reactions"], 1)
+        self.assertEqual(result["all_observations"]["30m"]["adaptive"]["breaks"], 1)
+        self.assertEqual(result["all_observations"]["1h"]["legacy"]["observations"], 0)
 
 
 if __name__ == "__main__":
