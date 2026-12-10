@@ -147,6 +147,7 @@ def evaluate_symbol(symbol, rows):
 
 def summarize(observations):
     result = {}
+    paired_result = {}
     for timeframe in legacy.TIMEFRAMES:
         result[timeframe] = {}
         for detector in ("legacy", "adaptive"):
@@ -168,7 +169,34 @@ def summarize(observations):
                 "break_rate_on_touches_pct":
                     round(100 * counts["BREAK"] / touched, 2) if touched else None,
             }
-    return result
+
+        # Strict paired comparison: same symbol, timeframe, snapshot and role.
+        keyed = {}
+        for item in observations:
+            if item["timeframe"] != timeframe:
+                continue
+            key = (item["symbol"], item["snapshot_index"], item["role"])
+            keyed.setdefault(key, {})[item["detector"]] = item["outcome"]
+        pairs = [v for v in keyed.values()
+                 if "legacy" in v and "adaptive" in v]
+        paired_result[timeframe] = {}
+        for detector in ("legacy", "adaptive"):
+            touched = [p[detector] for p in pairs
+                       if p[detector] in ("REACTION", "BREAK", "UNRESOLVED")]
+            reactions = sum(x == "REACTION" for x in touched)
+            breaks = sum(x == "BREAK" for x in touched)
+            paired_result[timeframe][detector] = {
+                "matched_snapshots": len(pairs),
+                "matched_touches": len(touched),
+                "reactions": reactions,
+                "breaks": breaks,
+                "unresolved_touches": sum(x == "UNRESOLVED" for x in touched),
+                "reaction_rate_on_matched_touches_pct":
+                    round(100 * reactions / len(touched), 2) if touched else None,
+                "break_rate_on_matched_touches_pct":
+                    round(100 * breaks / len(touched), 2) if touched else None,
+            }
+    return {"all_observations": result, "paired_same_snapshot_role": paired_result}
 
 
 def main():
@@ -204,7 +232,8 @@ def main():
         "symbols_with_sufficient_history":
             sum(x["status"] == "ok" for x in coverage),
         "fetch_failures": failures,
-        "metrics": metrics,
+        "metrics": metrics["all_observations"],
+        "paired_metrics": metrics["paired_same_snapshot_role"],
         "coverage": coverage,
         "methodology": {
             "comparison": "legacy nearest clustered support/resistance vs adaptive causal zones",
@@ -227,13 +256,21 @@ def main():
         "| Timeframe | Detector | Observations | Reactions | Breaks | Unresolved | No touch | Reaction % on touches |",
         "|---|---|---:|---:|---:|---:|---:|---:|",
     ]
-    for tf, detectors in metrics.items():
+    for tf, detectors in metrics["all_observations"].items():
         for name, row in detectors.items():
             lines.append(
                 f"| {tf} | {name} | {row['observations']} | {row['reactions']} | "
                 f"{row['breaks']} | {row['unresolved_touches']} | {row['no_touch']} | "
                 f"{row['reaction_rate_on_touches_pct']}% |"
             )
+    lines += ["", "## Strict paired comparison (same symbol, snapshot and level role)", "",
+              "| Timeframe | Detector | Matched snapshots | Matched touches | Reactions | Reaction % |",
+              "|---|---|---:|---:|---:|---:|"]
+    for tf, detectors in metrics["paired_same_snapshot_role"].items():
+        for name, row in detectors.items():
+            lines.append(f"| {tf} | {name} | {row['matched_snapshots']} | "
+                         f"{row['matched_touches']} | {row['reactions']} | "
+                         f"{row['reaction_rate_on_matched_touches_pct']}% |")
     lines += ["", "## Methodology", ""]
     lines += [f"- {key}: {value}" for key, value in report["methodology"].items()]
     lines += ["", "## Coverage", ""]
