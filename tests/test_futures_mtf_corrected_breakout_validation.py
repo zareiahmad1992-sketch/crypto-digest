@@ -1,9 +1,19 @@
 import unittest
 
-from futures_mtf_corrected_breakout_validation import _symmetric_outcome
+from futures_mtf_corrected_breakout_validation import _is_confirmed_cross, _symmetric_outcome
 
 
 class CorrectedBreakoutOutcomeTests(unittest.TestCase):
+    def test_long_requires_fresh_cross_and_two_closes(self):
+        self.assertTrue(_is_confirmed_cross("LONG", 99.0, 100.2, 100.3, 100.0))
+        self.assertFalse(_is_confirmed_cross("LONG", 100.1, 100.2, 100.3, 100.0))
+        self.assertFalse(_is_confirmed_cross("LONG", 99.0, 99.8, 100.3, 100.0))
+
+    def test_short_requires_fresh_cross_and_two_closes(self):
+        self.assertTrue(_is_confirmed_cross("SHORT", 101.0, 99.8, 99.7, 100.0))
+        self.assertFalse(_is_confirmed_cross("SHORT", 99.9, 99.8, 99.7, 100.0))
+        self.assertFalse(_is_confirmed_cross("SHORT", 101.0, 100.2, 99.7, 100.0))
+
     def test_long_target_and_stop_are_symmetric(self):
         entry, atr = 100.0, 2.0
         self.assertEqual(
