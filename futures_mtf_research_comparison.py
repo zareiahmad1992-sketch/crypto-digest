@@ -133,10 +133,23 @@ def summarize(events):
     groups = defaultdict(lambda: defaultdict(int))
     for event in events:
         groups[event["group"]][event["outcome"]] += 1
-    return {
-        group: {"observations": sum(counts.values()), **dict(counts)}
-        for group, counts in sorted(groups.items())
+    result = {}
+    success_pairs = {
+        "breakout_confirmed_retested": ("FOLLOW_THROUGH", "FAILED"),
+        "breakout_confirmed_unretested": ("FOLLOW_THROUGH", "FAILED"),
+        "flag_breakout_confirmed": ("TARGET_REACHED", "INVALIDATED"),
     }
+    for group, counts in sorted(groups.items()):
+        row = {"observations": sum(counts.values()), **dict(counts)}
+        if group in success_pairs:
+            success_key, failure_key = success_pairs[group]
+            resolved = counts[success_key] + counts[failure_key]
+            row["resolved"] = resolved
+            row["success_rate_of_resolved_pct"] = (
+                round(100 * counts[success_key] / resolved, 2) if resolved else None
+            )
+        result[group] = row
+    return result
 
 
 def main():
