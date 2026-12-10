@@ -1,5 +1,13 @@
 {
+  "aave_usdt:1h:resistance:92.835": {
+    "last_seen": 0,
+    "notified": false
+  },
   "aave_usdt:1h:resistance:94.16": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "aave_usdt:1h:support:89.45": {
     "last_seen": 0,
     "notified": false
   },
@@ -7,7 +15,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "aave_usdt:30m:resistance:92.68": {
+    "last_seen": 0,
+    "notified": false
+  },
   "aave_usdt:30m:resistance:94.16": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "aave_usdt:30m:support:89.45": {
     "last_seen": 0,
     "notified": false
   },
@@ -21,13 +37,25 @@
   },
   "aave_usdt:4h:support:92.11": {
     "last_seen": 0,
-    "notified": true
+    "notified": false
+  },
+  "ada_usdt:1h:resistance:0.1306": {
+    "last_seen": 0,
+    "notified": false
   },
   "ada_usdt:1h:resistance:0.1313": {
     "last_seen": 0,
     "notified": false
   },
+  "ada_usdt:1h:support:0.121": {
+    "last_seen": 0,
+    "notified": false
+  },
   "ada_usdt:1h:support:0.1279": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "ada_usdt:30m:resistance:0.1295": {
     "last_seen": 0,
     "notified": false
   },
@@ -43,7 +71,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "ada_usdt:4h:support:0.1257": {
+    "last_seen": 0,
+    "notified": false
+  },
   "ada_usdt:4h:support:0.1276": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "apt_usdt:1h:resistance:0.3558": {
     "last_seen": 0,
     "notified": false
   },
@@ -55,11 +91,19 @@
     "last_seen": 0,
     "notified": false
   },
+  "apt_usdt:30m:resistance:0.35565": {
+    "last_seen": 0,
+    "notified": false
+  },
   "apt_usdt:30m:resistance:0.3610666667": {
     "last_seen": 0,
     "notified": false
   },
   "apt_usdt:30m:support:0.3555": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "apt_usdt:4h:resistance:0.3622": {
     "last_seen": 0,
     "notified": false
   },
@@ -71,6 +115,10 @@
     "last_seen": 0,
     "notified": false
   },
+  "arb_usdt:1h:resistance:0.10138": {
+    "last_seen": 0,
+    "notified": false
+  },
   "arb_usdt:1h:resistance:0.1045033333": {
     "last_seen": 0,
     "notified": false
@@ -79,7 +127,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "arb_usdt:30m:resistance:0.10138": {
+    "last_seen": 0,
+    "notified": false
+  },
   "arb_usdt:30m:resistance:0.1042": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "arb_usdt:30m:support:0.09714": {
     "last_seen": 0,
     "notified": false
   },
@@ -91,11 +147,19 @@
     "last_seen": 0,
     "notified": false
   },
-  "arb_usdt:4h:support:0.09714": {
+  "arb_usdt:4h:resistance:0.10469": {
     "last_seen": 0,
     "notified": false
   },
+  "arb_usdt:4h:support:0.09714": {
+    "last_seen": 0,
+    "notified": true
+  },
   "atom_usdt:1h:resistance:1.017": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "atom_usdt:1h:support:0.974": {
     "last_seen": 0,
     "notified": false
   },
@@ -106,6 +170,10 @@
   "atom_usdt:30m:resistance:1.0135": {
     "last_seen": 0,
     "notified": false
+  },
+  "atom_usdt:30m:support:0.993": {
+    "last_seen": 0,
+    "notified": true
   },
   "atom_usdt:30m:support:1.012": {
     "last_seen": 0,
@@ -119,15 +187,35 @@
     "last_seen": 0,
     "notified": false
   },
+  "atom_usdt:4h:support:0.992": {
+    "last_seen": 0,
+    "notified": true
+  },
+  "avax_usdt:1h:resistance:5.7305": {
+    "last_seen": 0,
+    "notified": false
+  },
   "avax_usdt:1h:resistance:5.771": {
     "last_seen": 0,
     "notified": false
+  },
+  "avax_usdt:1h:support:5.577": {
+    "last_seen": 0,
+    "notified": true
   },
   "avax_usdt:1h:support:5.65": {
     "last_seen": 0,
     "notified": false
   },
+  "avax_usdt:30m:resistance:5.661": {
+    "last_seen": 0,
+    "notified": false
+  },
   "avax_usdt:30m:resistance:5.762": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "avax_usdt:30m:support:5.577": {
     "last_seen": 0,
     "notified": false
   },
@@ -143,7 +231,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "bch_usdt:1h:resistance:183.72": {
+    "last_seen": 0,
+    "notified": false
+  },
   "bch_usdt:1h:resistance:188.344": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "bch_usdt:1h:support:181.34": {
     "last_seen": 0,
     "notified": false
   },
@@ -151,7 +247,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "bch_usdt:30m:resistance:184.56": {
+    "last_seen": 0,
+    "notified": false
+  },
   "bch_usdt:30m:resistance:187": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "bch_usdt:30m:support:181.34": {
     "last_seen": 0,
     "notified": false
   },
@@ -165,9 +269,17 @@
   },
   "bch_usdt:4h:support:182.03": {
     "last_seen": 0,
+    "notified": true
+  },
+  "bnb_usdt:1h:resistance:443.74": {
+    "last_seen": 0,
     "notified": false
   },
   "bnb_usdt:1h:resistance:454.235": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "bnb_usdt:1h:support:440.41": {
     "last_seen": 0,
     "notified": false
   },
@@ -175,9 +287,17 @@
     "last_seen": 0,
     "notified": false
   },
+  "bnb_usdt:30m:resistance:446.75": {
+    "last_seen": 0,
+    "notified": false
+  },
   "bnb_usdt:30m:resistance:448.45": {
     "last_seen": 0,
     "notified": false
+  },
+  "bnb_usdt:30m:support:441.47": {
+    "last_seen": 0,
+    "notified": true
   },
   "bnb_usdt:30m:support:447.536": {
     "last_seen": 0,
@@ -191,7 +311,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "btc_usdt:1h:resistance:46973.2": {
+    "last_seen": 0,
+    "notified": false
+  },
   "btc_usdt:1h:resistance:48716.2": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "btc_usdt:1h:support:46815.1": {
     "last_seen": 0,
     "notified": false
   },
@@ -199,11 +327,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "btc_usdt:30m:resistance:47637.2": {
+    "last_seen": 0,
+    "notified": false
+  },
   "btc_usdt:30m:resistance:48563.2": {
     "last_seen": 0,
     "notified": false
   },
+  "btc_usdt:30m:support:46815.1": {
+    "last_seen": 0,
+    "notified": false
+  },
   "btc_usdt:30m:support:47421": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "btc_usdt:4h:resistance:48133.3": {
     "last_seen": 0,
     "notified": false
   },
@@ -215,11 +355,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "doge_usdt:1h:resistance:0.04825": {
+    "last_seen": 0,
+    "notified": false
+  },
   "doge_usdt:1h:resistance:0.04941": {
     "last_seen": 0,
     "notified": false
   },
+  "doge_usdt:1h:support:0.04383": {
+    "last_seen": 0,
+    "notified": false
+  },
   "doge_usdt:1h:support:0.04831": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "doge_usdt:30m:resistance:0.04825": {
     "last_seen": 0,
     "notified": false
   },
@@ -239,11 +391,27 @@
     "last_seen": 0,
     "notified": false
   },
+  "dot_usdt:1h:resistance:0.5326": {
+    "last_seen": 0,
+    "notified": true
+  },
   "dot_usdt:1h:support:0.5285": {
     "last_seen": 0,
     "notified": false
   },
+  "dot_usdt:30m:resistance:0.5365": {
+    "last_seen": 0,
+    "notified": false
+  },
   "dot_usdt:30m:support:0.5282": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "dot_usdt:30m:support:0.5285": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "dot_usdt:4h:resistance:0.5448": {
     "last_seen": 0,
     "notified": false
   },
@@ -255,6 +423,10 @@
     "last_seen": 0,
     "notified": false
   },
+  "etc_usdt:1h:resistance:4.665": {
+    "last_seen": 0,
+    "notified": false
+  },
   "etc_usdt:1h:resistance:4.716": {
     "last_seen": 0,
     "notified": false
@@ -263,7 +435,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "etc_usdt:30m:resistance:4.649": {
+    "last_seen": 0,
+    "notified": false
+  },
   "etc_usdt:30m:resistance:4.701": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "etc_usdt:30m:support:4.547": {
     "last_seen": 0,
     "notified": false
   },
@@ -277,9 +457,17 @@
   },
   "etc_usdt:4h:support:4.545": {
     "last_seen": 0,
+    "notified": true
+  },
+  "eth_usdt:1h:resistance:1454.685": {
+    "last_seen": 0,
     "notified": false
   },
   "eth_usdt:1h:resistance:1483.62": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "eth_usdt:1h:support:1446.855": {
     "last_seen": 0,
     "notified": false
   },
@@ -287,7 +475,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "eth_usdt:30m:resistance:1462.46": {
+    "last_seen": 0,
+    "notified": false
+  },
   "eth_usdt:30m:resistance:1516.295": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "eth_usdt:30m:support:1446.855": {
     "last_seen": 0,
     "notified": false
   },
@@ -299,7 +495,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "eth_usdt:4h:support:1401.69": {
+    "last_seen": 0,
+    "notified": false
+  },
   "eth_usdt:4h:support:1479.96": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "fil_usdt:1h:resistance:0.4028333333": {
     "last_seen": 0,
     "notified": false
   },
@@ -307,7 +511,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "fil_usdt:1h:support:0.3868": {
+    "last_seen": 0,
+    "notified": true
+  },
   "fil_usdt:1h:support:0.4065": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "fil_usdt:30m:resistance:0.3899": {
     "last_seen": 0,
     "notified": false
   },
@@ -315,7 +527,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "fil_usdt:30m:support:0.3868": {
+    "last_seen": 0,
+    "notified": true
+  },
   "fil_usdt:30m:support:0.4015": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "fil_usdt:4h:resistance:0.4137": {
     "last_seen": 0,
     "notified": false
   },
@@ -327,11 +547,19 @@
     "last_seen": 0,
     "notified": false
   },
+  "hbar_usdt:1h:resistance:0.04782": {
+    "last_seen": 0,
+    "notified": false
+  },
   "hbar_usdt:1h:resistance:0.04906": {
     "last_seen": 0,
     "notified": false
   },
   "hbar_usdt:1h:support:0.04894": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "hbar_usdt:30m:resistance:0.04781": {
     "last_seen": 0,
     "notified": false
   },
@@ -347,9 +575,21 @@
     "last_seen": 0,
     "notified": false
   },
+  "hbar_usdt:4h:resistance:0.049195": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "hbar_usdt:4h:support:0.04693": {
+    "last_seen": 0,
+    "notified": false
+  },
   "hbar_usdt:4h:support:0.04856": {
     "last_seen": 0,
     "notified": true
+  },
+  "icp_usdt:1h:resistance:1.587": {
+    "last_seen": 0,
+    "notified": false
   },
   "icp_usdt:1h:resistance:1.6155": {
     "last_seen": 0,
@@ -359,7 +599,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "icp_usdt:30m:resistance:1.586": {
+    "last_seen": 0,
+    "notified": false
+  },
   "icp_usdt:30m:resistance:1.618": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "icp_usdt:30m:support:1.533": {
     "last_seen": 0,
     "notified": false
   },
@@ -371,11 +619,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "icp_usdt:4h:support:1.536": {
+    "last_seen": 0,
+    "notified": true
+  },
   "icp_usdt:4h:support:1.595": {
     "last_seen": 0,
     "notified": true
   },
+  "inj_usdt:1h:resistance:5.16": {
+    "last_seen": 0,
+    "notified": false
+  },
   "inj_usdt:1h:resistance:5.318": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "inj_usdt:1h:support:4.936": {
     "last_seen": 0,
     "notified": false
   },
@@ -383,7 +643,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "inj_usdt:30m:resistance:5.048": {
+    "last_seen": 0,
+    "notified": false
+  },
   "inj_usdt:30m:resistance:5.366": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "inj_usdt:30m:support:4.936": {
     "last_seen": 0,
     "notified": false
   },
@@ -395,7 +663,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "inj_usdt:4h:support:4.936": {
+    "last_seen": 0,
+    "notified": true
+  },
   "inj_usdt:4h:support:5.132": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "link_usdt:1h:resistance:7.46": {
     "last_seen": 0,
     "notified": false
   },
@@ -403,11 +679,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "link_usdt:1h:support:7.201": {
+    "last_seen": 0,
+    "notified": false
+  },
   "link_usdt:1h:support:7.438": {
     "last_seen": 0,
     "notified": false
   },
+  "link_usdt:30m:resistance:7.372": {
+    "last_seen": 0,
+    "notified": false
+  },
   "link_usdt:30m:resistance:7.46": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "link_usdt:30m:support:7.139": {
     "last_seen": 0,
     "notified": false
   },
@@ -423,7 +711,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "ltc_usdt:1h:resistance:35.92666667": {
+    "last_seen": 0,
+    "notified": true
+  },
   "ltc_usdt:1h:resistance:36.63": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "ltc_usdt:1h:support:35.345": {
     "last_seen": 0,
     "notified": false
   },
@@ -431,11 +727,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "ltc_usdt:30m:resistance:35.94666667": {
+    "last_seen": 0,
+    "notified": true
+  },
   "ltc_usdt:30m:resistance:36.11": {
     "last_seen": 0,
     "notified": false
   },
   "ltc_usdt:30m:support:35.355": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "ltc_usdt:30m:support:35.46": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "ltc_usdt:4h:resistance:36.15": {
     "last_seen": 0,
     "notified": false
   },
@@ -447,11 +755,19 @@
     "last_seen": 0,
     "notified": false
   },
+  "near_usdt:1h:resistance:2.802": {
+    "last_seen": 0,
+    "notified": false
+  },
   "near_usdt:1h:resistance:2.866": {
     "last_seen": 0,
     "notified": false
   },
   "near_usdt:1h:support:2.815": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "near_usdt:30m:resistance:2.80025": {
     "last_seen": 0,
     "notified": false
   },
@@ -467,11 +783,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "near_usdt:4h:support:2.505": {
+    "last_seen": 0,
+    "notified": false
+  },
   "near_usdt:4h:support:2.791": {
     "last_seen": 0,
     "notified": true
   },
+  "op_usdt:1h:resistance:0.06237": {
+    "last_seen": 0,
+    "notified": false
+  },
   "op_usdt:1h:resistance:0.06582": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "op_usdt:1h:support:0.06106": {
     "last_seen": 0,
     "notified": false
   },
@@ -479,7 +807,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "op_usdt:30m:resistance:0.06237": {
+    "last_seen": 0,
+    "notified": false
+  },
   "op_usdt:30m:resistance:0.06434": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "op_usdt:30m:support:0.06106": {
     "last_seen": 0,
     "notified": false
   },
@@ -487,7 +823,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "op_usdt:4h:resistance:0.06428": {
+    "last_seen": 0,
+    "notified": false
+  },
   "op_usdt:4h:resistance:0.0668": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "op_usdt:4h:support:0.05865": {
     "last_seen": 0,
     "notified": false
   },
@@ -495,7 +839,19 @@
     "last_seen": 0,
     "notified": true
   },
+  "render_usdt:1h:resistance:1.085": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "render_usdt:1h:support:1.049": {
+    "last_seen": 0,
+    "notified": false
+  },
   "render_usdt:1h:support:1.093": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "render_usdt:30m:resistance:1.081": {
     "last_seen": 0,
     "notified": false
   },
@@ -503,7 +859,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "render_usdt:30m:support:1.065": {
+    "last_seen": 0,
+    "notified": false
+  },
   "render_usdt:30m:support:1.093": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "render_usdt:4h:resistance:1.104": {
     "last_seen": 0,
     "notified": false
   },
@@ -515,11 +879,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "sol_usdt:1h:resistance:59.695": {
+    "last_seen": 0,
+    "notified": false
+  },
   "sol_usdt:1h:resistance:60.64": {
     "last_seen": 0,
     "notified": false
   },
+  "sol_usdt:1h:support:55.83": {
+    "last_seen": 0,
+    "notified": false
+  },
   "sol_usdt:1h:support:60.51": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "sol_usdt:30m:resistance:59.66": {
     "last_seen": 0,
     "notified": false
   },
@@ -539,11 +915,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "stx_usdt:1h:resistance:0.2098": {
+    "last_seen": 0,
+    "notified": false
+  },
   "stx_usdt:1h:resistance:0.212": {
     "last_seen": 0,
     "notified": false
   },
+  "stx_usdt:1h:support:0.1884": {
+    "last_seen": 0,
+    "notified": false
+  },
   "stx_usdt:1h:support:0.2091": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "stx_usdt:30m:resistance:0.207": {
     "last_seen": 0,
     "notified": false
   },
@@ -561,13 +949,25 @@
   },
   "stx_usdt:4h:support:0.2031": {
     "last_seen": 0,
+    "notified": true
+  },
+  "sui_usdt:1h:resistance:0.5952": {
+    "last_seen": 0,
     "notified": false
   },
   "sui_usdt:1h:resistance:0.6141": {
     "last_seen": 0,
     "notified": false
   },
+  "sui_usdt:1h:support:0.5601": {
+    "last_seen": 0,
+    "notified": false
+  },
   "sui_usdt:1h:support:0.5860333333": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "sui_usdt:30m:resistance:0.59395": {
     "last_seen": 0,
     "notified": false
   },
@@ -579,7 +979,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "sui_usdt:4h:resistance:0.6036": {
+    "last_seen": 0,
+    "notified": false
+  },
   "sui_usdt:4h:resistance:0.6141": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "sui_usdt:4h:support:0.5791": {
     "last_seen": 0,
     "notified": false
   },
@@ -587,7 +995,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "trx_usdt:1h:resistance:0.26955": {
+    "last_seen": 0,
+    "notified": false
+  },
   "trx_usdt:1h:resistance:0.27198": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "trx_usdt:1h:support:0.26759": {
     "last_seen": 0,
     "notified": false
   },
@@ -595,7 +1011,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "trx_usdt:30m:resistance:0.26865": {
+    "last_seen": 0,
+    "notified": true
+  },
   "trx_usdt:30m:resistance:0.271865": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "trx_usdt:30m:support:0.26759": {
     "last_seen": 0,
     "notified": false
   },
@@ -611,11 +1035,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "uni_usdt:1h:resistance:3.852": {
+    "last_seen": 0,
+    "notified": false
+  },
   "uni_usdt:1h:resistance:3.945": {
     "last_seen": 0,
     "notified": false
   },
+  "uni_usdt:1h:support:3.685": {
+    "last_seen": 0,
+    "notified": false
+  },
   "uni_usdt:1h:support:3.893": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "uni_usdt:30m:resistance:3.831": {
     "last_seen": 0,
     "notified": false
   },
@@ -635,11 +1071,23 @@
     "last_seen": 0,
     "notified": false
   },
+  "xlm_usdt:1h:resistance:0.119535": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xlm_usdt:1h:resistance:0.12237": {
     "last_seen": 0,
     "notified": false
   },
+  "xlm_usdt:1h:support:0.1117": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xlm_usdt:1h:support:0.1212233333": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "xlm_usdt:30m:resistance:0.11952": {
     "last_seen": 0,
     "notified": false
   },
@@ -651,7 +1099,15 @@
     "last_seen": 0,
     "notified": false
   },
+  "xlm_usdt:4h:resistance:0.11999": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xlm_usdt:4h:resistance:0.12449": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "xlm_usdt:4h:support:0.11055": {
     "last_seen": 0,
     "notified": false
   },
@@ -659,15 +1115,31 @@
     "last_seen": 0,
     "notified": true
   },
+  "xrp_usdt:1h:resistance:0.7854": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xrp_usdt:1h:resistance:0.8157": {
     "last_seen": 0,
     "notified": false
+  },
+  "xrp_usdt:1h:support:0.7809666667": {
+    "last_seen": 0,
+    "notified": true
   },
   "xrp_usdt:1h:support:0.7985": {
     "last_seen": 0,
     "notified": true
   },
+  "xrp_usdt:30m:resistance:0.7905": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xrp_usdt:30m:resistance:0.80555": {
+    "last_seen": 0,
+    "notified": false
+  },
+  "xrp_usdt:30m:support:0.7795": {
     "last_seen": 0,
     "notified": false
   },
@@ -675,12 +1147,16 @@
     "last_seen": 0,
     "notified": true
   },
+  "xrp_usdt:4h:resistance:0.8058": {
+    "last_seen": 0,
+    "notified": false
+  },
   "xrp_usdt:4h:resistance:0.8157": {
     "last_seen": 0,
     "notified": false
   },
   "xrp_usdt:4h:support:0.7795": {
     "last_seen": 0,
-    "notified": false
+    "notified": true
   }
 }
