@@ -52,6 +52,15 @@ class ComparisonTests(unittest.TestCase):
         self.assertEqual(result["all_observations"]["30m"]["legacy"]["reactions"], 1)
         self.assertEqual(result["all_observations"]["30m"]["adaptive"]["breaks"], 1)
         self.assertEqual(result["all_observations"]["1h"]["legacy"]["observations"], 0)
+        self.assertEqual(
+            result["paired_same_snapshot_role"]["30m"]["legacy"]["matched_snapshots"], 1
+        )
+        self.assertEqual(
+            result["paired_same_snapshot_role"]["30m"]["legacy"]["reaction_rate_on_matched_touches_pct"], 100.0
+        )
+        self.assertEqual(
+            result["paired_same_snapshot_role"]["30m"]["adaptive"]["reaction_rate_on_matched_touches_pct"], 0.0
+        )
 
 
 if __name__ == "__main__":
