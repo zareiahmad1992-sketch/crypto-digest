@@ -1,0 +1,51 @@
+name: Support Resistance 30-Symbol Research Comparison
+
+on:
+  push:
+    branches:
+      - research/adaptive-support-resistance
+    paths:
+      - support_resistance.py
+      - support_resistance_backtest.py
+      - support_resistance_comparison.py
+      - support_resistance_walk_forward.py
+      - tests/test_support_resistance*.py
+      - .github/workflows/support-resistance-comparison.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: support-resistance-comparison
+  cancel-in-progress: false
+
+jobs:
+  compare:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      BACKTEST_DAYS: "30"
+      COMPARISON_SNAPSHOT_STEP: "4"
+      COMPARISON_HORIZON_BARS: "4"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run legacy vs adaptive comparison
+        run: python support_resistance_comparison.py
+      - name: Upload research report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: support-resistance-30-symbol-comparison
+          path: |
+            support_resistance_comparison.json
+            support_resistance_comparison.md
+          if-no-files-found: warn
+          retention-days: 14
