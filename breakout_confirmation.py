@@ -67,5 +67,5 @@ def classify_level_breakout(candles, level, atr, direction="UP",
     return {"status": status, "direction": direction,
             "confirmation_index": confirmation_index,
             "confirmation_start_index": confirmation_start_index,
-            "retest_index": retest_index, "buffer": buffer,
+            "retest_index": retest_index, "buffer": buffer, "atr": float(atr),
             "level": {"low": low, "high": high}}
