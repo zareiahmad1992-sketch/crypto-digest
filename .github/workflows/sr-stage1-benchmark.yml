@@ -1,0 +1,41 @@
+name: Stage 1 Support Resistance Benchmark
+
+on:
+  push:
+    branches: [research/sr-stage1-benchmark]
+    paths:
+      - "support_resistance.py"
+      - "support_resistance_walk_forward.py"
+      - "support_resistance_benchmark.py"
+      - "tests/test_support_resistance*.py"
+      - ".github/workflows/sr-stage1-benchmark.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  validate-and-benchmark:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install requests
+      - name: Compile
+        run: python -m py_compile support_resistance.py support_resistance_walk_forward.py support_resistance_benchmark.py
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p "test_support_resistance*.py" -v
+      - name: Compare adaptive zones with production baseline on 30 markets
+        run: python support_resistance_benchmark.py
+      - name: Upload benchmark report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: support-resistance-stage1-benchmark
+          path: artifacts/sr_stage1_benchmark.json
+          if-no-files-found: warn
+          retention-days: 30
