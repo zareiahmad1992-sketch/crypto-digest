@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""30-symbol futures MTF research: 4H flags, 1H zones, 15m breakout/retests.
+
+Consumes completed XT USDT-M 15m candles, resampled to completed 1H/4H bars.
+Reports pattern/outcome counts, not strategy PnL or live signal quality.
+"""
+import json
+import os
+from bisect import bisect_right
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+
+import support_resistance_backtest as market_data
+from futures_mtf_research import evaluate_futures_mtf_research
+
+DAYS = int(os.getenv("BACKTEST_DAYS", "30"))
+STEP_1H = int(os.getenv("FUTURES_MTF_SNAPSHOT_STEP_1H", "4"))
+BREAKOUT_HORIZON_15M = int(os.getenv("FUTURES_MTF_BREAKOUT_HORIZON_15M", "4"))
+FLAG_HORIZON_4H = int(os.getenv("FUTURES_MTF_FLAG_HORIZON_4H", "4"))
+OUT_JSON = "futures_mtf_research_comparison.json"
+OUT_MD = "futures_mtf_research_comparison.md"
+
+
+def _breakout_outcome(side, zone, future, entry, atr_value):
+    favorable = entry + 0.5 * atr_value if side == "LONG" else entry - 0.5 * atr_value
+    failed_edge = float(zone["low"]) if side == "LONG" else float(zone["high"])
+    for candle in future[:BREAKOUT_HORIZON_15M]:
+        high, low, close = (float(candle[k]) for k in ("high", "low", "close"))
+        target = high >= favorable if side == "LONG" else low <= favorable
+        failed = close < failed_edge if side == "LONG" else close > failed_edge
+        if target and failed:
+            return "AMBIGUOUS"
+        if failed:
+            return "FAILED"
+        if target:
+            return "FOLLOW_THROUGH"
+    return "UNRESOLVED"
+
+
+def _flag_outcome(candidate, future):
+    direction = candidate["direction"]
+    target = candidate.get("measured_move_target")
+    invalidation = candidate.get("invalidation_close")
+    if target is None or invalidation is None:
+        return "NO_TARGET"
+    for candle in future[:FLAG_HORIZON_4H]:
+        high, low, close = (float(candle[k]) for k in ("high", "low", "close"))
+        target_hit = high >= target if direction == "BULLISH" else low <= target
+        invalidated = close < invalidation if direction == "BULLISH" else close > invalidation
+        if target_hit and invalidated:
+            return "AMBIGUOUS"
+        if invalidated:
+            return "INVALIDATED"
+        if target_hit:
+            return "TARGET_REACHED"
+    return "UNRESOLVED"
+
+
+def evaluate_symbol(symbol, rows):
+    min_rows = 16 * 78 + 4 * (80 + STEP_1H + 4 * FLAG_HORIZON_4H)
+    if len(rows) < min_rows:
+        return {"symbol": symbol, "status": "insufficient_history",
+                "candles_15m": len(rows)}, []
+    bars_1h = market_data.resample(rows, 4)
+    bars_4h = market_data.resample(rows, 16)
+    close_15m = [int(row["time"]) + 15 * 60_000 for row in rows]
+    close_1h = [int(row["time"]) + 60 * 60_000 for row in bars_1h]
+    close_4h = [int(row["time"]) + 4 * 60 * 60_000 for row in bars_4h]
+    events = []
+
+    for index in range(80, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
+        current_1h = bars_1h[index]
+        snapshot_close = int(current_1h["time"]) + 60 * 60_000
+        h1_end = index + 1
+        h4_end = bisect_right(close_4h, snapshot_close)
+        m15_end = bisect_right(close_15m, snapshot_close)
+        history_1h = bars_1h[max(0, h1_end - 180):h1_end]
+        history_4h = bars_4h[:h4_end]
+        history_15m = rows[:m15_end]
+        future_15m = rows[m15_end:m15_end + BREAKOUT_HORIZON_15M]
+        future_4h = bars_4h[h4_end:h4_end + FLAG_HORIZON_4H]
+        if len(future_15m) < BREAKOUT_HORIZON_15M or len(future_4h) < FLAG_HORIZON_4H:
+            continue
+        try:
+            context = evaluate_futures_mtf_research(
+                history_4h, history_1h, history_15m[-160:]
+            )
+        except (ValueError, KeyError, IndexError, TypeError):
+            continue
+        if context.get("status") != "OK":
+            continue
+
+        for breakout in context.get("breakout_retest_15m", []):
+            status = breakout.get("status", "UNKNOWN")
+            events.append({
+                "symbol": symbol, "snapshot_time": snapshot_close,
+                "group": "breakout_" + status.lower(),
+                "side": breakout["side"], "timeframe": "15m",
+                "outcome": (
+                    _breakout_outcome(
+                        breakout["side"], breakout["zone"], future_15m,
+                        float(history_15m[-1]["close"]),
+                        float(breakout.get("buffer", 0)) / 0.15
+                        if breakout.get("buffer") else 0.0,
+                    )
+                    if status in ("CONFIRMED_RETESTED", "CONFIRMED_UNRETESTED")
+                    and breakout.get("buffer") else "NOT_APPLICABLE"
+                ),
+            })
+
+        for candidate in context.get("flag_candidates_4h", []):
+            if candidate.get("status") not in ("FORMING", "BREAKOUT_CONFIRMED"):
+                continue
+            # Count only the best-ranked candidate per direction at each snapshot.
+            events.append({
+                "symbol": symbol, "snapshot_time": snapshot_close,
+                "group": "flag_" + candidate["status"].lower(),
+                "side": candidate["direction"], "timeframe": "4h",
+                "outcome": (
+                    _flag_outcome(candidate, future_4h)
+                    if candidate["status"] == "BREAKOUT_CONFIRMED"
+                    else "NOT_APPLICABLE"
+                ),
+                "measured_move_target": candidate.get("measured_move_target"),
+                "pole_height": candidate.get("pole_height"),
+            })
+    return {"symbol": symbol, "status": "ok",
+            "candles_15m": len(rows), "bars_1h": len(bars_1h),
+            "bars_4h": len(bars_4h)}, events
+
+
+def summarize(events):
+    groups = defaultdict(lambda: defaultdict(int))
+    for event in events:
+        groups[event["group"]][event["outcome"]] += 1
+    return {
+        group: {"observations": sum(counts.values()), **dict(counts)}
+        for group, counts in sorted(groups.items())
+    }
+
+
+def main():
+    end_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    start_ms = end_ms - DAYS * 24 * 60 * 60 * 1000
+    fetched, failures = {}, []
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        jobs = {pool.submit(market_data.fetch_15m, symbol, start_ms, end_ms): symbol
+                for symbol in market_data.SYMBOLS}
+        for job in as_completed(jobs):
+            symbol = jobs[job]
+            try:
+                fetched[symbol] = job.result()
+                print(f"[DATA] {symbol}: {len(fetched[symbol])} completed 15m candles")
+            except Exception as exc:
+                failures.append({"symbol": symbol, "error": type(exc).__name__})
+                print(f"[DATA-ERROR] {symbol}: {type(exc).__name__}")
+
+    coverage, events = [], []
+    for symbol in market_data.SYMBOLS:
+        status, rows = evaluate_symbol(symbol, fetched.get(symbol, []))
+        coverage.append(status)
+        events.extend(rows)
+        print(f"[EVAL] {symbol}: {len(rows)} MTF research observations")
+
+    metrics = summarize(events)
+    report = {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "lookback_days": DAYS, "snapshot_step_1h_bars": STEP_1H,
+        "breakout_outcome_horizon_15m_bars": BREAKOUT_HORIZON_15M,
+        "flag_outcome_horizon_4h_bars": FLAG_HORIZON_4H,
+        "symbols_requested": len(market_data.SYMBOLS),
+        "symbols_fetched": len(fetched),
+        "symbols_with_sufficient_history": sum(row["status"] == "ok" for row in coverage),
+        "fetch_failures": failures, "coverage": coverage, "metrics": metrics,
+        "methodology": {
+            "4h": "per-symbol EMA20/EMA50 plus confirmed swing structure; flag geometry and measured-move target",
+            "1h": "causal adaptive support/resistance and Stochastic reversal context",
+            "15m": "two completed closes beyond ATR buffer; separately classify retest",
+            "breakout_outcome": "next four completed 15m bars; +0.5 ATR follow-through versus zone re-entry failure",
+            "flag_outcome": "next four completed 4h bars; measured-move target versus close beyond invalidation",
+            "limitations": "overlapping observations, OHLC path ambiguity, candidate-pattern selection, not trade PnL or win rate",
+        },
+    }
+    with open(OUT_JSON, "w", encoding="utf-8") as file:
+        json.dump(report, file, ensure_ascii=False, indent=2)
+    lines = [
+        "# Futures Multi-Timeframe Research",
+        "",
+        f"- Window: {DAYS} days; fetched: {len(fetched)}/{len(market_data.SYMBOLS)} symbols",
+        f"- Sufficient history: {report['symbols_with_sufficient_history']}",
+        f"- Snapshot step: {STEP_1H} completed 1H bars",
+        f"- 15m breakout outcome horizon: {BREAKOUT_HORIZON_15M} bars",
+        f"- 4h flag outcome horizon: {FLAG_HORIZON_4H} bars",
+        "",
+        "| Group | Observations | Outcomes |",
+        "|---|---:|---|",
+    ]
+    for group, values in metrics.items():
+        outcomes = ", ".join(f"{key}={value}" for key, value in sorted(values.items())
+                             if key != "observations")
+        lines.append(f"| {group} | {values['observations']} | {outcomes} |")
+    lines += [
+        "", "## Interpretation",
+        "This is a candidate-quality and pattern-follow-through audit, not a trading strategy, "
+        "profitability estimate, or live signal test. The existing live 4H/1H/30m/15m engine "
+        "was not modified. Candidate events may overlap and OHLC bars cannot reveal intrabar path.",
+        "", "## Coverage",
+    ]
+    lines.extend(f"- {row['symbol']}: {row['status']}, 15m candles={row['candles_15m']}"
+                 for row in coverage)
+    with open(OUT_MD, "w", encoding="utf-8") as file:
+        file.write("\n".join(lines) + "\n")
+    print(json.dumps({"metrics": metrics, "symbols_fetched": len(fetched),
+                      "sufficient": report["symbols_with_sufficient_history"]}, indent=2))
+
+
+if __name__ == "__main__":
+    main()
