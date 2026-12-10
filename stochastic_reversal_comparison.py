@@ -138,21 +138,12 @@ def _group_metrics(selected):
 
 def summarize(events):
     result = {}
-    baseline = {
-        (x["symbol"], x["snapshot_index"], x["side"]): x
-        for x in events if x["group"] == "zone_only"
-    }
     for group in ("zone_only", "stochastic_watch", "stochastic_trigger"):
         selected = [x for x in events if x["group"] == group]
         result[group] = _group_metrics(selected)
-        if group != "zone_only":
-            matched_baseline = [
-                baseline[(x["symbol"], x["snapshot_index"], x["side"])]
-                for x in selected
-                if (x["symbol"], x["snapshot_index"], x["side"]) in baseline
-            ]
-            result[group]["paired_zone_baseline"] = _group_metrics(matched_baseline)
-            result[group]["paired_observations"] = len(matched_baseline)
+    baseline_rate = result["zone_only"]["reaction_rate_of_resolved_pct"]
+    for group in ("stochastic_watch", "stochastic_trigger"):
+        result[group]["zone_only_overall_baseline_reaction_rate_pct"] = baseline_rate
     return result
 
 
@@ -207,7 +198,7 @@ def main():
         f"- Snapshot: every {STEP} 1H bars; outcome horizon: {HORIZON} 1H bars",
         f"- Near-zone threshold: {NEAR_ATR} ATR",
         "",
-        "| Group | Observations | Reactions | Breaks | Ambiguous | Unresolved | Reaction / resolved | Paired zone-only baseline |",
+        "| Group | Observations | Reactions | Breaks | Ambiguous | Unresolved | Reaction / resolved | Zone-only overall baseline |",
         "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for group, values in metrics.items():
