@@ -1,5 +1,5 @@
 import unittest
-from support_resistance import confirmed_pivots, detect_support_resistance, classic_pivots
+from support_resistance import atr_values, confirmed_pivots, detect_support_resistance, classic_pivots, merge_timeframe_levels
 
 
 def candles(values):
@@ -8,8 +8,7 @@ def candles(values):
 
 class SupportResistanceTests(unittest.TestCase):
     def test_pivot_waits_for_right_confirmation_bars(self):
-        rows=candles([(10,11,9,10,100),(10,12,9,11,100),(11,15,10,13,150),
-                      (12,13,10,11,100),(11,12,9,10,100),(10,11,8,9,100)])
+        rows=candles([(10,11,9,10,100),(10,12,9,11,100),(11,15,10,13,150),(12,13,10,11,100),(11,12,9,10,100),(10,11,8,9,100)])
         early=confirmed_pivots(rows,left=2,right=2,as_of_index=3)
         confirmed=confirmed_pivots(rows,left=2,right=2,as_of_index=4)
         self.assertFalse(any(p[1]==2 and p[3]=="HIGH" for p in early))
@@ -20,12 +19,15 @@ class SupportResistanceTests(unittest.TestCase):
         rows[20]={"open":10,"high":14,"low":9,"close":12,"volume":200}
         past=detect_support_resistance(rows,as_of_index=25,left=2,right=2)
         extended=rows+candles([(12,20,11,19,500)]*10)
-        replayed=detect_support_resistance(extended,as_of_index=25,left=2,right=2)
-        self.assertEqual(past,replayed)
+        self.assertEqual(past,detect_support_resistance(extended,as_of_index=25,left=2,right=2))
 
     def test_flat_plateau_does_not_create_duplicate_pivots(self):
-        rows=candles([(10,12,9,11,100)]*20)
-        self.assertEqual(confirmed_pivots(rows,left=2,right=2),[])
+        self.assertEqual(confirmed_pivots(candles([(10,12,9,11,100)]*20),left=2,right=2),[])
+
+    def test_atr_resets_after_invalid_candle(self):
+        rows=candles([(10,12,9,11,100)]*4)
+        rows[2]={"open":10,"high":8,"low":9,"close":10,"volume":100}
+        self.assertIsNone(atr_values(rows,period=2)[3])
 
     def test_traditional_pivot_formula(self):
         levels=classic_pivots(110,90,100)
@@ -35,12 +37,29 @@ class SupportResistanceTests(unittest.TestCase):
         self.assertAlmostEqual(levels["R2"],120)
         self.assertAlmostEqual(levels["S2"],80)
 
+    def test_invalid_previous_ohlc_rejected(self):
+        with self.assertRaises(ValueError):
+            classic_pivots(110,90,120)
+
     def test_bad_as_of_index_is_rejected(self):
         with self.assertRaises(ValueError):
             detect_support_resistance(candles([(10,11,9,10,100)]*30),as_of_index=40)
 
+    def test_invalid_parameters_are_rejected(self):
+        with self.assertRaises(ValueError):
+            detect_support_resistance(candles([(10,11,9,10,100)]*30),left=0)
+
     def test_empty_input_returns_empty_levels(self):
         self.assertEqual(detect_support_resistance([]),{"as_of_index":-1,"levels":[]})
+
+    def test_timeframe_confluence_is_merged(self):
+        merged=merge_timeframe_levels([
+            [{"role":"SUPPORT","center":100,"low":99,"high":101,"score":70,"timeframe":"30m"}],
+            [{"role":"SUPPORT","center":100.1,"low":99.5,"high":100.5,"score":80,"timeframe":"4h"}],
+        ])
+        self.assertEqual(len(merged),1)
+        self.assertEqual(merged[0]["confluence"],2)
+        self.assertEqual(set(merged[0]["timeframes"]),{"30m","4h"})
 
 
 if __name__=="__main__":
