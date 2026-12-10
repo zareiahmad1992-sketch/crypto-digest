@@ -278,7 +278,7 @@ def main():
         candidates = []
         for config in CONFIGS:
             metric = timeframe_metrics(market_results, timeframe, "train", config["name"])
-            if metric["touched_observations"] >= 25 and metric["reaction_rate_on_touches"] is not None:
+            if metric["touched_observations"] >= 60 and metric["reaction_rate_on_touches"] is not None:
                 candidates.append((metric["reaction_rate_on_touches"], config["name"]))
         best = max(candidates) if candidates else None
         if best and base_train["reaction_rate_on_touches"] is not None and best[0] > base_train["reaction_rate_on_touches"]:
