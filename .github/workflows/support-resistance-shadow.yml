@@ -1,0 +1,58 @@
+name: Support Resistance Shadow Monitor
+
+on:
+  schedule:
+    - cron: '17,47 * * * *'
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/support-resistance-shadow.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: support-resistance-shadow-state
+  cancel-in-progress: false
+
+jobs:
+  shadow-monitor:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Checkout isolated research implementation
+        uses: actions/checkout@v4
+        with:
+          ref: research/sr-stage1-benchmark
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependency
+        run: python -m pip install requests
+      - name: Validate and test shadow implementation
+        run: |
+          python -m py_compile support_resistance.py support_resistance_benchmark.py support_resistance_walk_forward.py support_resistance_shadow.py
+          python -m unittest discover -s tests -p "test_support_resistance*.py" -v
+      - name: Compare baseline and adaptive levels in read-only shadow mode
+        run: python support_resistance_shadow.py
+      - name: Persist shadow-only evaluation state to research branch
+        if: success()
+        run: |
+          git config user.name "support-resistance-shadow"
+          git config user.email "support-resistance-shadow@users.noreply.github.com"
+          git add data/sr_shadow_state.json
+          if ! git diff --staged --quiet; then
+            git commit -m "shadow: persist read-only support resistance evaluation [skip ci]"
+            git pull --rebase origin research/sr-stage1-benchmark
+            git push origin HEAD:refs/heads/research/sr-stage1-benchmark
+          fi
+      - name: Upload shadow report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: support-resistance-shadow-report
+          path: artifacts/sr_shadow_report.json
+          if-no-files-found: warn
+          retention-days: 30
