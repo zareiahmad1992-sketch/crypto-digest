@@ -3644,5 +3644,25 @@
       "requires_human_review": true
     },
     "recorded_at": "2026-12-10T05:20:50.933978+00:00"
+  },
+  {
+    "key": "19666f91e5d8ad78d08794fc2bc57f38a18ac9978476e32815bc992b9cdd5e19",
+    "channel": "vebinar1404",
+    "post_id": "vebinar1404/3118",
+    "url": "https://t.me/vebinar1404/3118",
+    "published_text": "BTC\nخب در مورد بیت ببینید نظر من هنوزم روی زدن کف جدید هست\nسطحی که دیروز گفتیم رو شکوند اما در مجموع در تایم های بزرگتر نظر روی ریزش هست شاید در تایم های پایین تر بالا بزنن",
+    "extracted": {
+      "symbol": "BTC",
+      "side": null,
+      "entry": null,
+      "stop_loss": null,
+      "take_profits": [],
+      "timeframe": null,
+      "confidence": 15,
+      "candidate": false,
+      "field_count": 1,
+      "requires_human_review": true
+    },
+    "recorded_at": "2026-12-10T05:35:38.461531+00:00"
   }
 ]
