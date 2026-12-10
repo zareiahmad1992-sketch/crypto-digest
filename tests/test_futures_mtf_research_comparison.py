@@ -1,6 +1,6 @@
 import unittest
 
-from futures_mtf_research_comparison import summarize
+from futures_mtf_research_comparison import summarize, summarize_by_symbol_period
 
 
 class FuturesMtfResearchMetricsTests(unittest.TestCase):
@@ -27,6 +27,29 @@ class FuturesMtfResearchMetricsTests(unittest.TestCase):
             {"group": "flag_breakout_confirmed", "outcome": "UNRESOLVED"}
         ])
         self.assertIsNone(metrics["flag_breakout_confirmed"]["success_rate_of_resolved_pct"])
+
+    def test_symbol_and_period_metrics_are_separated(self):
+        events = [
+            {"symbol": "BTC/USDT", "period": "development_60d",
+             "group": "breakout_confirmed_unretested", "outcome": "FOLLOW_THROUGH"},
+            {"symbol": "BTC/USDT", "period": "out_of_sample_30d",
+             "group": "breakout_confirmed_unretested", "outcome": "FAILED"},
+            {"symbol": "ETH/USDT", "period": "out_of_sample_30d",
+             "group": "flag_breakout_confirmed", "outcome": "TARGET_REACHED"},
+        ]
+        result = summarize_by_symbol_period(events)
+        self.assertEqual(
+            result["BTC/USDT"]["development_60d"]
+            ["breakout_confirmed_unretested"]["success_rate_of_resolved_pct"], 100.0
+        )
+        self.assertEqual(
+            result["BTC/USDT"]["out_of_sample_30d"]
+            ["breakout_confirmed_unretested"]["success_rate_of_resolved_pct"], 0.0
+        )
+        self.assertEqual(
+            result["ETH/USDT"]["out_of_sample_30d"]
+            ["flag_breakout_confirmed"]["success_rate_of_resolved_pct"], 100.0
+        )
 
 
 if __name__ == "__main__":
