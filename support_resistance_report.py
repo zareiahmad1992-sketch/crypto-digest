@@ -209,8 +209,8 @@ def scan_symbol(symbol, state, now_ms=None):
                 "price": price,
                 "distance_pct": distance / level * 100,
                 "timeframe": "30m",
+                "state_key": key,
             })
-            record["notified"] = True
     return events
 
 
@@ -281,7 +281,13 @@ def main():
             print(f"[SCAN-ERROR] {symbol}: {type(exc).__name__}")
     print(f"[SCAN] symbols={len(SYMBOLS)} touched={len(events)}")
     if events:
-        if send_report(format_report(events)):
+        for offset in range(0, len(events), 8):
+            batch = events[offset:offset + 8]
+            if not send_report(format_report(batch)):
+                print("[WARN] report batch failed; unsent levels remain eligible for retry")
+                break
+            for event in batch:
+                state[event["state_key"]]["notified"] = True
             save_state(state)
     else:
         save_state(state)
