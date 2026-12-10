@@ -1,9 +1,14 @@
 import unittest
 
-from futures_mtf_corrected_breakout_validation import _is_confirmed_cross, _symmetric_outcome
+from futures_mtf_corrected_breakout_validation import _has_contiguous_15m, _is_confirmed_cross, _symmetric_outcome
 
 
 class CorrectedBreakoutOutcomeTests(unittest.TestCase):
+    def test_missing_15m_candle_invalidates_window(self):
+        rows = [{"time": 0}, {"time": 900_000}, {"time": 2_700_000}]
+        self.assertTrue(_has_contiguous_15m(rows, 0, 2))
+        self.assertFalse(_has_contiguous_15m(rows, 0, 3))
+
     def test_long_requires_fresh_cross_and_two_closes(self):
         self.assertTrue(_is_confirmed_cross("LONG", 99.0, 100.2, 100.3, 100.0))
         self.assertFalse(_is_confirmed_cross("LONG", 100.1, 100.2, 100.3, 100.0))
