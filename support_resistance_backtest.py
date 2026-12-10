@@ -254,6 +254,18 @@ def backtest_symbol(symbol, rows):
 
 
 def summarize(events):
+    def bucket_metrics(items):
+        counts = defaultdict(int)
+        for item in items:
+            counts[item["outcome"]] += 1
+        n = len(items)
+        return {
+            "events": n,
+            "clean_bounce_pct": round(100 * counts["clean_bounce"] / n, 2) if n else 0,
+            "break_or_fail_pct": round(100 * counts["break_or_fail"] / n, 2) if n else 0,
+            "both_sides_hit_pct": round(100 * counts["both_sides_hit"] / n, 2) if n else 0,
+        }
+
     result = {}
     for tf in TIMEFRAMES:
         selected = [e for e in events if e["timeframe"] == tf]
@@ -278,6 +290,13 @@ def summarize(events):
             "average_cluster_touches": round(
                 sum(e["cluster_touches"] for e in selected) / n, 2
             ) if n else 0,
+            "by_pivot_strength": {
+                "one_pivot": bucket_metrics([e for e in selected if e["cluster_touches"] == 1]),
+                "two_or_more_pivots": bucket_metrics([e for e in selected if e["cluster_touches"] >= 2]),
+                "confirmed_and_two_or_more": bucket_metrics([
+                    e for e in selected if e["confirmed_15m"] and e["cluster_touches"] >= 2
+                ]),
+            },
         }
     return result
 
@@ -342,6 +361,17 @@ def main():
             f"({row['break_or_fail']}) | {row['both_sides_hit_pct']}% "
             f"({row['both_sides_hit']}) | {row['confirmed_15m_events']} | "
             f"{row['confirmed_clean_bounce_pct']}% |"
+        )
+        strength = row["by_pivot_strength"]
+        lines.append(
+            f"\n**{tf} pivot-strength split:** one pivot: "
+            f"{strength['one_pivot']['clean_bounce_pct']}% clean "
+            f"({strength['one_pivot']['events']} events); two or more pivots: "
+            f"{strength['two_or_more_pivots']['clean_bounce_pct']}% clean "
+            f"({strength['two_or_more_pivots']['events']} events); "
+            f"15m-confirmed + 2+ pivots: "
+            f"{strength['confirmed_and_two_or_more']['clean_bounce_pct']}% clean "
+            f"({strength['confirmed_and_two_or_more']['events']} events)."
         )
     lines.extend(["", "## Methodology", ""])
     lines.extend(f"- {key}: {value}" for key, value in report["methodology"].items())
