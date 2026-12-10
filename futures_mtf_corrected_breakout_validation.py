@@ -119,7 +119,10 @@ def evaluate_symbol(symbol, rows):
                 continue
             edge = float(zone["high"] if side == "LONG" else zone["low"])
             for j in range(max(m15_start, scan_start + 1), m15_end):
-                if j < next_eligible_index or j + HORIZON >= len(rows):
+                if j < next_eligible_index:
+                    diagnostics["overlap_skipped"] += 1
+                    continue
+                if j + HORIZON >= len(rows):
                     continue
                 atr_value = market_data.atr(rows[:j + 1], 14)
                 if atr_value <= 0:
@@ -150,7 +153,8 @@ def evaluate_symbol(symbol, rows):
                     "outcome": _symmetric_outcome(side, entry, atr_value, future[:HORIZON]),
                     "retest_status": _retest_status(side, zone, future),
                 })
-                next_eligible_index = j + HORIZON + 1
+                # Keep both the outcome and the descriptive retest window independent.
+                next_eligible_index = j + max(HORIZON, RETEST_BARS) + 1
                 break
     return {"symbol": symbol, "status": "ok", "candles_15m": len(rows),
             "bars_1h": len(bars_1h), "bars_4h": len(bars_4h),
@@ -191,7 +195,7 @@ def main():
         coverage.append(status)
         raw_events.extend(events)
     split_ms = start_ms + 60 * 86_400_000
-    purge_ms = HORIZON * 900_000
+    purge_ms = max(HORIZON, RETEST_BARS) * 900_000
     events = []
     purged = 0
     for event in raw_events:
