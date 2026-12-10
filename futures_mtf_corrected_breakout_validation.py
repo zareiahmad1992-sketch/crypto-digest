@@ -2,7 +2,7 @@
 """Corrected, event-time 15m breakout validation; research only.
 
 Zones are frozen from completed 1H/4H context at each completed 4H snapshot.
-Breakouts are detected candle-by-candle in the following 15m interval.
+Breakouts are detected candle-by-candle in the following 15m interval, and\nrequire a fresh cross from the non-broken side before two confirming closes.
 Each event is timestamped at its second confirming close; outcomes begin on
 the next 15m candle and use symmetric +/-0.5 ATR target/stop barriers.
 Events are de-overlapped per symbol by the full four-bar outcome horizon.
@@ -218,11 +218,11 @@ def main():
         "fetch_failures": failures, "coverage": coverage, "metrics_by_period": metrics,
         "metrics_by_symbol_oos": by_symbol, "events": events,
         "methodology": {
-            "confirmation": "two consecutive completed 15m closes beyond the frozen 1H zone edge plus/minus 0.15 ATR; event timestamp is the second close",
+            "confirmation": "fresh cross from the non-broken side followed by two consecutive completed 15m closes beyond the frozen 1H zone edge plus/minus 0.15 ATR; event timestamp is the second close",
             "outcome_start": "the 15m candle immediately after the confirmation candle",
             "barriers": "symmetric +0.5 ATR target and -0.5 ATR stop from confirmation close, ATR measured at confirmation",
             "same_bar": "if target and stop are both touched in one OHLC candle, label AMBIGUOUS",
-            "overlap": "at most one event per symbol until the four-bar outcome horizon ends; events do not overlap",
+            "overlap": "at most one event per symbol until the longer of the four-bar outcome and six-bar retest windows ends; events do not overlap",
             "retest": "descriptive only, detected separately in the next six bars; never delays outcome start",
             "limitations": "OHLC intrabar ordering is unknown; ambiguous and unresolved outcomes excluded from resolved target rate; this is not PnL or live execution testing",
         },
