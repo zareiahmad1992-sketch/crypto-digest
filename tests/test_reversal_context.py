@@ -59,6 +59,15 @@ class ReversalContextTests(unittest.TestCase):
         self.assertEqual(result["status"], "NO_SETUP")
         self.assertEqual(result["setups"], [])
 
+
+    @patch("reversal_context.ichimoku_values", side_effect=[BEARISH_CLOUD, BEARISH_CLOUD])
+    def test_mid_range_stochastic_cross_is_not_a_reversal_trigger(self, _cloud):
+        result = classify_reversal_context(
+            candles_from_closes([10.0] * 18 + [50.0] * 4),
+            candles_from_closes([60.0] * 80), self.snapshot(),
+        )
+        self.assertEqual(result["status"], "NO_SETUP")
+
     def test_invalid_distance_threshold_rejected(self):
         with self.assertRaises(ValueError):
             classify_reversal_context([], [], {}, near_atr=0)
