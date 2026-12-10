@@ -107,29 +107,52 @@ def evaluate_symbol(symbol, rows):
             "bars_4h": len(bars_4h)}, events
 
 
+def _group_metrics(selected):
+    counts = defaultdict(int)
+    by_alignment = defaultdict(lambda: defaultdict(int))
+    for item in selected:
+        counts[item["outcome"]] += 1
+        by_alignment[item["trend_alignment"]][item["outcome"]] += 1
+    resolved = counts["REACTION"] + counts["BREAK"]
+    alignment_metrics = {}
+    for alignment, values in by_alignment.items():
+        alignment_resolved = values["REACTION"] + values["BREAK"]
+        alignment_metrics[alignment] = {
+            "observations": sum(values.values()),
+            "reactions": values["REACTION"], "breaks": values["BREAK"],
+            "reaction_rate_of_resolved_pct":
+                round(100 * values["REACTION"] / alignment_resolved, 2)
+                if alignment_resolved else None,
+        }
+    return {
+        "observations": len(selected),
+        "reactions": counts["REACTION"], "breaks": counts["BREAK"],
+        "ambiguous": counts["AMBIGUOUS"], "unresolved": counts["UNRESOLVED"],
+        "reaction_rate_of_resolved_pct":
+            round(100 * counts["REACTION"] / resolved, 2) if resolved else None,
+        "break_rate_of_resolved_pct":
+            round(100 * counts["BREAK"] / resolved, 2) if resolved else None,
+        "by_trend_alignment": alignment_metrics,
+    }
+
+
 def summarize(events):
     result = {}
+    baseline = {
+        (x["symbol"], x["snapshot_index"], x["side"]): x
+        for x in events if x["group"] == "zone_only"
+    }
     for group in ("zone_only", "stochastic_watch", "stochastic_trigger"):
         selected = [x for x in events if x["group"] == group]
-        counts = defaultdict(int)
-        for item in selected:
-            counts[item["outcome"]] += 1
-        resolved = counts["REACTION"] + counts["BREAK"]
-        alignments = defaultdict(int)
-        for item in selected:
-            alignments[item["trend_alignment"]] += 1
-        result[group] = {
-            "observations": len(selected),
-            "reactions": counts["REACTION"],
-            "breaks": counts["BREAK"],
-            "ambiguous": counts["AMBIGUOUS"],
-            "unresolved": counts["UNRESOLVED"],
-            "reaction_rate_of_resolved_pct":
-                round(100 * counts["REACTION"] / resolved, 2) if resolved else None,
-            "break_rate_of_resolved_pct":
-                round(100 * counts["BREAK"] / resolved, 2) if resolved else None,
-            "trend_alignment_counts": dict(alignments),
-        }
+        result[group] = _group_metrics(selected)
+        if group != "zone_only":
+            matched_baseline = [
+                baseline[(x["symbol"], x["snapshot_index"], x["side"])]
+                for x in selected
+                if (x["symbol"], x["snapshot_index"], x["side"]) in baseline
+            ]
+            result[group]["paired_zone_baseline"] = _group_metrics(matched_baseline)
+            result[group]["paired_observations"] = len(matched_baseline)
     return result
 
 
@@ -184,14 +207,15 @@ def main():
         f"- Snapshot: every {STEP} 1H bars; outcome horizon: {HORIZON} 1H bars",
         f"- Near-zone threshold: {NEAR_ATR} ATR",
         "",
-        "| Group | Observations | Reactions | Breaks | Ambiguous | Unresolved | Reaction / resolved |",
-        "|---|---:|---:|---:|---:|---:|---:|",
+        "| Group | Observations | Reactions | Breaks | Ambiguous | Unresolved | Reaction / resolved | Paired zone-only baseline |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for group, values in metrics.items():
         lines.append(
             f"| {group} | {values['observations']} | {values['reactions']} | "
             f"{values['breaks']} | {values['ambiguous']} | {values['unresolved']} | "
-            f"{values['reaction_rate_of_resolved_pct']}% |"
+            f"{values['reaction_rate_of_resolved_pct']}% | "
+            f"{values.get('paired_zone_baseline', {}).get('reaction_rate_of_resolved_pct', '—')}% |"
         )
     lines += [
         "", "## Interpretation",
