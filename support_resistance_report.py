@@ -270,7 +270,7 @@ def format_report(events):
         support = event["side"] == "support"
         label = "حمایت" if support else "مقاومت"
         emoji = "🟢" if support else "🔴"
-        confirmation = "✅ واکنش ۱۵دقیقه تأیید شد" if event["confirmed_15m"] else "⏳ برخورد ثبت شد؛ واکنش ۱۵دقیقه هنوز تأیید نشده"
+        confirmation = "🟢 کندل ۱۵دقیقه نشانه برگشت از سطح دارد" if event["confirmed_15m"] else "⏳ در کندل ۱۵دقیقه هنوز نشانه برگشت دیده نشد"
         lines.extend([
             f"{emoji} <b>{html.escape(event['symbol'])}</b>",
             f"سطح: <b>{label}</b> | تایم‌فریم: <b>{event['timeframe_label']}</b>",
@@ -281,7 +281,7 @@ def format_report(events):
             confirmation,
             "──────────────",
         ])
-    lines.append("<i>فقط ارزهای رسیده به محدوده سطوح نمایش داده می‌شوند؛ بقیه ۳۰ ارز در پشت‌صحنه رصد می‌شوند. این گزارش به‌تنهایی سیگنال ورود یا سفارش معاملاتی نیست.</i>")
+    lines.append("<i>فقط ارزهای رسیده به محدوده سطوح نمایش داده می‌شوند؛ بقیه ۳۰ ارز در پشت‌صحنه رصد می‌شوند. نشانه برگشت در یک کندل تضمین ادامه حرکت نیست؛ این گزارش سیگنال ورود یا سفارش معاملاتی محسوب نمی‌شود.</i>")
     return "\n".join(lines)
 
 
