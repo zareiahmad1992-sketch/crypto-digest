@@ -734,9 +734,15 @@ def revalidate_pending_approval(pending: dict, positions: dict, btc_trend: str =
         candles_30m = closed_only(get_klines(symbol, "30m", 80), "30m", now)
         candles_1h = closed_only(get_klines(symbol, "1h", 80), "1h", now)
         candles_4h = closed_only(get_klines(symbol, "4h", 80), "4h", now)
+        for snapshot, interval in (
+            (candles, "15m"), (candles_30m, "30m"),
+            (candles_1h, "1h"), (candles_4h, "4h"),
+        ):
+            valid, validation_reason = validate_closed_candles(snapshot, interval, now)
+            if not valid:
+                return None, f"market_data_invalid:{interval}:{validation_reason}"
         btc_trend_4h = btc_trend_4h or get_4h_trend("btc_usdt")
-        symbol_1h = trend_from_closed_1h(candles_1h)
-        symbol_4h = trend_from_closed_1h(candles_4h)
+        symbol_1h, symbol_4h = symbol_trends_from_closed_candles(candles_1h, candles_4h)
         symbol_direction = aligned_direction(symbol_4h, symbol_1h)
         side = "LONG" if symbol_direction == "BULLISH" else "SHORT"
         ob = opposing_order_block(candles_30m, side) if symbol_direction and len(candles_30m) >= 40 else None
@@ -1458,6 +1464,10 @@ def trend_from_closed_4h(kl_closed: list) -> str:
 def get_4h_trend(sym: str) -> str:
     kl = closed_only(get_klines(sym, "4h", 80), "4h")
     return trend_from_closed_4h(kl)
+
+def symbol_trends_from_closed_candles(candles_1h: list, candles_4h: list) -> tuple:
+    """Apply each timeframe's dedicated regime classifier to its own closed candles."""
+    return trend_from_closed_1h(candles_1h), trend_from_closed_4h(candles_4h)
 
 def check_news_guard() -> tuple:
     """Fail closed: calendar outages or malformed data block NEW entries."""
@@ -2344,8 +2354,7 @@ def scan_for_entries(
                     "symbol": sym, "trend_1h": "UNKNOWN", "trend_4h": "UNKNOWN",
                     "status": "داده نامعتبر/قدیمی",
                 }
-            symbol_1h = trend_from_closed_1h(kl1h)
-            symbol_4h = trend_from_closed_1h(kl4h)
+            symbol_1h, symbol_4h = symbol_trends_from_closed_candles(kl1h, kl4h)
             trend_row = {"symbol": sym, "trend_1h": symbol_1h, "trend_4h": symbol_4h, "status": "در حال بررسی"}
             unknown_trend = symbol_1h == "UNKNOWN" or symbol_4h == "UNKNOWN"
             if is_open:
