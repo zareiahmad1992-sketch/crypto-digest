@@ -9,7 +9,6 @@ permissions:
 jobs:
   telegram-connectivity:
     if: false # hard stop: legacy Telegram delivery disabled
-    if: ${{ vars.TELEGRAM_SEND_ENABLED == 'true' }}
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
