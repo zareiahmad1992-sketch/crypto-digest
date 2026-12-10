@@ -72,9 +72,9 @@ def evaluate_symbol(symbol, rows):
     for index in range(80, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
         current_1h = bars_1h[index]
         snapshot_close = int(current_1h["time"]) + 60 * 60_000
-        # Align snapshots to completed 4H closes so the first 4H outcome bar
-        # starts strictly after the observation time (no partial-bar leakage).
-        if snapshot_close % (4 * 60 * 60_000) != 0:
+        # Resampling is anchored to the first fetched 15m candle, which may
+        # not start on a UTC 4H boundary. Align to actual completed 4H bars.
+        if snapshot_close not in close_4h:
             continue
         h1_end = index + 1
         h4_end = bisect_right(close_4h, snapshot_close)
