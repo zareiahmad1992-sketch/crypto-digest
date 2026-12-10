@@ -31,15 +31,10 @@ def classify_level_breakout(candles, level, atr, direction="UP",
     closes = [float(c["close"]) for c in candles]
     buffer = float(atr) * buffer_atr
     beyond = (lambda x: x > high + buffer) if direction == "UP" else (lambda x: x < low - buffer)
-    run = 0
     confirmation_index = None
-    for i in range(len(closes) - 1, -1, -1):
-        if beyond(closes[i]):
-            run += 1
-            if run == confirmations:
-                confirmation_index = i
-                break
-        else:
+    for start in range(len(closes) - confirmations, -1, -1):
+        if all(beyond(value) for value in closes[start:start + confirmations]):
+            confirmation_index = start
             break
     if confirmation_index is None:
         return {"status": "WAIT", "direction": direction, "confirmation_index": None}
