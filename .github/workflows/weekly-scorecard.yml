@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   weekly:
+    if: false # hard stop: legacy Telegram delivery disabled
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
