@@ -1,0 +1,59 @@
+name: Futures Support Resistance Historical Backtest
+
+on:
+  push:
+    paths:
+      - "support_resistance_backtest.py"
+      - "tests/test_support_resistance_backtest.py"
+      - ".github/workflows/support-resistance-backtest.yml"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Historical lookback in days"
+        required: false
+        default: "30"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: support-resistance-backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install requests
+      - name: Validate and test backtest engine
+        run: |
+          python -m py_compile support_resistance_backtest.py
+          python -m unittest tests.test_support_resistance_backtest
+      - name: Run 30-symbol historical walk-forward backtest
+        env:
+          BACKTEST_DAYS: ${{ github.event.inputs.days || '30' }}
+        run: python support_resistance_backtest.py
+      - name: Publish summary
+        if: always()
+        run: |
+          if [ -f support_resistance_backtest.md ]; then
+            cat support_resistance_backtest.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Backtest did not produce a report. Inspect the job logs for data/API errors." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload backtest report and event-level data
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: support-resistance-backtest
+          path: |
+            support_resistance_backtest.md
+            support_resistance_backtest.json
+          if-no-files-found: warn
+          retention-days: 14
