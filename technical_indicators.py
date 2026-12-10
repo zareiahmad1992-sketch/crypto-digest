@@ -81,6 +81,63 @@ def ichimoku(highs: Sequence[float], lows: Sequence[float], closes: Sequence[flo
             "close_vs_cloud": "above" if closes[-1] > max(a, b) else "below" if closes[-1] < min(a, b) else "inside"}
 
 
+
+def stochastic_oscillator(highs: Sequence[float], lows: Sequence[float],
+                          closes: Sequence[float], k_period: int = 14,
+                          d_period: int = 3, smooth_k: int = 3,
+                          oversold: float = 20.0, overbought: float = 80.0):
+    """Return slow Stochastic (14,3,3) values and closed-bar reversal events.
+
+    Inputs must be chronological closed-candle OHLC sequences. The returned
+    cross/exit flags compare the last two fully calculated oscillator points;
+    no intrabar or future values are used.
+    """
+    if min(k_period, d_period, smooth_k) < 1:
+        raise ValueError("stochastic periods must be positive integers")
+    if not (0.0 <= oversold < overbought <= 100.0):
+        raise ValueError("thresholds must satisfy 0 <= oversold < overbought <= 100")
+    if not (len(highs) == len(lows) == len(closes)):
+        raise ValueError("highs, lows and closes must have equal lengths")
+    if len(closes) < k_period + smooth_k + d_period - 1:
+        return None
+
+    raw_k = []
+    for end in range(k_period - 1, len(closes)):
+        start = end - k_period + 1
+        window_high = max(float(x) for x in highs[start:end + 1])
+        window_low = min(float(x) for x in lows[start:end + 1])
+        close = float(closes[end])
+        if window_high < window_low or not window_low <= close <= window_high:
+            raise ValueError("invalid OHLC values for stochastic calculation")
+        span = window_high - window_low
+        raw_k.append(50.0 if span == 0 else 100.0 * (close - window_low) / span)
+
+    smooth_values = [
+        sum(raw_k[i - smooth_k + 1:i + 1]) / smooth_k
+        for i in range(smooth_k - 1, len(raw_k))
+    ]
+    d_values = [
+        sum(smooth_values[i - d_period + 1:i + 1]) / d_period
+        for i in range(d_period - 1, len(smooth_values))
+    ]
+    if len(d_values) < 2:
+        return None
+
+    k_now, k_prev = smooth_values[-1], smooth_values[-2]
+    d_now, d_prev = d_values[-1], d_values[-2]
+    return {
+        "k": k_now, "d": d_now, "previous_k": k_prev, "previous_d": d_prev,
+        "oversold": k_now <= oversold, "overbought": k_now >= overbought,
+        "bullish_cross": k_prev <= d_prev and k_now > d_now,
+        "bearish_cross": k_prev >= d_prev and k_now < d_now,
+        "exiting_oversold": k_prev <= oversold and k_now > oversold,
+        "exiting_overbought": k_prev >= overbought and k_now < overbought,
+        "parameters": {"k_period": k_period, "d_period": d_period,
+                       "smooth_k": smooth_k, "oversold": oversold,
+                       "overbought": overbought},
+    }
+
+
 def fibonacci_levels(swing_low: float, swing_high: float, direction: str = "up"):
     low, high = sorted((float(swing_low), float(swing_high)))
     span = high - low
