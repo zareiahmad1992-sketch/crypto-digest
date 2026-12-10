@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""30m support/resistance touch radar for the curated 30 XT USDT perpetuals."""
+"""Multi-timeframe support/resistance touch radar for 30 curated XT USDT perpetuals."""
 import html
 import json
 import math
@@ -14,7 +14,16 @@ BOT_TOKEN = os.getenv("BOT_TOKEN", "").strip()
 CHANNEL_ID = os.getenv("CHANNEL_ID", "").strip()
 SEND_ENABLED = os.getenv("TELEGRAM_SEND_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
 STATE_PATH = "data/support_resistance_state.json"
-INTERVAL_MS = 30 * 60 * 1000
+
+# 4H = major structure, 1H = intermediate structure,
+# 30m = operational levels, 15m = touch/rejection confirmation.
+TIMEFRAMES = {
+    "4h": {"ms": 4 * 60 * 60 * 1000, "limit": 120, "min": 60, "label": "۴ساعته"},
+    "1h": {"ms": 60 * 60 * 1000, "limit": 160, "min": 60, "label": "۱ساعته"},
+    "30m": {"ms": 30 * 60 * 1000, "limit": 160, "min": 60, "label": "۳۰دقیقه"},
+    "15m": {"ms": 15 * 60 * 1000, "limit": 160, "min": 60, "label": "۱۵دقیقه"},
+}
+LEVEL_TIMEFRAMES = ("4h", "1h", "30m")
 SYMBOLS = [
     "btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt",
     "ada_usdt", "doge_usdt", "trx_usdt", "ton_usdt", "link_usdt",
@@ -24,13 +33,13 @@ SYMBOLS = [
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
 ]
 SESSION = requests.Session()
-SESSION.headers.update({"User-Agent": "crypto-digest-support-resistance/1.0"})
+SESSION.headers.update({"User-Agent": "crypto-digest-mtf-support-resistance/2.0"})
 
 
 def fetch_json(path, params):
     for attempt in range(3):
         try:
-            time.sleep(0.12)  # keep public XT requests below a conservative steady rate
+            time.sleep(0.12)
             response = SESSION.get(API + path, params=params, timeout=10)
             if response.status_code == 429:
                 time.sleep(min(8, 1 + attempt * 2))
@@ -39,6 +48,8 @@ def fetch_json(path, params):
             payload = response.json()
             if isinstance(payload, dict) and payload.get("returnCode") == 0:
                 return payload.get("result")
+            print(f"[DATA-ERROR] exchange_return_code={payload.get('returnCode') if isinstance(payload, dict) else 'invalid'}")
+            return None
         except (requests.RequestException, ValueError) as exc:
             print(f"[DATA-ERROR] {path.rsplit('/', 1)[-1]} {type(exc).__name__}")
             if attempt < 2:
@@ -46,10 +57,13 @@ def fetch_json(path, params):
     return None
 
 
-def get_closed_30m(symbol, now_ms=None):
+def get_closed_candles(symbol, timeframe, now_ms=None):
+    config = TIMEFRAMES[timeframe]
     now_ms = now_ms or int(time.time() * 1000)
-    rows = fetch_json("/future/market/v1/public/q/kline",
-                      {"symbol": symbol, "interval": "30m", "limit": 160})
+    rows = fetch_json(
+        "/future/market/v1/public/q/kline",
+        {"symbol": symbol, "interval": timeframe, "limit": config["limit"]},
+    )
     if not isinstance(rows, list):
         return []
     candles = []
@@ -70,13 +84,13 @@ def get_closed_30m(symbol, now_ms=None):
             continue
     candles.sort(key=lambda item: item["time"])
     unique = {item["time"]: item for item in candles}
-    closed = [unique[key] for key in sorted(unique) if key + INTERVAL_MS <= now_ms]
-    if len(closed) < 40:
+    interval_ms = config["ms"]
+    closed = [unique[key] for key in sorted(unique) if key + interval_ms <= now_ms]
+    if len(closed) < config["min"]:
         return []
-    latest_close = closed[-1]["time"] + INTERVAL_MS
-    if now_ms - latest_close > 2 * INTERVAL_MS:
+    if now_ms - (closed[-1]["time"] + interval_ms) > 2 * interval_ms:
         return []
-    if len(closed) > 1 and closed[-1]["time"] - closed[-2]["time"] > 1.5 * INTERVAL_MS:
+    if len(closed) > 1 and closed[-1]["time"] - closed[-2]["time"] > 1.5 * interval_ms:
         return []
     return closed
 
@@ -117,8 +131,7 @@ def confirmed_levels(candles, left=3, right=3):
     start = max(left, len(candles) - 120)
     for index in range(start, len(candles) - right):
         window = candles[index-left:index+right+1]
-        high = candles[index]["high"]
-        low = candles[index]["low"]
+        high, low = candles[index]["high"], candles[index]["low"]
         window_highs = [item["high"] for item in window]
         window_lows = [item["low"] for item in window]
         if high == max(window_highs) and window_highs.count(high) == 1:
@@ -144,17 +157,24 @@ def nearest_levels(candles, price):
         return None
     highs, lows = confirmed_levels(candles)
     merge_tolerance = max(volatility * 0.25, price * 0.001)
-    supports = [level for level in cluster_levels(lows, merge_tolerance) if level < price]
-    resistances = [level for level in cluster_levels(highs, merge_tolerance) if level > price]
-    support = max(supports) if supports else None
-    resistance = min(resistances) if resistances else None
-    touch_tolerance = max(volatility * 0.18, price * 0.0012)
+    supports = [x for x in cluster_levels(lows, merge_tolerance) if x < price]
+    resistances = [x for x in cluster_levels(highs, merge_tolerance) if x > price]
     return {
-        "support": support,
-        "resistance": resistance,
+        "support": max(supports) if supports else None,
+        "resistance": min(resistances) if resistances else None,
         "atr": volatility,
-        "tolerance": touch_tolerance,
+        "tolerance": max(volatility * 0.18, price * 0.0012),
     }
+
+
+def rejection_confirmation(candles, side, level, tolerance):
+    """Check the latest completed 15m candle for a wick-through and close-back rejection."""
+    if not candles:
+        return False
+    candle = candles[-1]
+    if side == "support":
+        return candle["low"] <= level + tolerance and candle["close"] > level
+    return candle["high"] >= level - tolerance and candle["close"] < level
 
 
 def load_state():
@@ -174,44 +194,57 @@ def save_state(state):
     os.replace(temp, STATE_PATH)
 
 
-def level_key(symbol, side, level):
-    return f"{symbol}:{side}:{level:.10g}"
+def level_key(symbol, timeframe, side, level):
+    return f"{symbol}:{timeframe}:{side}:{level:.10g}"
 
 
-def scan_symbol(symbol, state, now_ms=None):
-    candles = get_closed_30m(symbol, now_ms)
-    if not candles:
-        print(f"[SKIP] {symbol}: no fresh closed 30m candles")
-        return []
+def scan_symbol(symbol, state):
+    candles_by_tf = {}
+    levels_by_tf = {}
+    for timeframe in TIMEFRAMES:
+        candles = get_closed_candles(symbol, timeframe)
+        candles_by_tf[timeframe] = candles
+        if timeframe in LEVEL_TIMEFRAMES and candles:
+            price_for_levels = candles[-1]["close"]
+            levels_by_tf[timeframe] = nearest_levels(candles, price_for_levels)
+        else:
+            levels_by_tf[timeframe] = None
+
     price = get_live_price(symbol)
     if price <= 0:
         print(f"[SKIP] {symbol}: live price unavailable")
         return []
-    levels = nearest_levels(candles, price)
-    if not levels:
-        return []
-    tolerance = levels["tolerance"]
+    confirm_candles = candles_by_tf.get("15m", [])
     events = []
-    for side in ("support", "resistance"):
-        level = levels[side]
-        if level is None:
+    for timeframe in LEVEL_TIMEFRAMES:
+        levels = levels_by_tf.get(timeframe)
+        if not levels:
+            print(f"[SKIP] {symbol} {timeframe}: stale or insufficient candles")
             continue
-        key = level_key(symbol, side, level)
-        record = state.setdefault(key, {"notified": False, "last_seen": 0})
-        distance = abs(price - level)
-        if distance > tolerance * 2:
-            record["notified"] = False
-        record["last_seen"] = int(time.time())
-        if distance <= tolerance and not record.get("notified", False):
-            events.append({
-                "symbol": symbol.upper().replace("_", "/"),
-                "side": side,
-                "level": level,
-                "price": price,
-                "distance_pct": distance / level * 100,
-                "timeframe": "30m",
-                "state_key": key,
-            })
+        tolerance = levels["tolerance"]
+        for side in ("support", "resistance"):
+            level = levels[side]
+            if level is None:
+                continue
+            key = level_key(symbol, timeframe, side, level)
+            record = state.setdefault(key, {"notified": False, "last_seen": 0})
+            distance = abs(price - level)
+            if distance > tolerance * 2:
+                record["notified"] = False
+            record["last_seen"] = int(time.time())
+            if distance <= tolerance and not record.get("notified", False):
+                confirmed = rejection_confirmation(confirm_candles, side, level, tolerance)
+                events.append({
+                    "symbol": symbol.upper().replace("_", "/"),
+                    "timeframe": timeframe,
+                    "timeframe_label": TIMEFRAMES[timeframe]["label"],
+                    "side": side,
+                    "level": level,
+                    "price": price,
+                    "distance_pct": distance / level * 100,
+                    "confirmed_15m": confirmed,
+                    "state_key": key,
+                })
     return events
 
 
@@ -220,7 +253,9 @@ def format_report(events):
         timezone(timedelta(hours=4))
     ).strftime("%Y-%m-%d %H:%M")
     lines = [
-        "📍 <b>گزارش برخورد به حمایت و مقاومت | ۳۰ دقیقه</b>",
+        "📍 <b>گزارش برخورد حمایت و مقاومت فیوچرز</b>",
+        "⏱ تایم‌فریم سطوح: ۴ساعته | ۱ساعته | ۳۰دقیقه",
+        "🔎 تأیید واکنش: کندل بسته‌شده ۱۵دقیقه",
         f"🕒 زمان: {local_time} (UTC+4)",
         "━━━━━━━━━━━━━━━━━━",
     ]
@@ -228,15 +263,17 @@ def format_report(events):
         support = event["side"] == "support"
         label = "حمایت" if support else "مقاومت"
         emoji = "🟢" if support else "🔴"
+        confirmation = "✅ واکنش ۱۵دقیقه تأیید شد" if event["confirmed_15m"] else "⏳ برخورد ثبت شد؛ واکنش ۱۵دقیقه هنوز تأیید نشده"
         lines.extend([
             f"{emoji} <b>{html.escape(event['symbol'])}</b>",
-            f"نوع برخورد: <b>{label}</b>",
-            f"سطح: <code>{event['level']:.10g}</code>",
+            f"سطح: <b>{label}</b> | تایم‌فریم: <b>{event['timeframe_label']}</b>",
+            f"قیمت سطح: <code>{event['level']:.10g}</code>",
             f"قیمت فعلی: <code>{event['price']:.10g}</code>",
             f"فاصله از سطح: <code>{event['distance_pct']:.3f}%</code>",
+            confirmation,
             "──────────────",
         ])
-    lines.append("<i>فقط نمادهای رسیده به محدوده سطح نمایش داده شده‌اند؛ سایر نمادها در پشت‌صحنه بررسی می‌شوند. این گزارش سیگنال ورود یا سفارش معاملاتی نیست.</i>")
+    lines.append("<i>فقط ارزهای رسیده به محدوده سطوح نمایش داده می‌شوند؛ بقیه ۳۰ ارز در پشت‌صحنه رصد می‌شوند. این گزارش به‌تنهایی سیگنال ورود یا سفارش معاملاتی نیست.</i>")
     return "\n".join(lines)
 
 
@@ -280,7 +317,7 @@ def main():
             events.extend(scan_symbol(symbol, state))
         except Exception as exc:
             print(f"[SCAN-ERROR] {symbol}: {type(exc).__name__}")
-    print(f"[SCAN] symbols={len(SYMBOLS)} touched={len(events)}")
+    print(f"[SCAN] symbols={len(SYMBOLS)} timeframes=4h,1h,30m,15m touched_levels={len(events)}")
     if events:
         for offset in range(0, len(events), 8):
             batch = events[offset:offset + 8]
