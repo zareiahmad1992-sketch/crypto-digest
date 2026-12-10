@@ -237,7 +237,7 @@ def backtest_symbol(symbol, rows):
                 events.append(event)
     return events, {"symbol": symbol, "status": "ok", "candles_15m": len(rows),
                     "bars_30m": len(htf["30m"]), "bars_1h": len(htf["1h"]),
-                    "bars_4h": len(htf["4h"])}
+                    "bars_4h": len(htf["4h"])})
 
 
 def summarize(events):
