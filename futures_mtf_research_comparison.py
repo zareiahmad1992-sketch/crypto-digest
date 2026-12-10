@@ -101,8 +101,7 @@ def evaluate_symbol(symbol, rows):
                     _breakout_outcome(
                         breakout["side"], breakout["zone"], future_15m,
                         float(history_15m[-1]["close"]),
-                        float(breakout.get("buffer", 0)) / 0.15
-                        if breakout.get("buffer") else 0.0,
+                        float(breakout.get("atr", 0)),
                     )
                     if status in ("CONFIRMED_RETESTED", "CONFIRMED_UNRETESTED")
                     and breakout.get("buffer") else "NOT_APPLICABLE"
