@@ -68,14 +68,41 @@ def evaluate_symbol(symbol, rows):
     close_1h = [int(row["time"]) + 60 * 60_000 for row in bars_1h]
     close_4h = [int(row["time"]) + 4 * 60 * 60_000 for row in bars_4h]
     events = []
+    close_4h_set = set(close_4h)
+    # The first fetched 15m candle is not necessarily UTC-aligned. Find the
+    # first 1H close that is also a completed 4H close; never assume a fixed
+    # index such as 80 or 83 will land on that boundary.
+    first_snapshot_index = next(
+        (i for i in range(80, len(close_1h)) if close_1h[i] in close_4h_set),
+        None,
+    )
+    diagnostics = {
+        "first_snapshot_index": first_snapshot_index,
+        "loop_iterations": 0,
+        "aligned_snapshots": 0,
+        "skipped_future_window": 0,
+        "evaluate_calls": 0,
+        "context_ok": 0,
+        "context_not_ok": 0,
+        "exceptions": {},
+        "breakout_candidates": 0,
+        "flag_candidates": 0,
+        "events_created": 0,
+    }
+    if first_snapshot_index is None:
+        return {"symbol": symbol, "status": "no_aligned_snapshot",
+                "candles_15m": len(rows), "bars_1h": len(bars_1h),
+                "bars_4h": len(bars_4h), "diagnostics": diagnostics}, []
 
-    for index in range(83, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
+    for index in range(first_snapshot_index, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
+        diagnostics["loop_iterations"] += 1
         current_1h = bars_1h[index]
         snapshot_close = int(current_1h["time"]) + 60 * 60_000
         # Resampling is anchored to the first fetched 15m candle, which may
         # not start on a UTC 4H boundary. Align to actual completed 4H bars.
-        if snapshot_close not in close_4h:
+        if snapshot_close not in close_4h_set:
             continue
+        diagnostics["aligned_snapshots"] += 1
         h1_end = index + 1
         h4_end = bisect_right(close_4h, snapshot_close)
         m15_end = bisect_right(close_15m, snapshot_close)
@@ -85,15 +112,23 @@ def evaluate_symbol(symbol, rows):
         future_15m = rows[m15_end:m15_end + BREAKOUT_HORIZON_15M]
         future_4h = bars_4h[h4_end:h4_end + FLAG_HORIZON_4H]
         if len(future_15m) < BREAKOUT_HORIZON_15M or len(future_4h) < FLAG_HORIZON_4H:
+            diagnostics["skipped_future_window"] += 1
             continue
+        diagnostics["evaluate_calls"] += 1
         try:
             context = evaluate_futures_mtf_research(
                 history_4h, history_1h, history_15m[-160:]
             )
-        except (ValueError, KeyError, IndexError, TypeError):
+        except (ValueError, KeyError, IndexError, TypeError) as exc:
+            key = type(exc).__name__ + ": " + str(exc)[:160]
+            diagnostics["exceptions"][key] = diagnostics["exceptions"].get(key, 0) + 1
             continue
         if context.get("status") != "OK":
+            diagnostics["context_not_ok"] += 1
             continue
+        diagnostics["context_ok"] += 1
+        diagnostics["breakout_candidates"] += len(context.get("breakout_retest_15m", []))
+        diagnostics["flag_candidates"] += len(context.get("flag_candidates_4h", []))
 
         for breakout in context.get("breakout_retest_15m", []):
             status = breakout.get("status", "UNKNOWN")
@@ -128,9 +163,10 @@ def evaluate_symbol(symbol, rows):
                 "measured_move_target": candidate.get("measured_move_target"),
                 "pole_height": candidate.get("pole_height"),
             })
+    diagnostics["events_created"] = len(events)
     return {"symbol": symbol, "status": "ok",
             "candles_15m": len(rows), "bars_1h": len(bars_1h),
-            "bars_4h": len(bars_4h)}, events
+            "bars_4h": len(bars_4h), "diagnostics": diagnostics}, events
 
 
 def summarize(events):
@@ -232,6 +268,20 @@ def main():
         "symbols_fetched": len(fetched),
         "symbols_with_sufficient_history": sum(row["status"] == "ok" for row in coverage),
         "fetch_failures": failures, "coverage": coverage, "metrics": metrics,
+        "diagnostics": {
+            key: sum(row.get("diagnostics", {}).get(key, 0) for row in coverage)
+            for key in ("loop_iterations", "aligned_snapshots", "skipped_future_window",
+                        "evaluate_calls", "context_ok", "context_not_ok",
+                        "breakout_candidates", "flag_candidates", "events_created")
+        },
+        "exception_counts": {
+            error: sum(row.get("diagnostics", {}).get("exceptions", {}).get(error, 0)
+                       for row in coverage)
+            for error in sorted({
+                error for row in coverage
+                for error in row.get("diagnostics", {}).get("exceptions", {})
+            })
+        },
         "metrics_by_period": metrics_by_period,
         "metrics_by_symbol_period": metrics_by_symbol_period,
         "methodology": {
@@ -252,6 +302,11 @@ def main():
         "- Split: first 60 days development; final 30 days out-of-sample",
         f"- Boundary events purged to prevent horizon leakage: {purged_boundary_events}",
         f"- Sufficient history: {report['symbols_with_sufficient_history']}",
+        f"- Aligned snapshots: {report['diagnostics']['aligned_snapshots']}",
+        f"- Research context OK: {report['diagnostics']['context_ok']}",
+        f"- Breakout candidates: {report['diagnostics']['breakout_candidates']}",
+        f"- Flag candidates: {report['diagnostics']['flag_candidates']}",
+        f"- Events created: {report['diagnostics']['events_created']}",
         f"- Snapshot step: {STEP_1H} completed 1H bars",
         f"- 15m breakout outcome horizon: {BREAKOUT_HORIZON_15M} bars",
         f"- 4h flag outcome horizon: {FLAG_HORIZON_4H} bars",
@@ -302,6 +357,8 @@ def main():
         "symbols_fetched": len(fetched),
         "sufficient": report["symbols_with_sufficient_history"],
         "purged_boundary_events": purged_boundary_events,
+        "diagnostics": report["diagnostics"],
+        "exception_counts": report["exception_counts"],
     }, indent=2))
 
 
