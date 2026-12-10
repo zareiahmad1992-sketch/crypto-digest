@@ -38,12 +38,12 @@ def evaluate_flag_pattern(candles, pole_start, pole_end, flag_start,
     pole_height = pole_last - pole_first if direction == "BULLISH" else pole_first - pole_last
     if pole_height <= 0:
         return {"status": "REJECTED", "reason": "pole direction does not match pattern"}
-    flag = candles[flag_start:]
+    flag = candles[flag_start:-1]
+    breakout_candle = candles[-1]
     if len(flag) < 4:
         return {"status": "INSUFFICIENT_FLAG_BARS", "pole_height": pole_height}
     highs = [float(c["high"]) for c in flag]
     lows = [float(c["low"]) for c in flag]
-    closes = [float(c["close"]) for c in flag]
     high_slope, low_slope = _slope(highs), _slope(lows)
     retracement = ((max(pole_last - min(lows), 0.0) if direction == "BULLISH"
                     else max(max(highs) - pole_last, 0.0)) / pole_height)
@@ -52,10 +52,14 @@ def evaluate_flag_pattern(candles, pole_start, pole_end, flag_start,
         return {"status": "REJECTED", "reason": "consolidation geometry or retracement failed",
                 "pole_height": pole_height, "retracement_ratio": retracement,
                 "upper_slope": high_slope, "lower_slope": low_slope}
-    last_upper = highs[-1]
-    last_lower = lows[-1]
+    def projected(values, slope):
+        mean = sum(values) / len(values)
+        intercept = mean - slope * ((len(values) - 1) / 2.0)
+        return intercept + slope * len(values)
+    last_upper = projected(highs, high_slope)
+    last_lower = projected(lows, low_slope)
     buffer = (float(atr) * breakout_buffer_atr) if atr is not None else 0.0
-    close = closes[-1]
+    close = float(breakout_candle["close"])
     if direction == "BULLISH":
         breakout = close > last_upper + buffer
         invalidated = close < last_lower - buffer
