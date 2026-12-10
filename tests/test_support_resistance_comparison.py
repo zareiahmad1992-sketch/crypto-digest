@@ -16,7 +16,7 @@ class ComparisonTests(unittest.TestCase):
     def test_support_break_requires_two_closes(self):
         level = {"role": "SUPPORT", "center": 100, "low": 99, "high": 101}
         future = [
-            {"open": 98, "high": 98.5, "low": 97, "close": 98, "volume": 10},
+            {"open": 98, "high": 100.5, "low": 97, "close": 98, "volume": 10},
             {"open": 98, "high": 98.5, "low": 97, "close": 98, "volume": 10},
         ]
         self.assertEqual(_outcome(level, future, 1), "BREAK")
