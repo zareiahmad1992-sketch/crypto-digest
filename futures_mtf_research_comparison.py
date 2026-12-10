@@ -69,7 +69,7 @@ def evaluate_symbol(symbol, rows):
     close_4h = [int(row["time"]) + 4 * 60 * 60_000 for row in bars_4h]
     events = []
 
-    for index in range(80, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
+    for index in range(83, len(bars_1h) - 4 * FLAG_HORIZON_4H, STEP_1H):
         current_1h = bars_1h[index]
         snapshot_close = int(current_1h["time"]) + 60 * 60_000
         # Resampling is anchored to the first fetched 15m candle, which may
