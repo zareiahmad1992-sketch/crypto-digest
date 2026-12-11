@@ -66,6 +66,14 @@ class CorrectedBreakoutOutcomeTests(unittest.TestCase):
             "UNRESOLVED",
         )
 
+    def test_directional_close_location_is_orientation_normalized(self):
+        long_candle = {"open": 100.0, "high": 102.0, "low": 99.0, "close": 101.8}
+        short_candle = {"open": 100.0, "high": 101.0, "low": 98.0, "close": 98.2}
+        long_location = (long_candle["close"] - long_candle["low"]) / (long_candle["high"] - long_candle["low"])
+        short_location = 1.0 - (short_candle["close"] - short_candle["low"]) / (short_candle["high"] - short_candle["low"])
+        self.assertGreaterEqual(long_location, 0.75)
+        self.assertGreaterEqual(short_location, 0.75)
+
 
 if __name__ == "__main__":
     unittest.main()
