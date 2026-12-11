@@ -72,35 +72,42 @@ def fetch_funding_history(symbol, start_ms, end_ms):
     return ordered, bool(complete and (coverage_start is None or coverage_start <= start_ms))
 
 
-def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
-    """Enter at next 15m open; barriers are symmetric around actual slipped fill."""
+def _simulate_trade(event, rows, funding, fee_bps, slippage_bps,
+                    target_atr=0.5, stop_atr=0.5, horizon_bars=4):
+    """Next-open execution with contiguous bars and independently configurable exits."""
     confirmation = int(event["confirmation_time"])
     index_by_close = {int(row["time"]) + 900_000: i for i, row in enumerate(rows)}
     idx = index_by_close.get(confirmation)
-    if idx is None or idx + 1 + 4 > len(rows):
+    if idx is None or idx + 1 + horizon_bars > len(rows):
         return None
     entry_bar = rows[idx + 1]
+    entry_time = int(entry_bar["time"])
+    if entry_time != confirmation:
+        return None
+    window = rows[idx + 1:idx + 1 + horizon_bars]
+    if any(int(window[i]["time"]) - int(window[i - 1]["time"]) != 900_000
+           for i in range(1, len(window))):
+        return None
+
     side = event["side"]
     slip = slippage_bps / 10_000.0
     fee = fee_bps / 10_000.0
     raw_entry = float(entry_bar["open"])
     entry = raw_entry * (1 + slip if side == "LONG" else 1 - slip)
     atr = float(event["atr_at_confirmation"])
-    distance = 0.5 * atr
-    target = entry + distance if side == "LONG" else entry - distance
-    stop = entry - distance if side == "LONG" else entry + distance
-    exit_price, outcome, exit_time = None, "TIME_EXIT", None
-    exit_bar = None
-    for bar in rows[idx + 1:idx + 1 + 4]:
+    target_distance = target_atr * atr
+    stop_distance = stop_atr * atr
+    target = entry + target_distance if side == "LONG" else entry - target_distance
+    stop = entry - stop_distance if side == "LONG" else entry + stop_distance
+    exit_price, outcome, exit_bar = None, "TIME_EXIT", None
+    for bar in window:
         high, low = float(bar["high"]), float(bar["low"])
         if side == "LONG":
             target_hit, stop_hit = high >= target, low <= stop
         else:
             target_hit, stop_hit = low <= target, high >= stop
         if target_hit and stop_hit:
-            outcome = "AMBIGUOUS"
-            exit_price = stop
-            exit_bar = bar
+            outcome, exit_price, exit_bar = "AMBIGUOUS", stop, bar
             break
         if target_hit or stop_hit:
             outcome = "TARGET" if target_hit else "STOP"
@@ -108,36 +115,48 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
             exit_bar = bar
             break
     if exit_price is None:
-        exit_bar = rows[idx + 4]
+        exit_bar = window[-1]
         exit_price = float(exit_bar["close"])
+
     exit_time = int(exit_bar["time"]) + 900_000
-    raw_exit = exit_price
-    exit_fill = raw_exit * (1 - slip if side == "LONG" else 1 + slip)
+    exit_fill = exit_price * (1 - slip if side == "LONG" else 1 + slip)
     direction = 1.0 if side == "LONG" else -1.0
     gross = direction * (exit_fill - entry)
     fees = (abs(entry) + abs(exit_fill)) * fee
+
+    # XT funding settles every 8h at 00:00, 08:00 and 16:00 UTC.
+    # Exclude settlement exactly at entry/exit timestamps: OHLC cannot establish
+    # whether the position existed on the correct side of that instant.
+    funding_by_time = {int(item["time"]): float(item["rate"]) for item in funding}
+    close_by_time = {int(row["time"]) + 900_000: float(row["close"]) for row in rows}
     funding_cost, funding_events = 0.0, 0
     funding_complete = True
-    for item in funding:
-        if confirmation <= item["time"] <= exit_time:
-            # Funding is charged on estimated position notional at the settlement mark.
-            mark_index = min(range(len(rows)), key=lambda k: abs(int(rows[k]["time"]) + 900_000 - item["time"]))
-            mark = float(rows[mark_index]["close"])
-            funding_cost += mark * float(item["rate"]) * direction
+    interval_ms = 8 * 60 * 60 * 1000
+    settlement = (entry_time // interval_ms + 1) * interval_ms
+    while settlement < exit_time:
+        rate = funding_by_time.get(settlement)
+        mark = close_by_time.get(settlement)
+        if rate is None or mark is None:
+            funding_complete = False
+        else:
+            funding_cost += mark * rate * direction
             funding_events += 1
+        settlement += interval_ms
+
     net = gross - fees - funding_cost
-    risk = distance
+    risk = stop_distance
     return {
         "symbol": event["symbol"], "side": side, "outcome": outcome,
-        "entry_time": int(entry_bar["time"]), "exit_time": exit_time,
+        "entry_time": entry_time, "exit_time": exit_time,
         "entry_fill": entry, "exit_fill": exit_fill,
         "gross_pnl_per_unit": gross, "fees_per_unit": fees,
         "funding_cost_per_unit": funding_cost, "net_pnl_per_unit": net,
         "gross_r": gross / risk if risk else None, "net_r": net / risk if risk else None,
+        "risk_per_unit": risk, "target_atr": target_atr, "stop_atr": stop_atr,
+        "horizon_bars": horizon_bars,
         "funding_events": funding_events, "funding_complete": funding_complete,
         "fee_bps_per_side": fee_bps, "slippage_bps_per_side": slippage_bps,
     }
-
 
 def _aggregate(trades):
     if not trades:
