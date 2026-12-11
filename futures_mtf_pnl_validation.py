@@ -83,11 +83,16 @@ def fetch_funding_history(symbol, start_ms, end_ms):
     return ordered, complete, diagnostics
 
 def _simulate_trade(event, rows, funding, fee_bps, slippage_bps,
-                    target_atr=0.5, stop_atr=0.5, horizon_bars=4):
+                    target_atr=0.5, stop_atr=0.5, horizon_bars=4, cache=None):
     """Next-open execution with contiguous bars and independently configurable exits."""
     confirmation = int(event["confirmation_time"])
-    index_by_close = {int(row["time"]) + 900_000: i for i, row in enumerate(rows)}
-    idx = index_by_close.get(confirmation)
+    if cache is None:
+        cache = {
+            "index_by_close": {int(row["time"]) + 900_000: i for i, row in enumerate(rows)},
+            "funding_by_time": {int(item["time"]): float(item["rate"]) for item in funding},
+            "close_by_time": {int(row["time"]) + 900_000: float(row["close"]) for row in rows},
+        }
+    idx = cache["index_by_close"].get(confirmation)
     if idx is None or idx + 1 + horizon_bars > len(rows):
         return None
     entry_bar = rows[idx + 1]
@@ -137,8 +142,8 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps,
     # XT funding settles every 8h at 00:00, 08:00 and 16:00 UTC.
     # Exclude settlement exactly at entry/exit timestamps: OHLC cannot establish
     # whether the position existed on the correct side of that instant.
-    funding_by_time = {int(item["time"]): float(item["rate"]) for item in funding}
-    close_by_time = {int(row["time"]) + 900_000: float(row["close"]) for row in rows}
+    funding_by_time = cache["funding_by_time"]
+    close_by_time = cache["close_by_time"]
     funding_cost, funding_events = 0.0, 0
     funding_complete = True
     interval_ms = 8 * 60 * 60 * 1000
@@ -202,7 +207,7 @@ def main():
     end_ms = int(generated.timestamp() * 1000)
     start_ms = end_ms - LOOKBACK_DAYS * 86_400_000
     boundary_ms = start_ms + 60 * 86_400_000
-    rows_by_symbol, funding_by_symbol, funding_diag, data_errors = {}, {}, {}, []
+    rows_by_symbol, funding_by_symbol, funding_diag, execution_cache, data_errors = {}, {}, {}, {}, []
 
     def load_symbol(symbol):
         candles = market_data.fetch_15m(symbol, start_ms, end_ms)
@@ -218,6 +223,11 @@ def main():
                 rows_by_symbol[symbol] = candles
                 funding_by_symbol[symbol] = (rates, complete)
                 funding_diag[symbol] = diagnostics
+                execution_cache[symbol] = {
+                    "index_by_close": {int(row["time"]) + 900_000: i for i, row in enumerate(candles)},
+                    "funding_by_time": {int(item["time"]): float(item["rate"]) for item in rates},
+                    "close_by_time": {int(row["time"]) + 900_000: float(row["close"]) for row in candles},
+                }
             except Exception as exc:
                 data_errors.append({"symbol": symbol, "error": type(exc).__name__})
 
@@ -240,7 +250,7 @@ def main():
                 if symbol not in rows_by_symbol or symbol not in funding_by_symbol:
                     continue
                 rates, complete_90d = funding_by_symbol[symbol]
-                trade = _simulate_trade(event, rows_by_symbol[symbol], rates, fee, slip)
+                trade = _simulate_trade(event, rows_by_symbol[symbol], rates, fee, slip, cache=execution_cache[symbol])
                 if trade:
                     trade["period"] = event.get("period", "unknown")
                     trade["funding_source_complete_90d"] = complete_90d
@@ -294,6 +304,7 @@ def main():
                 trade = _simulate_trade(
                     event, rows_by_symbol[symbol], rates, base_fee, base_slip,
                     target_atr=target_atr, stop_atr=0.5, horizon_bars=horizon,
+                    cache=execution_cache[symbol],
                 )
                 if not trade:
                     continue
