@@ -198,23 +198,26 @@ def main():
     events = report.get("events", [])
     periods = ("development_60d", "out_of_sample_30d")
     symbols = sorted({x["symbol"] for x in events})
-    end_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
+    generated = datetime.fromisoformat(report["generated_at"].replace("Z", "+00:00"))
+    end_ms = int(generated.timestamp() * 1000)
     start_ms = end_ms - LOOKBACK_DAYS * 86_400_000
-    rows_by_symbol, funding_by_symbol, data_errors = {}, {}, []
+    boundary_ms = start_ms + 60 * 86_400_000
+    rows_by_symbol, funding_by_symbol, funding_diag, data_errors = {}, {}, {}, []
 
     def load_symbol(symbol):
         candles = market_data.fetch_15m(symbol, start_ms, end_ms)
-        rates, complete = fetch_funding_history(symbol, start_ms, end_ms)
-        return symbol, candles, rates, complete
+        rates, complete, diagnostics = fetch_funding_history(symbol, start_ms, end_ms)
+        return symbol, candles, rates, complete, diagnostics
 
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs = {pool.submit(load_symbol, symbol): symbol for symbol in symbols}
         for future in as_completed(jobs):
             symbol = jobs[future]
             try:
-                symbol, candles, rates, complete = future.result()
+                symbol, candles, rates, complete, diagnostics = future.result()
                 rows_by_symbol[symbol] = candles
                 funding_by_symbol[symbol] = (rates, complete)
+                funding_diag[symbol] = diagnostics
             except Exception as exc:
                 data_errors.append({"symbol": symbol, "error": type(exc).__name__})
 
@@ -224,6 +227,7 @@ def main():
             "records": len(rates), "complete_90d": complete,
             "first_record_ms": rates[0]["time"] if rates else None,
             "last_record_ms": rates[-1]["time"] if rates else None,
+            **funding_diag.get(symbol, {}),
         }
 
     scenarios, baseline_trades = {}, []
@@ -235,11 +239,11 @@ def main():
                 symbol = event["symbol"]
                 if symbol not in rows_by_symbol or symbol not in funding_by_symbol:
                     continue
-                rates, complete = funding_by_symbol[symbol]
+                rates, complete_90d = funding_by_symbol[symbol]
                 trade = _simulate_trade(event, rows_by_symbol[symbol], rates, fee, slip)
                 if trade:
                     trade["period"] = event.get("period", "unknown")
-                    trade["funding_complete"] = complete
+                    trade["funding_source_complete_90d"] = complete_90d
                     trades.append(trade)
 
             by_period = {}
@@ -265,6 +269,65 @@ def main():
             if fee == FEE_BPS[0] and slip == SLIPPAGE_BPS[0]:
                 baseline_trades = trades
 
+    # Exit-only sensitivity: same confirmed events and next-open entry, fixed 0.5 ATR stop.
+    # Vary target distance and holding horizon; prevent overlapping positions per symbol.
+    exit_policy_sensitivity = {}
+    base_fee, base_slip = FEE_BPS[0], SLIPPAGE_BPS[0]
+    for target_atr in (0.5, 0.75, 1.0, 1.5):
+        for horizon in (4, 8, 12):
+            policy_key = f"target_{target_atr:g}atr_stop_0.5atr_horizon_{horizon}bars"
+            policy_trades, overlap_skipped, boundary_purged = [], 0, 0
+            last_exit = {}
+            ordered_events = sorted(
+                events, key=lambda x: (x.get("period", ""), x["symbol"], int(x["confirmation_time"]))
+            )
+            for event in ordered_events:
+                period = event.get("period", "unknown")
+                symbol = event["symbol"]
+                confirmation = int(event["confirmation_time"])
+                if period == "development_60d" and confirmation + horizon * 900_000 >= boundary_ms:
+                    boundary_purged += 1
+                    continue
+                if symbol not in rows_by_symbol or symbol not in funding_by_symbol:
+                    continue
+                rates, complete_90d = funding_by_symbol[symbol]
+                trade = _simulate_trade(
+                    event, rows_by_symbol[symbol], rates, base_fee, base_slip,
+                    target_atr=target_atr, stop_atr=0.5, horizon_bars=horizon,
+                )
+                if not trade:
+                    continue
+                trade["period"] = period
+                trade["funding_source_complete_90d"] = complete_90d
+                overlap_key = (period, symbol)
+                if trade["entry_time"] <= last_exit.get(overlap_key, -1):
+                    overlap_skipped += 1
+                    continue
+                last_exit[overlap_key] = trade["exit_time"]
+                policy_trades.append(trade)
+
+            by_period = {}
+            for period in periods:
+                selected = [x for x in policy_trades if x["period"] == period]
+                by_period[period] = {
+                    "aggregate": _aggregate(selected),
+                    "by_side": {
+                        side: _aggregate([x for x in selected if x["side"] == side])
+                        for side in ("LONG", "SHORT")
+                    },
+                }
+            exit_policy_sensitivity[policy_key] = {
+                "assumptions": {
+                    "target_atr": target_atr, "stop_atr": 0.5, "horizon_bars": horizon,
+                    "fee_bps_per_side": base_fee, "slippage_bps_per_side": base_slip,
+                    "overlap_policy": "one open position per symbol within each sample period",
+                    "development_boundary_purge": True,
+                },
+                "overlap_skipped": overlap_skipped,
+                "boundary_purged": boundary_purged,
+                "by_period": by_period,
+            }
+
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "source_validation_events": len(events),
@@ -276,27 +339,32 @@ def main():
         "funding_coverage_by_symbol": funding_coverage,
         "data_errors": data_errors,
         "execution_model": {
-            "sample_separation": "development_60d and out_of_sample_30d are reported separately; no combined metric is presented as OOS",
-            "entry": "next 15m candle open after the second confirmation close, with adverse entry slippage",
-            "barriers": "symmetric +/-0.5 ATR from actual slipped entry fill",
-            "exit": "first target/stop touch within four completed 15m candles beginning with the entry candle; if both touch in one OHLC candle, pessimistically assume stop; otherwise close after four bars",
-            "fees": "scenario assumptions, charged on entry and exit notional; not asserted to be user's actual XT fee tier",
+            "sample_separation": "development_60d and out_of_sample_30d reported separately",
+            "entry": "next 15m candle open after the second confirmation close; entry candle included in horizon",
+            "base_barriers": "symmetric +/-0.5 ATR from actual slipped entry fill",
+            "exit_policy_grid": "same events and entries; fixed 0.5 ATR stop; target 0.5/0.75/1.0/1.5 ATR; horizon 4/8/12 bars",
+            "overlap": "exit-policy variants permit only one open position per symbol within each period",
+            "boundary": "development events whose selected horizon reaches the OOS boundary are purged",
+            "same_bar": "if target and stop are both touched in one OHLC candle, pessimistically assume stop",
+            "funding": "XT 8h settlement timestamps only when strictly inside the position holding interval; funding completeness is checked per trade, not inferred from 90d symbol coverage",
+            "fees": "scenario assumptions charged on entry and exit notional; not asserted to be user's actual XT fee tier",
             "slippage": "scenario assumptions, adverse on both entry and exit",
-            "funding": "historical XT funding-rate records; charged only when a funding timestamp falls while position is open; positive rates debit longs and credit shorts; incomplete 90d coverage is explicitly flagged",
-            "limitations": "OHLC execution approximation; no order-book impact, partial fills, liquidation, leverage or position sizing; per-unit R, not account equity return; funding history may be incomplete",
+            "limitations": "OHLC intrabar ordering is unknown; settlement exactly at entry/exit is excluded; no order-book impact, partial fills, liquidation, leverage or position sizing; per-unit R, not account equity return",
         },
         "scenarios": scenarios,
+        "exit_policy_sensitivity": exit_policy_sensitivity,
         "baseline_trades": baseline_trades,
     }
     with open(OUTPUT_JSON, "w", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
 
     lines = [
-        "# Corrected breakout execution-cost sensitivity", "",
+        "# Corrected breakout execution-cost and exit-policy sensitivity", "",
         f"- Source events: {len(events)}; development: {result['source_events_by_period']['development_60d']}; OOS: {result['source_events_by_period']['out_of_sample_30d']}",
         f"- Symbols with candles: {len(rows_by_symbol)}; symbols with funding data: {len(funding_by_symbol)}; symbols with complete 90d funding coverage: {sum(x['complete_90d'] for x in funding_coverage.values())}",
-        "", "| Period | Fee/side | Slippage/side | Trades | Net R total | Avg net R | Positive net trades | Funding complete |",
-        "|---|---:|---:|---:|---:|---:|---:|---|",
+        "", "## Execution-cost sensitivity",
+        "", "| Period | Fee/side | Slippage/side | Trades | Gross avg R | Net avg R | Positive net trades | Funding complete trades |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|",
     ]
     for key, item in scenarios.items():
         a = item["assumptions"]
@@ -304,19 +372,41 @@ def main():
             m = item["by_period"][period]["aggregate"]
             lines.append(
                 f"| {period} | {a['fee_bps_per_side']:g} bps | {a['slippage_bps_per_side']:g} bps | "
-                f"{m['trades']} | {m.get('net_r_total', 0)} | {m.get('net_r_avg')} | "
-                f"{m.get('positive_net_trades_pct')}% | {m.get('funding_complete')} |"
+                f"{m['trades']} | {m.get('gross_r_avg')} | {m.get('net_r_avg')} | "
+                f"{m.get('positive_net_trades_pct')}% | {m.get('funding_complete_trades')} |"
+            )
+    lines += [
+        "", "## Exit-policy sensitivity (same entries; fixed 0.5 ATR stop)",
+        "", "| Period | Target ATR | Horizon bars | Trades | Targets | Stops | Ambiguous | Time exits | Gross avg R | Net avg R | Funding complete |",
+        "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for key, item in exit_policy_sensitivity.items():
+        a = item["assumptions"]
+        for period in periods:
+            m = item["by_period"][period]["aggregate"]
+            lines.append(
+                f"| {period} | {a['target_atr']:g} | {a['horizon_bars']} | {m['trades']} | "
+                f"{m.get('targets', 0)} | {m.get('stops', 0)} | {m.get('ambiguous_stop_assumed', 0)} | "
+                f"{m.get('time_exits', 0)} | {m.get('gross_r_avg')} | {m.get('net_r_avg')} | "
+                f"{m.get('funding_complete_pct')}% |"
             )
     lines += ["", "## Funding coverage by symbol", ""]
     for symbol, item in sorted(funding_coverage.items()):
-        lines.append(f"- {symbol}: {item['records']} records; complete_90d={item['complete_90d']}; first={item['first_record_ms']}; last={item['last_record_ms']}")
+        lines.append(
+            f"- {symbol}: {item['records']} records; pages={item.get('pages')}; "
+            f"hasPrev={item.get('last_has_prev')}; stalled={item.get('pagination_stalled')}; "
+            f"complete_90d={item['complete_90d']}; first={item['first_record_ms']}; last={item['last_record_ms']}"
+        )
     lines += ["", "## Methodology"] + [f"- {k}: {v}" for k, v in result["execution_model"].items()]
     with open(OUTPUT_MD, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
     print(json.dumps({
         "source_events_by_period": result["source_events_by_period"],
-        "scenarios": {k: {p: v["aggregate"] for p, v in item["by_period"].items()}
-                      for k, item in scenarios.items()},
+        "baseline": {k: v["by_period"]["out_of_sample_30d"]["aggregate"] for k, v in scenarios.items()},
+        "exit_policy_sensitivity": {
+            k: v["by_period"]["out_of_sample_30d"]["aggregate"]
+            for k, v in exit_policy_sensitivity.items()
+        },
         "funding_coverage": funding_coverage, "errors": data_errors,
     }, indent=2))
     if not scenarios or max(
