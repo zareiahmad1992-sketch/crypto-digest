@@ -22,7 +22,7 @@ permissions:
 
 concurrency:
   group: futures-mtf-corrected-breakout-validation
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   validate:
