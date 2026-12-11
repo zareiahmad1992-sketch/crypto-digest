@@ -51,7 +51,7 @@ def fetch_funding_history(symbol, start_ms, end_ms):
             complete = True
             break
         if not result.get("hasPrev"):
-            complete = True
+            complete = oldest_time <= start_ms
             break
         next_cursor = oldest_id
         if next_cursor == cursor:
@@ -108,7 +108,7 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
             exit_bar = bar
             break
     if exit_price is None:
-        exit_bar = rows[idx + 4]
+        exit_bar = rows[idx + 5]
         exit_price = float(exit_bar["close"])
     exit_time = int(exit_bar["time"]) + 900_000
     raw_exit = exit_price
@@ -195,11 +195,13 @@ def main():
                     trades.append(trade)
             for trade in trades:
                 trade["funding_complete"] = funding_by_symbol[trade["symbol"]][1]
-            by_symbol = {}
+            by_symbol, by_side = {}, {}
             for symbol in symbols:
                 by_symbol[symbol] = _aggregate([x for x in trades if x["symbol"] == symbol])
+            for side in ("LONG", "SHORT"):
+                by_side[side] = _aggregate([x for x in trades if x["side"] == side])
             scenarios[key] = {"assumptions": {"fee_bps_per_side": fee, "slippage_bps_per_side": slip},
-                              "aggregate": _aggregate(trades), "by_symbol": by_symbol}
+                              "aggregate": _aggregate(trades), "by_symbol": by_symbol, "by_side": by_side}
             if fee == FEE_BPS[0] and slip == SLIPPAGE_BPS[0]:
                 all_trades = trades
     result = {
@@ -229,7 +231,7 @@ def main():
         lines.append(f"| {a['fee_bps_per_side']:g} bps | {a['slippage_bps_per_side']:g} bps | {m['trades']} | {m.get('net_r_total', 0)} | {m.get('net_r_avg')} | {m.get('positive_net_trades_pct')}% | {m.get('funding_complete')} |")
     lines += ["", "## Methodology"] + [f"- {k}: {v}" for k, v in result["execution_model"].items()]
     with open(OUTPUT_MD, "w", encoding="utf-8") as handle:
-        handle.write("\\n".join(lines) + "\\n")
+        handle.write("\n".join(lines) + "\n")
     print(json.dumps({"scenarios": {k: v["aggregate"] for k, v in scenarios.items()},
                       "symbols_with_funding": len(funding_by_symbol), "errors": data_errors}, indent=2))
     if not scenarios or max(x["aggregate"]["trades"] for x in scenarios.values()) < 100:
