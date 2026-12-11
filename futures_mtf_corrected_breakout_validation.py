@@ -182,6 +182,18 @@ def evaluate_symbol(symbol, rows):
                 if len(future) < max(HORIZON, RETEST_BARS) or not _has_contiguous_15m(rows, j + 1, max(HORIZON, RETEST_BARS)):
                     continue
                 entry = float(rows[j]["close"])
+                prior_volumes = [float(row["volume"]) for row in rows[max(0, j - 20):j]]
+                volume_mean_20 = sum(prior_volumes) / len(prior_volumes) if prior_volumes else 0.0
+                volume_ratio_20 = float(rows[j]["volume"]) / volume_mean_20 if volume_mean_20 > 0 else None
+                regime_4h = context.get("regime_4h", "UNKNOWN")
+                regime_1h = context.get("regime_1h", "UNKNOWN")
+                def side_alignment(regime):
+                    expected = "BULLISH" if side == "LONG" else "BEARISH"
+                    if regime == expected:
+                        return "ALIGNED"
+                    if regime in ("BULLISH", "BEARISH"):
+                        return "COUNTERTREND"
+                    return "NEUTRAL"
                 events.append({
                     "symbol": symbol, "side": side,
                     "confirmation_time": close_15m[j],
@@ -189,6 +201,12 @@ def evaluate_symbol(symbol, rows):
                     "pre_breakout_close": pre_breakout_close,
                     "first_confirming_close": prior_close,
                     "entry_close": entry, "atr_at_confirmation": atr_value,
+                    "atr_pct_at_confirmation": 100.0 * atr_value / entry if entry else None,
+                    "volume_ratio_20": volume_ratio_20,
+                    "regime_4h": regime_4h, "regime_1h": regime_1h,
+                    "side_alignment_4h": side_alignment(regime_4h),
+                    "side_alignment_1h": side_alignment(regime_1h),
+                    "direction_alignment": context.get("direction_alignment", "MIXED"),
                     "target_distance_atr": BARRIER_ATR, "stop_distance_atr": BARRIER_ATR,
                     "outcome": _symmetric_outcome(side, entry, atr_value, future[:HORIZON]),
                     "retest_status": _retest_status(side, zone, future),
