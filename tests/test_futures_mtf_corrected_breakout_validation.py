@@ -1,9 +1,20 @@
 import unittest
 
-from futures_mtf_corrected_breakout_validation import _has_contiguous_15m, _is_confirmed_cross, _symmetric_outcome
+from futures_mtf_corrected_breakout_validation import _atr_series, _has_contiguous_15m, _is_confirmed_cross, _symmetric_outcome
+import support_resistance_backtest as market_data
 
 
 class CorrectedBreakoutOutcomeTests(unittest.TestCase):
+    def test_precomputed_atr_matches_reference_at_each_index(self):
+        rows = []
+        for i in range(50):
+            close = 100.0 + i * 0.2
+            rows.append({"open": close, "high": close + 1.0 + (i % 3) * 0.1,
+                         "low": close - 0.8, "close": close, "volume": 1.0})
+        values = _atr_series(rows, 14)
+        for i in range(14, len(rows)):
+            self.assertAlmostEqual(values[i], market_data.atr(rows[:i + 1], 14), places=10)
+
     def test_missing_15m_candle_invalidates_window(self):
         rows = [{"time": 0}, {"time": 900_000}, {"time": 2_700_000}]
         self.assertTrue(_has_contiguous_15m(rows, 0, 2))
