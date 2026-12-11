@@ -162,6 +162,7 @@ def _aggregate(trades):
     if not trades:
         return {"trades": 0, "net_r_total": 0.0, "net_r_avg": None}
     valid = [x for x in trades if x["net_r"] is not None]
+    risk = [x for x in valid if x.get("risk_per_unit")]
     return {
         "trades": len(trades),
         "targets": sum(x["outcome"] == "TARGET" for x in trades),
@@ -169,10 +170,14 @@ def _aggregate(trades):
         "ambiguous_stop_assumed": sum(x["outcome"] == "AMBIGUOUS" for x in trades),
         "time_exits": sum(x["outcome"] == "TIME_EXIT" for x in trades),
         "gross_r_total": round(sum(x["gross_r"] for x in valid), 4),
+        "gross_r_avg": round(sum(x["gross_r"] for x in valid) / len(valid), 5) if valid else None,
         "net_r_total": round(sum(x["net_r"] for x in valid), 4),
         "net_r_avg": round(sum(x["net_r"] for x in valid) / len(valid), 5) if valid else None,
         "positive_net_trades_pct": round(100 * sum(x["net_r"] > 0 for x in valid) / len(valid), 2) if valid else None,
-        "funding_complete": all(x["funding_complete"] for x in trades),
+        "mean_fee_r": round(sum(x["fees_per_unit"] / x["risk_per_unit"] for x in risk) / len(risk), 5) if risk else None,
+        "mean_funding_r": round(sum(x["funding_cost_per_unit"] / x["risk_per_unit"] for x in risk) / len(risk), 5) if risk else None,
+        "funding_complete_trades": sum(x["funding_complete"] for x in trades),
+        "funding_complete_pct": round(100 * sum(x["funding_complete"] for x in trades) / len(trades), 2),
         "funding_events": sum(x["funding_events"] for x in trades),
     }
 
