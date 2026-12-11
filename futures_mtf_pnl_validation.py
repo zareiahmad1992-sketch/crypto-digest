@@ -162,24 +162,37 @@ def main():
     with open(INPUT, encoding="utf-8") as handle:
         report = json.load(handle)
     events = report.get("events", [])
+    periods = ("development_60d", "out_of_sample_30d")
     symbols = sorted({x["symbol"] for x in events})
     end_ms = int(datetime.now(timezone.utc).timestamp() * 1000)
     start_ms = end_ms - LOOKBACK_DAYS * 86_400_000
     rows_by_symbol, funding_by_symbol, data_errors = {}, {}, []
+
     def load_symbol(symbol):
         candles = market_data.fetch_15m(symbol, start_ms, end_ms)
         rates, complete = fetch_funding_history(symbol, start_ms, end_ms)
         return symbol, candles, rates, complete
+
     with ThreadPoolExecutor(max_workers=4) as pool:
-        futures = [pool.submit(load_symbol, symbol) for symbol in symbols]
-        for future in as_completed(futures):
+        jobs = {pool.submit(load_symbol, symbol): symbol for symbol in symbols}
+        for future in as_completed(jobs):
+            symbol = jobs[future]
             try:
                 symbol, candles, rates, complete = future.result()
                 rows_by_symbol[symbol] = candles
                 funding_by_symbol[symbol] = (rates, complete)
             except Exception as exc:
                 data_errors.append({"symbol": symbol, "error": type(exc).__name__})
-    scenarios, all_trades = {}, []
+
+    funding_coverage = {}
+    for symbol, (rates, complete) in funding_by_symbol.items():
+        funding_coverage[symbol] = {
+            "records": len(rates), "complete_90d": complete,
+            "first_record_ms": rates[0]["time"] if rates else None,
+            "last_record_ms": rates[-1]["time"] if rates else None,
+        }
+
+    scenarios, baseline_trades = {}, []
     for fee in FEE_BPS:
         for slip in SLIPPAGE_BPS:
             key = f"fee_{fee:g}bps_slippage_{slip:g}bps_each_side"
@@ -191,51 +204,92 @@ def main():
                 rates, complete = funding_by_symbol[symbol]
                 trade = _simulate_trade(event, rows_by_symbol[symbol], rates, fee, slip)
                 if trade:
+                    trade["period"] = event.get("period", "unknown")
                     trade["funding_complete"] = complete
                     trades.append(trade)
-            for trade in trades:
-                trade["funding_complete"] = funding_by_symbol[trade["symbol"]][1]
-            by_symbol, by_side = {}, {}
-            for symbol in symbols:
-                by_symbol[symbol] = _aggregate([x for x in trades if x["symbol"] == symbol])
-            for side in ("LONG", "SHORT"):
-                by_side[side] = _aggregate([x for x in trades if x["side"] == side])
-            scenarios[key] = {"assumptions": {"fee_bps_per_side": fee, "slippage_bps_per_side": slip},
-                              "aggregate": _aggregate(trades), "by_symbol": by_symbol, "by_side": by_side}
+
+            by_period = {}
+            for period in periods:
+                selected = [x for x in trades if x["period"] == period]
+                by_symbol, by_side, by_symbol_side = {}, {}, {}
+                for symbol in symbols:
+                    by_symbol[symbol] = _aggregate([x for x in selected if x["symbol"] == symbol])
+                    for side in ("LONG", "SHORT"):
+                        by_symbol_side[f"{symbol}:{side}"] = _aggregate([
+                            x for x in selected if x["symbol"] == symbol and x["side"] == side
+                        ])
+                for side in ("LONG", "SHORT"):
+                    by_side[side] = _aggregate([x for x in selected if x["side"] == side])
+                by_period[period] = {
+                    "aggregate": _aggregate(selected), "by_symbol": by_symbol,
+                    "by_side": by_side, "by_symbol_side": by_symbol_side,
+                }
+            scenarios[key] = {
+                "assumptions": {"fee_bps_per_side": fee, "slippage_bps_per_side": slip},
+                "by_period": by_period,
+            }
             if fee == FEE_BPS[0] and slip == SLIPPAGE_BPS[0]:
-                all_trades = trades
+                baseline_trades = trades
+
     result = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
-        "source_validation_events": len(events), "symbols_with_candles": len(rows_by_symbol),
-        "symbols_with_funding": len(funding_by_symbol), "data_errors": data_errors,
+        "source_validation_events": len(events),
+        "source_events_by_period": {
+            period: sum(x.get("period") == period for x in events) for period in periods
+        },
+        "symbols_with_candles": len(rows_by_symbol),
+        "symbols_with_funding": len(funding_by_symbol),
+        "funding_coverage_by_symbol": funding_coverage,
+        "data_errors": data_errors,
         "execution_model": {
+            "sample_separation": "development_60d and out_of_sample_30d are reported separately; no combined metric is presented as OOS",
             "entry": "next 15m candle open after the second confirmation close, with adverse entry slippage",
             "barriers": "symmetric +/-0.5 ATR from actual slipped entry fill",
-            "exit": "first target/stop touch; if both touch in one OHLC candle, pessimistically assume stop; otherwise close after four bars",
+            "exit": "first target/stop touch within four completed 15m candles beginning with the entry candle; if both touch in one OHLC candle, pessimistically assume stop; otherwise close after four bars",
             "fees": "scenario assumptions, charged on entry and exit notional; not asserted to be user's actual XT fee tier",
             "slippage": "scenario assumptions, adverse on both entry and exit",
-            "funding": "historical XT funding-rate records; charged only when a funding timestamp falls while position is open; positive rates debit longs and credit shorts",
-            "limitations": "OHLC execution approximation; no order-book impact, partial fills, liquidation, leverage or position sizing; per-unit R, not account equity return",
+            "funding": "historical XT funding-rate records; charged only when a funding timestamp falls while position is open; positive rates debit longs and credit shorts; incomplete 90d coverage is explicitly flagged",
+            "limitations": "OHLC execution approximation; no order-book impact, partial fills, liquidation, leverage or position sizing; per-unit R, not account equity return; funding history may be incomplete",
         },
         "scenarios": scenarios,
-        "baseline_trades": all_trades,
+        "baseline_trades": baseline_trades,
     }
     with open(OUTPUT_JSON, "w", encoding="utf-8") as handle:
         json.dump(result, handle, ensure_ascii=False, indent=2)
-    lines = ["# Corrected breakout execution-cost sensitivity", "",
-             f"- Source events: {len(events)}; symbols with candles: {len(rows_by_symbol)}; symbols with funding data: {len(funding_by_symbol)}",
-             "", "| Fee/side | Slippage/side | Trades | Net R total | Avg net R | Positive net trades | Funding complete |",
-             "|---:|---:|---:|---:|---:|---:|---|"]
+
+    lines = [
+        "# Corrected breakout execution-cost sensitivity", "",
+        f"- Source events: {len(events)}; development: {result['source_events_by_period']['development_60d']}; OOS: {result['source_events_by_period']['out_of_sample_30d']}",
+        f"- Symbols with candles: {len(rows_by_symbol)}; symbols with funding data: {len(funding_by_symbol)}; symbols with complete 90d funding coverage: {sum(x['complete_90d'] for x in funding_coverage.values())}",
+        "", "| Period | Fee/side | Slippage/side | Trades | Net R total | Avg net R | Positive net trades | Funding complete |",
+        "|---|---:|---:|---:|---:|---:|---:|---|",
+    ]
     for key, item in scenarios.items():
-        a, m = item["assumptions"], item["aggregate"]
-        lines.append(f"| {a['fee_bps_per_side']:g} bps | {a['slippage_bps_per_side']:g} bps | {m['trades']} | {m.get('net_r_total', 0)} | {m.get('net_r_avg')} | {m.get('positive_net_trades_pct')}% | {m.get('funding_complete')} |")
+        a = item["assumptions"]
+        for period in periods:
+            m = item["by_period"][period]["aggregate"]
+            lines.append(
+                f"| {period} | {a['fee_bps_per_side']:g} bps | {a['slippage_bps_per_side']:g} bps | "
+                f"{m['trades']} | {m.get('net_r_total', 0)} | {m.get('net_r_avg')} | "
+                f"{m.get('positive_net_trades_pct')}% | {m.get('funding_complete')} |"
+            )
+    lines += ["", "## Funding coverage by symbol", ""]
+    for symbol, item in sorted(funding_coverage.items()):
+        lines.append(f"- {symbol}: {item['records']} records; complete_90d={item['complete_90d']}; first={item['first_record_ms']}; last={item['last_record_ms']}")
     lines += ["", "## Methodology"] + [f"- {k}: {v}" for k, v in result["execution_model"].items()]
     with open(OUTPUT_MD, "w", encoding="utf-8") as handle:
         handle.write("\n".join(lines) + "\n")
-    print(json.dumps({"scenarios": {k: v["aggregate"] for k, v in scenarios.items()},
-                      "symbols_with_funding": len(funding_by_symbol), "errors": data_errors}, indent=2))
-    if not scenarios or max(x["aggregate"]["trades"] for x in scenarios.values()) < 100:
-        raise SystemExit("Insufficient execution-PnL coverage")
+    print(json.dumps({
+        "source_events_by_period": result["source_events_by_period"],
+        "scenarios": {k: {p: v["aggregate"] for p, v in item["by_period"].items()}
+                      for k, item in scenarios.items()},
+        "funding_coverage": funding_coverage, "errors": data_errors,
+    }, indent=2))
+    if not scenarios or max(
+        item["by_period"]["out_of_sample_30d"]["aggregate"]["trades"]
+        for item in scenarios.values()
+    ) < 100:
+        raise SystemExit("Insufficient OOS execution-PnL coverage")
 
 
 if __name__ == "__main__":
