@@ -1,0 +1,74 @@
+name: Corrected Futures Breakout Event-Time Validation
+# Methodology-only research workflow; no production scanner or notifications.
+
+on:
+  push:
+    branches:
+      - research/adaptive-support-resistance
+    paths:
+      - futures_mtf_corrected_breakout_validation.py
+      - futures_mtf_pnl_validation.py
+      - tests/test_futures_mtf_corrected_breakout_validation.py
+      - tests/test_futures_mtf_pnl_validation.py
+      - futures_mtf_research.py
+      - support_resistance.py
+      - support_resistance_backtest.py
+      - htf1h_ob_ichimoku_fib.py
+      - reversal_context.py
+      - technical_indicators.py
+      - .github/workflows/futures-mtf-research.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: futures-mtf-corrected-breakout-validation
+  cancel-in-progress: true
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      BACKTEST_DAYS: "90"
+      CORRECTED_BREAKOUT_HORIZON_15M: "4"
+      CORRECTED_BREAKOUT_BUFFER_ATR: "0.15"
+      CORRECTED_BREAKOUT_BARRIER_ATR: "0.5"
+      CORRECTED_BREAKOUT_RETEST_BARS: "6"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+      - name: Run corrected event-time validation
+        run: python futures_mtf_corrected_breakout_validation.py
+      - name: Run execution-cost and funding validation
+        run: python futures_mtf_pnl_validation.py
+      - name: Run focused validation tests
+        run: python -m unittest discover -s tests -p 'test_futures_mtf_corrected_breakout_validation.py' -v
+      - name: Run execution PnL tests
+        run: python -m unittest discover -s tests -p 'test_futures_mtf_pnl_validation.py' -v
+      - name: Run entry timing comparison
+        run: python futures_mtf_entry_timing_comparison.py
+      - name: Run entry timing comparison tests
+        run: python -m unittest discover -s tests -p 'test_futures_mtf_entry_timing_comparison.py' -v
+      - name: Upload corrected research report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: futures-mtf-corrected-breakout-validation
+          path: |
+            futures_mtf_corrected_breakout_validation.json
+            futures_mtf_corrected_breakout_validation.md
+            futures_mtf_pnl_validation.json
+            futures_mtf_pnl_validation.md
+            futures_mtf_entry_timing_comparison.json
+            futures_mtf_entry_timing_comparison.md
+          if-no-files-found: warn
+          retention-days: 14
