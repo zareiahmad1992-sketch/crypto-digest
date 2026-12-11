@@ -7,7 +7,9 @@ on:
       - research/adaptive-support-resistance
     paths:
       - futures_mtf_corrected_breakout_validation.py
+      - futures_mtf_pnl_validation.py
       - tests/test_futures_mtf_corrected_breakout_validation.py
+      - tests/test_futures_mtf_pnl_validation.py
       - futures_mtf_research.py
       - support_resistance.py
       - support_resistance_backtest.py
