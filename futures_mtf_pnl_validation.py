@@ -197,6 +197,13 @@ def _aggregate(trades):
     }
 
 
+def _context_groups(trades, field):
+    groups = defaultdict(list)
+    for trade in trades:
+        groups[str(trade.get(field) or "UNKNOWN")].append(trade)
+    return {key: _aggregate(value) for key, value in sorted(groups.items())}
+
+
 def main():
     with open(INPUT, encoding="utf-8") as handle:
         report = json.load(handle)
@@ -254,6 +261,16 @@ def main():
                 if trade:
                     trade["period"] = event.get("period", "unknown")
                     trade["funding_source_complete_90d"] = complete_90d
+                    for field in ("retest_status", "regime_4h", "regime_1h",
+                                  "side_alignment_4h", "side_alignment_1h",
+                                  "direction_alignment", "volume_ratio_20",
+                                  "atr_pct_at_confirmation"):
+                        trade[field] = event.get(field)
+                    ratio = trade.get("volume_ratio_20")
+                    trade["volume_confirmation"] = (
+                        "AT_LEAST_1.2X" if ratio is not None and ratio >= 1.2
+                        else "BELOW_1.2X" if ratio is not None else "UNKNOWN"
+                    )
                     trades.append(trade)
 
             by_period = {}
@@ -271,6 +288,12 @@ def main():
                 by_period[period] = {
                     "aggregate": _aggregate(selected), "by_symbol": by_symbol,
                     "by_side": by_side, "by_symbol_side": by_symbol_side,
+                    "context_breakdown": {
+                        "side_alignment_4h": _context_groups(selected, "side_alignment_4h"),
+                        "side_alignment_1h": _context_groups(selected, "side_alignment_1h"),
+                        "retest_status": _context_groups(selected, "retest_status"),
+                        "volume_confirmation": _context_groups(selected, "volume_confirmation"),
+                    },
                 }
             scenarios[key] = {
                 "assumptions": {"fee_bps_per_side": fee, "slippage_bps_per_side": slip},
