@@ -25,8 +25,10 @@ def _timestamp_ms(value):
 
 
 def fetch_funding_history(symbol, start_ms, end_ms):
-    """Page backward through public XT funding records; fail closed on incomplete coverage."""
+    """Page backward through XT funding records and expose pagination diagnostics."""
     records, cursor, complete = [], None, False
+    pages, last_has_prev, stalled = 0, None, False
+    seen_cursors = set()
     for _ in range(30):
         params = {"symbol": symbol, "direction": "PREV", "limit": 100}
         if cursor is not None:
@@ -41,8 +43,9 @@ def fetch_funding_history(symbol, start_ms, end_ms):
             raise RuntimeError("invalid funding response")
         result = payload.get("result") or {}
         items = result.get("items") or []
+        pages += 1
+        last_has_prev = bool(result.get("hasPrev"))
         if not items:
-            complete = True
             break
         records.extend(items)
         parsed = [(_timestamp_ms(x["createdTime"]), int(x["id"])) for x in items]
@@ -50,12 +53,13 @@ def fetch_funding_history(symbol, start_ms, end_ms):
         if oldest_time <= start_ms:
             complete = True
             break
-        if not result.get("hasPrev"):
-            complete = oldest_time <= start_ms
+        if not last_has_prev:
             break
         next_cursor = oldest_id
-        if next_cursor == cursor:
+        if next_cursor == cursor or next_cursor in seen_cursors:
+            stalled = True
             break
+        seen_cursors.add(next_cursor)
         cursor = next_cursor
         time.sleep(0.03)
     cleaned = {}
@@ -69,8 +73,14 @@ def fetch_funding_history(symbol, start_ms, end_ms):
             continue
     ordered = [cleaned[k] for k in sorted(cleaned)]
     coverage_start = ordered[0]["time"] if ordered else None
-    return ordered, bool(complete and (coverage_start is None or coverage_start <= start_ms))
-
+    coverage_end = ordered[-1]["time"] if ordered else None
+    complete = bool(complete and coverage_start is not None and coverage_start <= start_ms)
+    diagnostics = {
+        "pages": pages, "last_has_prev": last_has_prev, "pagination_stalled": stalled,
+        "first_id": min((int(x["id"]) for x in records), default=None),
+        "last_id": max((int(x["id"]) for x in records), default=None),
+    }
+    return ordered, complete, diagnostics
 
 def _simulate_trade(event, rows, funding, fee_bps, slippage_bps,
                     target_atr=0.5, stop_atr=0.5, horizon_bars=4):
