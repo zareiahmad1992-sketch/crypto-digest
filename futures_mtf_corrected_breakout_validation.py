@@ -45,6 +45,25 @@ def _has_contiguous_15m(rows, start, count):
                for offset in range(count))
 
 
+def _atr_series(rows, period=14):
+    """Precompute the same Wilder ATR values as market_data.atr in O(n)."""
+    values = [0.0] * len(rows)
+    if len(rows) < period + 1:
+        return values
+    ranges = []
+    for i in range(1, len(rows)):
+        candle, previous = rows[i], float(rows[i - 1]["close"])
+        ranges.append(max(float(candle["high"]) - float(candle["low"]),
+                          abs(float(candle["high"]) - previous),
+                          abs(float(candle["low"]) - previous)))
+    value = sum(ranges[:period]) / period
+    values[period] = value
+    for i in range(period + 1, len(rows)):
+        value = (value * (period - 1) + ranges[i - 1]) / period
+        values[i] = value
+    return values
+
+
 def _is_confirmed_cross(side, pre_breakout_close, first_close, confirm_close, threshold):
     """A new threshold crossing plus two completed closes on the breakout side."""
     if side == "LONG":
@@ -84,6 +103,7 @@ def evaluate_symbol(symbol, rows):
         return {"symbol": symbol, "status": "insufficient_history", "candles_15m": len(rows)}, []
     bars_1h, bars_4h = market_data.resample(rows, 4), market_data.resample(rows, 16)
     close_15m = [int(x["time"]) + 900_000 for x in rows]
+    atr_values = _atr_series(rows, 14)
     close_1h = [int(x["time"]) + 3_600_000 for x in bars_1h]
     close_4h = [int(x["time"]) + 14_400_000 for x in bars_4h]
     close_1h_set = set(close_1h)
@@ -110,7 +130,8 @@ def evaluate_symbol(symbol, rows):
         diagnostics["snapshots"] += 1
         try:
             context = evaluate_futures_mtf_research(
-                bars_4h[:h4_end], bars_1h[max(0, h1_end - 180):h1_end], rows[:m15_start]
+                bars_4h[:h4_end], bars_1h[max(0, h1_end - 180):h1_end],
+                rows[max(0, m15_start - 160):m15_start]
             )
         except (ValueError, KeyError, IndexError, TypeError):
             diagnostics["exceptions"] += 1
@@ -140,7 +161,7 @@ def evaluate_symbol(symbol, rows):
                     continue
                 if j + HORIZON >= len(rows):
                     continue
-                atr_value = market_data.atr(rows[:j + 1], 14)
+                atr_value = atr_values[j]
                 if atr_value <= 0:
                     continue
                 threshold = edge + BUFFER_ATR * atr_value if side == "LONG" else edge - BUFFER_ATR * atr_value
