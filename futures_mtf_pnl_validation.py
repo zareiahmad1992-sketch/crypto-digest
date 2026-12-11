@@ -91,7 +91,7 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
     stop = entry - distance if side == "LONG" else entry + distance
     exit_price, outcome, exit_time = None, "TIME_EXIT", None
     exit_bar = None
-    for bar in rows[idx + 2:idx + 2 + 4]:
+    for bar in rows[idx + 1:idx + 1 + 4]:
         high, low = float(bar["high"]), float(bar["low"])
         if side == "LONG":
             target_hit, stop_hit = high >= target, low <= stop
@@ -108,7 +108,7 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
             exit_bar = bar
             break
     if exit_price is None:
-        exit_bar = rows[idx + 5]
+        exit_bar = rows[idx + 4]
         exit_price = float(exit_bar["close"])
     exit_time = int(exit_bar["time"]) + 900_000
     raw_exit = exit_price
@@ -178,7 +178,7 @@ def main():
                 rows_by_symbol[symbol] = candles
                 funding_by_symbol[symbol] = (rates, complete)
             except Exception as exc:
-                data_errors.append({"error": type(exc).__name__})
+                data_errors.append({"symbol": symbol, "error": type(exc).__name__})
     scenarios, all_trades = {}, []
     for fee in FEE_BPS:
         for slip in SLIPPAGE_BPS:
