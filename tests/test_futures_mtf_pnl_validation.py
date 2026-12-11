@@ -42,9 +42,18 @@ class ExecutionPnlTests(unittest.TestCase):
         self.assertLess(trade["gross_pnl_per_unit"], 0)
 
     def test_funding_debits_long_and_credits_short(self):
-        funding = [{"time": 2_700_000, "rate": 0.001}]
-        long_trade = _simulate_trade(self.event("LONG"), self.rows(), funding, 0, 0)
-        short_trade = _simulate_trade(self.event("SHORT"), self.rows("SHORT"), funding, 0, 0)
+        rows = self.rows()
+        for i in range(8, 45):
+            rows.append({"time": i * 900_000, "open": 100.0, "high": 100.1,
+                         "low": 99.9, "close": 100.0, "volume": 1.0})
+        funding = [{"time": 28_800_000, "rate": 0.001}]
+        long_trade = _simulate_trade(
+            self.event("LONG"), rows, funding, 0, 0, horizon_bars=40
+        )
+        short_trade = _simulate_trade(
+            self.event("SHORT"), rows, funding, 0, 0, horizon_bars=40
+        )
+        self.assertEqual(long_trade["funding_events"], 1)
         self.assertGreater(long_trade["funding_cost_per_unit"], 0)
         self.assertLess(short_trade["funding_cost_per_unit"], 0)
 
