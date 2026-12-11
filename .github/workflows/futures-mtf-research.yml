@@ -46,6 +46,8 @@ jobs:
           pip install -r requirements.txt
       - name: Run corrected event-time validation
         run: python futures_mtf_corrected_breakout_validation.py
+      - name: Run execution-cost and funding validation
+        run: python futures_mtf_pnl_validation.py
       - name: Run focused validation tests
         run: python -m unittest discover -s tests -p 'test_futures_mtf_corrected_breakout_validation.py' -v
       - name: Upload corrected research report
@@ -56,5 +58,7 @@ jobs:
           path: |
             futures_mtf_corrected_breakout_validation.json
             futures_mtf_corrected_breakout_validation.md
+            futures_mtf_pnl_validation.json
+            futures_mtf_pnl_validation.md
           if-no-files-found: warn
           retention-days: 14
