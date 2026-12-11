@@ -83,6 +83,20 @@ class ExecutionPnlTests(unittest.TestCase):
         self.assertEqual(summary["trades"], 1)
         self.assertIsNotNone(summary["net_r_avg"])
 
+    def test_aggregate_context_groups_preserve_sample_count(self):
+        from futures_mtf_pnl_validation import _context_groups
+        trades = [
+            {"net_r": 0.2, "gross_r": 0.3, "risk_per_unit": 1.0, "fees_per_unit": 0.1,
+             "funding_cost_per_unit": 0.0, "funding_complete": True, "funding_events": 0,
+             "outcome": "TARGET", "body_quality": "BODY_GE_0.6"},
+            {"net_r": -0.2, "gross_r": -0.1, "risk_per_unit": 1.0, "fees_per_unit": 0.1,
+             "funding_cost_per_unit": 0.0, "funding_complete": True, "funding_events": 0,
+             "outcome": "STOP", "body_quality": "BODY_LT_0.6"},
+        ]
+        groups = _context_groups(trades, "body_quality")
+        self.assertEqual(groups["BODY_GE_0.6"]["trades"], 1)
+        self.assertEqual(groups["BODY_LT_0.6"]["trades"], 1)
+
 
 if __name__ == "__main__":
     unittest.main()
