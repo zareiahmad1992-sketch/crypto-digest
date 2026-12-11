@@ -119,7 +119,7 @@ def _simulate_trade(event, rows, funding, fee_bps, slippage_bps):
     funding_cost, funding_events = 0.0, 0
     funding_complete = True
     for item in funding:
-        if confirmation + 900_000 < item["time"] <= exit_time:
+        if confirmation <= item["time"] <= exit_time:
             # Funding is charged on estimated position notional at the settlement mark.
             mark_index = min(range(len(rows)), key=lambda k: abs(int(rows[k]["time"]) + 900_000 - item["time"]))
             mark = float(rows[mark_index]["close"])
