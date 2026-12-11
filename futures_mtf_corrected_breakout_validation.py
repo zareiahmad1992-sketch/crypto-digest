@@ -86,18 +86,19 @@ def evaluate_symbol(symbol, rows):
     close_15m = [int(x["time"]) + 900_000 for x in rows]
     close_1h = [int(x["time"]) + 3_600_000 for x in bars_1h]
     close_4h = [int(x["time"]) + 14_400_000 for x in bars_4h]
-    close_4h_set = set(close_4h)
+    close_1h_set = set(close_1h)
     events, diagnostics = [], {"snapshots": 0, "contexts_ok": 0, "breakout_candidates": 0,
                                "overlap_skipped": 0, "exceptions": 0}
     next_eligible_index = 0
-    first = next((i for i in range(80, len(close_1h)) if close_1h[i] in close_4h_set), None)
-    if first is None:
+    aligned_snapshots = [ts for ts in close_4h if ts in close_1h_set and bisect_right(close_1h, ts) >= 80]
+    if not aligned_snapshots:
         return {"symbol": symbol, "status": "no_aligned_snapshot", "candles_15m": len(rows)}, []
-    for i in range(first, len(bars_1h) - 4, 4):
-        snapshot = close_1h[i]
-        if snapshot not in close_4h_set:
+    # Iterate actual completed 4H bars, not every fourth 1H array index.
+    # This remains correctly aligned when an hourly candle is missing.
+    for snapshot in aligned_snapshots:
+        h1_end = bisect_right(close_1h, snapshot)
+        if h1_end == 0 or close_1h[h1_end - 1] != snapshot:
             continue
-        h1_end = i + 1
         h4_end = bisect_right(close_4h, snapshot)
         m15_start = bisect_right(close_15m, snapshot)
         if m15_start + 1 + HORIZON > len(rows):
@@ -240,7 +241,8 @@ def main():
             "outcome_start": "the 15m candle immediately after the confirmation candle",
             "barriers": "symmetric +0.5 ATR target and -0.5 ATR stop from confirmation close, ATR measured at confirmation",
             "same_bar": "if target and stop are both touched in one OHLC candle, label AMBIGUOUS",
-            "overlap": "at most one event per symbol until the longer of the four-bar outcome and six-bar retest windows ends; events do not overlap",\n            "gaps": "confirmation and all forward outcome/retest bars must be contiguous 15m candles; windows containing gaps are excluded",
+            "overlap": "at most one event per symbol until the longer of the four-bar outcome and six-bar retest windows ends; events do not overlap",
+            "gaps": "confirmation and all forward outcome/retest bars must be contiguous 15m candles; windows containing gaps are excluded",
             "retest": "descriptive only, detected separately in the next six bars; never delays outcome start",
             "limitations": "OHLC intrabar ordering is unknown; ambiguous and unresolved outcomes excluded from resolved target rate; this is not PnL or live execution testing",
         },
