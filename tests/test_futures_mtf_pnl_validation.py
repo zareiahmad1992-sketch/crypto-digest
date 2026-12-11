@@ -48,6 +48,26 @@ class ExecutionPnlTests(unittest.TestCase):
         self.assertGreater(long_trade["funding_cost_per_unit"], 0)
         self.assertLess(short_trade["funding_cost_per_unit"], 0)
 
+    def test_entry_timestamp_funding_is_not_charged_before_position_exists(self):
+        funding = [{"time": 1_800_000, "rate": 0.001}]
+        trade = _simulate_trade(self.event("LONG"), self.rows(), funding, 0, 0)
+        self.assertEqual(trade["funding_events"], 0)
+
+    def test_missing_candle_inside_execution_window_rejects_trade(self):
+        rows = self.rows()
+        del rows[3]
+        trade = _simulate_trade(self.event(), rows, [], 0, 0)
+        self.assertIsNone(trade)
+
+    def test_exit_policy_supports_asymmetric_target_and_stop(self):
+        rows = self.rows(move="target")
+        rows[3].update({"high": 101.7, "low": 100.1, "close": 101.6})
+        trade = _simulate_trade(
+            self.event(), rows, [], 0, 0, target_atr=0.75, stop_atr=0.5, horizon_bars=4
+        )
+        self.assertEqual(trade["outcome"], "TARGET")
+        self.assertAlmostEqual(trade["gross_r"], 1.5, places=5)
+
     def test_aggregate_counts_and_net_r(self):
         trade = _simulate_trade(self.event(), self.rows(), [], 5, 2)
         summary = _aggregate([trade])
