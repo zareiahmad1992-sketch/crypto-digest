@@ -264,12 +264,30 @@ def main():
                     for field in ("retest_status", "regime_4h", "regime_1h",
                                   "side_alignment_4h", "side_alignment_1h",
                                   "direction_alignment", "volume_ratio_20",
-                                  "atr_pct_at_confirmation"):
+                                  "atr_pct_at_confirmation", "confirmation_range_atr",
+                                  "confirmation_body_ratio", "directional_close_location",
+                                  "breakout_extension_atr", "confirmation_momentum_atr"):
                         trade[field] = event.get(field)
                     ratio = trade.get("volume_ratio_20")
                     trade["volume_confirmation"] = (
                         "AT_LEAST_1.2X" if ratio is not None and ratio >= 1.2
                         else "BELOW_1.2X" if ratio is not None else "UNKNOWN"
+                    )
+                    body_ratio = trade.get("confirmation_body_ratio")
+                    close_location = trade.get("directional_close_location")
+                    extension = trade.get("breakout_extension_atr")
+                    trade["body_quality"] = (
+                        "BODY_GE_0.6" if body_ratio is not None and body_ratio >= 0.6
+                        else "BODY_LT_0.6" if body_ratio is not None else "UNKNOWN"
+                    )
+                    trade["close_location_quality"] = (
+                        "CLOSE_IN_TOP_BOTTOM_QUARTILE" if close_location is not None and close_location >= 0.75
+                        else "CLOSE_NOT_IN_DIRECTIONAL_QUARTILE" if close_location is not None else "UNKNOWN"
+                    )
+                    trade["breakout_extension_bucket"] = (
+                        "EXTENSION_GE_0.5_ATR" if extension is not None and extension >= 0.5
+                        else "EXTENSION_0.25_TO_0.5_ATR" if extension is not None and extension >= 0.25
+                        else "EXTENSION_LT_0.25_ATR" if extension is not None else "UNKNOWN"
                     )
                     trades.append(trade)
 
@@ -293,6 +311,9 @@ def main():
                         "side_alignment_1h": _context_groups(selected, "side_alignment_1h"),
                         "retest_status": _context_groups(selected, "retest_status"),
                         "volume_confirmation": _context_groups(selected, "volume_confirmation"),
+                        "body_quality": _context_groups(selected, "body_quality"),
+                        "close_location_quality": _context_groups(selected, "close_location_quality"),
+                        "breakout_extension_bucket": _context_groups(selected, "breakout_extension_bucket"),
                     },
                 }
             scenarios[key] = {
