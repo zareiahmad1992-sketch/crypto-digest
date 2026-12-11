@@ -182,6 +182,23 @@ def evaluate_symbol(symbol, rows):
                 if len(future) < max(HORIZON, RETEST_BARS) or not _has_contiguous_15m(rows, j + 1, max(HORIZON, RETEST_BARS)):
                     continue
                 entry = float(rows[j]["close"])
+                confirmation_candle = rows[j]
+                candle_range = max(float(confirmation_candle["high"]) - float(confirmation_candle["low"]), 0.0)
+                candle_body = abs(float(confirmation_candle["close"]) - float(confirmation_candle["open"]))
+                directional_close_location = (
+                    (float(confirmation_candle["close"]) - float(confirmation_candle["low"])) / candle_range
+                    if candle_range > 0 else 0.5
+                )
+                if side == "SHORT":
+                    directional_close_location = 1.0 - directional_close_location
+                breakout_extension_atr = (
+                    (confirm_close - threshold) / atr_value if side == "LONG"
+                    else (threshold - confirm_close) / atr_value
+                )
+                confirmation_momentum_atr = (
+                    (confirm_close - prior_close) / atr_value if side == "LONG"
+                    else (prior_close - confirm_close) / atr_value
+                )
                 prior_volumes = [float(row["volume"]) for row in rows[max(0, j - 20):j]]
                 volume_mean_20 = sum(prior_volumes) / len(prior_volumes) if prior_volumes else 0.0
                 volume_ratio_20 = float(rows[j]["volume"]) / volume_mean_20 if volume_mean_20 > 0 else None
@@ -203,6 +220,11 @@ def evaluate_symbol(symbol, rows):
                     "entry_close": entry, "atr_at_confirmation": atr_value,
                     "atr_pct_at_confirmation": 100.0 * atr_value / entry if entry else None,
                     "volume_ratio_20": volume_ratio_20,
+                    "confirmation_range_atr": candle_range / atr_value,
+                    "confirmation_body_ratio": candle_body / candle_range if candle_range > 0 else 0.0,
+                    "directional_close_location": directional_close_location,
+                    "breakout_extension_atr": breakout_extension_atr,
+                    "confirmation_momentum_atr": confirmation_momentum_atr,
                     "regime_4h": regime_4h, "regime_1h": regime_1h,
                     "side_alignment_4h": side_alignment(regime_4h),
                     "side_alignment_1h": side_alignment(regime_1h),
