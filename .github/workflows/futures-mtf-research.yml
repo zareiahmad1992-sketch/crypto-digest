@@ -50,6 +50,8 @@ jobs:
         run: python futures_mtf_pnl_validation.py
       - name: Run focused validation tests
         run: python -m unittest discover -s tests -p 'test_futures_mtf_corrected_breakout_validation.py' -v
+      - name: Run execution PnL tests
+        run: python -m unittest discover -s tests -p 'test_futures_mtf_pnl_validation.py' -v
       - name: Upload corrected research report
         if: always()
         uses: actions/upload-artifact@v4
