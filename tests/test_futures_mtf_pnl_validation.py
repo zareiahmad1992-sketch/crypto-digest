@@ -42,7 +42,7 @@ class ExecutionPnlTests(unittest.TestCase):
         self.assertLess(trade["gross_pnl_per_unit"], 0)
 
     def test_funding_debits_long_and_credits_short(self):
-        rows = self.rows()
+        rows = self.rows(move="none")
         for i in range(8, 45):
             rows.append({"time": i * 900_000, "open": 100.0, "high": 100.1,
                          "low": 99.9, "close": 100.0, "volume": 1.0})
