@@ -410,6 +410,21 @@ def main():
                 f"{m.get('positive_net_trades_pct')}% | {m.get('funding_complete_trades')} |"
             )
     lines += [
+        "", "## Baseline context breakdown",
+        "", "| Period | Context | Group | Trades | Gross avg R | Net avg R | Positive net trades |",
+        "|---|---|---|---:|---:|---:|---:|",
+    ]
+    base_key = f"fee_{FEE_BPS[0]:g}bps_slippage_{SLIPPAGE_BPS[0]:g}bps_each_side"
+    for period in periods:
+        context = scenarios[base_key]["by_period"][period]["context_breakdown"]
+        for field, groups in context.items():
+            for group, metrics in groups.items():
+                lines.append(
+                    f"| {period} | {field} | {group} | {metrics['trades']} | "
+                    f"{metrics.get('gross_r_avg')} | {metrics.get('net_r_avg')} | "
+                    f"{metrics.get('positive_net_trades_pct')}% |"
+                )
+    lines += [
         "", "## Exit-policy sensitivity (same entries; fixed 0.5 ATR stop)",
         "", "| Period | Target ATR | Horizon bars | Trades | Targets | Stops | Ambiguous | Time exits | Gross avg R | Net avg R | Funding complete |",
         "|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|",
