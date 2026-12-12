@@ -11,6 +11,8 @@ on:
       - tests/test_futures_mtf_corrected_breakout_validation.py
       - tests/test_futures_mtf_pnl_validation.py
       - futures_mtf_research.py
+      - futures_mtf_entry_timing_comparison.py
+      - tests/test_futures_mtf_entry_timing_comparison.py
       - support_resistance.py
       - support_resistance_backtest.py
       - htf1h_ob_ichimoku_fib.py
