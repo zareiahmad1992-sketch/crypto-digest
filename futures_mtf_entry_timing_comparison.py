@@ -214,7 +214,6 @@ def main():
                 if period_stats["eligible_events"] else None
             )
             output["variants"][name]["by_period"][period] = period_stats
-        }
     lines = [
         "# Breakout entry timing comparison (research only)", "",
         f"- Source events: {len(events)}; candle coverage: {len(data)}/{len(symbols)} symbols",
