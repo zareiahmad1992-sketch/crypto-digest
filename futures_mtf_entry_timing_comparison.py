@@ -128,9 +128,9 @@ def main():
                 errors.append({"symbol": symbol, "error": type(exc).__name__})
 
     variants = {
-        "immediate_next_open": {"filled": [], "eligible": 0, "no_fill": 0, "skipped_overlap": 0},
-        "one_bar_delayed_open": {"filled": [], "eligible": 0, "no_fill": 0, "skipped_overlap": 0},
-        "six_bar_retest_limit": {"filled": [], "eligible": 0, "no_fill": 0, "skipped_overlap": 0},
+        "immediate_next_open": {"filled": [], "eligible": 0, "eligible_by_period": defaultdict(int), "no_fill": 0, "skipped_overlap": 0},
+        "one_bar_delayed_open": {"filled": [], "eligible": 0, "eligible_by_period": defaultdict(int), "no_fill": 0, "skipped_overlap": 0},
+        "six_bar_retest_limit": {"filled": [], "eligible": 0, "eligible_by_period": defaultdict(int), "no_fill": 0, "skipped_overlap": 0},
     }
     for name, state in variants.items():
         last_exit = {}
@@ -145,6 +145,7 @@ def main():
                 continue
             rates, _ = funding_by_symbol[symbol]
             state["eligible"] += 1
+            state["eligible_by_period"][event.get("period")] += 1
             trade = None
             if name == "immediate_next_open":
                 entry_idx = idx + 1
@@ -203,10 +204,16 @@ def main():
             "eligible_events": state["eligible"], "filled_trades": len(trades),
             "fill_rate_pct": round(100 * len(trades) / state["eligible"], 2) if state["eligible"] else None,
             "no_fill_or_invalid": state["no_fill"], "overlap_skipped": state["skipped_overlap"],
-            "by_period": {
-                period: _summary([t for t in trades if t["period"] == period])
-                for period in ("development_60d", "out_of_sample_30d")
-            },
+            "by_period": {},
+        }
+        for period in ("development_60d", "out_of_sample_30d"):
+            period_stats = _summary([t for t in trades if t["period"] == period])
+            period_stats["eligible_events"] = state["eligible_by_period"].get(period, 0)
+            period_stats["fill_rate_pct"] = (
+                round(100 * period_stats["trades"] / period_stats["eligible_events"], 2)
+                if period_stats["eligible_events"] else None
+            )
+            output["variants"][name]["by_period"][period] = period_stats
         }
     lines = [
         "# Breakout entry timing comparison (research only)", "",
@@ -218,8 +225,8 @@ def main():
     for name, value in output["variants"].items():
         for period, stats in value["by_period"].items():
             lines.append(
-                f"| {name} | {period} | {value['eligible_events']} | {stats['trades']} | "
-                f"{value['fill_rate_pct']}% | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | "
+                f"| {name} | {period} | {stats['eligible_events']} | {stats['trades']} | "
+                f"{stats['fill_rate_pct']}% | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | "
                 f"{stats.get('positive_net_trades_pct')}% |"
             )
     lines += ["", "## Methodology"] + [f"- {k}: {v}" for k, v in output["assumptions"].items()]
