@@ -630,7 +630,7 @@ def run_backtest(start_ms=None, end_ms=None):
                     else:
                         mfe = entry_price - min(float(row["low"]) for row in excursion_window)
                         mae = max(float(row["high"]) for row in excursion_window) - entry_price
-                            trade["mfe_r"] = mfe / risk if risk else None
+                    trade["mfe_r"] = mfe / risk if risk else None
                     trade["mae_r"] = mae / risk if risk else None
             slip = float(trade["slippage_bps_per_side"]) / 10_000.0
             if trade["side"] == "LONG":
