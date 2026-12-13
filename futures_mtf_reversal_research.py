@@ -64,6 +64,82 @@ def _distance_quality_band(distance_atr):
     )
 
 
+def _market_regime(regime_4h, adx):
+    """Fixed ADX/structure classifier on completed 4H bars."""
+    if adx is None:
+        return "UNKNOWN"
+    adx = float(adx)
+    if adx < 20:
+        return "RANGING"
+    if adx >= 25 and regime_4h == "BULLISH":
+        return "TRENDING_BULLISH"
+    if adx >= 25 and regime_4h == "BEARISH":
+        return "TRENDING_BEARISH"
+    return "TRANSITION"
+
+
+def _volatility_bucket(value, low_cut, high_cut):
+    """Apply development-only ATR% cutoffs to later observations."""
+    value, low_cut, high_cut = map(float, (value, low_cut, high_cut))
+    if value <= low_cut:
+        return "LOW"
+    if value <= high_cut:
+        return "MEDIUM"
+    return "HIGH"
+
+
+def _quantile(values, probability):
+    values = sorted(float(value) for value in values)
+    if not values:
+        return None
+    position = (len(values) - 1) * float(probability)
+    lower, upper = int(position), min(int(position) + 1, len(values) - 1)
+    weight = position - lower
+    return values[lower] * (1 - weight) + values[upper] * weight
+
+
+def _adx_atr_pct_series(candles, period=14):
+    """Wilder ADX and ATR/close percent, computed only from completed bars."""
+    n = len(candles)
+    atr_pct, adx = [None] * n, [None] * n
+    if n <= period:
+        return atr_pct, adx
+    tr, plus_dm, minus_dm = [0.0] * n, [0.0] * n, [0.0] * n
+    for i in range(1, n):
+        high, low = float(candles[i]["high"]), float(candles[i]["low"])
+        prev_high, prev_low = float(candles[i-1]["high"]), float(candles[i-1]["low"])
+        prev_close = float(candles[i-1]["close"])
+        tr[i] = max(high-low, abs(high-prev_close), abs(low-prev_close))
+        up, down = high-prev_high, prev_low-low
+        plus_dm[i] = up if up > down and up > 0 else 0.0
+        minus_dm[i] = down if down > up and down > 0 else 0.0
+    smooth_tr = sum(tr[1:period+1])
+    smooth_plus = sum(plus_dm[1:period+1])
+    smooth_minus = sum(minus_dm[1:period+1])
+    dx_values, current_adx = [], None
+    for i in range(period, n):
+        if i > period:
+            smooth_tr = smooth_tr - smooth_tr / period + tr[i]
+            smooth_plus = smooth_plus - smooth_plus / period + plus_dm[i]
+            smooth_minus = smooth_minus - smooth_minus / period + minus_dm[i]
+        close = float(candles[i]["close"])
+        if smooth_tr <= 0 or close <= 0:
+            continue
+        atr_pct[i] = 100.0 * (smooth_tr / period) / close
+        plus_di = 100.0 * smooth_plus / smooth_tr
+        minus_di = 100.0 * smooth_minus / smooth_tr
+        denom = plus_di + minus_di
+        dx = 100.0 * abs(plus_di-minus_di) / denom if denom else 0.0
+        dx_values.append(dx)
+        if len(dx_values) == period:
+            current_adx = sum(dx_values) / period
+        elif current_adx is not None:
+            current_adx = (current_adx * (period - 1) + dx) / period
+        if current_adx is not None:
+            adx[i] = current_adx
+    return atr_pct, adx
+
+
 def _is_zone_rejection(candle, zone, side):
     """Closed 15m wick into the frozen zone and close beyond its far edge."""
     low, high = float(zone["low"]), float(zone["high"])
@@ -138,7 +214,7 @@ def evaluate_symbol(symbol, rows):
     min_history = 16 * 80 + 4 * 90
     if len(rows) < min_history:
         return {"symbol": symbol, "status": "insufficient_history",
-                "candles_15m": len(rows)}, []
+                "candles_15m": len(rows)}, [], []
     bars_1h = market_data.resample(rows, 4)
     bars_4h = market_data.resample(rows, 16)
     close_15m = [int(x["time"]) + INTERVAL_MS for x in rows]
@@ -148,6 +224,8 @@ def evaluate_symbol(symbol, rows):
     aligned_1h = set(close_1h)
     snapshots = [ts for ts in close_4h if ts in aligned_1h and bisect_right(close_1h, ts) >= 80]
     events = []
+    market_states = []
+    atr_pct_4h_values, adx_4h_values = _adx_atr_pct_series(bars_4h, 14)
     diagnostics = {
         "snapshots": 0, "contexts_ok": 0, "zone_snapshots": 0,
         "rejection_candidates": 0, "confirmed_candidates": 0,
@@ -170,6 +248,15 @@ def evaluate_symbol(symbol, rows):
             context_1h = bars_1h[max(0, h1_end - 180):h1_end]
             regime_4h = futures_regime_4h(context_4h)
             regime_1h = futures_regime_1h(context_1h)
+            atr_pct_4h = atr_pct_4h_values[h4_end - 1]
+            adx_4h = adx_4h_values[h4_end - 1]
+            market_regime = _market_regime(regime_4h, adx_4h)
+            if atr_pct_4h is not None and adx_4h is not None:
+                market_states.append({
+                    "symbol": symbol, "snapshot_time": snapshot,
+                    "atr_pct_4h": atr_pct_4h, "adx_4h": adx_4h,
+                    "regime_4h": regime_4h, "market_regime": market_regime,
+                })
             sr = detect_support_resistance(
                 context_1h, left=3, right=3, atr_period=14,
                 tolerance_atr=0.35, zone_atr=0.18, min_tick_pct=0.0005,
@@ -249,8 +336,11 @@ def evaluate_symbol(symbol, rows):
                     events.append({
                         "symbol": symbol, "side": side,
                         "confirmation_time": close_15m[j],
+                        "snapshot_time": snapshot,
                         "atr_at_confirmation": atr15,
                         "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
+                        "market_regime": market_regime, "adx_4h": adx_4h,
+                        "atr_pct_4h": atr_pct_4h,
                         "alignment_4h": _alignment(regimes["4h"], side),
                         "alignment_1h": _alignment(regimes["1h"], side),
                         "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
@@ -273,8 +363,11 @@ def evaluate_symbol(symbol, rows):
                         events.append({
                             "symbol": symbol, "side": side,
                             "confirmation_time": close_15m[confirm_idx],
+                            "snapshot_time": snapshot,
                             "atr_at_confirmation": atr15_values[confirm_idx],
                             "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
+                            "market_regime": market_regime, "adx_4h": adx_4h,
+                            "atr_pct_4h": atr_pct_4h,
                             "alignment_4h": _alignment(regimes["4h"], side),
                             "alignment_1h": _alignment(regimes["1h"], side),
                             "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
@@ -289,7 +382,7 @@ def evaluate_symbol(symbol, rows):
         "symbol": symbol, "status": "ok", "candles_15m": len(rows),
         "bars_1h": len(bars_1h), "bars_4h": len(bars_4h),
         "diagnostics": diagnostics,
-    }, events
+    }, events, market_states
 
 
 def _summarize(trades):
@@ -311,6 +404,22 @@ def _summarize(trades):
     result["four_hour_confluence"] = {
         "WITH_4H": _aggregate([x for x in trades if x.get("zone_confluence_4h")]),
         "WITHOUT_4H": _aggregate([x for x in trades if not x.get("zone_confluence_4h")]),
+    }
+    result["market_regime"] = {
+        regime: _aggregate([x for x in trades if x.get("market_regime") == regime])
+        for regime in ("TRENDING_BULLISH", "TRENDING_BEARISH", "RANGING", "TRANSITION", "UNKNOWN")
+    }
+    result["volatility_bucket"] = {
+        bucket: _aggregate([x for x in trades if x.get("volatility_bucket") == bucket])
+        for bucket in ("LOW", "MEDIUM", "HIGH")
+    }
+    result["regime_x_volatility"] = {
+        f"{regime}__{bucket}": _aggregate([
+            x for x in trades if x.get("market_regime") == regime
+            and x.get("volatility_bucket") == bucket
+        ])
+        for regime in ("TRENDING_BULLISH", "TRENDING_BEARISH", "RANGING", "TRANSITION")
+        for bucket in ("LOW", "MEDIUM", "HIGH")
     }
     return result
 
@@ -341,11 +450,26 @@ def run_backtest(start_ms=None, end_ms=None):
                 })
             except Exception as exc:
                 failures.append({"symbol": symbol, "error": type(exc).__name__})
-    raw_events, symbol_diagnostics = [], []
+    raw_events, symbol_diagnostics, market_states = [], [], []
     for symbol in market_data.SYMBOLS:
-        status, events = evaluate_symbol(symbol, fetched.get(symbol, []))
+        status, events, states = evaluate_symbol(symbol, fetched.get(symbol, []))
         symbol_diagnostics.append(status)
         raw_events.extend(events)
+        market_states.extend(states)
+    # Volatility cutoffs are learned from all development 4H snapshots only,
+    # then frozen and applied unchanged to the out-of-sample period.
+    development_atr_pct = [
+        item["atr_pct_4h"] for item in market_states
+        if int(item["snapshot_time"]) < split_ms
+    ]
+    volatility_low_cut = _quantile(development_atr_pct, 1/3)
+    volatility_high_cut = _quantile(development_atr_pct, 2/3)
+    if volatility_low_cut is None or volatility_high_cut is None:
+        raise RuntimeError("Insufficient development snapshots for volatility cutoffs")
+    for event in raw_events:
+        event["volatility_bucket"] = _volatility_bucket(
+            event["atr_pct_4h"], volatility_low_cut, volatility_high_cut
+        )
     # Remove events whose forward horizon crosses the development/OOS boundary.
     events, purged = [], 0
     for event in raw_events:
@@ -373,7 +497,9 @@ def run_backtest(start_ms=None, end_ms=None):
         )
         if trade:
             for key in ("period", "entry_method", "alignment_4h", "alignment_1h",
-                        "regime_4h", "regime_1h", "rejection_time", "zone_score",
+                        "regime_4h", "regime_1h", "rejection_time", "snapshot_time",
+                        "market_regime", "adx_4h", "atr_pct_4h", "volatility_bucket",
+                        "zone_score",
                         "zone_quality_band", "zone_touches", "zone_touch_band",
                         "zone_pivot_count", "zone_distance_atr", "zone_distance_band",
                         "zone_volume_factor", "zone_age_1h_bars", "zone_confluence_4h",
@@ -397,7 +523,19 @@ def run_backtest(start_ms=None, end_ms=None):
         "fetch_failures": failures, "coverage": coverage,
         "symbol_diagnostics": symbol_diagnostics,
         "raw_events": len(raw_events), "events": len(events),
-        "trades": len(trades), "metrics_by_method_and_period": metrics,
+        "trades": len(trades),
+        "market_regime_methodology": {
+            "trend": "TRENDING_BULLISH/BEARISH requires completed-4H ADX >=25 plus the existing 4H EMA20/EMA50 and confirmed swing-structure direction.",
+            "range": "RANGING is completed-4H ADX <20; remaining observations are TRANSITION. ADX 20/25 thresholds are fixed before OOS.",
+            "volatility": "ATR(14)/close percent on completed 4H bars. LOW/MEDIUM/HIGH cutoffs are the 33rd/67th percentiles of all development-period 4H snapshots only, then frozen for OOS.",
+            "causality": "All labels use completed 4H candles at the preceding snapshot; OOS volatility thresholds are never refit on OOS data.",
+            "metrics": "Report each market regime, volatility bucket and their cross-tab separately for each entry method and development/OOS period. Descriptive only; no live filter.",
+        },
+        "volatility_cutoffs_atr_pct": {
+            "low_upper": volatility_low_cut, "medium_upper": volatility_high_cut,
+            "fit_period": "development_60d_only",
+        },
+        "metrics_by_method_and_period": metrics,
         "methodology": {
             "zone": "At each completed 4H snapshot, use only completed 1H candles to calculate causal adaptive S/R; freeze nearest active support/resistance within 1.0 1H ATR for the next 4H interval.",
             "rejection": "A completed 15m candle must intersect the frozen zone and close beyond its far edge: above zone high for support/long, below zone low for resistance/short.",
@@ -448,6 +586,20 @@ def main():
             for dimension in ("zone_quality", "touch_quality", "distance_quality", "four_hour_confluence"):
                 for band, group in stats[dimension].items():
                     lines.append(f"| {dimension} | {band} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('positive_net_trades_pct')}% |")
+            lines.append("")
+    lines.extend(["", "## Market regime and volatility diagnostics", ""])
+    lines.append(f"- Development-only ATR% cutoffs: LOW <= {report['volatility_cutoffs_atr_pct']['low_upper']:.6f}; MEDIUM <= {report['volatility_cutoffs_atr_pct']['medium_upper']:.6f}; HIGH > upper cutoff.")
+    lines.append("- Fixed regime thresholds: ADX <20 = ranging; ADX >=25 plus 4H directional structure = trending; otherwise transition.")
+    lines.append("")
+    for method, periods in report["metrics_by_method_and_period"].items():
+        for period, stats in periods.items():
+            lines.append(f"### {method} / {period}")
+            lines.append("")
+            lines.append("| Dimension | Group | Trades | Gross avg R | Net avg R | Positive net % |")
+            lines.append("|---|---|---:|---:|---:|---:|")
+            for dimension in ("market_regime", "volatility_bucket", "regime_x_volatility"):
+                for group_name, group in stats[dimension].items():
+                    lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('positive_net_trades_pct')}% |")
             lines.append("")
     lines.extend(["", "## Methodology", ""])
     lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
