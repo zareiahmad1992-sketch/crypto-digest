@@ -58,6 +58,12 @@ def _is_zone_rejection(candle, zone, side):
     raise ValueError("side must be LONG or SHORT")
 
 
+def _rejection_sides(candle, zones):
+    """Return eligible sides; simultaneous long/short touches are ambiguous."""
+    return [side for side, zone in zones.items()
+            if zone is not None and _is_zone_rejection(candle, zone, side)]
+
+
 def _confirms_rejection(rejection, confirmation, side, atr_value,
                         buffer_atr=CONFIRM_BUFFER_ATR):
     """Require a later closed candle to break the rejection candle extreme."""
@@ -127,7 +133,7 @@ def evaluate_symbol(symbol, rows):
     diagnostics = {
         "snapshots": 0, "contexts_ok": 0, "zone_snapshots": 0,
         "rejection_candidates": 0, "confirmed_candidates": 0,
-        "overlap_skipped": 0, "gap_skipped": 0,
+        "overlap_skipped": 0, "gap_skipped": 0, "dual_side_ambiguous": 0,
     }
     next_eligible = {"rejection_next_open": 0, "confirmed_next_open": 0}
     for snapshot in snapshots:
@@ -178,9 +184,12 @@ def evaluate_symbol(symbol, rows):
             atr15 = atr15_values[j]
             if atr15 <= 0:
                 continue
-            for side, zone in zones.items():
-                if zone is None or not _is_zone_rejection(rows[j], zone, side):
-                    continue
+            eligible_sides = _rejection_sides(rows[j], zones)
+            if len(eligible_sides) > 1:
+                diagnostics["dual_side_ambiguous"] += 1
+                continue
+            for side in eligible_sides:
+                zone = zones[side]
                 diagnostics["rejection_candidates"] += 1
                 # Variant 1: next-open after the rejection candle itself.
                 variant = "rejection_next_open"
