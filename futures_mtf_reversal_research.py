@@ -19,7 +19,8 @@ import support_resistance_backtest as market_data
 from futures_mtf_pnl_validation import (
     _aggregate, _simulate_trade, fetch_funding_history,
 )
-from futures_mtf_research import evaluate_futures_mtf_research
+from futures_mtf_research import futures_regime_1h, futures_regime_4h
+from support_resistance import detect_support_resistance
 
 DAYS = int(os.getenv("REVERSAL_BACKTEST_DAYS", "90"))
 HORIZON = int(os.getenv("REVERSAL_HORIZON_15M", "4"))
@@ -141,17 +142,19 @@ def evaluate_symbol(symbol, rows):
             continue
         diagnostics["snapshots"] += 1
         try:
-            context = evaluate_futures_mtf_research(
-                bars_4h[:h4_end],
-                bars_1h[max(0, h1_end - 180):h1_end],
-                rows[max(0, m15_start - 160):m15_start],
+            context_4h = bars_4h[:h4_end]
+            context_1h = bars_1h[max(0, h1_end - 180):h1_end]
+            regime_4h = futures_regime_4h(context_4h)
+            regime_1h = futures_regime_1h(context_1h)
+            sr = detect_support_resistance(
+                context_1h, left=3, right=3, atr_period=14,
+                tolerance_atr=0.35, zone_atr=0.18, min_tick_pct=0.0005,
+                min_touches=1, max_levels=12, break_confirmations=2,
+                timeframe="1h",
             )
         except (ValueError, KeyError, IndexError, TypeError):
             continue
-        if context.get("status") != "OK":
-            continue
         diagnostics["contexts_ok"] += 1
-        sr = context["support_resistance_1h"]
         atr_1h = float(sr.get("atr") or 0.0)
         price = float(bars_1h[h1_end - 1]["close"])
         if atr_1h <= 0:
@@ -163,8 +166,7 @@ def evaluate_symbol(symbol, rows):
         if not any(zones.values()):
             continue
         diagnostics["zone_snapshots"] += 1
-        regimes = {"4h": context.get("regime_4h", "UNKNOWN"),
-                   "1h": context.get("regime_1h", "UNKNOWN")}
+        regimes = {"4h": regime_4h, "1h": regime_1h}
         # A zone is frozen for this completed 4H interval. Only candles after
         # the snapshot can trigger a rejection; no future data enters the zone.
         for j in range(m15_start, min(m15_end, len(rows))):
