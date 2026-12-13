@@ -476,6 +476,7 @@ def evaluate_symbol(symbol, rows):
                             "confirmation_time": close_15m[confirm_idx],
                             "snapshot_time": snapshot,
                             "atr_at_confirmation": confirm_atr,
+                            "atr_at_rejection": atr15,
                             "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
                             "market_regime": market_regime, "adx_4h": adx_4h,
                             "atr_pct_4h": atr_pct_4h,
@@ -694,9 +695,10 @@ def run_backtest(start_ms=None, end_ms=None):
             "close_by_time": {int(row["time"]) + INTERVAL_MS: float(row["close"]) for row in rows},
         } for symbol, rows in rows_by_symbol.items()
     }
-    def factor_run(method, target_atr, stop_atr, fee_bps, slip_bps):
+    def factor_run(method, target_atr, stop_atr, fee_bps, slip_bps, event_override=None):
         selected, skipped_overlap, last_exit = [], 0, {}
-        ordered = sorted((e for e in events if e["entry_method"] == method), key=lambda e: (e.get("period", ""), e["symbol"], int(e["confirmation_time"])))
+        source_events = event_override if event_override is not None else [e for e in events if e["entry_method"] == method]
+        ordered = sorted(source_events, key=lambda e: (e.get("period", ""), e["symbol"], int(e["confirmation_time"])))
         for event in ordered:
             symbol = event["symbol"]
             rows = rows_by_symbol.get(symbol, [])
@@ -711,8 +713,27 @@ def run_backtest(start_ms=None, end_ms=None):
             last_exit[overlap_key] = trade["exit_time"]
             selected.append(trade)
         return {p: {**_aggregate([t for t in selected if t["period"] == p]), "overlap_skipped": skipped_overlap} for p in periods}
+    confirmed_events = [e for e in events if e["entry_method"] == "confirmed_next_open"]
+    paired_immediate_events = [
+        {**e, "confirmation_time": int(e["rejection_time"]),
+         "atr_at_confirmation": float(e["atr_at_rejection"]),
+         "entry_method": "paired_immediate_after_rejection"}
+        for e in confirmed_events if e.get("atr_at_rejection") is not None
+    ]
+    paired_confirmed_events = [
+        {**e, "entry_method": "paired_confirmed_next_open"} for e in confirmed_events
+    ]
     factor_comparisons = {
-        "timing_only": {m: factor_run(m, 0.5, 0.5, FEE_BPS, SLIPPAGE_BPS) for m in ("rejection_next_open", "confirmed_next_open")},
+        "timing_only": {
+            "paired_immediate_after_rejection": factor_run(
+                "paired_immediate_after_rejection", 0.5, 0.5, FEE_BPS, SLIPPAGE_BPS,
+                event_override=paired_immediate_events,
+            ),
+            "paired_confirmed_next_open": factor_run(
+                "paired_confirmed_next_open", 0.5, 0.5, FEE_BPS, SLIPPAGE_BPS,
+                event_override=paired_confirmed_events,
+            ),
+        },
         "atr_exit_distance_only": {},
         "execution_cost_only": {},
         "execution_cost_note": "Fee/slippage values are controlled assumptions, not actual account fills or fee-tier data. Actual costs require authenticated exchange fills and the account fee schedule.",
