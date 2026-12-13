@@ -549,6 +549,35 @@ def _summarize(trades):
     return result
 
 
+def _paired_timing_event_sets(confirmed_events, split_ms):
+    """Build a matched retrospective timing cohort without crossing the OOS boundary.
+
+    The immediate leg is hindsight-conditioned on eventual confirmation and is
+    diagnostic only; it is not an executable rejection-time strategy.
+    """
+    immediate, confirmed, boundary_purged = [], [], 0
+    for event in confirmed_events:
+        if event.get("atr_at_rejection") is None:
+            continue
+        rejection_time = int(event["rejection_time"])
+        confirmation_time = int(event["confirmation_time"])
+        if rejection_time < split_ms <= confirmation_time:
+            boundary_purged += 1
+            continue
+        immediate.append({
+            **event,
+            "confirmation_time": rejection_time,
+            "atr_at_confirmation": float(event["atr_at_rejection"]),
+            "entry_method": "paired_immediate_after_rejection",
+        })
+        confirmed.append({
+            **event,
+            "atr_at_confirmation": float(event["atr_at_rejection"]),
+            "entry_method": "paired_confirmed_next_open",
+        })
+    return immediate, confirmed, boundary_purged
+
+
 def run_backtest(start_ms=None, end_ms=None):
     end_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if end_ms is None else int(end_ms)
     start_ms = end_ms - DAYS * 86_400_000 if start_ms is None else int(start_ms)
@@ -696,7 +725,7 @@ def run_backtest(start_ms=None, end_ms=None):
         } for symbol, rows in rows_by_symbol.items()
     }
     def factor_run(method, target_atr, stop_atr, fee_bps, slip_bps, event_override=None):
-        selected, skipped_overlap, last_exit = [], 0, {}
+        selected, skipped_overlap, last_exit = [], {p: 0 for p in periods}, {}
         source_events = event_override if event_override is not None else [e for e in events if e["entry_method"] == method]
         ordered = sorted(source_events, key=lambda e: (e.get("period", ""), e["symbol"], int(e["confirmation_time"])))
         for event in ordered:
@@ -708,21 +737,15 @@ def run_backtest(start_ms=None, end_ms=None):
             trade["period"] = event["period"]
             overlap_key = (event["period"], symbol)
             if trade["entry_time"] <= last_exit.get(overlap_key, -1):
-                skipped_overlap += 1
+                skipped_overlap[event["period"]] += 1
                 continue
             last_exit[overlap_key] = trade["exit_time"]
             selected.append(trade)
-        return {p: {**_aggregate([t for t in selected if t["period"] == p]), "overlap_skipped": skipped_overlap} for p in periods}
+        return {p: {**_aggregate([t for t in selected if t["period"] == p]), "overlap_skipped": skipped_overlap[p]} for p in periods}
     confirmed_events = [e for e in events if e["entry_method"] == "confirmed_next_open"]
-    paired_immediate_events = [
-        {**e, "confirmation_time": int(e["rejection_time"]),
-         "atr_at_confirmation": float(e["atr_at_rejection"]),
-         "entry_method": "paired_immediate_after_rejection"}
-        for e in confirmed_events if e.get("atr_at_rejection") is not None
-    ]
-    paired_confirmed_events = [
-        {**e, "atr_at_confirmation": float(e["atr_at_rejection"]), "entry_method": "paired_confirmed_next_open"} for e in confirmed_events
-    ]
+    paired_immediate_events, paired_confirmed_events, paired_boundary_purged = _paired_timing_event_sets(
+        confirmed_events, split_ms
+    )
     factor_comparisons = {
         "timing_only": {
             "paired_immediate_after_rejection": factor_run(
@@ -769,6 +792,12 @@ def run_backtest(start_ms=None, end_ms=None):
             "fit_period": "development_60d_only",
         },
         "metrics_by_method_and_period": metrics,
+        "paired_timing_boundary_events_purged": paired_boundary_purged,
+        "paired_timing_comparison_note": (
+            "The immediate-entry leg is a retrospective counterfactual selected from events "
+            "that later confirmed; it is hindsight-conditioned and must not be interpreted "
+            "as a causal or executable strategy result."
+        ),
         "factor_comparisons": factor_comparisons,
         "methodology": {
             "zone": "At each completed 4H snapshot, use only completed 1H candles to calculate causal adaptive S/R; freeze nearest active support/resistance within 1.0 1H ATR for the next 4H interval.",
@@ -850,12 +879,15 @@ def main():
                     lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('avg_mfe_r')} | {group.get('avg_mae_r')} | {group.get('mfe_at_least_0_5r_pct')}% |")
             lines.append("")
     lines.extend(["", "## Independent factor comparisons", ""])
-    lines.append("### Paired entry timing only (same qualifying events; 0.5 ATR target/stop; fixed baseline costs)")
+    lines.append("### Retrospective paired timing diagnostic (hindsight-conditioned; not executable; 0.5 ATR target/stop)")
     lines.append("| Method | Period | Trades | Gross avg R | Net avg R | Positive net % |")
     lines.append("|---|---|---:|---:|---:|---:|")
     for method, period_data in report["factor_comparisons"]["timing_only"].items():
         for period, stats in period_data.items():
             lines.append(f"| {method} | {period} | {stats.get('trades')} | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | {stats.get('positive_net_trades_pct')}% |")
+    lines.append("")
+    lines.append(f"Timing caveat: {report['paired_timing_comparison_note']}")
+    lines.append(f"Matched pairs purged at the development/OOS boundary: {report['paired_timing_boundary_events_purged']}.")
     lines.extend(["", "### ATR target/stop distance only (confirmed entry; fixed baseline costs)", ""])
     lines.append("| Policy | Period | Trades | Gross avg R | Net avg R | Positive net % |")
     lines.append("|---|---|---:|---:|---:|---:|")
