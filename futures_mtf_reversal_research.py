@@ -587,6 +587,8 @@ def run_backtest(start_ms=None, end_ms=None):
         events.append(event)
     trades = []
     rows_by_symbol = fetched
+    start_index_by_symbol = {symbol: {int(row["time"]): i for i, row in enumerate(rows)}
+                             for symbol, rows in rows_by_symbol.items()}
     funding_by_symbol = {s: {int(x["time"]): float(x["rate"]) for x in values}
                          for s, values in funding.items()}
     for event in events:
@@ -618,7 +620,7 @@ def run_backtest(start_ms=None, end_ms=None):
                         "confirmation_body_direction", "confirmation_close_band",
                         "confirmation_wick_band", "confirmation_body_band"):
                 trade[key] = event.get(key)
-            entry_index = next((i for i, row in enumerate(rows) if int(row["time"]) == int(trade["entry_time"])), None)
+            entry_index = start_index_by_symbol.get(symbol, {}).get(int(trade["entry_time"]))
             if entry_index is not None:
                 excursion_window = rows[entry_index:entry_index + HORIZON]
                 if len(excursion_window) == HORIZON:
