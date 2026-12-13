@@ -5,6 +5,7 @@ from futures_mtf_reversal_research import (
     _is_zone_rejection, _nearest_active_zone, _rejection_sides,
     _zone_quality_band, _touch_quality_band, _distance_quality_band,
     _market_regime, _volatility_bucket, _quantile, _adx_atr_pct_series,
+    _candle_shape, _feature_band, _diagnostic_summary,
 )
 
 
@@ -139,6 +140,36 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertIsNotNone(adx[27])
         self.assertGreater(atr_pct[27], 0)
         self.assertGreater(adx[27], 25)
+
+    def test_candle_shape_is_directionally_symmetric(self):
+        candle = {"open": 10, "high": 12, "low": 8, "close": 11, "volume": 1}
+        long = _candle_shape(candle, "LONG", 2, "x")
+        short = _candle_shape(candle, "SHORT", 2, "x")
+        self.assertEqual(long["x_range_atr"], short["x_range_atr"])
+        self.assertEqual(long["x_body_ratio"], short["x_body_ratio"])
+        self.assertAlmostEqual(long["x_directional_close"], 1 - short["x_directional_close"])
+        self.assertAlmostEqual(long["x_directional_wick_ratio"], 0.25)
+        self.assertAlmostEqual(short["x_directional_wick_ratio"], 0.25)
+
+    def test_feature_band_boundaries_are_fixed(self):
+        self.assertEqual(_feature_band(0.69, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "WEAK")
+        self.assertEqual(_feature_band(0.7, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "MID")
+        self.assertEqual(_feature_band(0.9, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "STRONG")
+        self.assertEqual(_feature_band(None, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "UNKNOWN")
+
+    def test_diagnostic_summary_reports_excursions_without_changing_pnl(self):
+        trade = {
+            "net_r": -0.2, "gross_r": -0.05, "risk_per_unit": 1,
+            "fees_per_unit": 0.1, "funding_cost_per_unit": 0,
+            "funding_complete": True, "funding_events": 0, "outcome": "STOP",
+            "mfe_r": 0.6, "mae_r": 0.7,
+        }
+        result = _diagnostic_summary([trade])
+        self.assertEqual(result["gross_r_avg"], -0.05)
+        self.assertEqual(result["net_r_avg"], -0.2)
+        self.assertEqual(result["avg_mfe_r"], 0.6)
+        self.assertEqual(result["avg_mae_r"], 0.7)
+        self.assertEqual(result["mfe_at_least_0_5r_pct"], 100.0)
 
     def test_invalid_side_raises(self):
         with self.assertRaises(ValueError):
