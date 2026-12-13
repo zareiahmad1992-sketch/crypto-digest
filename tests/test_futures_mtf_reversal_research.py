@@ -2,7 +2,7 @@ import unittest
 
 from futures_mtf_reversal_research import (
     _alignment, _atr_series, _confirms_rejection, _contiguous,
-    _is_zone_rejection, _nearest_active_zone,
+    _is_zone_rejection, _nearest_active_zone, _rejection_sides,
 )
 
 
@@ -27,6 +27,15 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertTrue(_is_zone_rejection(self.short_rejection, self.zone, "SHORT"))
         candle = dict(self.short_rejection, close=99.5)
         self.assertFalse(_is_zone_rejection(candle, self.zone, "SHORT"))
+
+    def test_simultaneous_long_and_short_rejections_are_ambiguous(self):
+        zones = {
+            "LONG": {"low": 99.0, "high": 100.0},
+            "SHORT": {"low": 102.0, "high": 103.0},
+        }
+        wide_candle = {"open": 101.0, "high": 104.0, "low": 98.0,
+                       "close": 101.0, "volume": 10}
+        self.assertEqual(_rejection_sides(wide_candle, zones), [])
 
     def test_long_confirmation_breaks_rejection_high_plus_buffer(self):
         confirmation = {"close": 102.03, "high": 102.2, "low": 101.0}
