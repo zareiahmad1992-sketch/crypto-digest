@@ -685,6 +685,46 @@ def run_backtest(start_ms=None, end_ms=None):
                 "confirmation_wick_quality": _diagnostic_groups(subset, "confirmation_wick_band"),
                 "confirmation_body_quality": _diagnostic_groups(subset, "confirmation_body_band"),
             }
+    # Independent factor experiments: vary one factor at a time.
+    periods = ("development_60d", "out_of_sample_30d")
+    scenario_cache = {
+        symbol: {
+            "index_by_close": {int(row["time"]) + INTERVAL_MS: i for i, row in enumerate(rows)},
+            "funding_by_time": {int(item["time"]): float(item["rate"]) for item in funding.get(symbol, [])},
+            "close_by_time": {int(row["time"]) + INTERVAL_MS: float(row["close"]) for row in rows},
+        } for symbol, rows in rows_by_symbol.items()
+    }
+    def factor_run(method, target_atr, stop_atr, fee_bps, slip_bps):
+        selected, skipped_overlap, last_exit = [], 0, {}
+        ordered = sorted((e for e in events if e["entry_method"] == method), key=lambda e: (e.get("period", ""), e["symbol"], int(e["confirmation_time"])))
+        for event in ordered:
+            symbol = event["symbol"]
+            rows = rows_by_symbol.get(symbol, [])
+            if not rows: continue
+            trade = _simulate_trade(event, rows, funding.get(symbol, []), fee_bps, slip_bps, target_atr=target_atr, stop_atr=stop_atr, horizon_bars=HORIZON, cache=scenario_cache[symbol])
+            if not trade: continue
+            trade["period"] = event["period"]
+            overlap_key = (event["period"], symbol)
+            if trade["entry_time"] <= last_exit.get(overlap_key, -1):
+                skipped_overlap += 1
+                continue
+            last_exit[overlap_key] = trade["exit_time"]
+            selected.append(trade)
+        return {p: {**_aggregate([t for t in selected if t["period"] == p]), "overlap_skipped": skipped_overlap} for p in periods}
+    factor_comparisons = {
+        "timing_only": {m: factor_run(m, 0.5, 0.5, FEE_BPS, SLIPPAGE_BPS) for m in ("rejection_next_open", "confirmed_next_open")},
+        "atr_exit_distance_only": {},
+        "execution_cost_only": {},
+        "execution_cost_note": "Fee/slippage values are controlled assumptions, not actual account fills or fee-tier data. Actual costs require authenticated exchange fills and the account fee schedule.",
+    }
+    for target_atr in (0.25, 0.5, 0.75, 1.0):
+        for stop_atr in (0.25, 0.5, 0.75, 1.0):
+            key = f"target_{target_atr:g}atr_stop_{stop_atr:g}atr"
+            factor_comparisons["atr_exit_distance_only"][key] = factor_run("confirmed_next_open", target_atr, stop_atr, FEE_BPS, SLIPPAGE_BPS)
+    for fee_bps in (0.0, 2.0, 5.0, 10.0):
+        for slip_bps in (0.0, 1.0, 2.0, 5.0):
+            key = f"fee_{fee_bps:g}bps_slippage_{slip_bps:g}bps_per_side"
+            factor_comparisons["execution_cost_only"][key] = factor_run("confirmed_next_open", 0.5, 0.5, fee_bps, slip_bps)
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "window_days": DAYS, "split": {"development_days": 60, "out_of_sample_days": 30,
@@ -708,6 +748,7 @@ def run_backtest(start_ms=None, end_ms=None):
             "fit_period": "development_60d_only",
         },
         "metrics_by_method_and_period": metrics,
+        "factor_comparisons": factor_comparisons,
         "methodology": {
             "zone": "At each completed 4H snapshot, use only completed 1H candles to calculate causal adaptive S/R; freeze nearest active support/resistance within 1.0 1H ATR for the next 4H interval.",
             "rejection": "A completed 15m candle must intersect the frozen zone and close beyond its far edge: above zone high for support/long, below zone low for resistance/short.",
