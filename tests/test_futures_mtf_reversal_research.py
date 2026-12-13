@@ -4,6 +4,7 @@ from futures_mtf_reversal_research import (
     _alignment, _atr_series, _confirms_rejection, _contiguous,
     _is_zone_rejection, _nearest_active_zone, _rejection_sides,
     _zone_quality_band, _touch_quality_band, _distance_quality_band,
+    _market_regime, _volatility_bucket, _quantile, _adx_atr_pct_series,
 )
 
 
@@ -107,6 +108,37 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertEqual(_distance_quality_band(0.25), "NEAR_LE_025_ATR")
         self.assertEqual(_distance_quality_band(0.5), "MID_025_050_ATR")
         self.assertEqual(_distance_quality_band(0.75), "FAR_050_100_ATR")
+
+    def test_market_regime_uses_fixed_adx_and_directional_structure(self):
+        self.assertEqual(_market_regime("BULLISH", 26), "TRENDING_BULLISH")
+        self.assertEqual(_market_regime("BEARISH", 25), "TRENDING_BEARISH")
+        self.assertEqual(_market_regime("BULLISH", 19.9), "RANGING")
+        self.assertEqual(_market_regime("NEUTRAL", 30), "TRANSITION")
+        self.assertEqual(_market_regime("BULLISH", None), "UNKNOWN")
+
+    def test_volatility_bucket_applies_frozen_cutoffs(self):
+        self.assertEqual(_volatility_bucket(1.0, 1.0, 2.0), "LOW")
+        self.assertEqual(_volatility_bucket(1.5, 1.0, 2.0), "MEDIUM")
+        self.assertEqual(_volatility_bucket(2.1, 1.0, 2.0), "HIGH")
+
+    def test_quantile_interpolates_without_using_future_data(self):
+        self.assertEqual(_quantile([1, 2, 3, 4], 0.5), 2.5)
+        self.assertIsNone(_quantile([], 0.5))
+
+    def test_adx_and_atr_percent_require_completed_history(self):
+        candles = []
+        for i in range(40):
+            close = 100 + i * 0.5
+            candles.append({
+                "time": i * 14_400_000, "open": close - 0.2,
+                "high": close + 1, "low": close - 1, "close": close,
+                "volume": 100,
+            })
+        atr_pct, adx = _adx_atr_pct_series(candles, 14)
+        self.assertIsNone(adx[26])
+        self.assertIsNotNone(adx[27])
+        self.assertGreater(atr_pct[27], 0)
+        self.assertGreater(adx[27], 25)
 
     def test_invalid_side_raises(self):
         with self.assertRaises(ValueError):
