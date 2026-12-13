@@ -87,6 +87,25 @@ def _contiguous(rows, start, count):
                for offset in range(count))
 
 
+def _atr_series(rows, period=14):
+    """Precompute Wilder ATR in O(n), avoiding repeated full-history scans."""
+    values = [0.0] * len(rows)
+    if len(rows) < period + 1:
+        return values
+    ranges = []
+    for i in range(1, len(rows)):
+        candle, previous = rows[i], float(rows[i - 1]["close"])
+        ranges.append(max(float(candle["high"]) - float(candle["low"]),
+                          abs(float(candle["high"]) - previous),
+                          abs(float(candle["low"]) - previous)))
+    value = sum(ranges[:period]) / period
+    values[period] = value
+    for i in range(period + 1, len(rows)):
+        value = (value * (period - 1) + ranges[i - 1]) / period
+        values[i] = value
+    return values
+
+
 def evaluate_symbol(symbol, rows):
     min_history = 16 * 80 + 4 * 90
     if len(rows) < min_history:
@@ -95,6 +114,7 @@ def evaluate_symbol(symbol, rows):
     bars_1h = market_data.resample(rows, 4)
     bars_4h = market_data.resample(rows, 16)
     close_15m = [int(x["time"]) + INTERVAL_MS for x in rows]
+    atr15_values = _atr_series(rows, 14)
     close_1h = [int(x["time"]) + 3_600_000 for x in bars_1h]
     close_4h = [int(x["time"]) + SNAPSHOT_MS for x in bars_4h]
     aligned_1h = set(close_1h)
@@ -150,7 +170,7 @@ def evaluate_symbol(symbol, rows):
             if not _contiguous(rows, j, 1 + HORIZON):
                 diagnostics["gap_skipped"] += 1
                 continue
-            atr15 = market_data.atr(rows[:j + 1], 14)
+            atr15 = atr15_values[j]
             if atr15 <= 0:
                 continue
             for side, zone in zones.items():
@@ -186,7 +206,7 @@ def evaluate_symbol(symbol, rows):
                         events.append({
                             "symbol": symbol, "side": side,
                             "confirmation_time": close_15m[confirm_idx],
-                            "atr_at_confirmation": market_data.atr(rows[:confirm_idx + 1], 14),
+                            "atr_at_confirmation": atr15_values[confirm_idx],
                             "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
                             "alignment_4h": _alignment(regimes["4h"], side),
                             "alignment_1h": _alignment(regimes["1h"], side),
