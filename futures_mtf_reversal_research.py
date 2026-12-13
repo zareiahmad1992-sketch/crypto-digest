@@ -88,21 +88,24 @@ def _contiguous(rows, start, count):
 
 
 def _atr_series(rows, period=14):
-    """Precompute Wilder ATR in O(n), avoiding repeated full-history scans."""
+    """Precompute Wilder ATR in O(n), resetting warm-up across missing bars."""
     values = [0.0] * len(rows)
-    if len(rows) < period + 1:
-        return values
-    ranges = []
-    for i in range(1, len(rows)):
-        candle, previous = rows[i], float(rows[i - 1]["close"])
-        ranges.append(max(float(candle["high"]) - float(candle["low"]),
-                          abs(float(candle["high"]) - previous),
-                          abs(float(candle["low"]) - previous)))
-    value = sum(ranges[:period]) / period
-    values[period] = value
-    for i in range(period + 1, len(rows)):
-        value = (value * (period - 1) + ranges[i - 1]) / period
-        values[i] = value
+    seed, previous_close, current = [], None, None
+    for i, candle in enumerate(rows):
+        if i and int(candle["time"]) - int(rows[i - 1]["time"]) != INTERVAL_MS:
+            seed, previous_close, current = [], None, None
+        high, low, close = (float(candle[key]) for key in ("high", "low", "close"))
+        true_range = (high - low if previous_close is None else
+                      max(high - low, abs(high - previous_close), abs(low - previous_close)))
+        previous_close = close
+        if current is None:
+            seed.append(true_range)
+            if len(seed) == period:
+                current = sum(seed) / period
+                values[i] = current
+        else:
+            current = (current * (period - 1) + true_range) / period
+            values[i] = current
     return values
 
 
