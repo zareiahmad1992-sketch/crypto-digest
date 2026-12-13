@@ -6,6 +6,7 @@ from futures_mtf_reversal_research import (
     _zone_quality_band, _touch_quality_band, _distance_quality_band,
     _market_regime, _volatility_bucket, _quantile, _adx_atr_pct_series,
     _candle_shape, _feature_band, _diagnostic_summary,
+    _paired_timing_event_sets,
 )
 
 
@@ -193,6 +194,28 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertEqual(result["avg_mfe_r"], 0.6)
         self.assertEqual(result["avg_mae_r"], 0.7)
         self.assertEqual(result["mfe_at_least_0_5r_pct"], 100.0)
+
+
+    def test_paired_timing_cohort_purges_split_crossers_and_marks_same_events(self):
+        events = [
+            {"symbol": "A", "rejection_time": 900, "confirmation_time": 915,
+             "atr_at_rejection": 2.0, "atr_at_confirmation": 3.0, "period": "development_60d"},
+            {"symbol": "B", "rejection_time": 990, "confirmation_time": 1005,
+             "atr_at_rejection": 2.0, "atr_at_confirmation": 3.0, "period": "out_of_sample_30d"},
+            {"symbol": "C", "rejection_time": 1000, "confirmation_time": 1015,
+             "atr_at_rejection": 4.0, "atr_at_confirmation": 5.0, "period": "out_of_sample_30d"},
+        ]
+        immediate, confirmed, purged = _paired_timing_event_sets(events, split_ms=1000)
+        self.assertEqual(purged, 1)
+        self.assertEqual(len(immediate), 2)
+        self.assertEqual(len(confirmed), 2)
+        self.assertEqual(immediate[0]["confirmation_time"], 900)
+        self.assertEqual(immediate[0]["atr_at_confirmation"], 2.0)
+        self.assertEqual(confirmed[0]["confirmation_time"], 915)
+        self.assertEqual(confirmed[0]["atr_at_confirmation"], 2.0)
+        self.assertEqual(immediate[1]["confirmation_time"], 1000)
+        self.assertEqual(immediate[1]["entry_method"], "paired_immediate_after_rejection")
+        self.assertEqual(confirmed[1]["entry_method"], "paired_confirmed_next_open")
 
     def test_invalid_side_raises(self):
         with self.assertRaises(ValueError):
