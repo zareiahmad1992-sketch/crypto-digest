@@ -239,7 +239,7 @@ def evaluate_symbol(symbol, rows):
                     "zone_distance_atr": float(zone.get("distance_atr", 0)),
                     "zone_distance_band": _distance_quality_band(zone.get("distance_atr", 0)),
                     "zone_volume_factor": float(zone.get("volume_factor", 1)),
-                    "zone_age_1h_bars": max(0, h1_end - 1 - int(zone.get("last_pivot_index", h1_end - 1))),
+                    "zone_age_1h_bars": max(0, len(context_1h) - 1 - int(zone.get("last_pivot_index", len(context_1h) - 1))),
                     "zone_confluence_4h": confluence_4h,
                     "zone_4h_score": float(best_4h.get("score", 0)) if best_4h else None,
                 }
