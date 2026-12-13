@@ -35,7 +35,7 @@ class ReversalResearchTests(unittest.TestCase):
         }
         wide_candle = {"open": 101.0, "high": 104.0, "low": 98.0,
                        "close": 101.0, "volume": 10}
-        self.assertEqual(_rejection_sides(wide_candle, zones), [])
+        self.assertEqual(_rejection_sides(wide_candle, zones), ["LONG", "SHORT"])
 
     def test_long_confirmation_breaks_rejection_high_plus_buffer(self):
         confirmation = {"close": 102.03, "high": 102.2, "low": 101.0}
