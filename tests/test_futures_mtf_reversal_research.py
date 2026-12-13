@@ -3,6 +3,7 @@ import unittest
 from futures_mtf_reversal_research import (
     _alignment, _atr_series, _confirms_rejection, _contiguous,
     _is_zone_rejection, _nearest_active_zone, _rejection_sides,
+    _zone_quality_band, _touch_quality_band, _distance_quality_band,
 )
 
 
@@ -90,6 +91,22 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertGreater(values[14], 0)
         self.assertEqual(values[27], 0)
         self.assertGreater(values[28], 0)
+
+    def test_zone_quality_bands_have_fixed_boundaries(self):
+        self.assertEqual(_zone_quality_band(39.99), "WEAK_LT_40")
+        self.assertEqual(_zone_quality_band(40), "MID_40_60")
+        self.assertEqual(_zone_quality_band(59.99), "MID_40_60")
+        self.assertEqual(_zone_quality_band(60), "STRONG_GE_60")
+
+    def test_touch_quality_bands(self):
+        self.assertEqual(_touch_quality_band(1), "ONE")
+        self.assertEqual(_touch_quality_band(2), "TWO")
+        self.assertEqual(_touch_quality_band(3), "THREE_PLUS")
+
+    def test_distance_quality_bands(self):
+        self.assertEqual(_distance_quality_band(0.25), "NEAR_LE_025_ATR")
+        self.assertEqual(_distance_quality_band(0.5), "MID_025_050_ATR")
+        self.assertEqual(_distance_quality_band(0.75), "FAR_050_100_ATR")
 
     def test_invalid_side_raises(self):
         with self.assertRaises(ValueError):
