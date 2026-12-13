@@ -828,7 +828,27 @@ def main():
                 for group_name, group in groups.items():
                     lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('avg_mfe_r')} | {group.get('avg_mae_r')} | {group.get('mfe_at_least_0_5r_pct')}% |")
             lines.append("")
-    lines.extend(["", "Excursion note: MFE/MAE use only fully completed candles strictly before the exit candle. The exit candle and all post-exit candles are excluded because OHLC cannot establish intrabar ordering.", "", "## Methodology", ""])
+    lines.extend(["", "## Independent factor comparisons", ""])
+    lines.append("### Entry timing only (0.5 ATR target/stop; fixed baseline costs)")
+    lines.append("| Method | Period | Trades | Gross avg R | Net avg R | Positive net % |")
+    lines.append("|---|---|---:|---:|---:|---:|")
+    for method, period_data in report["factor_comparisons"]["timing_only"].items():
+        for period, stats in period_data.items():
+            lines.append(f"| {method} | {period} | {stats.get('trades')} | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | {stats.get('positive_net_trades_pct')}% |")
+    lines.extend(["", "### ATR target/stop distance only (confirmed entry; fixed baseline costs)", ""])
+    lines.append("| Policy | Period | Trades | Gross avg R | Net avg R | Positive net % |")
+    lines.append("|---|---|---:|---:|---:|---:|")
+    for policy, period_data in report["factor_comparisons"]["atr_exit_distance_only"].items():
+        for period, stats in period_data.items():
+            lines.append(f"| {policy} | {period} | {stats.get('trades')} | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | {stats.get('positive_net_trades_pct')}% |")
+    lines.extend(["", "### Execution-cost sensitivity only (confirmed entry; 0.5 ATR target/stop)", ""])
+    lines.append("| Cost scenario | Period | Trades | Gross avg R | Net avg R | Mean fee R | Mean funding R |")
+    lines.append("|---|---|---:|---:|---:|---:|---:|")
+    for scenario, period_data in report["factor_comparisons"]["execution_cost_only"].items():
+        for period, stats in period_data.items():
+            lines.append(f"| {scenario} | {period} | {stats.get('trades')} | {stats.get('gross_r_avg')} | {stats.get('net_r_avg')} | {stats.get('mean_fee_r')} | {stats.get('mean_funding_r')} |")
+    lines.extend(["", "Execution-cost limitation: " + report["factor_comparisons"]["execution_cost_note"], ""])
+    lines.extend(["", "## Methodology", ""])
     lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
     lines.extend(["", "## Per-symbol diagnostics", ""])
     for item in report["symbol_diagnostics"]:
