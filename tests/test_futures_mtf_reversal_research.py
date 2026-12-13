@@ -1,8 +1,8 @@
 import unittest
 
 from futures_mtf_reversal_research import (
-    _alignment, _confirms_rejection, _contiguous, _is_zone_rejection,
-    _nearest_active_zone,
+    _alignment, _atr_series, _confirms_rejection, _contiguous,
+    _is_zone_rejection, _nearest_active_zone,
 )
 
 
@@ -68,6 +68,19 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertTrue(_contiguous(rows, 1, 3))
         rows[2]["time"] += 60_000
         self.assertFalse(_contiguous(rows, 1, 3))
+
+    def test_atr_warmup_resets_after_missing_15m_bar(self):
+        rows = []
+        for i in range(15):
+            rows.append({"time": i * 900_000, "open": 100, "high": 102,
+                         "low": 99, "close": 101, "volume": 1})
+        for i in range(15, 29):
+            rows.append({"time": (i + 1) * 900_000, "open": 100, "high": 102,
+                         "low": 99, "close": 101, "volume": 1})
+        values = _atr_series(rows, 14)
+        self.assertGreater(values[14], 0)
+        self.assertEqual(values[27], 0)
+        self.assertGreater(values[28], 0)
 
     def test_invalid_side_raises(self):
         with self.assertRaises(ValueError):
