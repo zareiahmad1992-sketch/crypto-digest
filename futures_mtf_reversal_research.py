@@ -850,7 +850,7 @@ def main():
                     lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('avg_mfe_r')} | {group.get('avg_mae_r')} | {group.get('mfe_at_least_0_5r_pct')}% |")
             lines.append("")
     lines.extend(["", "## Independent factor comparisons", ""])
-    lines.append("### Entry timing only (0.5 ATR target/stop; fixed baseline costs)")
+    lines.append("### Paired entry timing only (same qualifying events; 0.5 ATR target/stop; fixed baseline costs)")
     lines.append("| Method | Period | Trades | Gross avg R | Net avg R | Positive net % |")
     lines.append("|---|---|---:|---:|---:|---:|")
     for method, period_data in report["factor_comparisons"]["timing_only"].items():
