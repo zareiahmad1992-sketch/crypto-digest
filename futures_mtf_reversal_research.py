@@ -1,0 +1,349 @@
+#!/usr/bin/env python3
+"""Walk-forward 1H support/resistance rejection strategy; research only.
+
+At each completed 4H snapshot, freeze causal 1H zones and 4H/1H regime.
+A 15m candle must enter an active zone and close back outside it. Compare:
+(1) entry at the next 15m open after rejection, and
+(2) wait for the next completed 15m candle to break the rejection candle's
+    high/low, then enter at the following open.
+All entries are simulated with XT fees/slippage/funding assumptions. No orders.
+"""
+import json
+import os
+from bisect import bisect_right
+from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime, timezone
+
+import support_resistance_backtest as market_data
+from futures_mtf_pnl_validation import (
+    _aggregate, _simulate_trade, fetch_funding_history,
+)
+from futures_mtf_research import evaluate_futures_mtf_research
+
+DAYS = int(os.getenv("REVERSAL_BACKTEST_DAYS", "90"))
+HORIZON = int(os.getenv("REVERSAL_HORIZON_15M", "4"))
+NEAR_ZONE_ATR = float(os.getenv("REVERSAL_NEAR_ZONE_ATR", "1.0"))
+CONFIRM_BUFFER_ATR = float(os.getenv("REVERSAL_CONFIRM_BUFFER_ATR", "0.02"))
+FEE_BPS = float(os.getenv("REVERSAL_FEE_BPS", "2"))
+SLIPPAGE_BPS = float(os.getenv("REVERSAL_SLIPPAGE_BPS", "1"))
+OUT_JSON = "futures_mtf_reversal_research.json"
+OUT_MD = "futures_mtf_reversal_research.md"
+INTERVAL_MS = 900_000
+SNAPSHOT_MS = 14_400_000
+
+
+def _nearest_active_zone(levels, role, price, atr_value, max_distance_atr=NEAR_ZONE_ATR):
+    candidates = []
+    for level in levels:
+        if level.get("role") != role or level.get("status") == "BROKEN":
+            continue
+        low, high = float(level["low"]), float(level["high"])
+        distance = max(low - price, price - high, 0.0)
+        if distance <= atr_value * max_distance_atr:
+            candidates.append((distance, level))
+    return min(candidates, key=lambda item: item[0])[1] if candidates else None
+
+
+def _is_zone_rejection(candle, zone, side):
+    """Closed 15m wick into the frozen zone and close beyond its far edge."""
+    low, high = float(zone["low"]), float(zone["high"])
+    candle_low, candle_high = float(candle["low"]), float(candle["high"])
+    close = float(candle["close"])
+    if side == "LONG":
+        return candle_low <= high and candle_high >= low and close > high
+    if side == "SHORT":
+        return candle_high >= low and candle_low <= high and close < low
+    raise ValueError("side must be LONG or SHORT")
+
+
+def _confirms_rejection(rejection, confirmation, side, atr_value,
+                        buffer_atr=CONFIRM_BUFFER_ATR):
+    """Require a later closed candle to break the rejection candle extreme."""
+    if atr_value <= 0 or buffer_atr < 0:
+        return False
+    buffer = atr_value * buffer_atr
+    if side == "LONG":
+        return float(confirmation["close"]) > float(rejection["high"]) + buffer
+    if side == "SHORT":
+        return float(confirmation["close"]) < float(rejection["low"]) - buffer
+    raise ValueError("side must be LONG or SHORT")
+
+
+def _alignment(regime, side):
+    expected = "BULLISH" if side == "LONG" else "BEARISH"
+    if regime == expected:
+        return "ALIGNED"
+    if regime in ("BULLISH", "BEARISH"):
+        return "COUNTERTREND"
+    return "NEUTRAL"
+
+
+def _contiguous(rows, start, count):
+    if start < 0 or count < 1 or start + count > len(rows):
+        return False
+    base = int(rows[start]["time"])
+    return all(int(rows[start + offset]["time"]) == base + offset * INTERVAL_MS
+               for offset in range(count))
+
+
+def evaluate_symbol(symbol, rows):
+    min_history = 16 * 80 + 4 * 90
+    if len(rows) < min_history:
+        return {"symbol": symbol, "status": "insufficient_history",
+                "candles_15m": len(rows)}, []
+    bars_1h = market_data.resample(rows, 4)
+    bars_4h = market_data.resample(rows, 16)
+    close_15m = [int(x["time"]) + INTERVAL_MS for x in rows]
+    close_1h = [int(x["time"]) + 3_600_000 for x in bars_1h]
+    close_4h = [int(x["time"]) + SNAPSHOT_MS for x in bars_4h]
+    aligned_1h = set(close_1h)
+    snapshots = [ts for ts in close_4h if ts in aligned_1h and bisect_right(close_1h, ts) >= 80]
+    events = []
+    diagnostics = {
+        "snapshots": 0, "contexts_ok": 0, "zone_snapshots": 0,
+        "rejection_candidates": 0, "confirmed_candidates": 0,
+        "overlap_skipped": 0, "gap_skipped": 0,
+    }
+    next_eligible = {"rejection_next_open": 0, "confirmed_next_open": 0}
+    for snapshot in snapshots:
+        h1_end = bisect_right(close_1h, snapshot)
+        h4_end = bisect_right(close_4h, snapshot)
+        m15_start = bisect_right(close_15m, snapshot)
+        if h1_end == 0 or h4_end == 0 or m15_start >= len(rows):
+            continue
+        next_snapshot = snapshot + SNAPSHOT_MS
+        m15_end = bisect_right(close_15m, next_snapshot)
+        if m15_end <= m15_start:
+            continue
+        diagnostics["snapshots"] += 1
+        try:
+            context = evaluate_futures_mtf_research(
+                bars_4h[:h4_end],
+                bars_1h[max(0, h1_end - 180):h1_end],
+                rows[max(0, m15_start - 160):m15_start],
+            )
+        except (ValueError, KeyError, IndexError, TypeError):
+            continue
+        if context.get("status") != "OK":
+            continue
+        diagnostics["contexts_ok"] += 1
+        sr = context["support_resistance_1h"]
+        atr_1h = float(sr.get("atr") or 0.0)
+        price = float(bars_1h[h1_end - 1]["close"])
+        if atr_1h <= 0:
+            continue
+        zones = {
+            "LONG": _nearest_active_zone(sr.get("levels", []), "SUPPORT", price, atr_1h),
+            "SHORT": _nearest_active_zone(sr.get("levels", []), "RESISTANCE", price, atr_1h),
+        }
+        if not any(zones.values()):
+            continue
+        diagnostics["zone_snapshots"] += 1
+        regimes = {"4h": context.get("regime_4h", "UNKNOWN"),
+                   "1h": context.get("regime_1h", "UNKNOWN")}
+        # A zone is frozen for this completed 4H interval. Only candles after
+        # the snapshot can trigger a rejection; no future data enters the zone.
+        for j in range(m15_start, min(m15_end, len(rows))):
+            if j + 1 + HORIZON > len(rows):
+                continue
+            if not _contiguous(rows, j, 1 + HORIZON):
+                diagnostics["gap_skipped"] += 1
+                continue
+            atr15 = market_data.atr(rows[:j + 1], 14)
+            if atr15 <= 0:
+                continue
+            for side, zone in zones.items():
+                if zone is None or not _is_zone_rejection(rows[j], zone, side):
+                    continue
+                diagnostics["rejection_candidates"] += 1
+                # Variant 1: next-open after the rejection candle itself.
+                variant = "rejection_next_open"
+                if j >= next_eligible[variant]:
+                    events.append({
+                        "symbol": symbol, "side": side,
+                        "confirmation_time": close_15m[j],
+                        "atr_at_confirmation": atr15,
+                        "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
+                        "alignment_4h": _alignment(regimes["4h"], side),
+                        "alignment_1h": _alignment(regimes["1h"], side),
+                        "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                        "entry_method": variant,
+                        "rejection_time": close_15m[j],
+                    })
+                    next_eligible[variant] = j + 1 + HORIZON
+                else:
+                    diagnostics["overlap_skipped"] += 1
+
+                # Variant 2: one extra closed 15m confirmation candle, then next-open.
+                confirm_idx = j + 1
+                variant = "confirmed_next_open"
+                if (confirm_idx + 1 + HORIZON <= len(rows)
+                        and _contiguous(rows, j, 2 + HORIZON)
+                        and _confirms_rejection(rows[j], rows[confirm_idx], side, atr15)):
+                    diagnostics["confirmed_candidates"] += 1
+                    if confirm_idx >= next_eligible[variant]:
+                        events.append({
+                            "symbol": symbol, "side": side,
+                            "confirmation_time": close_15m[confirm_idx],
+                            "atr_at_confirmation": market_data.atr(rows[:confirm_idx + 1], 14),
+                            "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
+                            "alignment_4h": _alignment(regimes["4h"], side),
+                            "alignment_1h": _alignment(regimes["1h"], side),
+                            "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                            "entry_method": variant,
+                            "rejection_time": close_15m[j],
+                        })
+                        next_eligible[variant] = confirm_idx + 1 + HORIZON
+                    else:
+                        diagnostics["overlap_skipped"] += 1
+    return {
+        "symbol": symbol, "status": "ok", "candles_15m": len(rows),
+        "bars_1h": len(bars_1h), "bars_4h": len(bars_4h),
+        "diagnostics": diagnostics,
+    }, events
+
+
+def _summarize(trades):
+    result = _aggregate(trades)
+    result["aligned_4h"] = _aggregate([x for x in trades if x.get("alignment_4h") == "ALIGNED"])
+    result["countertrend_4h"] = _aggregate([x for x in trades if x.get("alignment_4h") == "COUNTERTREND"])
+    return result
+
+
+def run_backtest(start_ms=None, end_ms=None):
+    end_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if end_ms is None else int(end_ms)
+    start_ms = end_ms - DAYS * 86_400_000 if start_ms is None else int(start_ms)
+    split_ms = start_ms + 60 * 86_400_000
+    fetched, funding, coverage, failures = {}, {}, [], []
+    def load(symbol):
+        candles = market_data.fetch_15m(symbol, start_ms, end_ms)
+        rates, complete, diag = fetch_funding_history(symbol, start_ms, end_ms)
+        return candles, rates, complete, diag
+    with ThreadPoolExecutor(max_workers=4) as pool:
+        jobs = {pool.submit(load, symbol): symbol for symbol in market_data.SYMBOLS}
+        for job in as_completed(jobs):
+            symbol = jobs[job]
+            try:
+                candles, rates, complete, diag = job.result()
+                fetched[symbol] = candles
+                funding[symbol] = rates
+                coverage.append({
+                    "symbol": symbol, "candles_15m": len(candles),
+                    "funding_records": len(rates), "funding_complete_90d": complete,
+                    "funding_first_ms": rates[0]["time"] if rates else None,
+                    "funding_last_ms": rates[-1]["time"] if rates else None,
+                    **diag,
+                })
+            except Exception as exc:
+                failures.append({"symbol": symbol, "error": type(exc).__name__})
+    raw_events, symbol_diagnostics = [], []
+    for symbol in market_data.SYMBOLS:
+        status, events = evaluate_symbol(symbol, fetched.get(symbol, []))
+        symbol_diagnostics.append(status)
+        raw_events.extend(events)
+    # Remove events whose forward horizon crosses the development/OOS boundary.
+    events, purged = [], 0
+    for event in raw_events:
+        event_time = int(event["confirmation_time"])
+        if event_time < split_ms <= event_time + (HORIZON + 1) * INTERVAL_MS:
+            purged += 1
+            continue
+        event["period"] = "development_60d" if event_time < split_ms else "out_of_sample_30d"
+        events.append(event)
+    trades = []
+    rows_by_symbol = fetched
+    funding_by_symbol = {s: {int(x["time"]): float(x["rate"]) for x in values}
+                         for s, values in funding.items()}
+    for event in events:
+        symbol = event["symbol"]
+        rows = rows_by_symbol.get(symbol, [])
+        trade = _simulate_trade(
+            event, rows, funding.get(symbol, []), FEE_BPS, SLIPPAGE_BPS,
+            target_atr=0.5, stop_atr=0.5, horizon_bars=HORIZON,
+            cache={
+                "index_by_close": {int(row["time"]) + INTERVAL_MS: i for i, row in enumerate(rows)},
+                "funding_by_time": funding_by_symbol.get(symbol, {}),
+                "close_by_time": {int(row["time"]) + INTERVAL_MS: float(row["close"]) for row in rows},
+            },
+        )
+        if trade:
+            for key in ("period", "entry_method", "alignment_4h", "alignment_1h",
+                        "regime_4h", "regime_1h", "rejection_time"):
+                trade[key] = event.get(key)
+            trades.append(trade)
+    methods = ("rejection_next_open", "confirmed_next_open")
+    metrics = {}
+    for method in methods:
+        metrics[method] = {}
+        for period in ("development_60d", "out_of_sample_30d"):
+            subset = [x for x in trades if x["entry_method"] == method and x["period"] == period]
+            metrics[method][period] = _summarize(subset)
+    return {
+        "generated_at": datetime.now(timezone.utc).isoformat(),
+        "window_days": DAYS, "split": {"development_days": 60, "out_of_sample_days": 30,
+                                        "boundary_events_purged": purged},
+        "symbols_requested": len(market_data.SYMBOLS),
+        "symbols_fetched": len(fetched),
+        "symbols_with_sufficient_history": sum(x["status"] == "ok" for x in symbol_diagnostics),
+        "fetch_failures": failures, "coverage": coverage,
+        "symbol_diagnostics": symbol_diagnostics,
+        "raw_events": len(raw_events), "events": len(events),
+        "trades": len(trades), "metrics_by_method_and_period": metrics,
+        "methodology": {
+            "zone": "At each completed 4H snapshot, use only completed 1H candles to calculate causal adaptive S/R; freeze nearest active support/resistance within 1.0 1H ATR for the next 4H interval.",
+            "rejection": "A completed 15m candle must intersect the frozen zone and close beyond its far edge: above zone high for support/long, below zone low for resistance/short.",
+            "confirmation": "Compare rejection-only next-open entry against a stricter variant requiring the following completed 15m candle to close beyond the rejection candle high/low plus 0.02 ATR; entry is the next candle open.",
+            "trend": "4H and 1H EMA/structure regimes are recorded; alignment is diagnostic, not a mandatory filter in the primary comparison.",
+            "execution": f"Next 15m open, symmetric 0.5 ATR target/stop from fill, {HORIZON} outcome candles, 2 bps fee and 1 bp adverse slippage per side. Same-candle dual touch is pessimistically treated as stop.",
+            "funding": "XT funding records and 8-hour settlements use the existing PnL validator; previous 15m close is a mark-price proxy. Missing settlement records are flagged per trade.",
+            "sampling": "90 days; first 60 days development and final 30 days untouched OOS; boundary-crossing events purged; one open trade per symbol per method; missing 15m bars invalidate the window.",
+            "limitations": "OHLC touch is not order-book execution; no partial fills, queue priority, liquidation, leverage or position sizing. Fees/slippage are assumptions, not the user's account tier. This is research-only.",
+        },
+    }
+
+
+def main():
+    report = run_backtest()
+    with open(OUT_JSON, "w", encoding="utf-8") as handle:
+        json.dump(report, handle, ensure_ascii=False, indent=2)
+    lines = [
+        "# Futures 1H support/resistance reversal research",
+        "",
+        f"- Generated: {report['generated_at']}",
+        f"- Coverage: {report['symbols_fetched']}/{report['symbols_requested']} fetched; "
+        f"{report['symbols_with_sufficient_history']}/{report['symbols_requested']} sufficient history",
+        f"- Events: {report['events']} after purging {report['split']['boundary_events_purged']} boundary events",
+        f"- Simulated trades: {report['trades']}",
+        "",
+        "| Entry method | Period | Trades | Gross avg R | Net avg R | Positive net % | Funding complete % | 4H aligned net avg R | 4H countertrend net avg R |",
+        "|---|---|---:|---:|---:|---:|---:|---:|---:|",
+    ]
+    for method, periods in report["metrics_by_method_and_period"].items():
+        for period, stats in periods.items():
+            lines.append(
+                f"| {method} | {period} | {stats['trades']} | {stats.get('gross_r_avg')} | "
+                f"{stats.get('net_r_avg')} | {stats.get('positive_net_trades_pct')}% | "
+                f"{stats.get('funding_complete_pct')}% | "
+                f"{stats['aligned_4h'].get('net_r_avg')} | "
+                f"{stats['countertrend_4h'].get('net_r_avg')} |"
+            )
+    lines.extend(["", "## Methodology", ""])
+    lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
+    lines.extend(["", "## Per-symbol diagnostics", ""])
+    for item in report["symbol_diagnostics"]:
+        lines.append(f"- {item['symbol']}: {item['status']}, {item.get('candles_15m', 0)} 15m candles, "
+                     f"{item.get('diagnostics', {})}")
+    lines.extend(["", "## Funding coverage", ""])
+    for item in report["coverage"]:
+        lines.append(f"- {item['symbol']}: {item['funding_records']} records; "
+                     f"complete 90d={item['funding_complete_90d']}")
+    with open(OUT_MD, "w", encoding="utf-8") as handle:
+        handle.write("\n".join(lines) + "\n")
+    print("[REVERSAL-SUMMARY] " + json.dumps(report["metrics_by_method_and_period"], ensure_ascii=False))
+    if report["symbols_with_sufficient_history"] < 20:
+        raise SystemExit("Insufficient coverage: fewer than 20 symbols have adequate history")
+
+
+if __name__ == "__main__":
+    main()
