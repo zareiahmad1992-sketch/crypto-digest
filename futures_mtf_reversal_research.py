@@ -721,7 +721,7 @@ def run_backtest(start_ms=None, end_ms=None):
         for e in confirmed_events if e.get("atr_at_rejection") is not None
     ]
     paired_confirmed_events = [
-        {**e, "entry_method": "paired_confirmed_next_open"} for e in confirmed_events
+        {**e, "atr_at_confirmation": float(e["atr_at_rejection"]), "entry_method": "paired_confirmed_next_open"} for e in confirmed_events
     ]
     factor_comparisons = {
         "timing_only": {
