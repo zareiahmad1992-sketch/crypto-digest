@@ -1,0 +1,80 @@
+import unittest
+
+from futures_mtf_reversal_research import (
+    _alignment, _confirms_rejection, _contiguous, _is_zone_rejection,
+    _nearest_active_zone,
+)
+
+
+class ReversalResearchTests(unittest.TestCase):
+    def setUp(self):
+        self.zone = {"low": 99.0, "high": 101.0}
+        self.long_rejection = {
+            "open": 100.0, "high": 102.0, "low": 98.5,
+            "close": 101.5, "volume": 10,
+        }
+        self.short_rejection = {
+            "open": 100.0, "high": 101.5, "low": 98.0,
+            "close": 98.5, "volume": 10,
+        }
+
+    def test_long_rejection_requires_wick_into_zone_and_close_above(self):
+        self.assertTrue(_is_zone_rejection(self.long_rejection, self.zone, "LONG"))
+        candle = dict(self.long_rejection, close=100.5)
+        self.assertFalse(_is_zone_rejection(candle, self.zone, "LONG"))
+
+    def test_short_rejection_requires_wick_into_zone_and_close_below(self):
+        self.assertTrue(_is_zone_rejection(self.short_rejection, self.zone, "SHORT"))
+        candle = dict(self.short_rejection, close=99.5)
+        self.assertFalse(_is_zone_rejection(candle, self.zone, "SHORT"))
+
+    def test_long_confirmation_breaks_rejection_high_plus_buffer(self):
+        confirmation = {"close": 102.03, "high": 102.2, "low": 101.0}
+        self.assertTrue(_confirms_rejection(
+            self.long_rejection, confirmation, "LONG", 1.0, 0.02
+        ))
+        confirmation["close"] = 102.02
+        self.assertFalse(_confirms_rejection(
+            self.long_rejection, confirmation, "LONG", 1.0, 0.02
+        ))
+
+    def test_short_confirmation_breaks_rejection_low_minus_buffer(self):
+        confirmation = {"close": 97.97, "high": 99.0, "low": 97.8}
+        self.assertTrue(_confirms_rejection(
+            self.short_rejection, confirmation, "SHORT", 1.0, 0.02
+        ))
+        confirmation["close"] = 97.98
+        self.assertFalse(_confirms_rejection(
+            self.short_rejection, confirmation, "SHORT", 1.0, 0.02
+        ))
+
+    def test_zone_selection_excludes_broken_and_far_zones(self):
+        levels = [
+            {"role": "SUPPORT", "status": "BROKEN", "low": 99.0, "high": 100.0},
+            {"role": "SUPPORT", "status": "ACTIVE", "low": 90.0, "high": 91.0},
+            {"role": "SUPPORT", "status": "ACTIVE", "low": 98.0, "high": 99.0},
+        ]
+        selected = _nearest_active_zone(levels, "SUPPORT", 100.0, 2.0, 1.0)
+        self.assertEqual(selected["low"], 98.0)
+
+    def test_alignment_is_context_not_veto(self):
+        self.assertEqual(_alignment("BULLISH", "LONG"), "ALIGNED")
+        self.assertEqual(_alignment("BULLISH", "SHORT"), "COUNTERTREND")
+        self.assertEqual(_alignment("NEUTRAL", "LONG"), "NEUTRAL")
+        self.assertEqual(_alignment("UNKNOWN", "SHORT"), "NEUTRAL")
+
+    def test_contiguous_window_rejects_missing_candle(self):
+        rows = [{"time": i * 900_000} for i in range(5)]
+        self.assertTrue(_contiguous(rows, 1, 3))
+        rows[2]["time"] += 60_000
+        self.assertFalse(_contiguous(rows, 1, 3))
+
+    def test_invalid_side_raises(self):
+        with self.assertRaises(ValueError):
+            _is_zone_rejection(self.long_rejection, self.zone, "BUY")
+        with self.assertRaises(ValueError):
+            _confirms_rejection(self.long_rejection, {"close": 103}, "BUY", 1.0)
+
+
+if __name__ == "__main__":
+    unittest.main()
