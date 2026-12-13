@@ -189,11 +189,14 @@ def _feature_band(value, edges, labels):
 def _diagnostic_summary(trades):
     base = _aggregate(trades)
     valid = [x for x in trades if x.get("mfe_r") is not None and x.get("mae_r") is not None]
+    decomposed = [x for x in trades if x.get("price_move_r") is not None]
     base.update({
         "avg_mfe_r": round(sum(x["mfe_r"] for x in valid) / len(valid), 4) if valid else None,
         "avg_mae_r": round(sum(x["mae_r"] for x in valid) / len(valid), 4) if valid else None,
         "mfe_at_least_0_5r_pct": round(100 * sum(x["mfe_r"] >= 0.5 for x in valid) / len(valid), 2) if valid else None,
         "mae_at_least_0_5r_pct": round(100 * sum(x["mae_r"] >= 0.5 for x in valid) / len(valid), 2) if valid else None,
+        "avg_raw_price_move_r": round(sum(x["price_move_r"] for x in decomposed) / len(decomposed), 5) if decomposed else None,
+        "avg_slippage_drag_r": round(sum(x["slippage_drag_r"] for x in decomposed) / len(decomposed), 5) if decomposed else None,
     })
     return base
 
@@ -627,8 +630,24 @@ def run_backtest(start_ms=None, end_ms=None):
                     else:
                         mfe = entry_price - min(float(row["low"]) for row in excursion_window)
                         mae = max(float(row["high"]) for row in excursion_window) - entry_price
-                    trade["mfe_r"] = mfe / risk if risk else None
+                            trade["mfe_r"] = mfe / risk if risk else None
                     trade["mae_r"] = mae / risk if risk else None
+            slip = float(trade["slippage_bps_per_side"]) / 10_000.0
+            if trade["side"] == "LONG":
+                raw_entry = float(trade["entry_fill"]) / (1.0 + slip)
+                raw_exit = float(trade["exit_fill"]) / (1.0 - slip)
+                direction = 1.0
+            else:
+                raw_entry = float(trade["entry_fill"]) / (1.0 - slip)
+                raw_exit = float(trade["exit_fill"]) / (1.0 + slip)
+                direction = -1.0
+            raw_price_move = direction * (raw_exit - raw_entry)
+            risk = float(trade["risk_per_unit"])
+            trade["price_move_r"] = raw_price_move / risk if risk else None
+            trade["slippage_drag_r"] = (
+                trade["price_move_r"] - float(trade["gross_r"])
+                if trade["price_move_r"] is not None else None
+            )
             trades.append(trade)
     methods = ("rejection_next_open", "confirmed_next_open")
     metrics = {}
@@ -637,6 +656,7 @@ def run_backtest(start_ms=None, end_ms=None):
         for period in ("development_60d", "out_of_sample_30d"):
             subset = [x for x in trades if x["entry_method"] == method and x["period"] == period]
             metrics[method][period] = _summarize(subset)
+            metrics[method][period]["execution_decomposition"] = _diagnostic_summary(subset)
             metrics[method][period]["entry_diagnostics"] = {
                 "by_side": _diagnostic_groups(subset, "side"),
                 "rejection_close_quality": _diagnostic_groups(subset, "rejection_close_band"),
@@ -740,6 +760,9 @@ def main():
     for method, periods in report["metrics_by_method_and_period"].items():
         for period, stats in periods.items():
             lines.append(f"### {method} / {period}")
+            lines.append("")
+            decomp = stats["execution_decomposition"]
+            lines.append(f"- Raw price-move average: {decomp.get('avg_raw_price_move_r')}R; slippage drag: {decomp.get('avg_slippage_drag_r')}R; gross after slippage: {stats.get('gross_r_avg')}R; net after fees/funding: {stats.get('net_r_avg')}R.")
             lines.append("")
             lines.append("| Diagnostic | Group | Trades | Gross avg R | Net avg R | Avg MFE R | Avg MAE R | MFE >= 0.5R % |")
             lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
