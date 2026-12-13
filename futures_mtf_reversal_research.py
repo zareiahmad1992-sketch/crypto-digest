@@ -157,6 +157,53 @@ def _rejection_sides(candle, zones):
     return [side for side, zone in zones.items()
             if zone is not None and _is_zone_rejection(candle, zone, side)]
 
+def _candle_shape(candle, side, atr, prefix):
+    """Causal candle geometry, normalized by ATR; directional fields are symmetric."""
+    high, low = float(candle["high"]), float(candle["low"])
+    open_, close = float(candle["open"]), float(candle["close"])
+    width = max(high - low, 1e-12)
+    close_location = (close - low) / width
+    lower_wick = max(0.0, min(open_, close) - low)
+    upper_wick = max(0.0, high - max(open_, close))
+    direction = 1.0 if side == "LONG" else -1.0
+    directional_close = close_location if side == "LONG" else 1.0 - close_location
+    directional_wick = lower_wick if side == "LONG" else upper_wick
+    return {
+        f"{prefix}_range_atr": width / atr if atr > 0 else None,
+        f"{prefix}_body_ratio": abs(close - open_) / width,
+        f"{prefix}_directional_close": directional_close,
+        f"{prefix}_directional_wick_ratio": directional_wick / width,
+        f"{prefix}_body_direction": direction * (close - open_) / width,
+    }
+
+
+def _feature_band(value, edges, labels):
+    if value is None:
+        return "UNKNOWN"
+    for edge, label in zip(edges, labels):
+        if float(value) < edge:
+            return label
+    return labels[-1]
+
+
+def _diagnostic_summary(trades):
+    base = _aggregate(trades)
+    valid = [x for x in trades if x.get("mfe_r") is not None and x.get("mae_r") is not None]
+    base.update({
+        "avg_mfe_r": round(sum(x["mfe_r"] for x in valid) / len(valid), 4) if valid else None,
+        "avg_mae_r": round(sum(x["mae_r"] for x in valid) / len(valid), 4) if valid else None,
+        "mfe_at_least_0_5r_pct": round(100 * sum(x["mfe_r"] >= 0.5 for x in valid) / len(valid), 2) if valid else None,
+        "mae_at_least_0_5r_pct": round(100 * sum(x["mae_r"] >= 0.5 for x in valid) / len(valid), 2) if valid else None,
+    })
+    return base
+
+
+def _diagnostic_groups(trades, field):
+    groups = defaultdict(list)
+    for trade in trades:
+        groups[str(trade.get(field) or "UNKNOWN")].append(trade)
+    return {key: _diagnostic_summary(value) for key, value in sorted(groups.items())}
+
 
 def _confirms_rejection(rejection, confirmation, side, atr_value,
                         buffer_atr=CONFIRM_BUFFER_ATR):
@@ -335,6 +382,21 @@ def evaluate_symbol(symbol, rows):
                 # Variant 1: next-open after the rejection candle itself.
                 variant = "rejection_next_open"
                 if j >= next_eligible[variant]:
+                    rejection_shape = _candle_shape(rows[j], side, atr15, "rejection")
+                    rejection_width = max(float(zone["high"]) - float(zone["low"]), 1e-12)
+                    rejection_penetration = (
+                        max(0.0, float(zone["high"]) - float(rows[j]["low"])) / atr15
+                        if side == "LONG" else
+                        max(0.0, float(rows[j]["high"]) - float(zone["low"])) / atr15
+                    )
+                    rejection_close_beyond = (
+                        (float(rows[j]["close"]) - float(zone["high"])) / atr15
+                        if side == "LONG" else
+                        (float(zone["low"]) - float(rows[j]["close"])) / atr15
+                    )
+                    entry_gap = (1.0 if side == "LONG" else -1.0) * (
+                        float(rows[j + 1]["open"]) - float(rows[j]["close"])
+                    ) / atr15
                     events.append({
                         "symbol": symbol, "side": side,
                         "confirmation_time": close_15m[j],
@@ -346,6 +408,16 @@ def evaluate_symbol(symbol, rows):
                         "alignment_4h": _alignment(regimes["4h"], side),
                         "alignment_1h": _alignment(regimes["1h"], side),
                         "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                        "zone_width_atr": rejection_width / atr15,
+                        "rejection_penetration_atr": rejection_penetration,
+                        "rejection_close_beyond_atr": rejection_close_beyond,
+                        "entry_gap_atr": entry_gap,
+                        **rejection_shape,
+                        "rejection_close_band": _feature_band(rejection_shape["rejection_directional_close"], [0.70, 0.90], ["WEAK_LT_070", "MID_070_090", "STRONG_GE_090"]),
+                        "rejection_wick_band": _feature_band(rejection_shape["rejection_directional_wick_ratio"], [0.20, 0.40], ["SMALL_LT_020", "MID_020_040", "LARGE_GE_040"]),
+                        "rejection_body_band": _feature_band(rejection_shape["rejection_body_ratio"], [0.25, 0.60], ["SMALL_LT_025", "MID_025_060", "LARGE_GE_060"]),
+                        "penetration_band": _feature_band(rejection_penetration, [0.10, 0.30], ["SHALLOW_LT_010", "MID_010_030", "DEEP_GE_030"]),
+                        "entry_gap_band": _feature_band(abs(entry_gap), [0.05, 0.20], ["SMALL_LT_005", "MID_005_020", "LARGE_GE_020"]),
                         **zone_features,
                         "entry_method": variant,
                         "rejection_time": close_15m[j],
@@ -362,17 +434,46 @@ def evaluate_symbol(symbol, rows):
                         and _confirms_rejection(rows[j], rows[confirm_idx], side, atr15)):
                     diagnostics["confirmed_candidates"] += 1
                     if confirm_idx >= next_eligible[variant]:
+                        confirm_atr = atr15_values[confirm_idx]
+                        confirmation_shape = _candle_shape(rows[confirm_idx], side, confirm_atr, "confirmation")
+                        confirmation_gap = (1.0 if side == "LONG" else -1.0) * (
+                            float(rows[confirm_idx + 1]["open"]) - float(rows[confirm_idx]["close"])
+                        ) / confirm_atr
+                        rejection_shape = _candle_shape(rows[j], side, atr15, "rejection")
+                        rejection_penetration = (
+                            max(0.0, float(zone["high"]) - float(rows[j]["low"])) / atr15
+                            if side == "LONG" else
+                            max(0.0, float(rows[j]["high"]) - float(zone["low"])) / atr15
+                        )
+                        rejection_close_beyond = (
+                            (float(rows[j]["close"]) - float(zone["high"])) / atr15
+                            if side == "LONG" else
+                            (float(zone["low"]) - float(rows[j]["close"])) / atr15
+                        )
                         events.append({
                             "symbol": symbol, "side": side,
                             "confirmation_time": close_15m[confirm_idx],
                             "snapshot_time": snapshot,
-                            "atr_at_confirmation": atr15_values[confirm_idx],
+                            "atr_at_confirmation": confirm_atr,
                             "regime_4h": regimes["4h"], "regime_1h": regimes["1h"],
                             "market_regime": market_regime, "adx_4h": adx_4h,
                             "atr_pct_4h": atr_pct_4h,
                             "alignment_4h": _alignment(regimes["4h"], side),
                             "alignment_1h": _alignment(regimes["1h"], side),
                             "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                            "zone_width_atr": (float(zone["high"]) - float(zone["low"])) / confirm_atr,
+                            "rejection_penetration_atr": rejection_penetration,
+                            "rejection_close_beyond_atr": rejection_close_beyond,
+                            "entry_gap_atr": confirmation_gap,
+                            **rejection_shape, **confirmation_shape,
+                            "rejection_close_band": _feature_band(rejection_shape["rejection_directional_close"], [0.70, 0.90], ["WEAK_LT_070", "MID_070_090", "STRONG_GE_090"]),
+                            "rejection_wick_band": _feature_band(rejection_shape["rejection_directional_wick_ratio"], [0.20, 0.40], ["SMALL_LT_020", "MID_020_040", "LARGE_GE_040"]),
+                            "rejection_body_band": _feature_band(rejection_shape["rejection_body_ratio"], [0.25, 0.60], ["SMALL_LT_025", "MID_025_060", "LARGE_GE_060"]),
+                            "confirmation_close_band": _feature_band(confirmation_shape["confirmation_directional_close"], [0.70, 0.90], ["WEAK_LT_070", "MID_070_090", "STRONG_GE_090"]),
+                            "confirmation_wick_band": _feature_band(confirmation_shape["confirmation_directional_wick_ratio"], [0.20, 0.40], ["SMALL_LT_020", "MID_020_040", "LARGE_GE_040"]),
+                            "confirmation_body_band": _feature_band(confirmation_shape["confirmation_body_ratio"], [0.25, 0.60], ["SMALL_LT_025", "MID_025_060", "LARGE_GE_060"]),
+                            "penetration_band": _feature_band(rejection_penetration, [0.10, 0.30], ["SHALLOW_LT_010", "MID_010_030", "DEEP_GE_030"]),
+                            "entry_gap_band": _feature_band(abs(confirmation_gap), [0.05, 0.20], ["SMALL_LT_005", "MID_005_020", "LARGE_GE_020"]),
                             **zone_features,
                             "entry_method": variant,
                             "rejection_time": close_15m[j],
@@ -501,12 +602,33 @@ def run_backtest(start_ms=None, end_ms=None):
             for key in ("period", "entry_method", "alignment_4h", "alignment_1h",
                         "regime_4h", "regime_1h", "rejection_time", "snapshot_time",
                         "market_regime", "adx_4h", "atr_pct_4h", "volatility_bucket",
-                        "zone_score",
-                        "zone_quality_band", "zone_touches", "zone_touch_band",
+                        "zone_score", "zone_quality_band", "zone_touches", "zone_touch_band",
                         "zone_pivot_count", "zone_distance_atr", "zone_distance_band",
                         "zone_volume_factor", "zone_age_1h_bars", "zone_confluence_4h",
-                        "zone_4h_score"):
+                        "zone_4h_score", "zone_width_atr", "rejection_penetration_atr",
+                        "rejection_close_beyond_atr", "entry_gap_atr", "entry_gap_band",
+                        "rejection_range_atr", "rejection_body_ratio", "rejection_directional_close",
+                        "rejection_directional_wick_ratio", "rejection_body_direction",
+                        "rejection_close_band", "rejection_wick_band", "rejection_body_band",
+                        "penetration_band", "confirmation_range_atr", "confirmation_body_ratio",
+                        "confirmation_directional_close", "confirmation_directional_wick_ratio",
+                        "confirmation_body_direction", "confirmation_close_band",
+                        "confirmation_wick_band", "confirmation_body_band"):
                 trade[key] = event.get(key)
+            entry_index = next((i for i, row in enumerate(rows) if int(row["time"]) == int(trade["entry_time"])), None)
+            if entry_index is not None:
+                excursion_window = rows[entry_index:entry_index + HORIZON]
+                if len(excursion_window) == HORIZON:
+                    entry_price = float(trade["entry_fill"])
+                    risk = float(trade["risk_per_unit"])
+                    if trade["side"] == "LONG":
+                        mfe = max(float(row["high"]) for row in excursion_window) - entry_price
+                        mae = entry_price - min(float(row["low"]) for row in excursion_window)
+                    else:
+                        mfe = entry_price - min(float(row["low"]) for row in excursion_window)
+                        mae = max(float(row["high"]) for row in excursion_window) - entry_price
+                    trade["mfe_r"] = mfe / risk if risk else None
+                    trade["mae_r"] = mae / risk if risk else None
             trades.append(trade)
     methods = ("rejection_next_open", "confirmed_next_open")
     metrics = {}
@@ -515,6 +637,17 @@ def run_backtest(start_ms=None, end_ms=None):
         for period in ("development_60d", "out_of_sample_30d"):
             subset = [x for x in trades if x["entry_method"] == method and x["period"] == period]
             metrics[method][period] = _summarize(subset)
+            metrics[method][period]["entry_diagnostics"] = {
+                "by_side": _diagnostic_groups(subset, "side"),
+                "rejection_close_quality": _diagnostic_groups(subset, "rejection_close_band"),
+                "rejection_wick_quality": _diagnostic_groups(subset, "rejection_wick_band"),
+                "rejection_body_quality": _diagnostic_groups(subset, "rejection_body_band"),
+                "rejection_penetration": _diagnostic_groups(subset, "penetration_band"),
+                "entry_gap": _diagnostic_groups(subset, "entry_gap_band"),
+                "confirmation_close_quality": _diagnostic_groups(subset, "confirmation_close_band"),
+                "confirmation_wick_quality": _diagnostic_groups(subset, "confirmation_wick_band"),
+                "confirmation_body_quality": _diagnostic_groups(subset, "confirmation_body_band"),
+            }
     return {
         "generated_at": datetime.now(timezone.utc).isoformat(),
         "window_days": DAYS, "split": {"development_days": 60, "out_of_sample_days": 30,
@@ -602,6 +735,17 @@ def main():
             for dimension in ("market_regime", "volatility_bucket", "regime_x_volatility"):
                 for group_name, group in stats[dimension].items():
                     lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('positive_net_trades_pct')}% |")
+            lines.append("")
+    lines.extend(["", "## Entry anatomy and post-entry excursion diagnostics (descriptive; no OOS tuning)", ""])
+    for method, periods in report["metrics_by_method_and_period"].items():
+        for period, stats in periods.items():
+            lines.append(f"### {method} / {period}")
+            lines.append("")
+            lines.append("| Diagnostic | Group | Trades | Gross avg R | Net avg R | Avg MFE R | Avg MAE R | MFE >= 0.5R % |")
+            lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
+            for dimension, groups in stats["entry_diagnostics"].items():
+                for group_name, group in groups.items():
+                    lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('avg_mfe_r')} | {group.get('avg_mae_r')} | {group.get('mfe_at_least_0_5r_pct')}% |")
             lines.append("")
     lines.extend(["", "## Methodology", ""])
     lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
