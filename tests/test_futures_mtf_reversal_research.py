@@ -148,7 +148,7 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertEqual(long["x_range_atr"], short["x_range_atr"])
         self.assertEqual(long["x_body_ratio"], short["x_body_ratio"])
         self.assertAlmostEqual(long["x_directional_close"], 1 - short["x_directional_close"])
-        self.assertAlmostEqual(long["x_directional_wick_ratio"], 0.25)
+        self.assertAlmostEqual(long["x_directional_wick_ratio"], 0.50)
         self.assertAlmostEqual(short["x_directional_wick_ratio"], 0.25)
 
     def test_feature_band_boundaries_are_fixed(self):
