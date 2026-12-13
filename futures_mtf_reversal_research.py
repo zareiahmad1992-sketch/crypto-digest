@@ -186,6 +186,24 @@ def _feature_band(value, edges, labels):
     return labels[-1]
 
 
+def _pre_exit_excursion(rows, entry_index, exit_index, side, entry_price, risk):
+    """Excursion over fully completed bars before exit; excludes exit/post-exit bars."""
+    if side not in ("LONG", "SHORT"):
+        raise ValueError("side must be LONG or SHORT")
+    if risk <= 0 or entry_index < 0 or exit_index < entry_index or exit_index > len(rows):
+        raise ValueError("invalid excursion window or risk")
+    window = rows[entry_index:exit_index]
+    if not window:
+        return {"mfe_r": 0.0, "mae_r": 0.0, "excursion_bars": 0}
+    if side == "LONG":
+        mfe = max(float(row["high"]) for row in window) - entry_price
+        mae = entry_price - min(float(row["low"]) for row in window)
+    else:
+        mfe = entry_price - min(float(row["low"]) for row in window)
+        mae = max(float(row["high"]) for row in window) - entry_price
+    return {"mfe_r": mfe / risk, "mae_r": mae / risk, "excursion_bars": len(window)}
+
+
 def _diagnostic_summary(trades):
     base = _aggregate(trades)
     valid = [x for x in trades if x.get("mfe_r") is not None and x.get("mae_r") is not None]
@@ -620,20 +638,17 @@ def run_backtest(start_ms=None, end_ms=None):
                         "confirmation_body_direction", "confirmation_close_band",
                         "confirmation_wick_band", "confirmation_body_band"):
                 trade[key] = event.get(key)
-            entry_index = start_index_by_symbol.get(symbol, {}).get(int(trade["entry_time"]))
-            if entry_index is not None:
-                excursion_window = rows[entry_index:entry_index + HORIZON]
-                if len(excursion_window) == HORIZON:
-                    entry_price = float(trade["entry_fill"])
-                    risk = float(trade["risk_per_unit"])
-                    if trade["side"] == "LONG":
-                        mfe = max(float(row["high"]) for row in excursion_window) - entry_price
-                        mae = entry_price - min(float(row["low"]) for row in excursion_window)
-                    else:
-                        mfe = entry_price - min(float(row["low"]) for row in excursion_window)
-                        mae = max(float(row["high"]) for row in excursion_window) - entry_price
-                    trade["mfe_r"] = mfe / risk if risk else None
-                    trade["mae_r"] = mae / risk if risk else None
+            index_by_open = start_index_by_symbol.get(symbol, {})
+            entry_index = index_by_open.get(int(trade["entry_time"]))
+            exit_bar_open_time = int(trade["exit_time"]) - INTERVAL_MS
+            exit_index = index_by_open.get(exit_bar_open_time)
+            if entry_index is not None and exit_index is not None and exit_index >= entry_index:
+                excursion_window = rows[entry_index:exit_index]
+                entry_price = float(trade["entry_fill"])
+                risk = float(trade["risk_per_unit"])
+                trade.update(_pre_exit_excursion(
+                    rows, entry_index, exit_index, trade["side"], entry_price, risk
+                ))
             slip = float(trade["slippage_bps_per_side"]) / 10_000.0
             if trade["side"] == "LONG":
                 raw_entry = float(trade["entry_fill"]) / (1.0 + slip)
@@ -766,13 +781,13 @@ def main():
             decomp = stats["execution_decomposition"]
             lines.append(f"- Raw price-move average: {decomp.get('avg_raw_price_move_r')}R; slippage drag: {decomp.get('avg_slippage_drag_r')}R; gross after slippage: {stats.get('gross_r_avg')}R; net after fees/funding: {stats.get('net_r_avg')}R.")
             lines.append("")
-            lines.append("| Diagnostic | Group | Trades | Gross avg R | Net avg R | Avg MFE R | Avg MAE R | MFE >= 0.5R % |")
+            lines.append("| Diagnostic | Group | Trades | Gross avg R | Net avg R | Avg pre-exit MFE R | Avg pre-exit MAE R | Pre-exit MFE >= 0.5R % |")
             lines.append("|---|---|---:|---:|---:|---:|---:|---:|")
             for dimension, groups in stats["entry_diagnostics"].items():
                 for group_name, group in groups.items():
                     lines.append(f"| {dimension} | {group_name} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('avg_mfe_r')} | {group.get('avg_mae_r')} | {group.get('mfe_at_least_0_5r_pct')}% |")
             lines.append("")
-    lines.extend(["", "## Methodology", ""])
+    lines.extend(["", "Excursion note: MFE/MAE use only fully completed candles strictly before the exit candle. The exit candle and all post-exit candles are excluded because OHLC cannot establish intrabar ordering.", "", "## Methodology", ""])
     lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
     lines.extend(["", "## Per-symbol diagnostics", ""])
     for item in report["symbol_diagnostics"]:

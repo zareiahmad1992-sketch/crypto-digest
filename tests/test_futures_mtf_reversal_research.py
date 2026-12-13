@@ -157,6 +157,29 @@ class ReversalResearchTests(unittest.TestCase):
         self.assertEqual(_feature_band(0.9, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "STRONG")
         self.assertEqual(_feature_band(None, [0.7, 0.9], ["WEAK", "MID", "STRONG"]), "UNKNOWN")
 
+
+    def test_excursion_excludes_exit_and_post_exit_candles(self):
+        from futures_mtf_reversal_research import _pre_exit_excursion
+        rows = [
+            {"high": 100, "low": 100},
+            {"high": 101, "low": 99},
+            {"high": 103, "low": 98},
+            {"high": 110, "low": 90},
+            {"high": 200, "low": 1},
+        ]
+        long = _pre_exit_excursion(rows, 1, 3, "LONG", 100, 1)
+        short = _pre_exit_excursion(rows, 1, 3, "SHORT", 100, 1)
+        self.assertEqual(long, {"mfe_r": 3.0, "mae_r": 2.0, "excursion_bars": 2})
+        self.assertEqual(short, {"mfe_r": 2.0, "mae_r": 3.0, "excursion_bars": 2})
+
+    def test_immediate_exit_has_no_completed_pre_exit_excursion_bars(self):
+        from futures_mtf_reversal_research import _pre_exit_excursion
+        rows = [{"high": 105, "low": 95}]
+        self.assertEqual(
+            _pre_exit_excursion(rows, 0, 0, "LONG", 100, 1),
+            {"mfe_r": 0.0, "mae_r": 0.0, "excursion_bars": 0},
+        )
+
     def test_diagnostic_summary_reports_excursions_without_changing_pnl(self):
         trade = {
             "net_r": -0.2, "gross_r": -0.05, "risk_per_unit": 1,
