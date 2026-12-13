@@ -46,6 +46,24 @@ def _nearest_active_zone(levels, role, price, atr_value, max_distance_atr=NEAR_Z
     return min(candidates, key=lambda item: item[0])[1] if candidates else None
 
 
+def _zone_quality_band(score):
+    """Pre-registered score bands; descriptive only, never tuned on OOS."""
+    score = float(score)
+    return "WEAK_LT_40" if score < 40 else "MID_40_60" if score < 60 else "STRONG_GE_60"
+
+
+def _touch_quality_band(touches):
+    touches = int(touches)
+    return "ONE" if touches <= 1 else "TWO" if touches == 2 else "THREE_PLUS"
+
+
+def _distance_quality_band(distance_atr):
+    distance_atr = float(distance_atr)
+    return "NEAR_LE_025_ATR" if distance_atr <= 0.25 else (
+        "MID_025_050_ATR" if distance_atr <= 0.5 else "FAR_050_100_ATR"
+    )
+
+
 def _is_zone_rejection(candle, zone, side):
     """Closed 15m wick into the frozen zone and close beyond its far edge."""
     low, high = float(zone["low"]), float(zone["high"])
@@ -165,6 +183,15 @@ def evaluate_symbol(symbol, rows):
         price = float(bars_1h[h1_end - 1]["close"])
         if atr_1h <= 0:
             continue
+        # 4H zones are calculated from completed 4H bars only. Their overlap
+        # with the selected 1H zone is a causal confluence descriptor.
+        sr_4h = detect_support_resistance(
+            context_4h, left=3, right=3, atr_period=14,
+            tolerance_atr=0.35, zone_atr=0.18, min_tick_pct=0.0005,
+            min_touches=1, max_levels=12, break_confirmations=2,
+            timeframe="4h",
+        )
+        atr_4h = float(sr_4h.get("atr") or 0.0)
         zones = {
             "LONG": _nearest_active_zone(sr.get("levels", []), "SUPPORT", price, atr_1h),
             "SHORT": _nearest_active_zone(sr.get("levels", []), "RESISTANCE", price, atr_1h),
@@ -191,6 +218,31 @@ def evaluate_symbol(symbol, rows):
             for side in eligible_sides:
                 zone = zones[side]
                 diagnostics["rejection_candidates"] += 1
+                zone_center = float(zone["center"])
+                confluence_tolerance = max(atr_4h * 0.25, zone_center * 0.0005)
+                matching_4h = [
+                    level for level in sr_4h.get("levels", [])
+                    if level.get("role") == zone.get("role")
+                    and level.get("status") != "BROKEN"
+                    and max(float(level["low"]) - float(zone["high"]),
+                            float(zone["low"]) - float(level["high"]), 0.0)
+                        <= confluence_tolerance
+                ]
+                confluence_4h = bool(matching_4h)
+                best_4h = max(matching_4h, key=lambda item: float(item.get("score", 0)), default=None)
+                zone_features = {
+                    "zone_score": float(zone.get("score", 0)),
+                    "zone_quality_band": _zone_quality_band(zone.get("score", 0)),
+                    "zone_touches": int(zone.get("touches", 0)),
+                    "zone_touch_band": _touch_quality_band(zone.get("touches", 0)),
+                    "zone_pivot_count": int(zone.get("pivot_count", 0)),
+                    "zone_distance_atr": float(zone.get("distance_atr", 0)),
+                    "zone_distance_band": _distance_quality_band(zone.get("distance_atr", 0)),
+                    "zone_volume_factor": float(zone.get("volume_factor", 1)),
+                    "zone_age_1h_bars": max(0, h1_end - 1 - int(zone.get("last_pivot_index", h1_end - 1))),
+                    "zone_confluence_4h": confluence_4h,
+                    "zone_4h_score": float(best_4h.get("score", 0)) if best_4h else None,
+                }
                 # Variant 1: next-open after the rejection candle itself.
                 variant = "rejection_next_open"
                 if j >= next_eligible[variant]:
@@ -202,6 +254,7 @@ def evaluate_symbol(symbol, rows):
                         "alignment_4h": _alignment(regimes["4h"], side),
                         "alignment_1h": _alignment(regimes["1h"], side),
                         "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                        **zone_features,
                         "entry_method": variant,
                         "rejection_time": close_15m[j],
                     })
@@ -225,6 +278,7 @@ def evaluate_symbol(symbol, rows):
                             "alignment_4h": _alignment(regimes["4h"], side),
                             "alignment_1h": _alignment(regimes["1h"], side),
                             "zone_low": float(zone["low"]), "zone_high": float(zone["high"]),
+                            **zone_features,
                             "entry_method": variant,
                             "rejection_time": close_15m[j],
                         })
@@ -242,6 +296,22 @@ def _summarize(trades):
     result = _aggregate(trades)
     result["aligned_4h"] = _aggregate([x for x in trades if x.get("alignment_4h") == "ALIGNED"])
     result["countertrend_4h"] = _aggregate([x for x in trades if x.get("alignment_4h") == "COUNTERTREND"])
+    result["zone_quality"] = {
+        band: _aggregate([x for x in trades if x.get("zone_quality_band") == band])
+        for band in ("WEAK_LT_40", "MID_40_60", "STRONG_GE_60")
+    }
+    result["touch_quality"] = {
+        band: _aggregate([x for x in trades if x.get("zone_touch_band") == band])
+        for band in ("ONE", "TWO", "THREE_PLUS")
+    }
+    result["distance_quality"] = {
+        band: _aggregate([x for x in trades if x.get("zone_distance_band") == band])
+        for band in ("NEAR_LE_025_ATR", "MID_025_050_ATR", "FAR_050_100_ATR")
+    }
+    result["four_hour_confluence"] = {
+        "WITH_4H": _aggregate([x for x in trades if x.get("zone_confluence_4h")]),
+        "WITHOUT_4H": _aggregate([x for x in trades if not x.get("zone_confluence_4h")]),
+    }
     return result
 
 
@@ -303,7 +373,11 @@ def run_backtest(start_ms=None, end_ms=None):
         )
         if trade:
             for key in ("period", "entry_method", "alignment_4h", "alignment_1h",
-                        "regime_4h", "regime_1h", "rejection_time"):
+                        "regime_4h", "regime_1h", "rejection_time", "zone_score",
+                        "zone_quality_band", "zone_touches", "zone_touch_band",
+                        "zone_pivot_count", "zone_distance_atr", "zone_distance_band",
+                        "zone_volume_factor", "zone_age_1h_bars", "zone_confluence_4h",
+                        "zone_4h_score"):
                 trade[key] = event.get(key)
             trades.append(trade)
     methods = ("rejection_next_open", "confirmed_next_open")
@@ -329,6 +403,8 @@ def run_backtest(start_ms=None, end_ms=None):
             "rejection": "A completed 15m candle must intersect the frozen zone and close beyond its far edge: above zone high for support/long, below zone low for resistance/short.",
             "confirmation": "Compare rejection-only next-open entry against a stricter variant requiring the following completed 15m candle to close beyond the rejection candle high/low plus 0.02 ATR; entry is the next candle open.",
             "trend": "4H and 1H EMA/structure regimes are recorded; alignment is diagnostic, not a mandatory filter in the primary comparison.",
+            "zone_quality": "Pre-registered descriptive strata: zone score <40, 40-<60, >=60; touch count 1, 2, >=3; distance <=0.25, >0.25-0.5, >0.5-1.0 1H ATR. No thresholds selected from OOS results.",
+            "timeframe_confluence": "At each completed 4H snapshot, completed 4H adaptive S/R zones are compared with the frozen selected 1H zone. Same-role overlap within max(0.25 4H ATR, 0.05% price) is marked confluence; diagnostic only.",
             "execution": f"Next 15m open, symmetric 0.5 ATR target/stop from fill, {HORIZON} outcome candles, 2 bps fee and 1 bp adverse slippage per side. Same-candle dual touch is pessimistically treated as stop.",
             "funding": "XT funding records and 8-hour settlements use the existing PnL validator; previous 15m close is a mark-price proxy. Missing settlement records are flagged per trade.",
             "sampling": "90 days; first 60 days development and final 30 days untouched OOS; boundary-crossing events purged; one open trade per symbol per method; missing 15m bars invalidate the window.",
@@ -362,6 +438,17 @@ def main():
                 f"{stats['aligned_4h'].get('net_r_avg')} | "
                 f"{stats['countertrend_4h'].get('net_r_avg')} |"
             )
+    lines.extend(["", "## Zone quality stratification (descriptive; no OOS tuning)", ""])
+    for method, periods in report["metrics_by_method_and_period"].items():
+        for period, stats in periods.items():
+            lines.append(f"### {method} / {period}")
+            lines.append("")
+            lines.append("| Dimension | Group | Trades | Gross avg R | Net avg R | Positive net % |")
+            lines.append("|---|---|---:|---:|---:|---:|")
+            for dimension in ("zone_quality", "touch_quality", "distance_quality", "four_hour_confluence"):
+                for band, group in stats[dimension].items():
+                    lines.append(f"| {dimension} | {band} | {group.get('trades', 0)} | {group.get('gross_r_avg')} | {group.get('net_r_avg')} | {group.get('positive_net_trades_pct')}% |")
+            lines.append("")
     lines.extend(["", "## Methodology", ""])
     lines.extend(f"- {k}: {v}" for k, v in report["methodology"].items())
     lines.extend(["", "## Per-symbol diagnostics", ""])
