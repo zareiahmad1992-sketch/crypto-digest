@@ -251,6 +251,8 @@ def evaluate_symbol(symbol, rows):
             atr_pct_4h = atr_pct_4h_values[h4_end - 1]
             adx_4h = adx_4h_values[h4_end - 1]
             market_regime = _market_regime(regime_4h, adx_4h)
+            if atr_pct_4h is None or adx_4h is None:
+                continue
             if atr_pct_4h is not None and adx_4h is not None:
                 market_states.append({
                     "symbol": symbol, "snapshot_time": snapshot,
