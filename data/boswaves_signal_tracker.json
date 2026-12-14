@@ -1,0 +1,128 @@
+{
+  "schema_version": 2,
+  "symbols": {
+    "1000000mog_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "a_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "agt_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "aia_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "andd_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "birb_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "blend_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "byd_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "cap_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "cc_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "cro_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "damd_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "dusk_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "eden_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "ena_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "era_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "fight_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "gssg_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "hana_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "icnt_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "init_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "magic_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "mask_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "o_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "portal_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "sapien_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "skdd_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "skyai_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "softbank_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "soxs_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "sqd_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "ta_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "tia_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "trump_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "useless_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "wlfi_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "woo_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "xdc_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "xiaomi_usdt": {
+      "watermark_ms": 1797252300000
+    },
+    "zhipu_usdt": {
+      "watermark_ms": 1797252300000
+    }
+  },
+  "history": [],
+  "outbox": [],
+  "last_run_utc": "2026-12-14T13:12:01.273521+00:00"
+}
