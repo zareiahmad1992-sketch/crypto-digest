@@ -360,7 +360,7 @@
       "history": []
     }
   },
-  "updated_at": "2026-12-14T20:45:05.186298+00:00",
+  "updated_at": "2026-12-14T20:49:23.965379+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -420,6 +420,3662 @@
       "direction": "SHORT",
       "candle_timestamp_ms": 1797274800000,
       "status": "sent"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-LONG-1796558400000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796558400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-SHORT-1796745600000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-LONG-1796760000000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796760000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-SHORT-1796875200000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-LONG-1797037200000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797037200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-SHORT-1797181200000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797181200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-LONG-1796529600000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796529600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1796688000000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796688000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-LONG-1796817600000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1796896800000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796896800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-LONG-1797040800000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797040800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1797210000000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797210000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-LONG-1797231600000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797231600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1797238800000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797238800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-LONG-1796551200000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-SHORT-1796655600000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796655600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-LONG-1796810400000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796810400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-SHORT-1796875200000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-LONG-1797012000000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797012000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-SHORT-1797166800000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797166800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1796526000000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796526000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1796533200000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796533200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1796544000000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1796742000000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796742000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1796752800000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1796781600000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796781600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1796803200000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796803200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1796893200000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1797062400000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797062400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1797235200000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797235200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1796518800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1796662800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796662800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1796752800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1796785200000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796785200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1796799600000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796799600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1796878800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796878800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1797040800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797040800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1797116400000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797116400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1797138000000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797138000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1797170400000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797170400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1797195600000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797195600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1797202800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797202800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-LONG-1797228000000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797228000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1797235200000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797235200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1796522400000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1796691600000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796691600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1796724000000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796724000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1796745600000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1796824800000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1796871600000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796871600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1796882400000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796882400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1796893200000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1797048000000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797048000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1797098400000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797098400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1797148800000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797148800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1797163200000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797163200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-LONG-1797217200000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ADAUSDT-1H-SHORT-1797253200000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1796544000000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1796659200000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796659200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1796734800000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796734800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1796745600000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1796752800000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1796770800000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796770800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1796817600000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1796864400000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796864400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1797044400000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797044400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1797199200000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797199200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1797217200000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1797235200000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797235200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-LONG-1796554800000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796554800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-SHORT-1796922000000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796922000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-LONG-1796983200000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796983200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-SHORT-1797012000000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797012000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-LONG-1797048000000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797048000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1796554800000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796554800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1796652000000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1796720400000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796720400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1796749200000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796749200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1796824800000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1796900400000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796900400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1796907600000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796907600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1796914800000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1797037200000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797037200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1797109200000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797109200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1797138000000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797138000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1797242400000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797242400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1796529600000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796529600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-SHORT-1796670000000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796670000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1796716800000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796716800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-SHORT-1796785200000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796785200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1796814000000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796814000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-SHORT-1796875200000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1797015600000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797015600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-SHORT-1797195600000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797195600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-LONG-1796562000000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796562000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-SHORT-1796770800000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796770800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-LONG-1796817600000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-SHORT-1796900400000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796900400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-LONG-1796911200000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-SHORT-1796914800000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-LONG-1796932800000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796932800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-SHORT-1797181200000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797181200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-LONG-1797217200000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LTCUSDT-1H-SHORT-1797231600000",
+      "symbol": "ltc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797231600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1796551200000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1796749200000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796749200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1796763600000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796763600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1796792400000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796792400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1796814000000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796814000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1796850000000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796850000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1797008400000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797008400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1797170400000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797170400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1797192000000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797192000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1797213600000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-LONG-1797224400000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797224400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1797238800000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797238800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1796551200000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1796644800000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796644800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1796677200000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796677200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1796767200000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796767200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1796824800000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1796943600000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796943600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1796983200000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796983200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1797069600000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797069600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1797130800000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797130800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1797249600000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797249600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-LONG-1796533200000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796533200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-SHORT-1796644800000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796644800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-LONG-1796734800000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796734800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-SHORT-1796738400000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796738400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-LONG-1796821200000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796821200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-SHORT-1796893200000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-LONG-1796911200000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-SHORT-1796914800000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-LONG-1797033600000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797033600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-LONG-1796526000000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796526000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-SHORT-1796652000000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-LONG-1796677200000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796677200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-SHORT-1796785200000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796785200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-LONG-1796817600000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-SHORT-1796936400000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796936400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-LONG-1797087600000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797087600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AAVEUSDT-1H-SHORT-1797249600000",
+      "symbol": "aave_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797249600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-LONG-1796544000000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-SHORT-1796749200000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796749200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-LONG-1796835600000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796835600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-SHORT-1796893200000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-LONG-1797015600000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797015600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-SHORT-1797228000000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797228000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-LONG-1796500800000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796500800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-SHORT-1796745600000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-LONG-1796817600000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-SHORT-1796864400000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796864400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-LONG-1796968800000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796968800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-SHORT-1796997600000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796997600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-LONG-1797008400000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797008400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-SHORT-1797177600000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797177600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1796497200000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796497200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1796652000000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1796734800000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796734800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1796738400000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796738400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1796821200000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796821200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1796914800000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1797044400000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797044400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1797188400000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797188400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1797192000000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797192000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1797202800000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797202800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-LONG-1797210000000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797210000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-HBARUSDT-1H-SHORT-1797260400000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797260400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1796518800000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1796662800000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796662800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1796828400000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796828400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1796842800000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796842800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1796875200000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1796889600000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796889600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1797001200000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797001200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1797037200000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797037200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1797094800000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797094800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1797116400000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797116400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1797138000000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797138000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-SHORT-1797156000000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797156000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1797246000000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797246000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1796544000000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-SHORT-1796601600000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796601600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1796684400000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796684400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-SHORT-1796785200000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796785200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1797174000000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-SHORT-1797188400000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797188400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1797192000000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797192000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-SHORT-1797195600000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797195600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1797213600000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-SHORT-1797249600000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797249600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1796518800000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1796648400000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796648400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1796706000000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796706000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1796749200000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796749200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1796752800000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1796770800000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796770800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1796832000000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796832000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1796839200000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796839200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1796871600000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796871600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1796918400000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796918400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1797091200000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797091200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1797174000000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1797224400000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797224400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-SHORT-1797249600000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797249600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1796421600000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796421600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1796551200000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1796641200000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796641200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1796882400000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796882400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1796896800000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796896800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1797026400000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797026400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1797080400000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797080400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1797138000000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797138000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1797188400000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797188400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1797213600000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1796389200000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796389200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-SHORT-1796392800000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796392800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1796551200000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-SHORT-1796652000000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1796716800000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796716800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-SHORT-1796774400000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796774400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1796886000000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796886000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-SHORT-1796914800000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1797120000000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797120000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-SHORT-1797202800000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797202800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-OPUSDT-1H-LONG-1797213600000",
+      "symbol": "op_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1796403600000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796403600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1796544000000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1796709600000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796709600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1796799600000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796799600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1796842800000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796842800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1796857200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796857200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1796914800000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796914800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797026400000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797026400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1797062400000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797062400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797127200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797127200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1797130800000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797130800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797145200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797145200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1797156000000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797156000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797220800000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797220800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1797246000000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797246000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796522400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796659200000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796659200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796677200000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796677200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796745600000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796752800000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796770800000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796770800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796817600000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796864400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796864400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796882400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796882400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796900400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796900400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1796911200000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1796918400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796918400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1797040800000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797040800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1797116400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797116400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-LONG-1797134400000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797134400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1797174000000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1796562000000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796562000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1796655600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796655600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1796835600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796835600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1796925600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796925600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1797008400000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797008400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1797073200000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797073200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1797091200000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797091200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1797102000000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797102000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1797105600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797105600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1797116400000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797116400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1797123600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797123600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-LONG-1796518800000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-SHORT-1796644800000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796644800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-LONG-1796677200000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796677200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-SHORT-1796691600000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796691600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-LONG-1796871600000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796871600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-SHORT-1796936400000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796936400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-LONG-1797145200000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797145200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-SHORT-1797177600000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797177600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-LONG-1796562000000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796562000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-SHORT-1796774400000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796774400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-LONG-1796828400000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796828400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-SHORT-1796922000000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796922000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-LONG-1797145200000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797145200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-SHORT-1797177600000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797177600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-LONG-1797195600000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797195600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-SHORT-1797253200000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-LONG-1796544000000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-SHORT-1796774400000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796774400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-LONG-1796824800000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-SHORT-1796871600000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796871600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-LONG-1797102000000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797102000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-SHORT-1797174000000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-LONG-1797224400000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797224400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STXUSDT-1H-SHORT-1797246000000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797246000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1796403600000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796403600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-LONG-1796518800000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1796652000000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-LONG-1796882400000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796882400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1796936400000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796936400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-LONG-1797134400000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797134400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1797174000000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-LONG-1797213600000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1797256800000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797256800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1796518800000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-SHORT-1796652000000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1796698800000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796698800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-SHORT-1796778000000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796778000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1796886000000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796886000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-SHORT-1796911200000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1797051600000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797051600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-SHORT-1797058800000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797058800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1797130800000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797130800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-SHORT-1797271200000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797271200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1796522400000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1796533200000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796533200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1796544000000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1796644800000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796644800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1796731200000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796731200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1796760000000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796760000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1796824800000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1796842800000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796842800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1796853600000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796853600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1796936400000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796936400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1797102000000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797102000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1797166800000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797166800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1797213600000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1796389200000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796389200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-LONG-1796522400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1796655600000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796655600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-LONG-1796828400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796828400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1796918400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796918400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-LONG-1797037200000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797037200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1797080400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797080400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-LONG-1797098400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797098400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1797206400000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797206400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-LONG-1797220800000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797220800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1797235200000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797235200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1796392800000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796392800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-SHORT-1796418000000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796418000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1796436000000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796436000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-SHORT-1796598000000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796598000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1796702400000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796702400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-SHORT-1796731200000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796731200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1796922000000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796922000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-SHORT-1796968800000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796968800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1797166800000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797166800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-SHORT-1797174000000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-STRKUSDT-1H-LONG-1797188400000",
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797188400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1796544000000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796544000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1796587200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796587200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1796626800000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796626800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1796659200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796659200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1796810400000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796810400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1796929200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796929200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1797037200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797037200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1797051600000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797051600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1797098400000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797098400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1797159600000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797159600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-LONG-1797220800000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797220800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1797242400000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797242400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-LONG-1796526000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796526000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-SHORT-1796652000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-LONG-1796724000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796724000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-SHORT-1796850000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796850000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-LONG-1797026400000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797026400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-SHORT-1797102000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797102000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-LONG-1797138000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797138000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ENAUSDT-1H-SHORT-1797264000000",
+      "symbol": "ena_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797264000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1796551200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796551200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1796652000000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796652000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1796724000000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796724000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1796799600000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796799600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1796817600000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1796893200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1797022800000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797022800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1797069600000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797069600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1797127200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797127200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1797130800000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797130800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1797134400000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797134400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1797206400000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797206400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1797217200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1797271200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797271200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1796565600000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796565600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1796666400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796666400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1796828400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796828400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1796835600000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796835600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1797008400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797008400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1797015600000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797015600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1797062400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797062400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1797073200000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797073200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1797123600000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797123600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1797170400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797170400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-LONG-1796547600000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796547600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-SHORT-1796648400000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796648400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-LONG-1796810400000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796810400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-SHORT-1796893200000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-LONG-1797148800000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797148800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-SHORT-1797177600000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797177600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-LONG-1797220800000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797220800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-SHORT-1797253200000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-LONG-1796562000000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796562000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1796608800000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796608800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-LONG-1796853600000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796853600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1796950800000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796950800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-LONG-1797152400000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797152400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1797181200000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797181200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-LONG-1797192000000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797192000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1797238800000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797238800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-LONG-1797253200000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1797264000000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797264000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-LONG-1796518800000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796518800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-SHORT-1796745600000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796745600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-LONG-1796817600000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796817600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-SHORT-1796911200000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-LONG-1797134400000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797134400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-SHORT-1797188400000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797188400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1796522400000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1796655600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796655600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1796720400000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796720400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1796781600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796781600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1796821200000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796821200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1796868000000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796868000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1796882400000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796882400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1796893200000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796893200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1796911200000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796911200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1796922000000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796922000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1797022800000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797022800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1797040800000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797040800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1797141600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797141600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1797177600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797177600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1797213600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797213600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1797253200000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1796522400000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1796691600000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796691600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1796706000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796706000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1796774400000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796774400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1796875200000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1796922000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796922000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1796986800000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796986800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1796997600000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796997600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1797012000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797012000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1797062400000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797062400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1797228000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797228000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1797253200000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1797260400000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797260400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1797264000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797264000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1796526000000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796526000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1796688000000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796688000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1796824800000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796824800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1796839200000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796839200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1796875200000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796875200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1796907600000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796907600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1797048000000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797048000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797062400000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797062400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1797141600000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797141600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797166800000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797166800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1797217200000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
     }
   ]
 }
