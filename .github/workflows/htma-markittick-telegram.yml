@@ -55,10 +55,10 @@ jobs:
           HTMA_RISK_FRACTION: "0.01"
           TARGET_LEVERAGE: "10"
         run: |
-          if [ "${{ github.event_name }}" = "schedule" ]; then
-            python htma_lifecycle.py --timeframe 1h --limit 50
-          else
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
+          else
+            python htma_lifecycle.py --timeframe 1h --limit 50
           fi
       - name: Persist simulated position state
         run: |
