@@ -1,6 +1,6 @@
 """Per-symbol BOSWaves signal lifecycle tracker. No order execution."""
 from __future__ import annotations
-import argparse, json, os, time, copy
+import argparse, json, os, time, copy, fcntl
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -10,16 +10,36 @@ STATE = Path("data/boswaves_signal_tracker.json")
 TZ = ZoneInfo("Asia/Yerevan")
 
 def load():
+    if not STATE.exists():
+        return {"schema_version":2,"symbols":{},"history":[],"outbox":[]}
     try:
         x=json.loads(STATE.read_text(encoding="utf-8"))
-        return x if isinstance(x,dict) else {"symbols":{},"daily":{}}
-    except (OSError, ValueError):
-        return {"symbols":{},"daily":{}}
+        if not isinstance(x,dict) or not isinstance(x.get("symbols",{}),dict):
+            raise ValueError("invalid lifecycle state shape")
+        x.setdefault("schema_version",2); x.setdefault("symbols",{}); x.setdefault("history",[]); x.setdefault("outbox",[])
+        return x
+    except (OSError, ValueError) as exc:
+        backup=STATE.with_suffix(".bak")
+        if backup.exists():
+            try:
+                x=json.loads(backup.read_text(encoding="utf-8"))
+                if isinstance(x,dict) and isinstance(x.get("symbols",{}),dict):
+                    x.setdefault("schema_version",2); x.setdefault("history",[]); x.setdefault("outbox",[])
+                    print("WARNING: recovered lifecycle state from backup")
+                    return x
+            except (OSError, ValueError):
+                pass
+        raise RuntimeError(f"Lifecycle state is corrupt and no valid backup exists; refusing to reset: {exc}") from exc
 
 def save(s):
     STATE.parent.mkdir(parents=True,exist_ok=True)
     tmp=STATE.with_suffix(".tmp")
-    tmp.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8")
+    payload=json.dumps(s,ensure_ascii=False,indent=2)
+    tmp.write_text(payload,encoding="utf-8")
+    if STATE.exists():
+        backup=STATE.with_suffix(".bak.tmp")
+        backup.write_text(STATE.read_text(encoding="utf-8"),encoding="utf-8")
+        backup.replace(STATE.with_suffix(".bak"))
     tmp.replace(STATE)
 
 def send(text):
@@ -54,7 +74,7 @@ def track():
                 valid=stop is not None and ((direction=="bullish" and float(stop)<entry) or (direction=="bearish" and float(stop)>entry))
                 if valid and latest.get("targets"):
                     trade={"id":f"{sym}:{latest['timestamp_ms']}","symbol":sym,"direction":direction,
-                           "entry":entry,"stop":float(stop),"targets":[{"index":int(t["index"]),"price":float(t["price"]),"hit":False} for t in latest["targets"]],
+                           "entry":entry,"stop":float(stop),"initial_stop":float(stop),"initial_risk":abs(entry-float(stop)),"stop_stage":0,"targets":[{"index":int(t["index"]),"price":float(t["price"]),"hit":False} for t in latest["targets"]],
                            "status":"open","opened_at_ms":latest["timestamp_ms"],"last_checked_ms":latest["timestamp_ms"],
                            "tp_hits":[],"timeframe":interval}
                     item.update(trade)
@@ -80,9 +100,20 @@ def track():
                         history.append(copy.deepcopy(item))
                         send(f"━━━━━━━━━━━━━━━━━━\n🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
                         sent+=1; item["last_checked_ms"]=ts; break
+                    # Target fills are confirmed on candle close. The stop update applies
+                    # from the NEXT candle; OHLC cannot establish intrabar ordering.
                     for t in touched:
                         t["hit"]=True; t["hit_at_ms"]=ts; item.setdefault("tp_hits",[]).append(t["index"])
-                        send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{t['index']} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>\n━━━━━━━━━━━━━━━━━━")
+                        idx=int(t["index"])
+                        new_stop=item["entry"] if idx==1 else next((x["price"] for x in item["targets"] if int(x["index"])==idx-1),None)
+                        moved=False
+                        if new_stop is not None:
+                            better=(float(new_stop)>float(item["stop"])) if long else (float(new_stop)<float(item["stop"]))
+                            if better:
+                                item["stop"]=float(new_stop); item["stop_stage"]=max(int(item.get("stop_stage",0)),idx); moved=True
+                        management=("\n🔒 حد ضرر از کندل بعدی به نقطه ورود منتقل شد." if idx==1 and moved else
+                                    f"\n🔒 حد ضرر از کندل بعدی به TP{idx-1} منتقل شد." if moved else "")
+                        send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{idx} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>{management}\nحد ضرر جدید: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
                         sent+=1
                     item["last_checked_ms"]=ts
                     if all(t["hit"] for t in item["targets"]):
@@ -124,7 +155,7 @@ def daily_report():
     state=load(); now=datetime.now(TZ); day=now.date().isoformat()
     records=list(state.get("history",[]))
     records.extend(v for v in state.get("symbols",{}).values() if isinstance(v,dict) and v.get("opened_at_ms") and v.get("status")=="open")
-    opened=closed=success=failed=still_open=post_sl_recovered=0; hit_counts=[0,0,0,0]; rows=[]
+    opened=closed=success=failed=partial_then_sl=still_open=post_sl_recovered=0; hit_counts=[0,0,0,0]; rows=[]
     for item in records:
         if not isinstance(item,dict) or not item.get("opened_at_ms"): continue
         local=datetime.fromtimestamp(item["opened_at_ms"]/1000,TZ).date().isoformat()
@@ -146,8 +177,8 @@ def daily_report():
           f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\n\n"
           + ("\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
     send(text)
-    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp_success":success,"sl_fail":failed,"open":still_open,"post_sl_recovered":post_sl_recovered}))
+    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp4_success":success,"sl_before_tp":failed,"partial_then_sl":partial_then_sl,"open":still_open,"post_sl_recovered":post_sl_recovered}))
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--daily-report",action="store_true"); a=p.parse_args()
-    daily_report() if a.daily_report else track()
+    lock_path=STATE.with_suffix(".lock")\n    lock_path.parent.mkdir(parents=True,exist_ok=True)\n    with lock_path.open("w") as lock:\n        fcntl.flock(lock,fcntl.LOCK_EX)\n        daily_report() if a.daily_report else track()
