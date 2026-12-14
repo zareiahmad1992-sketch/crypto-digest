@@ -103,3 +103,33 @@ Sources reviewed:
 - Official Supertrend Extensions TradingView page: https://www.tradingview.com/script/eRDuDQdy-Supertrend-Extensions-BOSWaves/
 
 **Consequence:** the positive combined-test figures above remain exploratory diagnostics only and must not be presented as validated performance of the four original TradingView indicators. AI source recovery improves the audit but does not prove bar-by-bar parity; Supertrend full-source parity and the MTF direction-mapping rule remain unresolved. The current result is therefore **inconclusive / not yet validated**, not a pass. Next gate: port the recovered AI source literally, obtain/extract the full Supertrend Pine source, and compare all four indicators' closed-bar outputs against TradingView on identical candles before any new combined backtest.
+
+
+## Literal AI Navigator source audit — implementation defect found (2026-12-14)
+
+The complete Pine v5 source was inspected line by line from the public mirror (126 source lines). This inspection found a material behavior detail that the earlier high-level description missed:
+
+- In the `knn(price)` function, the loop iterates over `j = 1..10`, but the `Pos_count` / `Neg_count` increment is nested inside the condition that replaces the current nearest index. That condition can succeed only when a new minimum distance is found. Consequently, the function does **not** accumulate ten neighbor votes; it records at most one vote, from the single closest prior bar, and returns +1 only when that bar's `c < o`; otherwise it returns -1. It is therefore not a conventional 10-neighbor majority classifier as the comments suggest.
+- The source's classifier prediction is then smoothed with WMA(3). The plotted KNN line is WMA(5) of `knnMA`, compared with an RMA(50) baseline for crossover alerts. The separate `Knn Switch Up/Down` alerts use a one-bar slope-turn condition. These are distinct event definitions and must not be collapsed into one generic bullish/bearish state.
+- The source's `green` and `red` background predicates are `prediction < 0.5` and `prediction > -0.5`; they overlap for intermediate smoothed values. The script's background/alert presentation therefore must be reproduced literally rather than interpreted as mutually exclusive colors.
+- The mirror identifies the source as © Zeiierman and explicitly carries CC BY-NC-SA 4.0. This license is non-commercial and share-alike; do not copy the source into this repository or redistribute a modified source file. A clean-room behavioral implementation, if later required, needs a license review and must not reproduce the Pine text.
+
+Source inspected: https://forex-station.com/attach/file/3527425 (Pine lines 43–169 in the page rendering).
+
+## MTF direction rule — unresolved, not silently guessed
+
+The user's MTF MAs & RSI Confluence file is a multi-panel dashboard, not a canonical long/short signal. It separately calculates moving-average structure, RSI regime (overbought / above 50 / below 50 / oversold), RSI momentum, RSI-vs-RSI-MA state, recent RSI-MA cross, and divergence. Any single directional flag is therefore a research rule, not a source-defined output. The previous EMA50/EMA200 + RSI>50 + RSI>SMA14 shortcut is not accepted as source parity. Before a combined run, freeze and label one explicit mapping, preserve the dashboard's separate component outputs in the trade ledger, and report the effect of requiring vs. not requiring recent-cross/divergence confirmation. No tuning against the holdout.
+
+## Supertrend source retrieval status
+
+The official TradingView page is explicitly marked open-source and its public description confirms the 100-bar SMA(high-low) deviation spacing, ATR-scaled Supertrend flip engine, volume-at-crossing labels, and 200-bar volume-standard-deviation candle intensity. However, the page's source-code pane did not yield the actual Pine text through the accessible public page/search rendering in this pass. This is a retrieval limitation, not evidence that the code is private. Do not substitute a generic `ta.supertrend()` implementation and call it exact parity.
+
+## Gate decision after this stage
+
+- AI source: recovered and line-audited; a source-level classifier behavior defect has been documented. Python parity has **not** been run yet.
+- MTF source: recovered; no canonical single direction exists, so a test mapping still needs to be explicitly specified.
+- HTMA source: recovered; exact warm-up and confirmed-cross behavior must be implemented in the isolated parity harness.
+- Supertrend Extensions source: official open-source page and architecture verified; full Pine text still not extracted.
+- Combined four-indicator backtest: **blocked** until the above are resolved and closed-bar values can be compared on identical candles. The prior positive results remain exploratory only.
+
+No production code, live trading, or Telegram workflow was changed.
