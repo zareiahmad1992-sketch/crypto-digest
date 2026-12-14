@@ -1,8 +1,8 @@
 {
   "eden_usdt": {
-    "last_flip_ts": 1797237000000,
+    "last_flip_ts": 1797250500000,
     "notified_targets": [],
-    "last_seen_trend": "bearish"
+    "last_seen_trend": "bullish"
   },
   "o_usdt": {
     "last_flip_ts": 1797219000000,
@@ -110,9 +110,9 @@
     "last_seen_trend": "bearish"
   },
   "sqd_usdt": {
-    "last_flip_ts": 1797201000000,
+    "last_flip_ts": 1797252300000,
     "notified_targets": [],
-    "last_seen_trend": "bearish"
+    "last_seen_trend": "bullish"
   },
   "cc_usdt": {
     "last_flip_ts": 1797143400000,
@@ -235,39 +235,22 @@
   },
   "wlfi_usdt": {
     "last_flip_ts": 1797159600000,
-    "notified_targets": [
-      "1797159600000:1:1797159600000",
-      "1797159600000:2:1797244200000",
-      "1797159600000:3:1797245100000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "dusk_usdt": {
     "last_flip_ts": 1797138000000,
-    "notified_targets": [
-      "1797138000000:1:1797155100000",
-      "1797138000000:2:1797207300000",
-      "1797138000000:3:1797214500000",
-      "1797138000000:4:1797215400000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "era_usdt": {
     "last_flip_ts": 1797208200000,
-    "notified_targets": [
-      "1797208200000:1:1797211800000",
-      "1797208200000:2:1797248700000",
-      "1797208200000:3:1797248700000",
-      "1797208200000:4:1797248700000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "mask_usdt": {
     "last_flip_ts": 1797214500000,
-    "notified_targets": [
-      "1797214500000:1:1797216300000",
-      "1797214500000:2:1797246900000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "bananas31_usdt": {
@@ -284,9 +267,31 @@
   },
   "blend_usdt": {
     "last_flip_ts": 1797192900000,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
+  },
+  "icnt_usdt": {
+    "last_flip_ts": 1797252300000,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
+  },
+  "portal_usdt": {
+    "last_flip_ts": 1797236100000,
     "notified_targets": [
-      "1797192900000:1:1797206400000",
-      "1797192900000:2:1797206400000"
+      "1797236100000:1:1797247800000"
+    ],
+    "last_seen_trend": "bullish"
+  },
+  "cap_usdt": {
+    "last_flip_ts": 1797251400000,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
+  },
+  "init_usdt": {
+    "last_flip_ts": 1797238800000,
+    "notified_targets": [
+      "1797238800000:1:1797246000000",
+      "1797238800000:2:1797252300000"
     ],
     "last_seen_trend": "bullish"
   }
