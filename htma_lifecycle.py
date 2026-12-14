@@ -1,0 +1,112 @@
+#!/usr/bin/env python3
+"""HTMA Telegram signals and simulated position lifecycle; no exchange orders."""
+from __future__ import annotations
+import json, os
+from datetime import datetime, timezone
+from pathlib import Path
+from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, format_signal, closed_candles, validate_candles
+
+EXTRA_SYMBOLS = ["shib_usdt","pepe_usdt","wif_usdt","bonk_usdt","floki_usdt","sei_usdt","tia_usdt","jup_usdt","strk_usdt","zeta_usdt","zro_usdt","ena_usdt","pendle_usdt","mnt_usdt","ondo_usdt","fet_usdt","grt_usdt","sand_usdt","mana_usdt","ldo_usdt"]
+UNIVERSE = list(dict.fromkeys(CORE_SYMBOLS + EXTRA_SYMBOLS))
+STATE_PATH = Path("data/htma_position_state.json")
+EQUITY = float(os.getenv("ACCOUNT_EQUITY_USD","200"))
+RISK_FRACTION = float(os.getenv("HTMA_RISK_FRACTION","0.01"))
+LEVERAGE = int(os.getenv("TARGET_LEVERAGE","10"))
+ALLOC = (1/3,1/3,1/3)
+TARGET_R = (1.0,2.0,3.0)
+
+def load_state(path=STATE_PATH):
+    if not path.exists(): return {"version":1,"symbols":{},"updated_at":None}
+    try:
+        s=json.loads(path.read_text(encoding="utf-8"))
+        if not isinstance(s,dict) or s.get("version")!=1 or not isinstance(s.get("symbols"),dict): raise ValueError("bad schema")
+        return s
+    except Exception as e: raise RuntimeError(f"Position state unreadable; refusing reset: {e}") from e
+
+def save_state(s,path=STATE_PATH):
+    path.parent.mkdir(parents=True,exist_ok=True); s["updated_at"]=datetime.now(timezone.utc).isoformat()
+    tmp=path.with_suffix(path.suffix+".tmp"); tmp.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8"); tmp.replace(path)
+
+def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
+def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
+def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
+def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
+def header(p): return [f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b> | <code>{p['trade_id']}</code>",f"جهت: <b>{p['direction']}</b> | تایم‌فریم: <b>{p['timeframe']}</b>"]
+
+def final_message(p,x,reason,c):
+    p["realized_r"]+=p["remaining_fraction"]*r_at(p,x); p["remaining_fraction"]=0
+    pnl=p["realized_r"]*EQUITY*RISK_FRACTION
+    outcome="سود" if p["realized_r"]>0 else "زیان" if p["realized_r"]<0 else "سر به سر"
+    return "\n".join(["🏁 <b>گزارش نهایی موقعیت HTMA [MarkitTick]</b>",*header(p),f"ورود: <code>{price(p['entry'])}</code> | خروج: <code>{price(x)}</code>",f"علت خروج: <b>{reason}</b>",f"اهداف ثبت‌شده: {', '.join(p['milestones']) or 'بدون هدف'}",f"نتیجه: <b>{outcome} {p['realized_r']:+.3f}R</b> | برآورد: <b>{pnl:+.2f} USD</b>",f"ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD | مدت: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت","کارمزد، لغزش و Funding کسر نشده‌اند؛ این موقعیت شبیه‌سازی است، نه معامله واقعی.","🆔 @crypto_digest_ir"])
+
+def status_message(p,m,c):
+    return "\n".join(["🔔 <b>به‌روزرسانی موقعیت HTMA [MarkitTick]</b>",*header(p),f"رویداد: <b>{m}</b>",f"قیمت بسته‌شدن کندل: <code>{price(c['close'])}</code>",f"استاپ فعال از کندل بعد: <code>{price(p['active_stop'])}</code>",f"اهداف: TP1 {price(p['targets'][0])} | TP2 {price(p['targets'][1])} | TP3 {price(p['targets'][2])}","موقعیت شبیه‌سازی‌شده است؛ سفارش واقعی ثبت نشده است.","🆔 @crypto_digest_ir"])
+
+def create_position(sym,tf,sig):
+    d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
+    return {"trade_id":f"{sym}:{tf}:{int(sig['timestamp_ms'])}","symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
+
+def advance(p,candles,tf):
+    msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
+    for c in [x for x in candles if int(x["timestamp_ms"])>last]:
+        ts=int(c["timestamp_ms"])
+        if ts-last!=step: raise RuntimeError(f"candle_gap:{last}->{ts}")
+        d=p["direction"]; stop=float(p["active_stop"]); i=int(p["next_target_index"])
+        stop_hit=touch(c,d,stop,True)
+        target_hit=i<3 and touch(c,d,float(p["targets"][i]))
+        if stop_hit:
+            fill=stop_fill(c,d,stop); msgs.append(final_message(p,fill,"حد ضرر (در برخورد مبهم، استاپ مقدم)",c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
+        while i<3 and touch(c,d,float(p["targets"][i])):
+            level=float(p["targets"][i]); p["realized_r"]+=ALLOC[i]*TARGET_R[i]; p["remaining_fraction"]=max(0,p["remaining_fraction"]-ALLOC[i]); p["milestones"].append(f"TP{i+1}"); i+=1; p["next_target_index"]=i
+            if i==1:
+                p["active_stop"]=p["entry"]; msgs.append(status_message(p,"TP1 لمس شد؛ یک‌سوم فرضی بسته شد. استاپ از کندل بعد روی نقطه ورود.",c))
+            elif i==2:
+                p["active_stop"]=p["targets"][0]; msgs.append(status_message(p,"TP2 لمس شد؛ یک‌سوم فرضی دیگر بسته شد. استاپ از کندل بعد روی TP1.",c))
+            else:
+                p["remaining_fraction"]=0; p.update(closed=True,exit_ts=ts,exit_price=level,exit_reason="TP3")
+                pnl=p["realized_r"]*EQUITY*RISK_FRACTION
+                msgs.append("\n".join(["🏁 <b>گزارش نهایی موقعیت HTMA [MarkitTick]</b>",*header(p),f"ورود: <code>{price(p['entry'])}</code> | خروج: <code>{price(level)}</code>","علت خروج: <b>TP3</b>",f"نتیجه: <b>{p['realized_r']:+.3f}R</b> | برآورد: <b>{pnl:+.2f} USD</b>","هزینه‌ها کسر نشده‌اند؛ موقعیت شبیه‌سازی است.","🆔 @crypto_digest_ir"]))
+                p["last_processed_candle_ts"]=ts; return msgs,True
+        p["last_processed_candle_ts"]=ts; last=ts
+    return msgs,False
+
+def entry_message(p,sig,now):
+    card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
+    return card+"\n\n"+"📊 <b>قواعد پیگیری شبیه‌سازی</b>\nتقسیم فرضی خروج: یک‌سوم در هر هدف 1R/2R/3R. پس از TP1 استاپ از کندل بعد روی ورود؛ پس از TP2 روی TP1. در برخورد هم‌زمان استاپ و هدف در یک کندل، استاپ مقدم است. این‌ها فرض پژوهشی‌اند؛ سفارش واقعی اجرا نمی‌شود."
+
+def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=None,fetcher=fetch_candles,sender=_telegram_send):
+    if timeframe not in INTERVAL_MS: raise ValueError("Unsupported timeframe")
+    if os.getenv("HTMA_TELEGRAM_SEND_ENABLED","0").lower() not in {"1","true","yes","on"}: raise RuntimeError("Telegram sending disabled")
+    token=os.getenv("BOT_TOKEN","").strip(); channel=os.getenv("CHANNEL_ID","").strip()
+    if not token or not channel: raise RuntimeError("Missing BOT_TOKEN or CHANNEL_ID")
+    now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
+    symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]; state=load_state(state_path); state.setdefault("symbols",{})
+    sent=opened=closed=0; errors=[]
+    for sym in symbols:
+        try:
+            candles=closed_candles(fetcher(sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
+            if not ok: raise RuntimeError(why)
+            calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
+            if slot.get("active"):
+                msgs,done=advance(slot["active"],candles,timeframe)
+                for msg in msgs: sender(token,channel,msg); sent+=1
+                if done:
+                    slot["history"].append(slot["active"]); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
+            sig=calc.get("latest_signal")
+            if sig and slot.get("active") is None:
+                stamp=int(sig["timestamp_ms"])
+                if stamp>int(slot.get("last_signal_ts",0)):
+                    age=now_ms-(stamp+INTERVAL_MS[timeframe])
+                    if 0<=age<=INTERVAL_MS[timeframe]*1.5:
+                        p=create_position(sym,timeframe,sig); sender(token,channel,entry_message(p,sig,now_ms)); slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
+                    elif age>INTERVAL_MS[timeframe]*1.5: slot["last_signal_ts"]=stamp
+        except Exception as e: errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
+    save_state(state,state_path)
+    return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),"signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,"active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
+
+def main():
+    import argparse
+    a=argparse.ArgumentParser(); a.add_argument("--timeframe",choices=sorted(INTERVAL_MS),default="1h"); a.add_argument("--limit",type=int,default=50); args=a.parse_args()
+    report=run_cycle(args.timeframe,args.limit); print(json.dumps(report,ensure_ascii=False,indent=2))
+    if report["symbols_processed"]==0: raise SystemExit("No symbols processed")
+if __name__=="__main__": main()
