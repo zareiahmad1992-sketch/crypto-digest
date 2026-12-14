@@ -133,3 +133,35 @@ The official TradingView page is explicitly marked open-source and its public de
 - Combined four-indicator backtest: **blocked** until the above are resolved and closed-bar values can be compared on identical candles. The prior positive results remain exploratory only.
 
 No production code, live trading, or Telegram workflow was changed.
+
+
+## Execution attempt — source/parity gate and backtest decision (2026-12-14)
+
+This pass rechecked the exact MTF source in the Library and the official Supertrend Extensions publication.
+
+### MTF source recovered and inspected
+The original `MTF MAs & RSI Confluence` v1.6.1 Pine v6 file is present in the Library (58,569 bytes; MPL-2.0). It is a visualization/dashboard with independently configurable EMA/SMA timeframe rows and RSI dashboard components. It does not define one combined binary long/short signal. Therefore a four-way "all indicators aligned" test cannot honestly claim source-defined MTF direction. Any mapping must be a separately declared research rule and must preserve the individual dashboard fields.
+
+### Supertrend Extensions — exact source still unavailable in this execution environment
+The official TradingView publication is confirmed open-source and its full descriptive specification is visible, including:
+- Supertrend flips on a close through the opposing trailing band;
+- extension spacing = SMA(high-low, 100) multiplied by deviation size;
+- levels are projected from the flip close and reset at the next flip;
+- level crossings record crossing-bar volume;
+- volume intensity uses rolling standard deviation over 200 bars;
+- suggested inputs: ATR multiplier 5.0, ATR length 14, deviation size 2.7, deviation count 4.
+
+However, the accessible publication rendering exposes only the description and a "Source code" UI control; it does not expose the Pine source text. No TradingView source-code connector/action is available in the connected tool set in this session. The description is not sufficient to reconstruct exact band initialization, ATR smoothing, trailing-band recurrence, and edge-case behavior. A generic Supertrend substitution would not satisfy the user's request for exact source parity.
+
+### Candle-data availability
+The Library contains the 29-symbol, 90-day XT OHLCV research JSON (`htma_markittick_report.json`, approximately 28 MB) and its HTMA summary. The existing GitHub Actions artifact inspected for Run #58 is an unrelated SMC/Ichimoku artifact, not the four-indicator OHLCV dataset. The HTMA JSON includes the source candle data and metadata, but availability of candles does not solve the missing Supertrend source and missing TradingView reference outputs.
+
+### Decision — do not run a misleading combined backtest
+A fresh combined backtest was **not run**. The two remaining validity gates are:
+1. obtain the actual Pine source for Supertrend Extensions (not its prose description); and
+2. define/freeze the MTF dashboard-to-direction mapping as a clearly labeled research rule, then compare closed-bar values against TradingView on identical candles.
+
+The prior combined results in this report remain exploratory and are not validated performance of the four original indicators. No parameter optimization, production change, live order, or Telegram send was performed.
+
+### Required input to unblock exact parity
+The shortest route is for the user to export/copy the Supertrend Extensions Pine source from TradingView's Source code pane (open the script on chart, choose Source code, copy the complete script) and provide a TradingView export of its plotted series for a shared symbol/timeframe/date slice. Without those reference values, no bar-by-bar TradingView parity claim can be made.
