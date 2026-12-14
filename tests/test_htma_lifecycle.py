@@ -1,6 +1,7 @@
-import tempfile, unittest
+import tempfile, unittest, os
+from unittest.mock import patch
 from pathlib import Path
-from htma_lifecycle import advance, create_position, load_state, save_state
+from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
@@ -40,5 +41,45 @@ class LifecycleTests(unittest.TestCase):
         short_id=create_position("btc_usdt","1h",sig("SHORT"))["trace_id"]
         self.assertNotEqual(long_id,short_id)
         self.assertEqual(long_id,create_position("btc_usdt","1h",sig())["trace_id"])
+
+
+    def test_legacy_active_id_migrates_and_backfills_dedup(self):
+        state={"version":1,"symbols":{"tia_usdt":{"last_signal_ts":BASE,"active":{
+            "trade_id":f"tia_usdt:1h:{BASE}","symbol":"tia_usdt","timeframe":"1h",
+            "direction":"SHORT","entry_ts":BASE,"trace_id":f"tia_usdt:1h:{BASE}"},"history":[]}}}
+        self.assertEqual(migrate_state(state),1)
+        expected=f"HTMA-TIAUSDT-1H-SHORT-{BASE}"
+        self.assertEqual(state["symbols"]["tia_usdt"]["active"]["trace_id"],expected)
+        self.assertIn(expected,state["sent_signal_ids"])
+        self.assertEqual(migrate_state(state),0)
+        self.assertEqual(state["sent_signal_ids"].count(expected),1)
+
+    def test_closed_history_is_added_to_dedup_registry(self):
+        expected=f"HTMA-BTCUSDT-1H-LONG-{BASE}"
+        state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":BASE,"active":None,
+            "history":[{"symbol":"btc_usdt","timeframe":"1h","direction":"LONG","entry_ts":BASE}]}},
+            "sent_signal_ids":[]}
+        migrate_state(state)
+        self.assertIn(expected,state["sent_signal_ids"])
+        self.assertEqual(state["symbols"]["btc_usdt"]["history"][0]["signal_id"],expected)
+
+    def test_previously_sent_signal_is_suppressed_after_restart(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        signal_id=f"HTMA-BTCUSDT-1H-LONG-{stamp}"
+        state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":0,"active":None,"history":[]}},
+               "sent_signal_ids":[signal_id]}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; save_state(state,path); calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal}):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
+            self.assertEqual(calls,[])
+            self.assertEqual(report["signals_suppressed"],1)
+            self.assertEqual(report["signals_opened"],0)
 
 if __name__=="__main__": unittest.main()
