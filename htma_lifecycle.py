@@ -31,7 +31,10 @@ def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
 def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
 def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
 def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
-def header(p): return [f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b> | <code>{p['trade_id']}</code>",f"جهت: <b>{p['direction']}</b> | تایم‌فریم: <b>{p['timeframe']}</b>"]
+def header(p):
+    trace_id=p.get("trace_id") or p["trade_id"]
+    return [f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b> | <b>{p['direction']}</b>",
+            f"تایم‌فریم: <b>{p['timeframe']}</b> | شناسه پیگیری: <code>{trace_id}</code>"]
 
 def final_message(p,x,reason,c):
     p["realized_r"]+=p["remaining_fraction"]*r_at(p,x); p["remaining_fraction"]=0
@@ -44,7 +47,9 @@ def status_message(p,m,c):
 
 def create_position(sym,tf,sig):
     d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
-    return {"trade_id":f"{sym}:{tf}:{int(sig['timestamp_ms'])}","symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
+    stamp=int(sig["timestamp_ms"])
+    trace_id=f"HTMA-{sym.upper().replace('_','')}-{tf.upper()}-{d}-{stamp}"
+    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
 
 def advance(p,candles,tf):
     msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
@@ -74,7 +79,7 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
-    return card+"\n\n"+"📊 <b>قواعد پیگیری شبیه‌سازی</b>\nتقسیم فرضی خروج: یک‌سوم در هر هدف 1R/2R/3R. پس از TP1 استاپ از کندل بعد روی ورود؛ پس از TP2 روی TP1. در برخورد هم‌زمان استاپ و هدف در یک کندل، استاپ مقدم است. این‌ها فرض پژوهشی‌اند؛ سفارش واقعی اجرا نمی‌شود."
+    return card+"\n\n"+f"🆔 شناسه پیگیری: <code>{p.get('trace_id') or p['trade_id']}</code>\n\n"+"📊 <b>قواعد پیگیری شبیه‌سازی</b>\nتقسیم فرضی خروج: یک‌سوم در هر هدف 1R/2R/3R. پس از TP1 استاپ از کندل بعد روی ورود؛ پس از TP2 روی TP1. در برخورد هم‌زمان استاپ و هدف در یک کندل، استاپ مقدم است. این‌ها فرض پژوهشی‌اند؛ سفارش واقعی اجرا نمی‌شود."
 
 def fetch_with_retry(fetcher,symbol,timeframe,limit):
     last_error=None
@@ -93,12 +98,19 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
     symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]; state=load_state(state_path); state.setdefault("symbols",{})
     sent=opened=closed=0; errors=[]
+    # Persistent deduplication registry survives closed positions and workflow restarts.
+    sent_ids=state.setdefault("sent_signal_ids", [])
+    if not isinstance(sent_ids,list): raise RuntimeError("Invalid sent_signal_ids state; refusing to reset")
+    sent_id_set=set(str(x) for x in sent_ids)
     for sym in symbols:
         try:
             candles=closed_candles(fetch_with_retry(fetcher,sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
             if not ok: raise RuntimeError(why)
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
+                # Backward-compatible migration for positions created before trace IDs existed.
+                slot["active"].setdefault("trace_id", slot["active"].get("trade_id", f"HTMA-{sym.upper()}-{timeframe.upper()}-LEGACY"))
+                slot["active"].setdefault("signal_id", slot["active"]["trace_id"])
                 msgs,done=advance(slot["active"],candles,timeframe)
                 for msg in msgs: sender(token,channel,msg); sent+=1
                 if done:
@@ -106,10 +118,15 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             sig=calc.get("latest_signal")
             if sig and slot.get("active") is None:
                 stamp=int(sig["timestamp_ms"])
-                if stamp>int(slot.get("last_signal_ts",0)):
+                signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{sig['direction']}-{stamp}"
+                if stamp>int(slot.get("last_signal_ts",0)) and signal_id not in sent_id_set:
                     age=now_ms-(stamp+INTERVAL_MS[timeframe])
                     if 0<=age<=INTERVAL_MS[timeframe]*1.5:
-                        p=create_position(sym,timeframe,sig); sender(token,channel,entry_message(p,sig,now_ms)); slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
+                        p=create_position(sym,timeframe,sig)
+                        p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                        sender(token,channel,entry_message(p,sig,now_ms))
+                        sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
+                        slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
                     elif age>INTERVAL_MS[timeframe]*1.5: slot["last_signal_ts"]=stamp
         except Exception as e: errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
     save_state(state,state_path)
