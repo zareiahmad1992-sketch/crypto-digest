@@ -2,7 +2,7 @@ name: BOSWaves Signal Lifecycle and Daily Report
 
 "on":
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/5 * * * *"
     - cron: "55 19 * * *"
   workflow_dispatch:
     inputs:
@@ -51,6 +51,7 @@ jobs:
           git config user.name "crypto-digest-boswaves"
           git config user.email "crypto-digest-boswaves@users.noreply.github.com"
           git add data/boswaves_signal_tracker.json
+          if [ -f data/boswaves_signal_tracker.bak ]; then git add data/boswaves_signal_tracker.bak; fi
           if ! git diff --staged --quiet; then
             git commit -m "auto: persist BOSWaves signal lifecycle [skip ci]"
             git pull --rebase origin main
