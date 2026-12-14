@@ -149,10 +149,9 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     if not token or not channel: raise RuntimeError("Missing BOT_TOKEN or CHANNEL_ID")
     now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
     symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]; state=load_state(state_path); state.setdefault("symbols",{})
-    sent=opened=closed=0; errors=[]
-    # Persistent deduplication registry survives closed positions and workflow restarts.
-    sent_ids=state.setdefault("sent_signal_ids", [])
-    if not isinstance(sent_ids,list): raise RuntimeError("Invalid sent_signal_ids state; refusing to reset")
+    migrated_positions=migrate_state(state)
+    sent=opened=closed=detected=suppressed=0; errors=[]
+    sent_ids=state["sent_signal_ids"]
     sent_id_set=set(str(x) for x in sent_ids)
     for sym in symbols:
         candidate=None
