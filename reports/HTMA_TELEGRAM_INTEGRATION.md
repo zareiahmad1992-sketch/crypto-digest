@@ -1,15 +1,25 @@
-# HTMA MarkitTick Telegram adapter — isolated implementation
+# HTMA Telegram monitoring and simulated position lifecycle
 
-- Indicator: Hilbert Transform Moving Average [MarkitTick], ported from the user-supplied Pine v6 source.
-- Default timeframe: 1h, because it was the strongest tested timeframe in the initial OOS study; 15m and 4h are available as manual previews.
-- Markets: the project's 30-symbol XT USDT perpetual core list.
-- Signal: confirmed HTMA / HTMA Signal crossover on a fully closed candle.
-- Stop: ATR(14) × 2.0, as in the supplied Pine code.
-- Targets: 1R, 2R, 3R, as in the supplied Pine code.
-- Entry card: follows the established Persian signal-card sections (direction, symbol/id, timeframe/confirmed candle, entry, stop, targets, risk estimate, indicator trigger, safety disclaimer).
-- Delivery: isolated from futures_alerts.py and all existing signal engines. The sender requires HTMA_TELEGRAM_SEND_ENABLED=1 plus BOT_TOKEN and CHANNEL_ID. The new workflow is manual-only and sets the gate to 0; it does not contain Telegram secrets and cannot send messages.
-- Orders: no exchange order API or order execution path is included.
-- State: deduplication state is written only after Telegram accepts a message; corrupt state fails closed. Old signals are baselined rather than replayed.
-- Scope limitation: this first integration renders entry cards only. It does not yet send TP/SL lifecycle updates or persist simulated position state.
-- Validation: run `python -m unittest discover -s tests -p "test_htma_markittick.py" -v`.
-- Research caveat: initial 1h OOS PF was 1.096 and expectancy +0.043R, below the project's PF >= 1.20 acceptance threshold. This is not evidence of a proven profitable system.
+- Indicator: Hilbert Transform Moving Average [MarkitTick].
+- Scheduled timeframe: 1h, scanned every 15 minutes; only confirmed closed-candle crossovers open alerts.
+- Universe: 50 XT USDT perpetual symbols (30 existing core plus 20 additions). Unavailable symbols are reported as per-symbol errors, not silently substituted.
+- Telegram uses existing BOT_TOKEN and CHANNEL_ID secrets. No new secret names.
+- No exchange order endpoints or order execution.
+
+## Explicit research assumptions (not previously specified by user)
+- Reference equity $200; risk 1% = $2 per signal.
+- Targets 1R / 2R / 3R; simulated partial allocation one-third at each target.
+- After TP1, stop moves to entry from the next candle; after TP2, stop moves to TP1 from the next candle.
+- If stop and next target both touch within one OHLC candle, stop is assumed first. Gap-through stops fill at the worse candle open.
+- No opposite-crossover exit; new same-symbol signals are ignored while a position remains open.
+- Final PnL is before fees, slippage and funding; dollar PnL uses the $2 risk reference.
+
+## Notifications
+- Entry card, TP1 update, TP2 update, TP3 final report, or SL final report.
+- No heartbeat messages. State is stored in data/htma_position_state.json. Corrupt state and missing secrets fail closed.
+- GitHub Actions schedule every 15 minutes; scheduled scan is 1h/50 symbols. Manual workflow dispatch supports 15m, 1h, 4h and 40/45/50 symbols.
+
+## Activation
+- Schedule starts only after merging into default branch main.
+- GitHub Actions must allow workflows and GITHUB_TOKEN content write permission.
+- Existing repository secrets BOT_TOKEN and CHANNEL_ID must exist.
