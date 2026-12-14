@@ -89,7 +89,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false
       },
       "history": []
@@ -137,7 +137,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false
       },
       "history": []
@@ -153,8 +153,31 @@
       "history": []
     },
     "arb_usdt": {
-      "last_signal_ts": 0,
-      "active": null,
+      "last_signal_ts": 1797278400000,
+      "active": {
+        "trade_id": "arb_usdt:1h:1797278400000",
+        "trace_id": "HTMA-ARBUSDT-1H-SHORT-1797278400000",
+        "signal_id": "HTMA-ARBUSDT-1H-SHORT-1797278400000",
+        "symbol": "arb_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "entry": 0.09888,
+        "entry_ts": 1797278400000,
+        "risk_distance": 0.0027026171457230973,
+        "active_stop": 0.10158261714572309,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.0961773828542769,
+          0.0934747657085538,
+          0.09077214856283071
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797278400000,
+        "closed": false
+      },
       "history": []
     },
     "op_usdt": {
@@ -180,7 +203,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false
       },
       "history": []
@@ -216,7 +239,7 @@
         "remaining_fraction": 1,
         "realized_r": 0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false,
         "trace_id": "HTMA-FILUSDT-1H-SHORT-1797267600000",
         "signal_id": "HTMA-FILUSDT-1H-SHORT-1797267600000"
@@ -269,7 +292,7 @@
         "remaining_fraction": 1,
         "realized_r": 0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false,
         "trace_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000",
         "signal_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000"
@@ -352,7 +375,7 @@
         "remaining_fraction": 1,
         "realized_r": 0,
         "milestones": [],
-        "last_processed_candle_ts": 1797274800000,
+        "last_processed_candle_ts": 1797278400000,
         "closed": false,
         "trace_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000",
         "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000"
@@ -360,14 +383,15 @@
       "history": []
     }
   },
-  "updated_at": "2026-12-14T20:49:23.965379+00:00",
+  "updated_at": "2026-12-14T21:09:25.666912+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
     "HTMA-LDOUSDT-1H-SHORT-1797267600000",
     "HTMA-UNIUSDT-1H-SHORT-1797274800000",
     "HTMA-ATOMUSDT-1H-SHORT-1797274800000",
-    "HTMA-OPUSDT-1H-SHORT-1797274800000"
+    "HTMA-OPUSDT-1H-SHORT-1797274800000",
+    "HTMA-ARBUSDT-1H-SHORT-1797278400000"
   ],
   "signal_audit": [
     {
@@ -4075,6 +4099,23 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1797217200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1797278400000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797278400000,
+      "status": "sent",
+      "delivered_at_ms": 1797282560976
+    },
+    {
+      "signal_id": "HTMA-WIFUSDT-1H-SHORT-1796400000000",
+      "symbol": "wif_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796400000000,
       "status": "stale"
     }
   ]
