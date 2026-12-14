@@ -1,0 +1,54 @@
+name: Four-indicator confluence research
+
+on:
+  push:
+    branches:
+      - research/four-indicator-confluence-40
+    paths:
+      - 'research/four-indicator/**'
+      - '.github/workflows/four-indicator-research.yml'
+  workflow_dispatch:
+
+permissions:
+  actions: read
+  contents: read
+
+jobs:
+  historical-backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout research branch
+        uses: actions/checkout@v4
+      - name: Download historical OHLCV artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: htma-markittick-historical-research
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+          repository: ${{ github.repository }}
+          run-id: 49228108051
+          path: data
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip pandas numpy
+      - name: Run full 90-day first-40 research sample
+        env:
+          OHLCV_PATH: data/htma_raw_ohlcv.csv.gz
+          OUTPUT_DIR: output/full_90d
+        run: python research/four-indicator/run_four.py
+      - name: Run last-30-day validation slice
+        env:
+          OHLCV_PATH: data/htma_raw_ohlcv.csv.gz
+          OUTPUT_DIR: output/last_30d
+          WINDOW_DAYS: '30'
+        run: python research/four-indicator/run_four.py
+      - name: Upload research results
+        uses: actions/upload-artifact@v4
+        with:
+          name: four-indicator-confluence-results
+          path: output/
+          if-no-files-found: error
+          retention-days: 30
