@@ -179,13 +179,14 @@ def daily_report():
         if item.get("status")=="open": still_open+=1
         else:
             closed+=1
-            if hits: success+=1
+            if item.get("exit_reason")=="TP4": success+=1
+            elif item.get("exit_reason")=="SL" and hits: partial_then_sl+=1
             elif item.get("exit_reason")=="SL": failed+=1
         for n in hits:
             if 1<=int(n)<=4: hit_counts[int(n)-1]+=1
         rows.append(f"• {item.get('symbol','').replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,hits)) or 'هیچ'}" + (f" — بعد از SL تا TP{item['post_sl_recovery_tp']} برگشت" if item.get("post_sl_recovery_tp") else ""))
     text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\n"
-          f"سیگنال‌های امروز: <b>{opened}</b>\nبسته‌شده: {closed}\nموفق (حداقل یک TP): {success}\nناموفق (SL پیش از هر TP): {failed}\nباز: {still_open}\n"
+          f"سیگنال‌های امروز: <b>{opened}</b>\nبسته‌شده: {closed}\nموفق کامل (TP4): {success}\nSL پیش از هر TP: {failed}\nTP جزئی سپس SL: {partial_then_sl}\nباز: {still_open}\n"
           f"بعد از SL قیمت به TP برگشت: {post_sl_recovered}\n"
           f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\n\n"
           + ("\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
