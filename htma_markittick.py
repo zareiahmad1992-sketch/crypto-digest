@@ -46,7 +46,9 @@ def _get_json(url: str, params: dict | None = None, timeout: int = 15) -> dict:
         raise ValueError(f"XT returned non-object market data: {type(data).__name__}")
     code=data.get("returnCode")
     if code not in (0,"0",None):
-        message=str(data.get("msg") or data.get("message") or "")[:120]
+        error=data.get("error") if isinstance(data.get("error"),dict) else {}
+        message=str(data.get("msg") or data.get("message") or data.get("msgInfo") or
+                    error.get("msg") or error.get("code") or "")[:120]
         raise ValueError(f"XT market-data error returnCode={code!r} message={message!r}")
     return data
 
