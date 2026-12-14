@@ -9,6 +9,8 @@ on:
   schedule:
     # Offset from common quarter-hour boundaries to reduce scheduler congestion.
     - cron: "7,22,37,52 * * * *"
+    # Daily end-of-day summary at 23:58 Yerevan time (UTC+4).
+    - cron: "58 19 * * *"
   workflow_dispatch:
     inputs:
       timeframe:
@@ -55,6 +57,7 @@ jobs:
           ACCOUNT_EQUITY_USD: "200"
           HTMA_RISK_FRACTION: "0.01"
           TARGET_LEVERAGE: "10"
+          HTMA_REPORT_TIMEZONE: "Asia/Yerevan"
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
