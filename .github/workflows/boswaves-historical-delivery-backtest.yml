@@ -4,8 +4,9 @@ on:
   push:
     branches:
       - feat/boswaves-historical-delivery-backtest
+      - research/boswaves-exit-diagnostics
   pull_request:
-    branches: [main, feat/boswaves-historical-delivery-backtest]
+    branches: [main, feat/boswaves-historical-delivery-backtest, research/boswaves-net-pnl-pr, research/boswaves-exit-diagnostics]
 
 permissions:
   contents: read
