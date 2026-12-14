@@ -22,7 +22,7 @@
 | 15m | 2 ATR | 2R | 23 | $218.57 | +9.28% | 52.17% | 1.663 | 4.79% |
 | 15m | 2 ATR | 2.5R | 23 | $223.46 | +11.73% | 47.83% | 1.744 | 5.45% |
 
-15m produced only 23–24 qualifying trades in this window, so it did not reach the requested 40 without extending the sample. The complete 3x3 stop/target grid is in the JSON and CSV outputs.
+15m produced only 23–24 qualifying trades in this window, so it did not reach the requested 40 without extending the sample. The complete 3x3 stop/target grid and trade ledger were generated in the local research run; this branch currently stores the summary report.
 
 ## Last 30 days — validation slice, not an untouched holdout
 
