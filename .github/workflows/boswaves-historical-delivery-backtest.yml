@@ -5,7 +5,7 @@ on:
     branches:
       - feat/boswaves-historical-delivery-backtest
   pull_request:
-    branches: [main]
+    branches: [main, feat/boswaves-historical-delivery-backtest]
 
 permissions:
   contents: read
