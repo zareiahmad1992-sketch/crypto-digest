@@ -98,7 +98,8 @@ class LifecycleTests(unittest.TestCase):
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
             self.assertEqual(report["signals_opened"],1)
             self.assertEqual(len(calls),1)
-            self.assertIn("Recovered from recent closed-candle history",calls[0][2])
+            audit=load_state(path)["signal_audit"]
+            self.assertIn("Recovered from recent closed-candle history",audit[-1]["detail"])
 
     def test_daily_summary_sends_once_after_local_day_close(self):
         from datetime import datetime, timezone
