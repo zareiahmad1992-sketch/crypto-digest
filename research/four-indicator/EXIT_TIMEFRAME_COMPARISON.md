@@ -45,3 +45,39 @@ The 30-day sample contained only SHORT trades. This is regime-concentrated and i
 ## Important fidelity and statistical limitations
 
 This run is an exploratory reconstruction, not line-by-line TradingView/Pine parity. MTF MAs/RSI and HTMA were implemented from the supplied sources; the Supertrend direction logic uses supplied defaults; the AI Navigator direction was reconstructed from the earlier supplied-code description and has not been verified against the full Pine file in this workspace. The MTF indicator is a dashboard, so converting its multiple panels into one entry direction is a research interpretation. Funding is a proxy, not historical per-symbol funding. Drawdown is realized-equity drawdown and does not mark open positions to market. The 30-day slice is not an untouched holdout, and all its 1h trades were shorts. Do not promote this to live or semi-automatic trading.
+
+
+## Additional robustness checks — all eligible events (not capped at 40)
+
+A second pass removed the 40-trade cap and processed every eligible consensus transition in the same 90-day data window. This is a broader in-sample diagnostic, not an independent holdout.
+
+| TF | Stop | Target | Trades | Final equity | Return | Win rate | PF | Max realized DD | Long / short |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1h | 2 ATR | 1.5R | 68 | $262.42 | +31.21% | 63.24% | 2.122 | 10.18% | 5 / 63 |
+| 1h | 2 ATR | 2R | 63 | $247.74 | +23.87% | 52.38% | 1.705 | 11.49% | 5 / 58 |
+| 1h | 2 ATR | 2.5R | 62 | $236.60 | +18.30% | 45.16% | 1.491 | 11.06% | 5 / 57 |
+| 15m | 2 ATR | 1.5R | 23 | $206.23 | +3.12% | 52.17% | 1.230 | 5.26% | 4 / 19 |
+| 15m | 2 ATR | 2R | 23 | $218.57 | +9.28% | 52.17% | 1.663 | 4.79% | 4 / 19 |
+| 15m | 2 ATR | 2.5R | 23 | $223.46 | +11.73% | 47.83% | 1.744 | 5.45% | 4 / 19 |
+
+### Transaction-cost stress test
+
+The 1h all-event ledger was recalculated with total modeled fees plus funding multiplied by 1.5x and 2x. This holds the original trade sizes fixed, so it is a cost-sensitivity check rather than a full equity-path rerun.
+
+| 1h policy | Base PF | PF at 1.5x costs | PF at 2x costs | Net PnL at 2x costs |
+|---|---:|---:|---:|---:|
+| 2 ATR / 1.5R | 2.122 | 1.997 | 1.880 | +$52.20 |
+| 2 ATR / 2R | 1.705 | 1.603 | 1.508 | +$37.28 |
+| 2 ATR / 2.5R | 1.491 | 1.406 | 1.327 | +$26.30 |
+
+### What the additional check changes
+
+- The broader 1h sample remains positive under the modeled costs, including a 2x cost stress. The strongest result in this historical window is 2 ATR / 1.5R, not 2 ATR / 2R.
+- The 1h result is heavily short-biased: 63 of 68 trades for the 1.5R policy were shorts; only five were longs, and their combined net PnL was slightly negative. This is not proof of a symmetric long/short edge.
+- The last 30-day segment also consisted entirely of shorts. The recent profit is therefore strongly exposed to the prevailing market regime.
+- The 15m sample still has only 23 trades; it is too small to compare confidently with 1h.
+- These all-event figures are in-sample and do not establish that the four Pine indicators are faithfully reproduced. The MTF dashboard-to-direction mapping and AI Navigator remain reconstructed rather than line-by-line verified.
+
+## Current decision
+
+**Research status: promising but not validated.** Do not deploy, connect to live execution, or resume Telegram alerts. The next meaningful gate is to obtain/verify all four exact Pine sources, reproduce their closed-bar outputs against TradingView on the same candles, then freeze the rules and test a genuinely untouched chronological holdout with both long and short coverage. If that parity/holdout gate fails, the apparent edge should be rejected rather than tuned further.
