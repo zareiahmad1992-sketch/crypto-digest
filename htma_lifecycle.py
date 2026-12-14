@@ -221,6 +221,8 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     else: initial_status="detected"
                     audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,initial_status)
                     audit_ids.add(signal_id)
+                if signal_id in sent_id_set:
+                    suppressed+=1
                 if signal_id not in sent_id_set and stamp>int(slot.get("last_signal_ts",0)) and 0<=age<=INTERVAL_MS[timeframe]*1.5:
                     fresh.append((stamp,signal_id,item))
             if slot.get("active") is not None:
