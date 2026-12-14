@@ -8,6 +8,7 @@ permissions:
 
 jobs:
   telegram-connectivity:
+    if: false # user-requested hard stop: never send Telegram test messages
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
