@@ -1,7 +1,7 @@
 import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
-from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle
+from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
@@ -117,5 +117,13 @@ class LifecycleTests(unittest.TestCase):
                     sender=lambda *args:calls.append(args))
             self.assertEqual(len(calls),1)
             self.assertIn("گزارش روزانه HTMA",calls[0][2])
+
+
+    def test_universe_excludes_xt_invalid_symbol_contracts(self):
+        self.assertNotIn("pepe_usdt",UNIVERSE)
+        self.assertNotIn("bonk_usdt",UNIVERSE)
+        self.assertNotIn("floki_usdt",UNIVERSE)
+        self.assertGreaterEqual(len(UNIVERSE),40)
+        self.assertLessEqual(len(UNIVERSE),50)
 
 if __name__=="__main__": unittest.main()
