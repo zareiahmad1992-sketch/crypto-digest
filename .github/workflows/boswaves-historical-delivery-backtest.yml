@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: boswaves-historical-delivery-backtest
+  group: boswaves-historical-outcomes-v2
   cancel-in-progress: false
 
 jobs:
