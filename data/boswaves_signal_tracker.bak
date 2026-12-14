@@ -2,127 +2,136 @@
   "schema_version": 2,
   "symbols": {
     "1000000mog_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "a_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "agt_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "aia_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "andd_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "birb_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "blend_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "byd_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "cap_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "cc_usdt": {
       "watermark_ms": 1797252300000
     },
     "cro_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "damd_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "dusk_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "eden_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "ena_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "era_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "fight_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "gssg_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "hana_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "icnt_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "init_usdt": {
       "watermark_ms": 1797252300000
     },
     "magic_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "mask_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "o_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "portal_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "sapien_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "skdd_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "skyai_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "softbank_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "soxs_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "sqd_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "ta_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "tia_usdt": {
       "watermark_ms": 1797252300000
     },
     "trump_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "useless_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "wlfi_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "woo_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "xdc_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "xiaomi_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
     },
     "zhipu_usdt": {
-      "watermark_ms": 1797252300000
+      "watermark_ms": 1797253200000
+    },
+    "bwet_usdt": {
+      "watermark_ms": 1797253200000
+    },
+    "popmart_usdt": {
+      "watermark_ms": 1797253200000
+    },
+    "strk_usdt": {
+      "watermark_ms": 1797253200000
     }
   },
   "history": [],
   "outbox": [],
-  "last_run_utc": "2026-12-14T13:12:01.273521+00:00"
+  "last_run_utc": "2026-12-14T13:24:01.316395+00:00"
 }
