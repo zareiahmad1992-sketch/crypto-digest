@@ -144,13 +144,13 @@
           0.3617293910816963
         ],
         "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
+        "remaining_fraction": 1,
+        "realized_r": 0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
         "closed": false,
-        "trace_id": "fil_usdt:1h:1797267600000",
-        "signal_id": "fil_usdt:1h:1797267600000"
+        "trace_id": "HTMA-FILUSDT-1H-SHORT-1797267600000",
+        "signal_id": "HTMA-FILUSDT-1H-SHORT-1797267600000"
       },
       "history": []
     },
@@ -197,13 +197,13 @@
           0.2139452916989123
         ],
         "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
+        "remaining_fraction": 1,
+        "realized_r": 0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
         "closed": false,
-        "trace_id": "tia_usdt:1h:1797267600000",
-        "signal_id": "tia_usdt:1h:1797267600000"
+        "trace_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000",
+        "signal_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000"
       },
       "history": []
     },
@@ -280,17 +280,50 @@
           0.17354382352350703
         ],
         "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
+        "remaining_fraction": 1,
+        "realized_r": 0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
         "closed": false,
-        "trace_id": "ldo_usdt:1h:1797267600000",
-        "signal_id": "ldo_usdt:1h:1797267600000"
+        "trace_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000",
+        "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000"
       },
       "history": []
     }
   },
   "updated_at": "2026-12-14T18:29:04.016220+00:00",
-  "sent_signal_ids": []
+  "sent_signal_ids": [
+    "HTMA-FILUSDT-1H-SHORT-1797267600000",
+    "HTMA-TIAUSDT-1H-SHORT-1797267600000",
+    "HTMA-LDOUSDT-1H-SHORT-1797267600000"
+  ],
+  "signal_audit": [
+    {
+      "signal_id": "HTMA-FILUSDT-1H-SHORT-1797267600000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797267600000,
+      "status": "legacy_active_migrated",
+      "detail": "Existing open position; state-only migration, no Telegram message sent."
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797267600000,
+      "status": "legacy_active_migrated",
+      "detail": "Existing open position; state-only migration, no Telegram message sent."
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797267600000,
+      "status": "legacy_active_migrated",
+      "detail": "Existing open position; state-only migration, no Telegram message sent."
+    }
+  ]
 }

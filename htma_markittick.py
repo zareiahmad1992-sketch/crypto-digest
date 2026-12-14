@@ -42,8 +42,12 @@ def _get_json(url: str, params: dict | None = None, timeout: int = 15) -> dict:
     req = urllib.request.Request(url, headers={"Accept": "application/json", "User-Agent": USER_AGENT})
     with urllib.request.urlopen(req, timeout=timeout) as response:
         data = json.loads(response.read().decode("utf-8"))
-    if not isinstance(data, dict) or data.get("returnCode") not in (0, "0", None):
-        raise ValueError("XT returned an invalid market-data response")
+    if not isinstance(data, dict):
+        raise ValueError(f"XT returned non-object market data: {type(data).__name__}")
+    code=data.get("returnCode")
+    if code not in (0,"0",None):
+        message=str(data.get("msg") or data.get("message") or "")[:120]
+        raise ValueError(f"XT market-data error returnCode={code!r} message={message!r}")
     return data
 
 
@@ -58,8 +62,9 @@ def _timestamp_ms(value) -> int:
 
 def parse_candles(payload: dict, symbol: str) -> list[dict]:
     rows = payload.get("result")
-    if not isinstance(rows, list):
-        raise ValueError("XT candle result must be a list")
+    if not isinstance(rows,list):
+        keys=",".join(sorted(str(k) for k in payload.keys()))[:160]
+        raise ValueError(f"XT candle result must be a list; result_type={type(rows).__name__}; keys={keys}")
     by_time = {}
     for row in rows:
         if not isinstance(row, dict):

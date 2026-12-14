@@ -23,6 +23,58 @@ def load_state(path=STATE_PATH):
         return s
     except Exception as e: raise RuntimeError(f"Position state unreadable; refusing reset: {e}") from e
 
+def canonical_trace_id(position, fallback_symbol=None):
+    symbol=str(position.get("symbol") or fallback_symbol or "").strip().lower()
+    timeframe=str(position.get("timeframe") or "").strip().lower()
+    direction=str(position.get("direction") or "").strip().upper()
+    stamp=position.get("entry_ts",position.get("timestamp_ms"))
+    if stamp is None:
+        try: stamp=str(position.get("trade_id") or "").rsplit(":",1)[1]
+        except IndexError: return None
+    try: stamp=int(stamp)
+    except (TypeError,ValueError): return None
+    if not symbol or not timeframe or direction not in {"LONG","SHORT"} or stamp<=0: return None
+    return f"HTMA-{symbol.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}"
+
+
+def migrate_state(state):
+    """Migrate IDs and dedup records only; this function never sends notifications."""
+    sent=state.setdefault("sent_signal_ids",[])
+    if not isinstance(sent,list): raise RuntimeError("Invalid sent_signal_ids state; refusing to reset")
+    known={str(x) for x in sent}; migrated=0
+    for symbol,slot in state.get("symbols",{}).items():
+        if not isinstance(slot,dict): continue
+        records=[]
+        if isinstance(slot.get("active"),dict): records.append(slot["active"])
+        history=slot.get("history",[])
+        if not isinstance(history,list): raise RuntimeError(f"Invalid history for {symbol}")
+        records.extend(x for x in history if isinstance(x,dict))
+        for p in records:
+            trace=canonical_trace_id(p,symbol)
+            if not trace: continue
+            if p.get("trace_id")!=trace or p.get("signal_id")!=trace:
+                p["trace_id"]=trace; p["signal_id"]=trace; migrated+=1
+            stamp=int(p.get("entry_ts") or 0)
+            if stamp: slot["last_signal_ts"]=max(int(slot.get("last_signal_ts") or 0),stamp)
+            if trace not in known: sent.append(trace); known.add(trace)
+    state["sent_signal_ids"]=sent[-5000:]
+    return migrated
+
+
+def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=None):
+    audit=state.setdefault("signal_audit",[])
+    if not isinstance(audit,list): raise RuntimeError("Invalid signal_audit state; refusing to reset")
+    record=next((x for x in audit if x.get("signal_id")==signal_id),None)
+    if record is None:
+        record={"signal_id":signal_id,"symbol":symbol,"timeframe":timeframe,
+                "direction":direction,"candle_timestamp_ms":int(stamp)}
+        audit.append(record)
+    record["status"]=status
+    if detail: record["detail"]=str(detail)[:240]
+    state["signal_audit"]=audit[-5000:]
+    return record
+
+
 def save_state(s,path=STATE_PATH):
     path.parent.mkdir(parents=True,exist_ok=True); s["updated_at"]=datetime.now(timezone.utc).isoformat()
     tmp=path.with_suffix(path.suffix+".tmp"); tmp.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8"); tmp.replace(path)
@@ -97,40 +149,55 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     if not token or not channel: raise RuntimeError("Missing BOT_TOKEN or CHANNEL_ID")
     now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
     symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]; state=load_state(state_path); state.setdefault("symbols",{})
-    sent=opened=closed=0; errors=[]
-    # Persistent deduplication registry survives closed positions and workflow restarts.
-    sent_ids=state.setdefault("sent_signal_ids", [])
-    if not isinstance(sent_ids,list): raise RuntimeError("Invalid sent_signal_ids state; refusing to reset")
+    migrated_positions=migrate_state(state)
+    sent=opened=closed=detected=suppressed=0; errors=[]
+    sent_ids=state["sent_signal_ids"]
     sent_id_set=set(str(x) for x in sent_ids)
     for sym in symbols:
+        candidate=None
         try:
             candles=closed_candles(fetch_with_retry(fetcher,sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
             if not ok: raise RuntimeError(why)
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
-                # Backward-compatible migration for positions created before trace IDs existed.
-                slot["active"].setdefault("trace_id", slot["active"].get("trade_id", f"HTMA-{sym.upper()}-{timeframe.upper()}-LEGACY"))
-                slot["active"].setdefault("signal_id", slot["active"]["trace_id"])
                 msgs,done=advance(slot["active"],candles,timeframe)
                 for msg in msgs: sender(token,channel,msg); sent+=1
                 if done:
                     slot["history"].append(slot["active"]); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
             sig=calc.get("latest_signal")
-            if sig and slot.get("active") is None:
-                stamp=int(sig["timestamp_ms"])
+            if sig:
+                detected+=1; stamp=int(sig["timestamp_ms"])
                 signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{sig['direction']}-{stamp}"
-                if stamp>int(slot.get("last_signal_ts",0)) and signal_id not in sent_id_set:
+                candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
+                if signal_id in sent_id_set:
+                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"already_sent"); suppressed+=1
+                elif slot.get("active") is not None:
+                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"blocked_open_position",
+                                 f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}"); suppressed+=1
+                elif stamp<=int(slot.get("last_signal_ts",0)):
+                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"older_than_last_signal"); suppressed+=1
+                else:
                     age=now_ms-(stamp+INTERVAL_MS[timeframe])
                     if 0<=age<=INTERVAL_MS[timeframe]*1.5:
-                        p=create_position(sym,timeframe,sig)
-                        p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                        p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                        audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending")
                         sender(token,channel,entry_message(p,sig,now_ms))
                         sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
+                        audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"sent")
                         slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
-                    elif age>INTERVAL_MS[timeframe]*1.5: slot["last_signal_ts"]=stamp
-        except Exception as e: errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
+                    elif age>INTERVAL_MS[timeframe]*1.5:
+                        slot["last_signal_ts"]=stamp; audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"stale")
+                    else: audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"not_yet_closed")
+        except Exception as e:
+            if candidate:
+                audit_signal(state,candidate["signal_id"],sym,timeframe,candidate["direction"],candidate["stamp"],
+                             "delivery_error",f"{type(e).__name__}: {str(e)[:160]}")
+            errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
     save_state(state,state_path)
-    return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),"signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,"active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
+    return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),
+            "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,
+            "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
+            "active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
 
 def main():
     import argparse

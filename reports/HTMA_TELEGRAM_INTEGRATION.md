@@ -31,3 +31,11 @@
 - A persistent sent_signal_ids registry suppresses re-sending the same signal after workflow restarts and after the position has closed; it retains the latest 5,000 IDs.
 - A symbol with an open simulated position does not open another signal. The registry is updated only after Telegram accepts the entry message.
 - Telegram's send API does not provide an idempotency key; a process crash after Telegram accepts a message but before GitHub Actions commits state can still cause a retry duplicate. Normal scheduled reruns are deduplicated.
+
+## Operational reliability follow-up (2026-12-15)
+
+- Legacy active and closed position records are migrated to canonical HTMA trace IDs. IDs are backfilled into the persistent deduplication registry without sending Telegram messages.
+- A bounded signal audit records each latest-candle signal candidate and whether it was sent, already sent, blocked by an open position, stale, or failed delivery. Scan summaries expose detected and suppressed counts.
+- Schedule is offset to minutes 7, 22, 37, and 52 to reduce congestion around common quarter-hour boundaries. An enabled workflow does not prove GitHub has delivered scheduled runs; scheduled-event runs must be observed in Actions.
+- XT response errors now include safe metadata (return code, message, result type, and keys) to diagnose invalid responses without logging credentials or full payloads.
+- The three existing open positions were migrated in state only. No Telegram messages were sent by this migration.
