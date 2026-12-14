@@ -1,5 +1,5 @@
 import unittest
-from boswaves_historical_net_pnl_backtest import evaluate_trade, ALLOCATIONS
+from boswaves_historical_net_pnl_backtest import (evaluate_trade, ALLOCATIONS, diagnostic_group, build_exit_diagnostics)
 
 
 class NetPnlScenarioTests(unittest.TestCase):
@@ -72,6 +72,36 @@ class NetPnlScenarioTests(unittest.TestCase):
         self.assertEqual(row["outcome"], "reversal")
         self.assertEqual(row["fills"][-1]["type"], "reversal")
         self.assertEqual(row["fills"][-1]["price"], 104.0)
+
+
+    def test_diagnostic_group_reports_reversal_duration_and_direction(self):
+        rows = [{
+            "net_r": 0.5, "gross_r": 0.6, "cost_r": 0.1, "outcome": "reversal",
+            "entry_ts": 1000, "exit_ts": 3601000, "direction": "LONG",
+            "fills": [{"type": "reversal"}], "tp_hits": [1],
+        }]
+        result = diagnostic_group(rows)
+        self.assertEqual(result["trades"], 1)
+        self.assertEqual(result["avg_duration_hours"], 1.0)
+        self.assertEqual(result["by_direction"]["LONG"]["trades"], 1)
+        self.assertEqual(result["by_tp_progress"]["1"]["trades"], 1)
+
+    def test_exit_diagnostics_separates_same_candle_and_later_partial_stops(self):
+        base = {
+            "net_r": -0.1, "gross_r": 0.0, "cost_r": 0.1, "outcome": "SL_after_TP",
+            "entry_ts": 1000, "exit_ts": 3601000, "direction": "SHORT",
+            "tp_hits": [1], "symbol": "abc_usdt", "fills": [],
+        }
+        same = {**base, "fills": [{"type": "TP1"}, {"type": "stop_after_same_candle_tp"}]}
+        later = {**base, "fills": [{"type": "TP1"}, {"type": "stop"}]}
+        reversal = {**base, "outcome": "reversal", "fills": [{"type": "reversal"}]}
+        ranked = [{"symbol": "abc_usdt", "expectancy_r": -0.1}]
+        result = build_exit_diagnostics([same, later, reversal], ranked)
+        self.assertEqual(result["partial_tp_then_stop"]["trades"], 2)
+        self.assertEqual(result["partial_tp_then_stop"]["same_candle_stop"]["trades"], 1)
+        self.assertEqual(result["partial_tp_then_stop"]["later_candle_stop"]["trades"], 1)
+        self.assertEqual(result["reversal"]["trades"], 1)
+        self.assertIn("abc_usdt", result["top_five_symbols_by_prior_base_case_expectancy")
 
 
 if __name__ == "__main__":
