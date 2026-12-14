@@ -277,9 +277,7 @@
   },
   "portal_usdt": {
     "last_flip_ts": 1797236100000,
-    "notified_targets": [
-      "1797236100000:1:1797247800000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "cap_usdt": {
@@ -292,6 +290,14 @@
     "notified_targets": [
       "1797238800000:1:1797246000000",
       "1797238800000:2:1797252300000"
+    ],
+    "last_seen_trend": "bullish"
+  },
+  "bwet_usdt": {
+    "last_flip_ts": 1797238800000,
+    "notified_targets": [
+      "1797238800000:1:1797238800000",
+      "1797238800000:2:1797238800000"
     ],
     "last_seen_trend": "bullish"
   }
