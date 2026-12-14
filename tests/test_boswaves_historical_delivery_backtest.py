@@ -55,7 +55,8 @@ class HistoricalDeliveryBacktestTests(unittest.TestCase):
         rows = fetch_candles_range("abc_usdt", "15m", base, base + 1_800_000, fetch_json=fake, sleep=lambda _: None)
         self.assertEqual(len(rows), 2)
         self.assertEqual(calls[0]["limit"], 1500)
-        self.assertEqual(calls[1]["endTime"], base)
+        self.assertEqual(len(calls), 1)
+        self.assertEqual(calls[0]["startTime"], base)
 
 
 if __name__ == "__main__":
