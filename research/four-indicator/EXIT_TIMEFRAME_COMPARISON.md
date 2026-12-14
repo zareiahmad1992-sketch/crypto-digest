@@ -1,0 +1,47 @@
+# Futures timeframe and exit-policy comparison
+
+- Research-only. No live orders, no production changes, no Telegram sends.
+- Data: existing GitHub Actions OHLCV artifact `htma-markittick-historical-research`, 29 USDT symbols, 15m/1h/4h available, 2026-09-15 to 2026-12-14.
+- Signal/execution TFs compared: 15m and 1h. 15m additionally requires closed 1h and 4h context; 1h requires closed 4h context.
+- Entry: next bar open after a closed-bar four-indicator consensus transition.
+- Risk sizing: 1% of realized equity, max 5x notional, max 8 concurrent positions, one open position per symbol.
+- Costs: 0.05% taker fee per side, 0.02% slippage per side, funding proxy 0.01% per 8h (not symbol-specific historical funding).
+- Stop sensitivity: 1.0 / 1.5 / 2.0 x ATR(14); target sensitivity: 1.5R / 2R / 2.5R; time exit 72h. If stop and target touch in the same bar, stop first.
+- Supertrend inputs use the supplied source defaults: ATR 14, multiplier 5.0.
+
+## Full 90-day sample — first 40 trades where available
+
+| TF | Stop | Target | Trades | Final equity | Return | Win rate | PF | Max realized DD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1h | 1 ATR | 1.5R | 40 | $194.45 | -2.78% | 45.0% | 0.892 | 14.72% |
+| 1h | 1.5 ATR | 2R | 40 | $195.73 | -2.14% | 37.5% | 0.924 | 17.48% |
+| 1h | 2 ATR | 1.5R | 40 | $216.98 | +8.49% | 55.0% | 1.440 | 10.18% |
+| 1h | 2 ATR | 2R | 40 | $220.54 | +10.27% | 47.5% | 1.438 | 11.49% |
+| 1h | 2 ATR | 2.5R | 40 | $224.80 | +12.40% | 42.5% | 1.508 | 11.06% |
+| 15m | 1.5 ATR | 2R | 24 | $196.44 | -1.78% | 37.5% | 0.900 | 5.06% |
+| 15m | 2 ATR | 2R | 23 | $218.57 | +9.28% | 52.17% | 1.663 | 4.79% |
+| 15m | 2 ATR | 2.5R | 23 | $223.46 | +11.73% | 47.83% | 1.744 | 5.45% |
+
+15m produced only 23–24 qualifying trades in this window, so it did not reach the requested 40 without extending the sample. The complete 3x3 stop/target grid is in the JSON and CSV outputs.
+
+## Last 30 days — validation slice, not an untouched holdout
+
+| TF | Stop | Target | Trades | Final equity | Return | Win rate | PF | Max realized DD |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|
+| 1h | 1.5 ATR | 1.5R | 36 | $242.35 | +21.17% | 66.67% | 2.597 | 4.09% |
+| 1h | 2 ATR | 1.5R | 30 | $248.46 | +24.23% | 76.67% | 4.004 | 3.93% |
+| 1h | 1.5 ATR | 2R | 34 | $242.14 | +21.07% | 58.82% | 2.303 | 4.64% |
+| 1h | 2 ATR | 2R | 26 | $230.48 | +15.24% | 61.54% | 2.411 | 7.47% |
+
+The 30-day sample contained only SHORT trades. This is regime-concentrated and is not evidence that the system is robust in both directions. The 15m 30-day sample had only 7 qualifying trades.
+
+## Interpretation
+
+- The previous 1.5 ATR stop / 2R target setting was not demonstrably optimal. In the 90-day 1h sample it lost 2.14% with PF 0.924.
+- A 2 ATR stop materially improved this same sample: 2R target returned +10.27%, PF 1.438, with 19 SL / 16 TP / 5 time exits. 2.5R returned +12.40%, PF 1.508, but this is the best result from a small parameter grid and must not be treated as an optimized setting.
+- The 1h timeframe is the more practical candidate in this run: it generated 40 trades; 15m produced only 23–24 and its results were less stable.
+- Provisional baseline for the next untouched test: 1h, 2 ATR stop, 2R target, 72h time exit. This is a conservative research baseline, not a live-trading recommendation.
+
+## Important fidelity and statistical limitations
+
+This run is an exploratory reconstruction, not line-by-line TradingView/Pine parity. MTF MAs/RSI and HTMA were implemented from the supplied sources; the Supertrend direction logic uses supplied defaults; the AI Navigator direction was reconstructed from the earlier supplied-code description and has not been verified against the full Pine file in this workspace. The MTF indicator is a dashboard, so converting its multiple panels into one entry direction is a research interpretation. Funding is a proxy, not historical per-symbol funding. Drawdown is realized-equity drawdown and does not mark open positions to market. The 30-day slice is not an untouched holdout, and all its 1h trades were shorts. Do not promote this to live or semi-automatic trading.
