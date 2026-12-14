@@ -106,7 +106,10 @@ def track():
                     touched=[t for t in item["targets"] if not t["hit"] and ((c["high"]>=t["price"]) if long else (c["low"]<=t["price"]))]
                     # Conservative intrabar ambiguity: stop wins over all targets.
                     if sl_hit:
-                        item["status"]="closed"; item["exit_reason"]="SL";\n                        open_price=float(c.get("open",item["stop"]));\n                        item["exit_price"]=min(float(item["stop"]),open_price) if long else max(float(item["stop"]),open_price); item["closed_at_ms"]=ts
+                        item["status"]="closed"; item["exit_reason"]="SL"
+                        open_price=float(c.get("open",item["stop"]))
+                        item["exit_price"]=min(float(item["stop"]),open_price) if long else max(float(item["stop"]),open_price)
+                        item["closed_at_ms"]=ts
                         item["post_sl_watch_until_ms"]=ts + 24 * 60 * 60 * 1000
                         item["post_sl_checked_through_ms"]=ts
                         history.append(copy.deepcopy(item))
