@@ -34,7 +34,7 @@ jobs:
       - name: Replay TP and staged stop outcomes on subsequent closed candles
         run: python boswaves_historical_outcome_backtest.py --days 30 --limit 40
       - name: Replay net PnL with staged exits and cost sensitivity
-        run: python boswaves_historical_net_pnl_backtest.py --days 30 --limit 40
+        run: python boswaves_historical_net_pnl_backtest.py --days 90 --limit 40
       - name: Upload historical replay reports
         if: always()
         uses: actions/upload-artifact@v4
