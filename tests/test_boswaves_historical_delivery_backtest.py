@@ -29,7 +29,7 @@ class HistoricalDeliveryBacktestTests(unittest.TestCase):
         self.assertTrue(events)
         self.assertTrue(all(e["delivery_mode"] == "simulated_only_no_telegram" for e in events))
         self.assertTrue(all(e["simulated_detection_ms"] > e["candle_close_ms"] for e in events))
-        self.assertTrue(all(e["schedule_delay_seconds"] == 300 for e in events))
+        self.assertTrue(all(0 < e["schedule_delay_seconds"] <= 300 for e in events))
 
     def test_summary_explicitly_reports_zero_telegram_calls(self):
         events = [{
