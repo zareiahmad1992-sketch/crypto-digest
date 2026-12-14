@@ -23,3 +23,11 @@
 - Schedule starts only after merging into default branch main.
 - GitHub Actions must allow workflows and GITHUB_TOKEN content write permission.
 - Existing repository secrets BOT_TOKEN and CHANNEL_ID must exist.
+
+
+## Trace IDs and duplicate suppression
+- Every entry gets a deterministic trace ID: HTMA-{SYMBOL}-{TIMEFRAME}-{DIRECTION}-{SIGNAL_CANDLE_TIMESTAMP_MS}.
+- The same ID is included in the entry card and every TP/SL/final lifecycle message, so the full history can be correlated.
+- A persistent sent_signal_ids registry suppresses re-sending the same signal after workflow restarts and after the position has closed; it retains the latest 5,000 IDs.
+- A symbol with an open simulated position does not open another signal. The registry is updated only after Telegram accepts the entry message.
+- Telegram's send API does not provide an idempotency key; a process crash after Telegram accepts a message but before GitHub Actions commits state can still cause a retry duplicate. Normal scheduled reruns are deduplicated.
