@@ -39,3 +39,6 @@
 - Schedule is offset to minutes 7, 22, 37, and 52 to reduce congestion around common quarter-hour boundaries. An enabled workflow does not prove GitHub has delivered scheduled runs; scheduled-event runs must be observed in Actions.
 - XT response errors now include safe metadata (return code, message, result type, and keys) to diagnose invalid responses without logging credentials or full payloads.
 - The three existing open positions were migrated in state only. No Telegram messages were sent by this migration.
+
+- Recent closed-candle crossovers are recovered from the full returned signal history for up to 1.5 candle intervals, rather than relying only on a crossover on the newest candle. Older candidates are audited as stale and not sent.
+- A daily Telegram summary is sent once after 23:55 Asia/Yerevan time, with sent signals, closed positions, win/loss counts, realized R/USD estimate, and remaining open positions. A dedicated 19:58 UTC schedule triggers the end-of-day check.
