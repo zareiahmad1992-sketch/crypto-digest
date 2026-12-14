@@ -1,6 +1,11 @@
 name: BOSWaves Supertrend 40-Market Radar (Read Only)
 
 on:
+  push:
+    branches: [feat/boswaves-supertrend-40-market-radar]
+    paths:
+      - "supertrend_extensions.py"
+      - ".github/workflows/boswaves-supertrend-radar.yml"
   workflow_dispatch:
     inputs:
       timeframe:
