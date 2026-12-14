@@ -42,3 +42,5 @@
 
 - Recent closed-candle crossovers are recovered from the full returned signal history for up to 1.5 candle intervals, rather than relying only on a crossover on the newest candle. Older candidates are audited as stale and not sent.
 - A daily Telegram summary is sent once after 23:55 Asia/Yerevan time, with sent signals, closed positions, win/loss counts, realized R/USD estimate, and remaining open positions. A dedicated 19:58 UTC schedule triggers the end-of-day check.
+
+- Removed PEPE, BONK, and FLOKI from the XT scan universe after the futures K-line endpoint returned `invalid_symbol` for all three. The remaining 47-symbol universe stays within the requested 40–50 range; TON, SHIB, and ZETA remain included but are reported when candle history is insufficient.
