@@ -49,7 +49,7 @@ def track():
                 # Only one active signal per symbol. A confirmed opposite flip closes the old one.
                 if item.get("status")=="open":
                     item["status"]="closed"; item["exit_reason"]="reversal"; item["closed_at_ms"]=last["timestamp_ms"]
-                lastbar=calc["last_bar"]; stop=lastbar.get("st_line")
+                stop=latest.get("stop_line")
                 entry=float(latest["flip_price"]); direction=latest["direction"]
                 valid=stop is not None and ((direction=="bullish" and float(stop)<entry) or (direction=="bearish" and float(stop)>entry))
                 if valid and latest.get("targets"):
