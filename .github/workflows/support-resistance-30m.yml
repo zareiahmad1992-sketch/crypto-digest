@@ -19,6 +19,7 @@ permissions:
 
 jobs:
   support-resistance:
+    if: false # user-requested hard stop: no Telegram delivery or legacy radar execution
     runs-on: ubuntu-latest
     timeout-minutes: 8
     steps:
