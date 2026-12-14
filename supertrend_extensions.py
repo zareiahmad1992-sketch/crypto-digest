@@ -348,24 +348,9 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
             notified = set()
             old_flip_ts = latest_flip_ts
 
-        active = item.get("active_targets", [])
-        for target in active:
-            crossed_at = target.get("crossed_at_ms")
-            if not target.get("crossed") or crossed_at is None:
-                continue
-            key = f"{old_flip_ts}:{target.get('index')}:{crossed_at}"
-            if key in notified:
-                continue
-            notified.add(key)
-            volume = target.get("crossing_volume")
-            vol_text = f" | حجم کندل: <code>{_format_price(float(volume))}</code>" if volume is not None else ""
-            trade_id = f"{item['symbol']}:{old_flip_ts}"
-            events.append(
-                f"🎯 <b>{symbol} | برخورد به TP{target.get('index')}</b>\n"
-                f"شناسه سیگنال: <code>{trade_id}</code>\n"
-                f"قیمت هدف: <code>{_format_price(float(target['price']))}</code>"
-                f"{vol_text}\nتایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
-            )
+        # TP/SL lifecycle updates are sent by boswaves_signal_tracker.py.
+        # This workflow is the single source for new-signal notifications only.
+        notified = set()
 
         next_state[item["symbol"]] = {
             "last_flip_ts": old_flip_ts,
