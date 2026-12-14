@@ -60,8 +60,8 @@ def track():
                     item.update(trade)
                     side="LONG 🟢" if direction=="bullish" else "SHORT 🔴"
                     tps="\n".join(f"TP{x['index']}: <code>{_format_price(x['price'])}</code>" for x in trade["targets"])
-                    send(f"━━━━━━━━━━━━━━━━━━\n🧭 <b>سیگنال مستقل | {sym.replace('_','/')}</b>\nشناسه: <code>{trade['id']}</code>\nجهت: <b>{side}</b>\nورود: <code>{_format_price(entry)}</code>\nحد ضرر: <code>{_format_price(float(stop))}</code>\n{tps}\nحد ضرر از خط Supertrend در کندل تأییدشده ثابت شده است.\n━━━━━━━━━━━━━━━━━━")
-                    sent+=1
+                    # The radar workflow sends the unique signal message with this same ID.
+                    # This tracker only sends later TP/SL lifecycle updates to avoid duplicates.
                 item["watermark_ms"]=latest["timestamp_ms"]
             # Evaluate every closed candle after entry, oldest to newest.
             if item.get("status")=="open":
@@ -74,7 +74,10 @@ def track():
                     touched=[t for t in item["targets"] if not t["hit"] and ((c["high"]>=t["price"]) if long else (c["low"]<=t["price"]))]
                     # Conservative intrabar ambiguity: stop wins over all targets.
                     if sl_hit:
-                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
+                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts
+                        item["post_sl_watch_until_ms"]=ts + 24 * 60 * 60 * 1000
+                        item["post_sl_checked_through_ms"]=ts
+                        history.append(copy.deepcopy(item))
                         send(f"━━━━━━━━━━━━━━━━━━\n🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
                         sent+=1; item["last_checked_ms"]=ts; break
                     for t in touched:
@@ -86,6 +89,30 @@ def track():
                         item["status"]="closed"; item["exit_reason"]="TP4"; item["exit_price"]=item["targets"][-1]["price"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
                         send(f"🏁 <b>{sym.replace('_','/')} | همه اهداف لمس شدند</b>")
                         sent+=1; break
+            # Shadow-monitor an SL exit for 24h. This does not reopen the trade or
+            # change its recorded result; it only measures whether price later reached
+            # a planned TP after the stop had already closed the signal.
+            if item.get("status")=="closed" and item.get("exit_reason")=="SL" and not item.get("post_sl_recovery_tp"):
+                checked=int(item.get("post_sl_checked_through_ms",item.get("closed_at_ms",0)))
+                until=int(item.get("post_sl_watch_until_ms",checked))
+                long=item.get("direction")=="bullish"
+                for c in closed:
+                    ts=int(c["timestamp_ms"])
+                    if ts<=checked or ts>until: continue
+                    recovered=next((t for t in item.get("targets",[])
+                                    if (c["high"]>=t["price"] if long else c["low"]<=t["price"])),None)
+                    if recovered:
+                        item["post_sl_recovery_tp"]=int(recovered["index"])
+                        item["post_sl_recovery_at_ms"]=ts
+                        for saved in reversed(history):
+                            if saved.get("id")==item.get("id"):
+                                saved["post_sl_recovery_tp"]=int(recovered["index"])
+                                saved["post_sl_recovery_at_ms"]=ts
+                                break
+                        break
+                    item["post_sl_checked_through_ms"]=ts
+                if int(last["timestamp_ms"])>=until:
+                    item["post_sl_watch_complete"]=True
             item["watermark_ms"]=max(int(item.get("watermark_ms",0)),int(last["timestamp_ms"]))
         except Exception as e:
             errors.append({"symbol":sym,"error":str(e)[:200]})
@@ -97,13 +124,14 @@ def daily_report():
     state=load(); now=datetime.now(TZ); day=now.date().isoformat()
     records=list(state.get("history",[]))
     records.extend(v for v in state.get("symbols",{}).values() if isinstance(v,dict) and v.get("opened_at_ms") and v.get("status")=="open")
-    opened=closed=success=failed=still_open=0; hit_counts=[0,0,0,0]; rows=[]
+    opened=closed=success=failed=still_open=post_sl_recovered=0; hit_counts=[0,0,0,0]; rows=[]
     for item in records:
         if not isinstance(item,dict) or not item.get("opened_at_ms"): continue
         local=datetime.fromtimestamp(item["opened_at_ms"]/1000,TZ).date().isoformat()
         if local!=day: continue
         opened+=1
         hits=item.get("tp_hits",[])
+        if item.get("post_sl_recovery_tp"): post_sl_recovered+=1
         if item.get("status")=="open": still_open+=1
         else:
             closed+=1
@@ -111,13 +139,14 @@ def daily_report():
             elif item.get("exit_reason")=="SL": failed+=1
         for n in hits:
             if 1<=int(n)<=4: hit_counts[int(n)-1]+=1
-        rows.append(f"• {item.get('symbol','').replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,hits)) or 'هیچ'}")
-    text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\\n"
-          f"سیگنال‌های امروز: <b>{opened}</b>\\nبسته‌شده: {closed}\\nموفق (حداقل یک TP): {success}\\nناموفق (SL پیش از هر TP): {failed}\\nباز: {still_open}\\n"
-          f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\\n\\n"
-          + ("\\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
+        rows.append(f"• {item.get('symbol','').replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,hits)) or 'هیچ'}" + (f" — بعد از SL تا TP{item['post_sl_recovery_tp']} برگشت" if item.get("post_sl_recovery_tp") else ""))
+    text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\n"
+          f"سیگنال‌های امروز: <b>{opened}</b>\nبسته‌شده: {closed}\nموفق (حداقل یک TP): {success}\nناموفق (SL پیش از هر TP): {failed}\nباز: {still_open}\n"
+          f"بعد از SL قیمت به TP برگشت: {post_sl_recovered}\n"
+          f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\n\n"
+          + ("\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
     send(text)
-    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp_success":success,"sl_fail":failed,"open":still_open}))
+    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp_success":success,"sl_fail":failed,"open":still_open,"post_sl_recovered":post_sl_recovered}))
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--daily-report",action="store_true"); a=p.parse_args()

@@ -310,6 +310,23 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
         latest_flip_ts = int(latest_flip.get("timestamp_ms", 0) or 0) if latest_flip else 0
         notified = set(str(x) for x in old.get("notified_targets", []))
 
+        # A missing/zero watermark is a baseline, not permission to replay an old flip.
+        # This prevents historical signals and already-crossed targets from being sent on
+        # first deployment or for symbols that had no prior flip recorded.
+        if not old_flip_ts:
+            baseline_ts = latest_flip_ts
+            baseline_notified = set()
+            for target in item.get("active_targets", []):
+                crossed_at = target.get("crossed_at_ms")
+                if target.get("crossed") and crossed_at is not None:
+                    baseline_notified.add(f"{baseline_ts}:{target.get('index')}:{crossed_at}")
+            next_state[item["symbol"]] = {
+                "last_flip_ts": baseline_ts,
+                "notified_targets": sorted(baseline_notified),
+                "last_seen_trend": item.get("trend"),
+            }
+            continue
+
         if latest_flip and latest_flip_ts > old_flip_ts:
             direction = "LONG 🟢" if latest_flip["direction"] == "bullish" else "SHORT 🔴"
             targets = latest_flip.get("targets", [])
@@ -317,32 +334,23 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
                 f"TP{t['index']}: <code>{_format_price(float(t['price']))}</code>"
                 for t in targets
             ) or "سطوح هدف در دسترس نیست"
+            stop = latest_flip.get("stop_line")
+            stop_text = f"\nحد ضرر: <code>{_format_price(float(stop))}</code>" if stop is not None else ""
+            trade_id = f"{item['symbol']}:{latest_flip_ts}"
             events.append(
                 f"🚨 <b>{symbol} | سیگنال جدید BOSWaves</b>\n"
+                f"شناسه: <code>{trade_id}</code>\n"
                 f"جهت: <b>{direction}</b>\n"
-                f"قیمت تغییر روند: <code>{_format_price(float(latest_flip['flip_price']))}</code>\n"
-                f"{target_text}\n"
+                f"قیمت تغییر روند: <code>{_format_price(float(latest_flip['flip_price']))}</code>"
+                f"{stop_text}\n{target_text}\n"
                 f"تایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
             )
             notified = set()
             old_flip_ts = latest_flip_ts
 
-        active = item.get("active_targets", [])
-        for target in active:
-            crossed_at = target.get("crossed_at_ms")
-            if not target.get("crossed") or crossed_at is None:
-                continue
-            key = f"{old_flip_ts}:{target.get('index')}:{crossed_at}"
-            if key in notified:
-                continue
-            notified.add(key)
-            volume = target.get("crossing_volume")
-            vol_text = f" | حجم کندل: <code>{_format_price(float(volume))}</code>" if volume is not None else ""
-            events.append(
-                f"🎯 <b>{symbol} | برخورد به TP{target.get('index')}</b>\n"
-                f"قیمت هدف: <code>{_format_price(float(target['price']))}</code>"
-                f"{vol_text}\nتایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
-            )
+        # TP/SL lifecycle updates are sent by boswaves_signal_tracker.py.
+        # This workflow is the single source for new-signal notifications only.
+        notified = set()
 
         next_state[item["symbol"]] = {
             "last_flip_ts": old_flip_ts,
@@ -354,18 +362,8 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
         state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
         return {"sent": 0, "events": 0}
 
-    messages = []
-    header = "📊 <b>BOSWaves | گزارش رویدادهای جدید</b>\n"
-    current = header
-    for event in events:
-        if len(current) + len(event) + 2 > 3800:
-            messages.append(current)
-            current = header + event
-        else:
-            current += ("\n\n" if current != header else "") + event
-    if current != header:
-        messages.append(current)
-
+    # One Telegram message per event: never bundle a fresh signal with TP/SL updates.
+    messages = events
     for message in messages:
         send(token, {"chat_id": chat_id, "text": message, "parse_mode": "HTML",
                      "disable_web_page_preview": True})
