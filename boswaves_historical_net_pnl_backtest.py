@@ -134,6 +134,60 @@ def metrics(rows):
         "outcomes":dict(Counter(r["outcome"] for r in rows)),
     }
 
+
+def diagnostic_group(rows):
+    realized = [r for r in rows if r["net_r"] is not None]
+    m = metrics(rows)
+    durations = [(int(r["exit_ts"]) - int(r["entry_ts"])) / 3600000
+                 for r in realized if r.get("exit_ts") is not None]
+    same_candle = sum(any(fill["type"] == "stop_after_same_candle_tp" for fill in r["fills"])
+                      for r in rows)
+    return {
+        **m,
+        "avg_duration_hours": round(sum(durations) / len(durations), 2) if durations else None,
+        "median_duration_hours": round(sorted(durations)[len(durations)//2], 2) if durations else None,
+        "same_candle_tp_then_stop": same_candle,
+        "by_direction": {d: metrics([r for r in rows if r["direction"] == d]) for d in ("LONG", "SHORT")},
+        "by_tp_progress": {str(n): metrics([r for r in rows if len(r["tp_hits"]) == n])
+                           for n in range(0, 5) if any(len(r["tp_hits"]) == n for r in rows)},
+    }
+
+
+def build_exit_diagnostics(rows, ranked_symbols):
+    reversals = [r for r in rows if r["outcome"] == "reversal"]
+    partial_stops = [r for r in rows if r["outcome"] == "SL_after_TP"]
+    same_candle = [r for r in partial_stops
+                   if any(fill["type"] == "stop_after_same_candle_tp" for fill in r["fills"])]
+    later_stop = [r for r in partial_stops if r not in same_candle]
+    target_sequences = Counter("+".join(str(x) for x in r["tp_hits"]) or "none"
+                               for r in partial_stops)
+    best_five = [x["symbol"] for x in ranked_symbols[:5]]
+    per_best = {}
+    for symbol in best_five:
+        sr = [r for r in rows if r["symbol"] == symbol]
+        per_best[symbol] = {
+            "all_trades": diagnostic_group(sr),
+            "reversal": diagnostic_group([r for r in sr if r["outcome"] == "reversal"]),
+            "partial_tp_then_stop": diagnostic_group([r for r in sr if r["outcome"] == "SL_after_TP"]),
+        }
+    return {
+        "basis": "equal 25% exits, base illustrative costs (5 bps fee + 2 bps slippage each side)",
+        "reversal": diagnostic_group(reversals),
+        "partial_tp_then_stop": {
+            **diagnostic_group(partial_stops),
+            "same_candle_stop": diagnostic_group(same_candle),
+            "later_candle_stop": diagnostic_group(later_stop),
+            "tp_hit_sequences": dict(target_sequences),
+        },
+        "top_five_symbols_by_prior_base_case_expectancy": per_best,
+        "interpretation_limits": [
+            "OHLC bars do not reveal true intrabar path; same-candle TP/stop order is conservatively modeled.",
+            "Reversal exits are valued at the opposite flip candle close, not a reconstructed real-time fill.",
+            "The five symbols are selected from the same 90-day sample, so their ranking is exploratory, not independent validation.",
+            "Universe selection uses current top performers replayed backward and is subject to survivorship/selection bias.",
+        ],
+    }
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--days",type=int,default=90); p.add_argument("--limit",type=int,default=40)
@@ -185,6 +239,7 @@ def main():
         for key,rows in all_scenarios.items():
             sr=[r for r in rows if r["symbol"]==sym]
             per_symbol[sym][key]=metrics(sr)
+    exit_diagnostics = build_exit_diagnostics(all_scenarios[base_key], ranked_symbols)
     report={
         "mode":"historical_net_pnl_scenario_replay_no_telegram_no_orders",
         "timeframe":"15m","start_utc":datetime.fromtimestamp(start/1000,timezone.utc).isoformat(),
@@ -203,12 +258,24 @@ def main():
             "risk":"R normalized by entry-to-initial-stop distance; no leverage or equity compounding",
             "universe":"current top-40 selection replayed backward; survivorship/selection bias",
         },
-        "overall":summary,"chronological_train_oos":chronological_validation,"by_direction":by_direction,"base_case_symbol_ranking_min_20_trades":ranked_symbols,"per_symbol":per_symbol,"errors":errors,
+        "overall":summary,"chronological_train_oos":chronological_validation,"by_direction":by_direction,"base_case_symbol_ranking_min_20_trades":ranked_symbols,"per_symbol":per_symbol,"exit_diagnostics":exit_diagnostics,"errors":errors,
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
     out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
     out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
-    print(json.dumps({"signals":report["signals_replayed"],"errors":errors,"scenarios":summary},ensure_ascii=False,indent=2))
+    diagnostic_out = Path("artifacts/boswaves_exit_diagnostics.json")
+    diagnostic_out.parent.mkdir(parents=True, exist_ok=True)
+    diagnostic_out.write_text(json.dumps({
+        "start_utc": report["start_utc"], "end_utc": report["end_utc"],
+        "symbols_requested": report["symbols_requested"],
+        "symbols_successfully_scanned": report["symbols_successfully_scanned"],
+        "signals_replayed": report["signals_replayed"],
+        "oos_start_utc": chronological_validation["oos_start_utc"],
+        "overall_base_case": summary[base_key],
+        "oos_base_case": chronological_validation["scenarios"][base_key]["oos"],
+        **exit_diagnostics,
+    }, ensure_ascii=False, indent=2), encoding="utf-8")
+    print(json.dumps({"signals":report["signals_replayed"],"errors":errors,"base_case":summary[base_key],"exit_diagnostics":exit_diagnostics},ensure_ascii=False,indent=2))
     if errors: raise SystemExit(f"{len(errors)} symbol errors")
 
 if __name__=="__main__": main()
