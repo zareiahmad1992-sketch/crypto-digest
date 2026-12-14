@@ -60,8 +60,8 @@ def track():
                     item.update(trade)
                     side="LONG 🟢" if direction=="bullish" else "SHORT 🔴"
                     tps="\n".join(f"TP{x['index']}: <code>{_format_price(x['price'])}</code>" for x in trade["targets"])
-                    send(f"━━━━━━━━━━━━━━━━━━\n🧭 <b>سیگنال مستقل | {sym.replace('_','/')}</b>\nشناسه: <code>{trade['id']}</code>\nجهت: <b>{side}</b>\nورود: <code>{_format_price(entry)}</code>\nحد ضرر: <code>{_format_price(float(stop))}</code>\n{tps}\nحد ضرر از خط Supertrend در کندل تأییدشده ثابت شده است.\n━━━━━━━━━━━━━━━━━━")
-                    sent+=1
+                    # The radar workflow sends the unique signal message with this same ID.
+                    # This tracker only sends later TP/SL lifecycle updates to avoid duplicates.
                 item["watermark_ms"]=latest["timestamp_ms"]
             # Evaluate every closed candle after entry, oldest to newest.
             if item.get("status")=="open":
