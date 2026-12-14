@@ -82,4 +82,40 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(report["signals_suppressed"],1)
             self.assertEqual(report["signals_opened"],0)
 
+
+    def test_recent_historical_signal_is_recovered_if_latest_candle_has_no_cross(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        signal={"direction":"LONG","timestamp_ms":candles[-2]["timestamp_ms"],
+                "entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[signal]}), \
+                 patch("htma_lifecycle.entry_message",return_value="test entry message"):
+                report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
+            self.assertEqual(report["signals_opened"],1)
+            self.assertEqual(len(calls),1)
+            audit=load_state(path)["signal_audit"]
+            self.assertIn("Recovered from recent closed-candle history",audit[-1]["detail"])
+
+    def test_daily_summary_sends_once_after_local_day_close(self):
+        from datetime import datetime, timezone
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        now=int(datetime(2026,12,15,19,58,tzinfo=timezone.utc).timestamp()*1000)
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
+                run_cycle("1h",1,path,now_ms=now,fetcher=lambda *args:candles,
+                    sender=lambda *args:calls.append(args))
+                run_cycle("1h",1,path,now_ms=now+60_000,fetcher=lambda *args:candles,
+                    sender=lambda *args:calls.append(args))
+            self.assertEqual(len(calls),1)
+            self.assertIn("گزارش روزانه HTMA",calls[0][2])
+
 if __name__=="__main__": unittest.main()

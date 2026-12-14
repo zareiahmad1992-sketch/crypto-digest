@@ -3,6 +3,7 @@
 from __future__ import annotations
 import json, os
 from datetime import datetime, timezone
+from zoneinfo import ZoneInfo
 from pathlib import Path
 from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, format_signal, closed_candles, validate_candles
 
@@ -70,9 +71,51 @@ def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=
                 "direction":direction,"candle_timestamp_ms":int(stamp)}
         audit.append(record)
     record["status"]=status
+    if status=="sent":
+        record["delivered_at_ms"]=int(datetime.now(timezone.utc).timestamp()*1000)
     if detail: record["detail"]=str(detail)[:240]
     state["signal_audit"]=audit[-5000:]
     return record
+
+
+def daily_summary_message(state, local_date):
+    audit=state.get("signal_audit",[])
+    sent_today=[]
+    for item in audit:
+        if item.get("status")=="sent":
+            stamp=int(item.get("delivered_at_ms") or item.get("candle_timestamp_ms") or 0)
+            if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
+                sent_today.append(item)
+    closed=[]
+    for slot in state.get("symbols",{}).values():
+        for p in slot.get("history",[]):
+            stamp=int(p.get("exit_ts") or 0)
+            if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
+                closed.append(p)
+    wins=sum(float(p.get("realized_r",0))>0 for p in closed)
+    losses=sum(float(p.get("realized_r",0))<0 for p in closed)
+    net_r=sum(float(p.get("realized_r",0)) for p in closed)
+    active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
+    return "\n".join([
+        "📊 <b>گزارش روزانه HTMA [MarkitTick]</b>",
+        f"تاریخ: <b>{local_date}</b> (Asia/Yerevan)",
+        f"سیگنال‌های ارسال‌شده: <b>{len(sent_today)}</b>",
+        f"موقعیت‌های بسته‌شده: <b>{len(closed)}</b> | سودده: {wins} | زیان‌ده: {losses}",
+        f"خالص نتیجه موقعیت‌های بسته‌شده: <b>{net_r:+.3f}R</b> | برآورد: <b>{net_r*EQUITY*RISK_FRACTION:+.2f} USD</b>",
+        f"موقعیت‌های باز: <b>{active}</b>",
+        "نتایج شبیه‌سازی هستند؛ کارمزد، لغزش و Funding کسر نشده‌اند. سفارش واقعی ثبت نمی‌شود.",
+        "🆔 @crypto_digest_ir"
+    ])
+
+
+def maybe_send_daily_summary(state, now_ms, sender, token, channel):
+    local_now=datetime.fromtimestamp(now_ms/1000,timezone.utc).astimezone(ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan")))
+    report_date=local_now.date().isoformat()
+    if local_now.hour*60+local_now.minute < 23*60+55 or state.get("daily_report_date")==report_date:
+        return False
+    sender(token,channel,daily_summary_message(state,report_date))
+    state["daily_report_date"]=report_date
+    return True
 
 
 def save_state(s,path=STATE_PATH):
@@ -164,38 +207,55 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 for msg in msgs: sender(token,channel,msg); sent+=1
                 if done:
                     slot["history"].append(slot["active"]); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
-            sig=calc.get("latest_signal")
-            if sig:
-                detected+=1; stamp=int(sig["timestamp_ms"])
-                signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{sig['direction']}-{stamp}"
-                candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
+            all_signals=calc.get("signals") or ([calc["latest_signal"]] if calc.get("latest_signal") else [])
+            fresh=[]
+            audit_ids={x.get("signal_id") for x in state.get("signal_audit",[]) if isinstance(x,dict)}
+            for item in all_signals:
+                stamp=int(item["timestamp_ms"])
+                signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{item['direction']}-{stamp}"
+                age=now_ms-(stamp+INTERVAL_MS[timeframe])
+                if signal_id not in audit_ids:
+                    detected+=1
+                    if signal_id in sent_id_set: initial_status="already_sent"
+                    elif age>INTERVAL_MS[timeframe]*1.5: initial_status="stale"
+                    else: initial_status="detected"
+                    audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,initial_status)
+                    audit_ids.add(signal_id)
                 if signal_id in sent_id_set:
-                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"already_sent"); suppressed+=1
-                elif slot.get("active") is not None:
-                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"blocked_open_position",
-                                 f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}"); suppressed+=1
-                elif stamp<=int(slot.get("last_signal_ts",0)):
-                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"older_than_last_signal"); suppressed+=1
-                else:
-                    age=now_ms-(stamp+INTERVAL_MS[timeframe])
-                    if 0<=age<=INTERVAL_MS[timeframe]*1.5:
-                        p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
-                        audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending")
-                        sender(token,channel,entry_message(p,sig,now_ms))
-                        sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
-                        audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"sent")
-                        slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
-                    elif age>INTERVAL_MS[timeframe]*1.5:
-                        slot["last_signal_ts"]=stamp; audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"stale")
-                    else: audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"not_yet_closed")
+                    suppressed+=1
+                if signal_id not in sent_id_set and stamp>int(slot.get("last_signal_ts",0)) and 0<=age<=INTERVAL_MS[timeframe]*1.5:
+                    fresh.append((stamp,signal_id,item))
+            if slot.get("active") is not None:
+                for stamp,signal_id,item in fresh:
+                    audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"blocked_open_position",
+                                 f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
+                    suppressed+=1
+            elif fresh:
+                fresh.sort(key=lambda x:x[0])
+                for stamp,signal_id,item in fresh[:-1]:
+                    audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"superseded_by_newer_signal")
+                    suppressed+=1
+                stamp,signal_id,sig=fresh[-1]
+                candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
+                p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                recovered=stamp!=int(candles[-1]["timestamp_ms"])
+                audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
+                             "Recovered from recent closed-candle history." if recovered else None)
+                sender(token,channel,entry_message(p,sig,now_ms))
+                sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
+                audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"sent",
+                             "Recovered from recent closed-candle history." if recovered else None)
+                slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
         except Exception as e:
             if candidate:
                 audit_signal(state,candidate["signal_id"],sym,timeframe,candidate["direction"],candidate["stamp"],
                              "delivery_error",f"{type(e).__name__}: {str(e)[:160]}")
             errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
+    daily_report_sent=maybe_send_daily_summary(state,now_ms,sender,token,channel)
+    if daily_report_sent: sent+=1
     save_state(state,state_path)
     return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),
-            "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,
+            "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
             "active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
 

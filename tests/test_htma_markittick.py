@@ -5,7 +5,7 @@ from unittest.mock import patch
 
 from htma_markittick import (
     INTERVAL_MS, calculate, closed_candles, deliver_telegram,
-    format_signal, parse_candles, validate_candles,
+    format_signal, parse_candles, validate_candles, _get_json,
 )
 
 
@@ -92,6 +92,16 @@ class HTMAMarkitTickTests(unittest.TestCase):
             self.assertTrue(result["suppressed"])
             self.assertFalse(os.path.exists(state_path))
 
+
+
+    def test_xt_market_error_reports_nested_invalid_symbol_code(self):
+        class Response:
+            def __enter__(self): return self
+            def __exit__(self,*args): return False
+            def read(self): return b'{"returnCode":1,"error":{"code":"invalid_symbol","msg":"Symbol does not exist"}}'
+        with patch("htma_markittick.urllib.request.urlopen",return_value=Response()):
+            with self.assertRaisesRegex(ValueError,"invalid_symbol"):
+                _get_json("https://fapi.xt.com/test")
 
 if __name__ == "__main__":
     unittest.main()
