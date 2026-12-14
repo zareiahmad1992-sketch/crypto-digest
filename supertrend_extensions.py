@@ -198,7 +198,11 @@ def calculate(candles: list[dict], atr_length: int = 14, atr_multiplier: float =
                     active_levels.append({"index": n, "price": level, "crossed": False,
                                           "crossed_at_ms": None, "crossing_volume": None})
             flips.append({"timestamp_ms": candle["timestamp_ms"], "direction": flip,
-                          "flip_price": candle["close"], "deviation_distance": dist,
+                          "flip_price": candle["close"],
+                          # Freeze the active Supertrend band on the confirmed flip candle.
+                          # This is the stop used by the independent lifecycle tracker.
+                          "stop_line": trail_lower if trend == 1 else trail_upper,
+                          "deviation_distance": dist,
                           "targets": [x.copy() for x in active_levels]})
         prev_high = candles[i - 1]["high"] if i else None
         prev_low = candles[i - 1]["low"] if i else None
