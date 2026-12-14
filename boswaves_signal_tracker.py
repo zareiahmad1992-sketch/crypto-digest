@@ -69,8 +69,10 @@ def track():
             candles=fetch_candles(sym,interval,300)
             closed=[c for c in candles if c["timestamp_ms"]+step<=now]
             if len(closed)<102: continue
-            calc=calculate(closed); bars=calc["bars"] if "bars" in calc else None
-            last=closed[-1]; item=book.setdefault(sym,{})
+            last=closed[-1]
+            if now-(int(last["timestamp_ms"])+step)>2*step:
+                raise RuntimeError("stale closed-candle feed; skipping state advancement")
+            calc=calculate(closed); item=book.setdefault(sym,{})
             latest=next((f for f in reversed(calc["flips"]) if f["timestamp_ms"]==last["timestamp_ms"]),None)
             # On first observation, establish a watermark; never replay historical flips.
             if "watermark_ms" not in item:
@@ -104,7 +106,7 @@ def track():
                     touched=[t for t in item["targets"] if not t["hit"] and ((c["high"]>=t["price"]) if long else (c["low"]<=t["price"]))]
                     # Conservative intrabar ambiguity: stop wins over all targets.
                     if sl_hit:
-                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts
+                        item["status"]="closed"; item["exit_reason"]="SL";\n                        open_price=float(c.get("open",item["stop"]));\n                        item["exit_price"]=min(float(item["stop"]),open_price) if long else max(float(item["stop"]),open_price); item["closed_at_ms"]=ts
                         item["post_sl_watch_until_ms"]=ts + 24 * 60 * 60 * 1000
                         item["post_sl_checked_through_ms"]=ts
                         history.append(copy.deepcopy(item))
@@ -189,4 +191,8 @@ def daily_report():
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--daily-report",action="store_true"); a=p.parse_args()
-    lock_path=STATE.with_suffix(".lock")\n    lock_path.parent.mkdir(parents=True,exist_ok=True)\n    with lock_path.open("w") as lock:\n        fcntl.flock(lock,fcntl.LOCK_EX)\n        daily_report() if a.daily_report else track()
+    lock_path=STATE.with_suffix(".lock")
+    lock_path.parent.mkdir(parents=True,exist_ok=True)
+    with lock_path.open("w") as lock:
+        fcntl.flock(lock,fcntl.LOCK_EX)
+        daily_report() if a.daily_report else track()
