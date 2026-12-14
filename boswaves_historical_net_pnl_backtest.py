@@ -75,6 +75,23 @@ def evaluate_trade(event, candles, flip_by_ts, allocation, fee_bps, slip_bps):
             hit_indices.append(idx)
             candidate = entry if idx == 1 else float(next(x["price"] for x in targets if int(x["index"]) == idx-1))
             stop = max(stop,candidate) if long else min(stop,candidate)
+
+            # A target can tighten the stop during this candle. OHLC cannot reveal
+            # whether price touched the target before revisiting that new stop.
+            # Apply the conservative path: target fill, then the newly active stop
+            # for all remaining size if the same candle's range also crosses it.
+            tightened_stop_hit = (float(c["low"]) <= stop if long else float(c["high"]) >= stop)
+            if tightened_stop_hit and remaining > 1e-9:
+                op = float(c["open"])
+                px = min(stop, op) if long else max(stop, op)
+                book(remaining, px, "stop_after_same_candle_tp")
+                outcome, exit_ts, final_exit = "SL_after_TP", ts, px
+                break
+            if remaining <= 1e-9:
+                outcome, exit_ts, final_exit = "TP4", ts, float(targets[-1]["price"])
+                break
+        if outcome != "open":
+            break
         if remaining <= 1e-9:
             outcome, exit_ts, final_exit = "TP4", ts, float(targets[-1]["price"])
             break
@@ -88,7 +105,7 @@ def evaluate_trade(event, candles, flip_by_ts, allocation, fee_bps, slip_bps):
         unrealized_r = 0.0
         unrealized_cost_r = 0.0
     return {
-        "symbol":symbol,"trade_id":event["trade_id"],"direction":direction,
+        "symbol":symbol,"trade_id":event["trade_id"],"entry_ts":opened,"direction":direction,
         "entry":entry,"initial_stop":initial_stop,"risk_distance":risk,
         "outcome":outcome,"tp_hits":hit_indices,"exit_ts":exit_ts,
         "fills":fills,"gross_r":round(gross_r,8),"cost_r":round(cost_r,8),
@@ -119,7 +136,7 @@ def metrics(rows):
 
 def main():
     p=argparse.ArgumentParser()
-    p.add_argument("--days",type=int,default=30); p.add_argument("--limit",type=int,default=40)
+    p.add_argument("--days",type=int,default=90); p.add_argument("--limit",type=int,default=40)
     p.add_argument("--output",default="artifacts/boswaves_historical_net_pnl.json")
     a=p.parse_args()
     end=int(time.time()*1000); start=end-a.days*86400000
@@ -142,6 +159,17 @@ def main():
         except Exception as exc:
             errors.append({"symbol":sym,"error":f"{type(exc).__name__}: {str(exc)[:200]}"})
     summary={k:metrics(v) for k,v in all_scenarios.items()}
+    oos_cutoff = start + int((end-start)*0.70)
+    chronological_validation = {
+        "split_method":"first 70% chronological train, final 30% untouched OOS by entry timestamp",
+        "oos_start_utc":datetime.fromtimestamp(oos_cutoff/1000,timezone.utc).isoformat(),
+        "scenarios":{
+            key:{
+                "train":metrics([r for r in rows if int(r["entry_ts"]) < oos_cutoff]),
+                "oos":metrics([r for r in rows if int(r["entry_ts"]) >= oos_cutoff]),
+            } for key,rows in all_scenarios.items()
+        },
+    }
     by_direction={key:{dr:metrics([r for r in rows if r["direction"]==dr]) for dr in ("LONG","SHORT")}
                   for key,rows in all_scenarios.items()}
     base_key="equal_25_each|base_5bps_fee_2bps_slippage_each_side"
@@ -175,7 +203,7 @@ def main():
             "risk":"R normalized by entry-to-initial-stop distance; no leverage or equity compounding",
             "universe":"current top-40 selection replayed backward; survivorship/selection bias",
         },
-        "overall":summary,"by_direction":by_direction,"base_case_symbol_ranking_min_20_trades":ranked_symbols,"per_symbol":per_symbol,"errors":errors,
+        "overall":summary,"chronological_train_oos":chronological_validation,"by_direction":by_direction,"base_case_symbol_ranking_min_20_trades":ranked_symbols,"per_symbol":per_symbol,"errors":errors,
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
     out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
