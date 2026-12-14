@@ -148,7 +148,9 @@
         "realized_r": 0.0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
-        "closed": false
+        "closed": false,
+        "trace_id": "fil_usdt:1h:1797267600000",
+        "signal_id": "fil_usdt:1h:1797267600000"
       },
       "history": []
     },
@@ -199,7 +201,9 @@
         "realized_r": 0.0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
-        "closed": false
+        "closed": false,
+        "trace_id": "tia_usdt:1h:1797267600000",
+        "signal_id": "tia_usdt:1h:1797267600000"
       },
       "history": []
     },
@@ -280,10 +284,13 @@
         "realized_r": 0.0,
         "milestones": [],
         "last_processed_candle_ts": 1797267600000,
-        "closed": false
+        "closed": false,
+        "trace_id": "ldo_usdt:1h:1797267600000",
+        "signal_id": "ldo_usdt:1h:1797267600000"
       },
       "history": []
     }
   },
-  "updated_at": "2026-12-14T18:23:09.875092+00:00"
+  "updated_at": "2026-12-14T18:29:04.016220+00:00",
+  "sent_signal_ids": []
 }
