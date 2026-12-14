@@ -75,6 +75,8 @@ class HTMAMarkitTickTests(unittest.TestCase):
         signal = result["signals"][-1]
         text = format_signal("btc_usdt", "1h", signal, now_ms=signal["timestamp_ms"] + INTERVAL_MS["1h"])
         self.assertIn("سیگنال", text)
+        self.assertIn("\n", text)
+        self.assertNotIn("\\n", text)
         self.assertIn("HTMA [MarkitTick]", text)
         self.assertIn("اهداف سود", text)
         self.assertIn("+1R", text)
