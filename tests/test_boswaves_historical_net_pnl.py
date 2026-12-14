@@ -101,7 +101,7 @@ class NetPnlScenarioTests(unittest.TestCase):
         self.assertEqual(result["partial_tp_then_stop"]["same_candle_stop"]["trades"], 1)
         self.assertEqual(result["partial_tp_then_stop"]["later_candle_stop"]["trades"], 1)
         self.assertEqual(result["reversal"]["trades"], 1)
-        self.assertIn("abc_usdt", result["top_five_symbols_by_prior_base_case_expectancy")
+        self.assertIn("abc_usdt", result["top_five_symbols_by_prior_base_case_expectancy"])
 
 
 if __name__ == "__main__":
