@@ -44,7 +44,7 @@ def status_message(p,m,c):
 
 def create_position(sym,tf,sig):
     d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
-    return {"trade_id":f"{sym}:{tf}:{int(sig['timestamp_ms'])}","symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
+    return {"trade_id":f"{sym}:{tf}:{int(sig['timestamp_ms'])}","symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
 
 def advance(p,candles,tf):
     msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
@@ -55,13 +55,13 @@ def advance(p,candles,tf):
         stop_hit=touch(c,d,stop,True)
         target_hit=i<3 and touch(c,d,float(p["targets"][i]))
         if stop_hit:
-            fill=stop_fill(c,d,stop); msgs.append(final_message(p,fill,"حد ضرر (در برخورد مبهم، استاپ مقدم)",c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
+            fill=stop_fill(c,d,stop); stage=p.get("active_stop_stage","SL"); reason={"SL":"حد ضرر اولیه","BE":"استاپ سربه‌سر پس از TP1","TP1":"استاپ روی TP1 پس از TP2"}.get(stage,"حد ضرر"); msgs.append(final_message(p,fill,reason+" (در برخورد مبهم، استاپ مقدم)",c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
         while i<3 and touch(c,d,float(p["targets"][i])):
             level=float(p["targets"][i]); p["realized_r"]+=ALLOC[i]*TARGET_R[i]; p["remaining_fraction"]=max(0,p["remaining_fraction"]-ALLOC[i]); p["milestones"].append(f"TP{i+1}"); i+=1; p["next_target_index"]=i
             if i==1:
-                p["active_stop"]=p["entry"]; msgs.append(status_message(p,"TP1 لمس شد؛ یک‌سوم فرضی بسته شد. استاپ از کندل بعد روی نقطه ورود.",c))
+                p["active_stop"]=p["entry"]; p["active_stop_stage"]="BE"; msgs.append(status_message(p,"TP1 لمس شد؛ یک‌سوم فرضی بسته شد. استاپ از کندل بعد روی نقطه ورود.",c))
             elif i==2:
-                p["active_stop"]=p["targets"][0]; msgs.append(status_message(p,"TP2 لمس شد؛ یک‌سوم فرضی دیگر بسته شد. استاپ از کندل بعد روی TP1.",c))
+                p["active_stop"]=p["targets"][0]; p["active_stop_stage"]="TP1"; msgs.append(status_message(p,"TP2 لمس شد؛ یک‌سوم فرضی دیگر بسته شد. استاپ از کندل بعد روی TP1.",c))
             else:
                 p["remaining_fraction"]=0; p.update(closed=True,exit_ts=ts,exit_price=level,exit_reason="TP3")
                 pnl=p["realized_r"]*EQUITY*RISK_FRACTION
