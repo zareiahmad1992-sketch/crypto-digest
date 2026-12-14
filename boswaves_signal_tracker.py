@@ -47,6 +47,16 @@ def send(text):
     if not token or not chat: raise RuntimeError("BOT_TOKEN/CHANNEL_ID missing")
     return _telegram_request(token,{"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True})
 
+def stop_after_target(trade, target_index):
+    """Return the stop level activated from the next candle after a target fill."""
+    idx=int(target_index)
+    candidate=float(trade["entry"]) if idx==1 else next(
+        float(t["price"]) for t in trade["targets"] if int(t["index"])==idx-1
+    )
+    current=float(trade["stop"])
+    return max(current,candidate) if trade["direction"]=="bullish" else min(current,candidate)
+
+
 def track():
     state=load(); book=state.setdefault("symbols",{}); history=state.setdefault("history",[])
     universe=select_top_performers(40)
@@ -105,12 +115,10 @@ def track():
                     for t in touched:
                         t["hit"]=True; t["hit_at_ms"]=ts; item.setdefault("tp_hits",[]).append(t["index"])
                         idx=int(t["index"])
-                        new_stop=item["entry"] if idx==1 else next((x["price"] for x in item["targets"] if int(x["index"])==idx-1),None)
-                        moved=False
-                        if new_stop is not None:
-                            better=(float(new_stop)>float(item["stop"])) if long else (float(new_stop)<float(item["stop"]))
-                            if better:
-                                item["stop"]=float(new_stop); item["stop_stage"]=max(int(item.get("stop_stage",0)),idx); moved=True
+                        new_stop=stop_after_target(item,idx)
+                        moved=abs(new_stop-float(item["stop"]))>1e-12
+                        if moved:
+                            item["stop"]=new_stop; item["stop_stage"]=max(int(item.get("stop_stage",0)),idx)
                         management=("\n🔒 حد ضرر از کندل بعدی به نقطه ورود منتقل شد." if idx==1 and moved else
                                     f"\n🔒 حد ضرر از کندل بعدی به TP{idx-1} منتقل شد." if moved else "")
                         send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{idx} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>{management}\nحد ضرر جدید: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
