@@ -16,7 +16,7 @@ class SupertrendExtensionsTests(unittest.TestCase):
             calculate(candles_from_closes([100.0] * 101))
 
     def test_returns_four_targets_from_confirmed_flip(self):
-        closes = [100.0] * 130 + [120.0 + i for i in range(30)]
+        closes = [100.0] * 130 + [90.0] * 10 + [90.0 + 2.0 * i for i in range(30)]
         result = calculate(candles_from_closes(closes, width=1.0))
         self.assertTrue(result["flips"])
         self.assertEqual(len(result["flips"][-1]["targets"]), 4)
