@@ -1,49 +1,73 @@
-name: HTMA MarkitTick Telegram Card (manual, dry-run)
-
+name: HTMA MarkitTick Telegram signals and position tracking
 on:
+  schedule:
+    - cron: "*/15 * * * *"
   workflow_dispatch:
     inputs:
       timeframe:
-        description: Signal timeframe
+        description: Candle timeframe
         required: true
         default: "1h"
         type: choice
         options: ["15m", "1h", "4h"]
       limit:
-        description: Number of core XT USDT perpetual symbols
+        description: Number of XT USDT perpetual symbols
         required: true
-        default: "30"
+        default: "50"
         type: choice
-        options: ["10", "20", "30"]
-
+        options: ["40", "45", "50"]
 permissions:
-  contents: read
-
+  contents: write
 concurrency:
-  group: htma-markittick-manual-preview
+  group: htma-markittick-telegram-cycle
   cancel-in-progress: false
-
 jobs:
-  preview:
+  telegram-signals:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Scan closed XT candles and render Telegram cards (no delivery)
+      - name: Verify Telegram secrets exist
         env:
-          ACCOUNT_EQUITY_USD: "200"
-          TARGET_LEVERAGE: "10"
-          HTMA_TELEGRAM_SEND_ENABLED: "0"
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: |
-          python htma_markittick.py --limit "${{ inputs.limit }}" --timeframe "${{ inputs.timeframe }}"
-      - name: Upload preview report
+          test -n "$BOT_TOKEN" || (echo "Missing BOT_TOKEN repository secret" && exit 1)
+          test -n "$CHANNEL_ID" || (echo "Missing CHANNEL_ID repository secret" && exit 1)
+      - name: Scan markets and send signals and lifecycle messages
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          HTMA_TELEGRAM_SEND_ENABLED: "1"
+          ACCOUNT_EQUITY_USD: "200"
+          HTMA_RISK_FRACTION: "0.01"
+          TARGET_LEVERAGE: "10"
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python htma_lifecycle.py --timeframe 1h --limit 50
+          else
+            python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
+          fi
+      - name: Persist simulated position state
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/htma_position_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "chore: persist HTMA simulated position state [skip ci]"
+            git push origin HEAD:main
+          fi
+      - name: Upload state snapshot
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: htma-markittick-telegram-preview
-          path: artifacts/htma_markittick.json
-          if-no-files-found: error
-          retention-days: 14
+          name: htma-position-state-${{ github.run_id }}
+          path: data/htma_position_state.json
+          if-no-files-found: warn
+          retention-days: 30
