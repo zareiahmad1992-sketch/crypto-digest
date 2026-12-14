@@ -7,7 +7,7 @@ from zoneinfo import ZoneInfo
 from pathlib import Path
 from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, format_signal, closed_candles, validate_candles
 
-EXTRA_SYMBOLS = ["shib_usdt","pepe_usdt","wif_usdt","bonk_usdt","floki_usdt","sei_usdt","tia_usdt","jup_usdt","strk_usdt","zeta_usdt","zro_usdt","ena_usdt","pendle_usdt","mnt_usdt","ondo_usdt","fet_usdt","grt_usdt","sand_usdt","mana_usdt","ldo_usdt"]
+EXTRA_SYMBOLS = ["shib_usdt","wif_usdt","sei_usdt","tia_usdt","jup_usdt","strk_usdt","zeta_usdt","zro_usdt","ena_usdt","pendle_usdt","mnt_usdt","ondo_usdt","fet_usdt","grt_usdt","sand_usdt","mana_usdt","ldo_usdt"]
 UNIVERSE = list(dict.fromkeys(CORE_SYMBOLS + EXTRA_SYMBOLS))
 STATE_PATH = Path("data/htma_position_state.json")
 EQUITY = float(os.getenv("ACCOUNT_EQUITY_USD","200"))
