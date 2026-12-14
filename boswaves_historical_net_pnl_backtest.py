@@ -83,15 +83,17 @@ def evaluate_trade(event, candles, flip_by_ts, allocation, fee_bps, slip_bps):
         final_exit = float(last["close"])
         # Mark-to-market only; exclude from realized statistics.
         unrealized_r = remaining * signed_move(direction, entry, final_exit) / risk
+        unrealized_cost_r = remaining * ((fee_bps + slip_bps) / 10000.0) * (entry + final_exit) / risk
     else:
         unrealized_r = 0.0
+        unrealized_cost_r = 0.0
     return {
         "symbol":symbol,"trade_id":event["trade_id"],"direction":direction,
         "entry":entry,"initial_stop":initial_stop,"risk_distance":risk,
         "outcome":outcome,"tp_hits":hit_indices,"exit_ts":exit_ts,
         "fills":fills,"gross_r":round(gross_r,8),"cost_r":round(cost_r,8),
         "net_r":round(gross_r-cost_r,8) if outcome!="open" else None,
-        "unrealized_r_remaining":round(unrealized_r-cost_r,8) if outcome=="open" else 0.0,
+        "unrealized_r_remaining_net_estimate":round(unrealized_r-unrealized_cost_r,8) if outcome=="open" else 0.0,
     }
 
 def metrics(rows):
@@ -140,6 +142,16 @@ def main():
         except Exception as exc:
             errors.append({"symbol":sym,"error":f"{type(exc).__name__}: {str(exc)[:200]}"})
     summary={k:metrics(v) for k,v in all_scenarios.items()}
+    by_direction={key:{dr:metrics([r for r in rows if r["direction"]==dr]) for dr in ("LONG","SHORT")}
+                  for key,rows in all_scenarios.items()}
+    base_key="equal_25_each|base_5bps_fee_2bps_slippage_each_side"
+    ranked_symbols=[]
+    for sym in symbols:
+        sr=[r for r in all_scenarios.get(base_key,[]) if r["symbol"]==sym]
+        m=metrics(sr)
+        if m["trades"]>=20:
+            ranked_symbols.append({"symbol":sym,**m})
+    ranked_symbols.sort(key=lambda x:x["expectancy_r"] if x["expectancy_r"] is not None else -999,reverse=True)
     for sym in symbols:
         per_symbol[sym]={}
         for key,rows in all_scenarios.items():
@@ -163,7 +175,7 @@ def main():
             "risk":"R normalized by entry-to-initial-stop distance; no leverage or equity compounding",
             "universe":"current top-40 selection replayed backward; survivorship/selection bias",
         },
-        "overall":summary,"per_symbol":per_symbol,"errors":errors,
+        "overall":summary,"by_direction":by_direction,"base_case_symbol_ranking_min_20_trades":ranked_symbols,"per_symbol":per_symbol,"errors":errors,
         "generated_at_utc":datetime.now(timezone.utc).isoformat(),
     }
     out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
