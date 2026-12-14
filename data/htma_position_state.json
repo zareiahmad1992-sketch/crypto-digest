@@ -1,0 +1,268 @@
+{
+  "version": 1,
+  "symbols": {
+    "btc_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "eth_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "bnb_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "xrp_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "sol_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "ada_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "doge_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "trx_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "link_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "avax_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "ltc_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "bch_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "dot_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "uni_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "aave_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "etc_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "xlm_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "hbar_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "atom_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "near_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "apt_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "arb_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "op_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "inj_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "sui_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "fil_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "icp_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "render_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "stx_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "wif_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "sei_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "tia_usdt": {
+      "last_signal_ts": 1797267600000,
+      "active": {
+        "trade_id": "tia_usdt:1h:1797267600000",
+        "symbol": "tia_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "entry": 0.2348,
+        "entry_ts": 1797267600000,
+        "risk_distance": 0.006951569433695908,
+        "active_stop": 0.2417515694336959,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.2278484305663041,
+          0.2208968611326082,
+          0.2139452916989123
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797267600000,
+        "closed": false
+      },
+      "history": []
+    },
+    "jup_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "strk_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "zro_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "ena_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "pendle_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "mnt_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "ondo_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "fet_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "grt_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "sand_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "mana_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
+    },
+    "ldo_usdt": {
+      "last_signal_ts": 1797267600000,
+      "active": {
+        "trade_id": "ldo_usdt:1h:1797267600000",
+        "symbol": "ldo_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "entry": 0.1857,
+        "entry_ts": 1797267600000,
+        "risk_distance": 0.004052058825497659,
+        "active_stop": 0.18975205882549767,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.18164794117450234,
+          0.1775958823490047,
+          0.17354382352350703
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797267600000,
+        "closed": false
+      },
+      "history": []
+    }
+  },
+  "updated_at": "2026-12-14T18:21:42.515586+00:00"
+}
