@@ -112,7 +112,7 @@ def engine(rows):
 def simulate(rows,ma,fa,atr,tick,start,end,step):
     trades=[]; state=None; counts=defaultdict(int)
     si=next((i for i,r in enumerate(rows) if r["time"]+step>=start),len(rows))
-    ei=next((i for i,r in enumerate(rows) if r["time"]+step>end),len(rows))
+    ei=next((i for i,r in enumerate(rows) if r["time"]+step>=end),len(rows))
     for i in range(max(si,1),ei):
         if i<WARM or atr[i] is None: continue
         r=rows[i]; up=ma[i]>fa[i] and ma[i-1]<=fa[i-1]; dn=ma[i]<fa[i] and ma[i-1]>=fa[i-1]
