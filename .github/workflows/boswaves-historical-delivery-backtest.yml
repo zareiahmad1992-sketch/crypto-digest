@@ -4,6 +4,8 @@ on:
   push:
     branches:
       - feat/boswaves-historical-delivery-backtest
+  pull_request:
+    branches: [main]
 
 permissions:
   contents: read
