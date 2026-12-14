@@ -2,7 +2,7 @@ name: BOSWaves Signal Lifecycle and Daily Report
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "*/15 * * * *"\n    - cron: "55 19 * * *"
   workflow_dispatch:
     inputs:
       mode:
@@ -31,14 +31,14 @@ jobs:
         with:
           python-version: "3.12"
       - name: Track open per-symbol signals (15m closed candles)
-        if: ${{ inputs.mode != 'daily-report' }}
+        if: ${{ inputs.mode != 'daily-report' && github.event.schedule != '55 19 * * *' }}
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: |
           python boswaves_signal_tracker.py
       - name: Send nightly report at 23:55 Yerevan time
-        if: ${{ inputs.mode == 'daily-report' }}
+        if: ${{ inputs.mode == 'daily-report' || github.event.schedule == '55 19 * * *' }}
         env:
           BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
           CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
