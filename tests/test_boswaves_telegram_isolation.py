@@ -27,7 +27,7 @@ class BoswavesTelegramIsolationTests(unittest.TestCase):
             }]
         }
 
-    def test_each_event_is_sent_as_an_independent_message(self):
+    def test_signal_is_sent_once_with_stop_and_stable_trade_id(self):
         with tempfile.TemporaryDirectory() as tmp:
             state_path = Path(tmp) / "state.json"
             state_path.write_text(json.dumps({
@@ -40,13 +40,13 @@ class BoswavesTelegramIsolationTests(unittest.TestCase):
                 send=lambda token, payload: sent.append(payload) or {"ok": True},
             )
 
-            self.assertEqual(result["events"], 2)
-            self.assertEqual(result["sent"], 2)
-            self.assertEqual(len(sent), 2)
+            self.assertEqual(result["events"], 1)
+            self.assertEqual(result["sent"], 1)
+            self.assertEqual(len(sent), 1)
             self.assertIn("سیگنال جدید", sent[0]["text"])
             self.assertIn("حد ضرر", sent[0]["text"])
-            self.assertIn("برخورد به TP1", sent[1]["text"])
-            self.assertIn("شناسه سیگنال", sent[1]["text"])
+            self.assertIn("شناسه:", sent[0]["text"])
+            self.assertNotIn("برخورد به TP1", sent[0]["text"])
 
     def test_first_run_seeds_watermark_without_replaying_old_events(self):
         with tempfile.TemporaryDirectory() as tmp:
