@@ -55,7 +55,9 @@ def advance(p,candles,tf):
         stop_hit=touch(c,d,stop,True)
         target_hit=i<3 and touch(c,d,float(p["targets"][i]))
         if stop_hit:
-            fill=stop_fill(c,d,stop); stage=p.get("active_stop_stage","SL"); reason={"SL":"حد ضرر اولیه","BE":"استاپ سربه‌سر پس از TP1","TP1":"استاپ روی TP1 پس از TP2"}.get(stage,"حد ضرر"); msgs.append(final_message(p,fill,reason+" (در برخورد مبهم، استاپ مقدم)",c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
+            fill=stop_fill(c,d,stop); stage=p.get("active_stop_stage","SL"); reason={"SL":"حد ضرر اولیه","BE":"استاپ سربه‌سر پس از TP1","TP1":"استاپ روی TP1 پس از TP2"}.get(stage,"حد ضرر");
+            if target_hit: reason += " (برخورد هم‌زمان؛ استاپ مقدم)";
+            msgs.append(final_message(p,fill,reason,c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
         while i<3 and touch(c,d,float(p["targets"][i])):
             level=float(p["targets"][i]); p["realized_r"]+=ALLOC[i]*TARGET_R[i]; p["remaining_fraction"]=max(0,p["remaining_fraction"]-ALLOC[i]); p["milestones"].append(f"TP{i+1}"); i+=1; p["next_target_index"]=i
             if i==1:
@@ -74,6 +76,15 @@ def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
     return card+"\n\n"+"📊 <b>قواعد پیگیری شبیه‌سازی</b>\nتقسیم فرضی خروج: یک‌سوم در هر هدف 1R/2R/3R. پس از TP1 استاپ از کندل بعد روی ورود؛ پس از TP2 روی TP1. در برخورد هم‌زمان استاپ و هدف در یک کندل، استاپ مقدم است. این‌ها فرض پژوهشی‌اند؛ سفارش واقعی اجرا نمی‌شود."
 
+def fetch_with_retry(fetcher,symbol,timeframe,limit):
+    last_error=None
+    for attempt in range(3):
+        try: return fetcher(symbol,timeframe,limit)
+        except Exception as exc:
+            last_error=exc
+            if attempt<2: __import__("time").sleep(1.0*(attempt+1))
+    raise last_error
+
 def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=None,fetcher=fetch_candles,sender=_telegram_send):
     if timeframe not in INTERVAL_MS: raise ValueError("Unsupported timeframe")
     if os.getenv("HTMA_TELEGRAM_SEND_ENABLED","0").lower() not in {"1","true","yes","on"}: raise RuntimeError("Telegram sending disabled")
@@ -84,7 +95,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     sent=opened=closed=0; errors=[]
     for sym in symbols:
         try:
-            candles=closed_candles(fetcher(sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
+            candles=closed_candles(fetch_with_retry(fetcher,sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
             if not ok: raise RuntimeError(why)
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
