@@ -220,7 +220,7 @@ def format_signal(symbol: str, timeframe: str, signal: dict, equity_usd: float =
     trade_id = f"{symbol}:{timeframe}:{signal['timestamp_ms']}"
     qty = risk_usd / signal["risk_distance"] if signal["risk_distance"] > 0 else 0
     margin = qty * signal["entry"] / max(1, leverage)
-    return "\\n".join([
+    return "\n".join([
         f"⚡️ <b>{head} — HTMA [MarkitTick]</b>",
         f"🪙 <b>{html.escape(symbol.upper().replace('_', '/'))}</b>   🏷 <code>{html.escape(trade_id)}</code>",
         "━━━━━━━━━━━━━━━━━━",
