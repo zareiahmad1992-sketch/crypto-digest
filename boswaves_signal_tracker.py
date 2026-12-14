@@ -1,6 +1,6 @@
 """Per-symbol BOSWaves signal lifecycle tracker. No order execution."""
 from __future__ import annotations
-import argparse, json, os, time
+import argparse, json, os, time, copy
 from datetime import datetime, timezone
 from pathlib import Path
 from zoneinfo import ZoneInfo
@@ -28,7 +28,7 @@ def send(text):
     return _telegram_request(token,{"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True})
 
 def track():
-    state=load(); book=state.setdefault("symbols",{})
+    state=load(); book=state.setdefault("symbols",{}); history=state.setdefault("history",[])
     universe=select_top_performers(40)
     symbols={x["symbol"] for x in universe}
     symbols.update(k for k,v in book.items() if isinstance(v,dict) and v.get("status")=="open")
@@ -48,7 +48,7 @@ def track():
             elif latest and latest["timestamp_ms"]>int(item["watermark_ms"]):
                 # Only one active signal per symbol. A confirmed opposite flip closes the old one.
                 if item.get("status")=="open":
-                    item["status"]="closed"; item["exit_reason"]="reversal"; item["closed_at_ms"]=last["timestamp_ms"]
+                    item["status"]="closed"; item["exit_reason"]="reversal"; item["closed_at_ms"]=last["timestamp_ms"]; history.append(copy.deepcopy(item))
                 stop=latest.get("stop_line")
                 entry=float(latest["flip_price"]); direction=latest["direction"]
                 valid=stop is not None and ((direction=="bullish" and float(stop)<entry) or (direction=="bearish" and float(stop)>entry))
@@ -74,7 +74,7 @@ def track():
                     touched=[t for t in item["targets"] if not t["hit"] and ((c["high"]>=t["price"]) if long else (c["low"]<=t["price"]))]
                     # Conservative intrabar ambiguity: stop wins over all targets.
                     if sl_hit:
-                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts
+                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
                         send(f"🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>")
                         sent+=1; item["last_checked_ms"]=ts; break
                     for t in touched:
@@ -83,7 +83,7 @@ def track():
                         sent+=1
                     item["last_checked_ms"]=ts
                     if all(t["hit"] for t in item["targets"]):
-                        item["status"]="closed"; item["exit_reason"]="TP4"; item["exit_price"]=item["targets"][-1]["price"]; item["closed_at_ms"]=ts
+                        item["status"]="closed"; item["exit_reason"]="TP4"; item["exit_price"]=item["targets"][-1]["price"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
                         send(f"🏁 <b>{sym.replace('_','/')} | همه اهداف لمس شدند</b>")
                         sent+=1; break
             item["watermark_ms"]=max(int(item.get("watermark_ms",0)),int(last["timestamp_ms"]))
@@ -95,26 +95,29 @@ def track():
 
 def daily_report():
     state=load(); now=datetime.now(TZ); day=now.date().isoformat()
+    records=list(state.get("history",[]))
+    records.extend(v for v in state.get("symbols",{}).values() if isinstance(v,dict) and v.get("opened_at_ms") and v.get("status")=="open")
     opened=closed=success=failed=still_open=0; hit_counts=[0,0,0,0]; rows=[]
-    for sym,item in state.get("symbols",{}).items():
+    for item in records:
         if not isinstance(item,dict) or not item.get("opened_at_ms"): continue
         local=datetime.fromtimestamp(item["opened_at_ms"]/1000,TZ).date().isoformat()
         if local!=day: continue
         opened+=1
+        hits=item.get("tp_hits",[])
         if item.get("status")=="open": still_open+=1
         else:
             closed+=1
-            if item.get("exit_reason") in ("TP4",): success+=1
+            if hits: success+=1
             elif item.get("exit_reason")=="SL": failed+=1
-        for n in item.get("tp_hits",[]):
+        for n in hits:
             if 1<=int(n)<=4: hit_counts[int(n)-1]+=1
-        rows.append(f"• {sym.replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,item.get('tp_hits',[]))) or 'هیچ'}")
-    text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\n"
-          f"سیگنال‌های امروز: <b>{opened}</b>\nبسته‌شده: {closed}\nموفق (TP4): {success}\nناموفق (SL): {failed}\nباز: {still_open}\n"
-          f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\n\n"
-          + ("\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
+        rows.append(f"• {item.get('symbol','').replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,hits)) or 'هیچ'}")
+    text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\\n"
+          f"سیگنال‌های امروز: <b>{opened}</b>\\nبسته‌شده: {closed}\\nموفق (حداقل یک TP): {success}\\nناموفق (SL پیش از هر TP): {failed}\\nباز: {still_open}\\n"
+          f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\\n\\n"
+          + ("\\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
     send(text)
-    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp4_success":success,"sl_fail":failed,"open":still_open}))
+    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp_success":success,"sl_fail":failed,"open":still_open}))
 
 if __name__=="__main__":
     p=argparse.ArgumentParser(); p.add_argument("--daily-report",action="store_true"); a=p.parse_args()
