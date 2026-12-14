@@ -1,0 +1,121 @@
+"""Per-symbol BOSWaves signal lifecycle tracker. No order execution."""
+from __future__ import annotations
+import argparse, json, os, time
+from datetime import datetime, timezone
+from pathlib import Path
+from zoneinfo import ZoneInfo
+from supertrend_extensions import fetch_candles, calculate, select_top_performers, _telegram_request, _format_price, INTERVAL_MS
+
+STATE = Path("data/boswaves_signal_tracker.json")
+TZ = ZoneInfo("Asia/Yerevan")
+
+def load():
+    try:
+        x=json.loads(STATE.read_text(encoding="utf-8"))
+        return x if isinstance(x,dict) else {"symbols":{},"daily":{}}
+    except (OSError, ValueError):
+        return {"symbols":{},"daily":{}}
+
+def save(s):
+    STATE.parent.mkdir(parents=True,exist_ok=True)
+    tmp=STATE.with_suffix(".tmp")
+    tmp.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8")
+    tmp.replace(STATE)
+
+def send(text):
+    token=os.getenv("BOT_TOKEN","").strip(); chat=os.getenv("CHANNEL_ID","").strip()
+    if not token or not chat: raise RuntimeError("BOT_TOKEN/CHANNEL_ID missing")
+    return _telegram_request(token,{"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True})
+
+def track():
+    state=load(); book=state.setdefault("symbols",{})
+    universe=select_top_performers(40)
+    symbols={x["symbol"] for x in universe}
+    symbols.update(k for k,v in book.items() if isinstance(v,dict) and v.get("status")=="open")
+    now=int(time.time()*1000); interval="15m"; step=INTERVAL_MS[interval]
+    sent=0; errors=[]
+    for sym in sorted(symbols):
+        try:
+            candles=fetch_candles(sym,interval,300)
+            closed=[c for c in candles if c["timestamp_ms"]+step<=now]
+            if len(closed)<102: continue
+            calc=calculate(closed); bars=calc["bars"] if "bars" in calc else None
+            last=closed[-1]; item=book.setdefault(sym,{})
+            latest=next((f for f in reversed(calc["flips"]) if f["timestamp_ms"]==last["timestamp_ms"]),None)
+            # On first observation, establish a watermark; never replay historical flips.
+            if "watermark_ms" not in item:
+                item["watermark_ms"]=last["timestamp_ms"]
+            elif latest and latest["timestamp_ms"]>int(item["watermark_ms"]):
+                # Only one active signal per symbol. A confirmed opposite flip closes the old one.
+                if item.get("status")=="open":
+                    item["status"]="closed"; item["exit_reason"]="reversal"; item["closed_at_ms"]=last["timestamp_ms"]
+                lastbar=calc["last_bar"]; stop=lastbar.get("st_line")
+                entry=float(latest["flip_price"]); direction=latest["direction"]
+                valid=stop is not None and ((direction=="bullish" and float(stop)<entry) or (direction=="bearish" and float(stop)>entry))
+                if valid and latest.get("targets"):
+                    trade={"id":f"{sym}:{latest['timestamp_ms']}","symbol":sym,"direction":direction,
+                           "entry":entry,"stop":float(stop),"targets":[{"index":int(t["index"]),"price":float(t["price"]),"hit":False} for t in latest["targets"]],
+                           "status":"open","opened_at_ms":latest["timestamp_ms"],"last_checked_ms":latest["timestamp_ms"],
+                           "tp_hits":[],"timeframe":interval}
+                    item.update(trade)
+                    side="LONG 🟢" if direction=="bullish" else "SHORT 🔴"
+                    tps="\n".join(f"TP{x['index']}: <code>{_format_price(x['price'])}</code>" for x in trade["targets"])
+                    send(f"🧭 <b>{sym.replace('_','/')} | مدیریت سیگنال</b>\nجهت: <b>{side}</b>\nورود: <code>{_format_price(entry)}</code>\nحد ضرر: <code>{_format_price(float(stop))}</code>\n{tps}\nحد ضرر از خط Supertrend در کندل تأییدشده گرفته شده است.")
+                    sent+=1
+                item["watermark_ms"]=latest["timestamp_ms"]
+            # Evaluate every closed candle after entry, oldest to newest.
+            if item.get("status")=="open":
+                entry_ts=int(item["opened_at_ms"])
+                for c in closed:
+                    ts=int(c["timestamp_ms"])
+                    if ts<=max(entry_ts,int(item.get("last_checked_ms",entry_ts))): continue
+                    long=item["direction"]=="bullish"
+                    sl_hit=(c["low"]<=item["stop"]) if long else (c["high"]>=item["stop"])
+                    touched=[t for t in item["targets"] if not t["hit"] and ((c["high"]>=t["price"]) if long else (c["low"]<=t["price"]))]
+                    # Conservative intrabar ambiguity: stop wins over all targets.
+                    if sl_hit:
+                        item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts
+                        send(f"🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>")
+                        sent+=1; item["last_checked_ms"]=ts; break
+                    for t in touched:
+                        t["hit"]=True; t["hit_at_ms"]=ts; item.setdefault("tp_hits",[]).append(t["index"])
+                        send(f"🎯 <b>{sym.replace('_','/')} | TP{t['index']} لمس شد</b>\nقیمت هدف: <code>{_format_price(t['price'])}</code>")
+                        sent+=1
+                    item["last_checked_ms"]=ts
+                    if all(t["hit"] for t in item["targets"]):
+                        item["status"]="closed"; item["exit_reason"]="TP4"; item["exit_price"]=item["targets"][-1]["price"]; item["closed_at_ms"]=ts
+                        send(f"🏁 <b>{sym.replace('_','/')} | همه اهداف لمس شدند</b>")
+                        sent+=1; break
+            item["watermark_ms"]=max(int(item.get("watermark_ms",0)),int(last["timestamp_ms"]))
+        except Exception as e:
+            errors.append({"symbol":sym,"error":str(e)[:200]})
+    state["last_run_utc"]=datetime.now(timezone.utc).isoformat()
+    save(state)
+    print(json.dumps({"tracked_symbols":len(symbols),"telegram_messages":sent,"errors":errors},ensure_ascii=False))
+
+def daily_report():
+    state=load(); now=datetime.now(TZ); day=now.date().isoformat()
+    opened=closed=success=failed=still_open=0; hit_counts=[0,0,0,0]; rows=[]
+    for sym,item in state.get("symbols",{}).items():
+        if not isinstance(item,dict) or not item.get("opened_at_ms"): continue
+        local=datetime.fromtimestamp(item["opened_at_ms"]/1000,TZ).date().isoformat()
+        if local!=day: continue
+        opened+=1
+        if item.get("status")=="open": still_open+=1
+        else:
+            closed+=1
+            if item.get("exit_reason") in ("TP4",): success+=1
+            elif item.get("exit_reason")=="SL": failed+=1
+        for n in item.get("tp_hits",[]):
+            if 1<=int(n)<=4: hit_counts[int(n)-1]+=1
+        rows.append(f"• {sym.replace('_','/')} — {item.get('direction','').upper()} — {item.get('status')} — {item.get('exit_reason','درحال پیگیری')} — TPها: {','.join(map(str,item.get('tp_hits',[]))) or 'هیچ'}")
+    text=(f"📊 <b>گزارش روزانه BOSWaves | {day}</b>\n"
+          f"سیگنال‌های امروز: <b>{opened}</b>\nبسته‌شده: {closed}\nموفق (TP4): {success}\nناموفق (SL): {failed}\nباز: {still_open}\n"
+          f"برخورد TP1 تا TP4: {' / '.join(map(str,hit_counts))}\n\n"
+          + ("\n".join(rows[:35]) if rows else "امروز سیگنال جدیدی ثبت نشده است."))
+    send(text)
+    print(json.dumps({"date":day,"signals":opened,"closed":closed,"tp4_success":success,"sl_fail":failed,"open":still_open}))
+
+if __name__=="__main__":
+    p=argparse.ArgumentParser(); p.add_argument("--daily-report",action="store_true"); a=p.parse_args()
+    daily_report() if a.daily_report else track()
