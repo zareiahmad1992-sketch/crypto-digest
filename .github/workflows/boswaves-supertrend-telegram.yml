@@ -46,6 +46,26 @@ jobs:
               raise SystemExit("No successful market scans; state will not be committed.")
           print(f"Scanned {len(report['results'])}/{len(report['selected_symbols'])} markets.")
           PY
+      - name: Publish signal timing audit
+        if: success()
+        run: |
+          python - <<'PY'
+          import json, os
+          from datetime import datetime, timezone
+          path = "data/boswaves_telegram_state.json"
+          state = json.load(open(path, encoding="utf-8")) if os.path.exists(path) else {}
+          rows = [(symbol, item.get("last_signal_delivery", {}))
+                  for symbol, item in state.items()
+                  if isinstance(item, dict) and item.get("last_signal_delivery")]
+          rows = [(s, r) for s, r in rows if r.get("telegram_accepted_at_ms")]
+          summary = ["## BOSWaves signal timing audit", "",
+                     f"Signals with delivery telemetry: **{len(rows)}**", "",
+                     "| Symbol | Delay from candle close | Price drift | Status | Telegram message ID |",
+                     "|---|---:|---:|---|---:|"]
+          for symbol, r in rows[-40:]:
+              summary.append(f"| {symbol} | {r.get('delivery_delay_seconds', 0)/60:.1f} min | {r.get('drift_pct', 0):+.3f}% | {r.get('status', 'unknown')} | {r.get('telegram_message_id', '')} |")
+          open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8").write("\n".join(summary) + "\n")
+          PY
       - name: Persist event deduplication state
         if: success()
         run: |
