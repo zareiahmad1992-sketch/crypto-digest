@@ -165,3 +165,41 @@ The prior combined results in this report remain exploratory and are not validat
 
 ### Required input to unblock exact parity
 The shortest route is for the user to export/copy the Supertrend Extensions Pine source from TradingView's Source code pane (open the script on chart, choose Source code, copy the complete script) and provide a TradingView export of its plotted series for a shared symbol/timeframe/date slice. Without those reference values, no bar-by-bar TradingView parity claim can be made.
+
+
+## User-provided Supertrend Extensions source and combined-test readiness (2026-12-14)
+
+The user supplied the complete BOSWaves Pine v6 source in chat, under MPL-2.0. This removes the previous source-access blocker. The exact source logic is now available for a faithful port:
+
+- ATR: `ta.atr(14)` (Pine RMA-based ATR), raw bands `hl2 ± ATR*5.0`.
+- Trailing lower band: retain max(previous lower, raw lower) while previous close is above previous lower; otherwise reset to raw lower.
+- Trailing upper band: retain min(previous upper, raw upper) while previous close is below previous upper; otherwise reset to raw upper.
+- Trend state initializes at 0; close above trailUpper sets +1; close below trailLower sets -1. Flip is a state change only after prior trend was nonzero.
+- Deviation distance: `SMA(high-low,100)*2.7`; levels are visual targets only and do not define entries/exits.
+- Volume normalization and candle colors are visual only; they do not alter trend direction.
+- All signal evaluation must occur on completed candles; no intrabar flip is credited.
+
+### Frozen MTF research mapping (explicit proxy, not a signal defined by the indicator author)
+Because the MTF script is a dashboard rather than a single combined trade signal, the test rule is frozen as follows:
+- MA regime: on both 1H and 4H, EMA50 > EMA200 for LONG; EMA50 < EMA200 for SHORT.
+- RSI confluence: on both 1H and 4H, RSI(14) > 50 and RSI(14) > SMA(RSI,14) for LONG; RSI(14) < 50 and RSI(14) < SMA(RSI,14) for SHORT.
+- Mixed/neutral states reject the setup.
+- The MTF component agrees only if all four checks (1H MA, 4H MA, 1H RSI, 4H RSI) point the same way.
+This is a transparent research mapping of the dashboard's MA and RSI fields, not a claim that the published indicator itself emits that binary signal. RSI regime/momentum/MA definitions in the source are preserved as dashboard components.
+
+### Data audit — why the four-way backtest still cannot be calculated from the currently available artifact
+The only materialized 28 MB JSON artifact available in the Library is named `htma_markittick_report.json`. It contains:
+- metadata and coverage counts for 116 symbol/timeframe series;
+- already-computed HTMA trade records (entry/exit, direction, stop/targets, terminal R);
+- no OHLCV candle arrays.
+
+A direct inspection of its top-level structure confirms that candle rows are not included. Therefore it is impossible to compute Supertrend, AI Trend Navigator, MTF EMA/RSI states, or bar-by-bar four-way confluence from this artifact. Filtering HTMA trades using later trend labels would be invalid and would introduce look-ahead. The earlier Run #58 GitHub artifact is unrelated SMC/Ichimoku output and is not a substitute.
+
+### Current outcome
+- BOSWaves source blocker: **resolved** by the user's pasted source.
+- MTF directional rule: **frozen** above as an explicit research proxy.
+- Four-indicator bar-by-bar parity: **not established**; no TradingView exported indicator series are present.
+- Combined backtest: **not run**, because the raw OHLCV arrays are absent from the available artifact. No performance figures are fabricated or inferred from HTMA-only trades.
+- Required data to proceed: raw OHLCV candle files (or a downloadable archive) for the same 29 symbols and 5m/15m/1h/4h windows. The source candles must include timestamp, open, high, low, close, and volume. Then run source-faithful implementations, chronological 60d/30d split, close-only signals, costs/funding, stop-first ambiguous-bar handling, and separate long/short statistics.
+
+No production strategy, live trading, or Telegram behavior was changed.
