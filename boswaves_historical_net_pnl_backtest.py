@@ -1,0 +1,174 @@
+"""Isolated BOSWaves net-PnL scenario replay; never sends Telegram or places orders."""
+from __future__ import annotations
+import argparse, json, time
+from collections import Counter, defaultdict
+from datetime import datetime, timezone
+from pathlib import Path
+
+from supertrend_extensions import select_top_performers, INTERVAL_MS, calculate
+from boswaves_historical_delivery_backtest import fetch_candles_range, replay_symbol
+
+ALLOCATIONS = {
+    "equal_25_each": [0.25, 0.25, 0.25, 0.25],
+    "front_loaded_40_30_20_10": [0.40, 0.30, 0.20, 0.10],
+    "back_loaded_10_20_30_40": [0.10, 0.20, 0.30, 0.40],
+}
+COSTS = {
+    "zero_cost": (0.0, 0.0),
+    "light_2bps_fee_1bps_slippage_each_side": (2.0, 1.0),
+    "base_5bps_fee_2bps_slippage_each_side": (5.0, 2.0),
+    "stress_10bps_fee_5bps_slippage_each_side": (10.0, 5.0),
+}
+
+def signed_move(direction, entry, exit_price):
+    return (exit_price-entry) if direction == "LONG" else (entry-exit_price)
+
+def evaluate_trade(event, candles, flip_by_ts, allocation, fee_bps, slip_bps):
+    symbol, direction = event["symbol"], event["direction"]
+    opened, entry = int(event["candle_open_ms"]), float(event["signal_price"])
+    initial_stop = float(event["stop"])
+    risk = abs(entry-initial_stop)
+    if risk <= 0:
+        return None
+    long = direction == "LONG"
+    targets = sorted(event["targets"], key=lambda x:int(x["index"]))
+    stop = initial_stop
+    remaining = 1.0
+    gross_r = 0.0
+    cost_r = 0.0
+    hit_indices, fills = [], []
+    outcome, exit_ts, final_exit = "open", None, None
+    next_flip = next((t for t in sorted(flip_by_ts) if t > opened), None)
+
+    def book(qty, px, label):
+        nonlocal gross_r, cost_r, remaining
+        if qty <= 0: return
+        gross_r += qty * signed_move(direction, entry, px) / risk
+        # Fee and slippage are charged on entry and exit notional, normalized by initial risk.
+        cost_r += qty * ((fee_bps + slip_bps) / 10000.0) * (entry + px) / risk
+        remaining -= qty
+        fills.append({"type":label,"fraction":round(qty,6),"price":px})
+
+    for c in candles:
+        ts = int(c["timestamp_ms"])
+        if ts <= opened:
+            continue
+        if next_flip is not None and ts >= next_flip:
+            px = float(flip_by_ts[next_flip])
+            book(remaining, px, "reversal")
+            outcome, exit_ts, final_exit = "reversal", next_flip, px
+            break
+        sl_hit = float(c["low"]) <= stop if long else float(c["high"]) >= stop
+        if sl_hit:
+            op = float(c["open"])
+            px = min(stop, op) if long else max(stop, op)
+            book(remaining, px, "stop")
+            outcome = "SL_after_TP" if hit_indices else "SL_before_TP"
+            exit_ts, final_exit = ts, px
+            break
+        touched = [t for t in targets if int(t["index"]) not in hit_indices and
+                   (float(c["high"]) >= float(t["price"]) if long else float(c["low"]) <= float(t["price"]))]
+        for t in touched:
+            idx = int(t["index"])
+            qty = allocation[idx-1]
+            book(qty, float(t["price"]), f"TP{idx}")
+            hit_indices.append(idx)
+            candidate = entry if idx == 1 else float(next(x["price"] for x in targets if int(x["index"]) == idx-1))
+            stop = max(stop,candidate) if long else min(stop,candidate)
+        if remaining <= 1e-9:
+            outcome, exit_ts, final_exit = "TP4", ts, float(targets[-1]["price"])
+            break
+    if outcome == "open":
+        last = candles[-1]
+        final_exit = float(last["close"])
+        # Mark-to-market only; exclude from realized statistics.
+        unrealized_r = remaining * signed_move(direction, entry, final_exit) / risk
+    else:
+        unrealized_r = 0.0
+    return {
+        "symbol":symbol,"trade_id":event["trade_id"],"direction":direction,
+        "entry":entry,"initial_stop":initial_stop,"risk_distance":risk,
+        "outcome":outcome,"tp_hits":hit_indices,"exit_ts":exit_ts,
+        "fills":fills,"gross_r":round(gross_r,8),"cost_r":round(cost_r,8),
+        "net_r":round(gross_r-cost_r,8) if outcome!="open" else None,
+        "unrealized_r_remaining":round(unrealized_r-cost_r,8) if outcome=="open" else 0.0,
+    }
+
+def metrics(rows):
+    realized=[r for r in rows if r["net_r"] is not None]
+    vals=[r["net_r"] for r in realized]
+    wins=[x for x in vals if x>0]
+    losses=[x for x in vals if x<0]
+    gp=sum(wins); gl=abs(sum(losses))
+    return {
+        "trades":len(realized),"open_marked_to_market":len(rows)-len(realized),
+        "wins":len(wins),"losses":len(losses),"breakeven":sum(x==0 for x in vals),
+        "win_rate":round(len(wins)/len(vals),4) if vals else None,
+        "gross_r":round(sum(r["gross_r"] for r in realized),4),
+        "cost_r":round(sum(r["cost_r"] for r in realized),4),
+        "net_r":round(sum(vals),4),"expectancy_r":round(sum(vals)/len(vals),5) if vals else None,
+        "profit_factor":round(gp/gl,4) if gl else (None if not gp else "infinite"),
+        "avg_win_r":round(sum(wins)/len(wins),5) if wins else None,
+        "avg_loss_r":round(sum(losses)/len(losses),5) if losses else None,
+        "max_trade_r":round(max(vals),5) if vals else None,
+        "min_trade_r":round(min(vals),5) if vals else None,
+        "outcomes":dict(Counter(r["outcome"] for r in rows)),
+    }
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--days",type=int,default=30); p.add_argument("--limit",type=int,default=40)
+    p.add_argument("--output",default="artifacts/boswaves_historical_net_pnl.json")
+    a=p.parse_args()
+    end=int(time.time()*1000); start=end-a.days*86400000
+    symbols=[x["symbol"] for x in select_top_performers(limit=a.limit)]
+    per_symbol={}; errors=[]; all_scenarios={}
+    for i,sym in enumerate(symbols,1):
+        try:
+            candles=fetch_candles_range(sym,"15m",start-110*INTERVAL_MS["15m"],end)
+            signals=replay_symbol(sym,candles,"15m",start,end)
+            flips=calculate(candles)["flips"]
+            flip_by_ts={int(f["timestamp_ms"]):float(f["flip_price"]) for f in flips}
+            for alloc_name,alloc in ALLOCATIONS.items():
+                for cost_name,(fee,slip) in COSTS.items():
+                    key=f"{alloc_name}|{cost_name}"
+                    all_scenarios.setdefault(key,[])
+                    for ev in signals:
+                        row=evaluate_trade(ev,candles,flip_by_ts,alloc,fee,slip)
+                        if row: all_scenarios[key].append(row)
+            print(f"[{i}/{len(symbols)}] {sym}: {len(signals)} signals")
+        except Exception as exc:
+            errors.append({"symbol":sym,"error":f"{type(exc).__name__}: {str(exc)[:200]}"})
+    summary={k:metrics(v) for k,v in all_scenarios.items()}
+    for sym in symbols:
+        per_symbol[sym]={}
+        for key,rows in all_scenarios.items():
+            sr=[r for r in rows if r["symbol"]==sym]
+            per_symbol[sym][key]=metrics(sr)
+    report={
+        "mode":"historical_net_pnl_scenario_replay_no_telegram_no_orders",
+        "timeframe":"15m","start_utc":datetime.fromtimestamp(start/1000,timezone.utc).isoformat(),
+        "end_utc":datetime.fromtimestamp(end/1000,timezone.utc).isoformat(),
+        "symbols_requested":len(symbols),"symbols_successfully_scanned":len(symbols)-len(errors),
+        "signals_replayed":sum(len(v) for v in all_scenarios.values())//(len(ALLOCATIONS)*len(COSTS)),
+        "allocation_scenarios":ALLOCATIONS,
+        "cost_scenarios_bps_per_side":{k:{"fee":v[0],"slippage":v[1]} for k,v in COSTS.items()},
+        "assumptions":{
+            "entry":"confirmed flip candle close, same as tracker",
+            "partial_exits":"four tranches at TP1..TP4; compare equal, front-loaded, and back-loaded allocation",
+            "reversal":"remaining size exits at opposite flip candle close",
+            "stop":"same tracker rule; stop wins same-candle ambiguity; gap-aware open price",
+            "costs":"illustrative fee/slippage stress only; replace with account's actual XT fee tier and fills",
+            "open":"remaining position marked to last close; excluded from realized expectancy/PF",
+            "risk":"R normalized by entry-to-initial-stop distance; no leverage or equity compounding",
+            "universe":"current top-40 selection replayed backward; survivorship/selection bias",
+        },
+        "overall":summary,"per_symbol":per_symbol,"errors":errors,
+        "generated_at_utc":datetime.now(timezone.utc).isoformat(),
+    }
+    out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    print(json.dumps({"signals":report["signals_replayed"],"errors":errors,"scenarios":summary},ensure_ascii=False,indent=2))
+    if errors: raise SystemExit(f"{len(errors)} symbol errors")
+
+if __name__=="__main__": main()
