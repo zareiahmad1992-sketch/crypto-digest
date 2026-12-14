@@ -1,5 +1,11 @@
 name: HTMA MarkitTick Telegram signals and position tracking
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - "htma_markittick.py"
+      - "htma_lifecycle.py"
+      - ".github/workflows/htma-markittick-telegram.yml"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
