@@ -60,7 +60,7 @@ def track():
                     item.update(trade)
                     side="LONG 🟢" if direction=="bullish" else "SHORT 🔴"
                     tps="\n".join(f"TP{x['index']}: <code>{_format_price(x['price'])}</code>" for x in trade["targets"])
-                    send(f"🧭 <b>{sym.replace('_','/')} | مدیریت سیگنال</b>\nجهت: <b>{side}</b>\nورود: <code>{_format_price(entry)}</code>\nحد ضرر: <code>{_format_price(float(stop))}</code>\n{tps}\nحد ضرر از خط Supertrend در کندل تأییدشده گرفته شده است.")
+                    send(f"━━━━━━━━━━━━━━━━━━\n🧭 <b>سیگنال مستقل | {sym.replace('_','/')}</b>\nشناسه: <code>{trade['id']}</code>\nجهت: <b>{side}</b>\nورود: <code>{_format_price(entry)}</code>\nحد ضرر: <code>{_format_price(float(stop))}</code>\n{tps}\nحد ضرر از خط Supertrend در کندل تأییدشده ثابت شده است.\n━━━━━━━━━━━━━━━━━━")
                     sent+=1
                 item["watermark_ms"]=latest["timestamp_ms"]
             # Evaluate every closed candle after entry, oldest to newest.
@@ -75,11 +75,11 @@ def track():
                     # Conservative intrabar ambiguity: stop wins over all targets.
                     if sl_hit:
                         item["status"]="closed"; item["exit_reason"]="SL"; item["exit_price"]=item["stop"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
-                        send(f"🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>")
+                        send(f"━━━━━━━━━━━━━━━━━━\n🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
                         sent+=1; item["last_checked_ms"]=ts; break
                     for t in touched:
                         t["hit"]=True; t["hit_at_ms"]=ts; item.setdefault("tp_hits",[]).append(t["index"])
-                        send(f"🎯 <b>{sym.replace('_','/')} | TP{t['index']} لمس شد</b>\nقیمت هدف: <code>{_format_price(t['price'])}</code>")
+                        send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{t['index']} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>\n━━━━━━━━━━━━━━━━━━")
                         sent+=1
                     item["last_checked_ms"]=ts
                     if all(t["hit"] for t in item["targets"]):
