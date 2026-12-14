@@ -1,6 +1,6 @@
 """Read-only BOSWaves Supertrend Extensions radar for XT USDT perpetuals.
 
-Build marker: main-branch execution trigger 2026-12-14.
+Build marker: BOSWaves Telegram event delivery enabled 2026-12-14.
 
 Faithful computational port of the supplied Pine v6 core:
 ATR(14), multiplier 5, SMA(high-low, 100) * 2.7 deviation levels,
