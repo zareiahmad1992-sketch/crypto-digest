@@ -287,15 +287,25 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
 
     state_file = Path(state_path)
     state_file.parent.mkdir(parents=True, exist_ok=True)
-    try:
-        state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
-    except (OSError, json.JSONDecodeError):
-        state = {}
-    if not isinstance(state, dict):
+    if state_file.exists():
+        try:
+            state = json.loads(state_file.read_text(encoding="utf-8"))
+            if not isinstance(state, dict):
+                raise ValueError("state root must be an object")
+        except (OSError, json.JSONDecodeError, ValueError) as exc:
+            backup = state_file.with_suffix(state_file.suffix + ".bak")
+            try:
+                state = json.loads(backup.read_text(encoding="utf-8"))
+                if not isinstance(state, dict):
+                    raise ValueError("backup root must be an object")
+            except (OSError, json.JSONDecodeError, ValueError):
+                raise RuntimeError(f"Telegram state is corrupt; refusing to reset deduplication watermark: {exc}") from exc
+    else:
         state = {}
 
     next_state = dict(state)
     events = []
+    detected_at_ms = int(time.time() * 1000)
     for item in report.get("results", []):
         symbol = str(item.get("symbol", "")).upper().replace("_", "/")
         if not symbol:
@@ -337,14 +347,29 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
             stop = latest_flip.get("stop_line")
             stop_text = f"\nحد ضرر: <code>{_format_price(float(stop))}</code>" if stop is not None else ""
             trade_id = f"{item['symbol']}:{latest_flip_ts}"
-            events.append(
-                f"🚨 <b>{symbol} | سیگنال جدید BOSWaves</b>\n"
-                f"شناسه: <code>{trade_id}</code>\n"
-                f"جهت: <b>{direction}</b>\n"
-                f"قیمت تغییر روند: <code>{_format_price(float(latest_flip['flip_price']))}</code>"
-                f"{stop_text}\n{target_text}\n"
-                f"تایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
-            )
+            interval_ms = INTERVAL_MS.get(str(item.get("timeframe", "15m")), INTERVAL_MS["15m"])
+            candle_close_ms = int(latest_flip["timestamp_ms"]) + interval_ms
+            age_seconds = max(0.0, (detected_at_ms - candle_close_ms) / 1000.0)
+            signal_price = float(latest_flip["flip_price"])
+            current_price = float(item.get("last_price", signal_price))
+            drift_pct = ((current_price / signal_price) - 1.0) * 100.0 if signal_price else 0.0
+            events.append({
+                "symbol": item["symbol"], "trade_id": trade_id,
+                "candle_close_ms": candle_close_ms, "detected_at_ms": detected_at_ms,
+                "age_seconds": age_seconds, "signal_price": signal_price,
+                "delivery_price": current_price, "drift_pct": drift_pct,
+                "message": (
+                    f"🚨 <b>{symbol} | سیگنال جدید BOSWaves</b>\\n"
+                    f"شناسه: <code>{trade_id}</code>\\n"
+                    f"جهت: <b>{direction}</b>\\n"
+                    f"قیمت تغییر روند: <code>{_format_price(signal_price)}</code>"
+                    f"{stop_text}\\n{target_text}\\n"
+                    f"قیمت هنگام اسکن: <code>{_format_price(current_price)}</code>\\n"
+                    f"تأخیر شناسایی: <b>{age_seconds/60:.1f} دقیقه</b>\\n"
+                    f"اختلاف قیمت از سیگنال: <b>{drift_pct:+.2f}%</b>\\n"
+                    f"تایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
+                )
+            })
             notified = set()
             old_flip_ts = latest_flip_ts
 
@@ -363,14 +388,27 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
         return {"sent": 0, "events": 0}
 
     # One Telegram message per event: never bundle a fresh signal with TP/SL updates.
-    messages = events
-    for message in messages:
-        send(token, {"chat_id": chat_id, "text": message, "parse_mode": "HTML",
-                     "disable_web_page_preview": True})
+    delivery_rows = []
+    for event in events:
+        result = send(token, {"chat_id": chat_id, "text": event["message"], "parse_mode": "HTML",
+                              "disable_web_page_preview": True})
+        accepted_at_ms = int(time.time() * 1000)
+        message_id = result.get("result", {}).get("message_id") if isinstance(result, dict) else None
+        row = {k: event[k] for k in ("trade_id", "candle_close_ms", "detected_at_ms", "age_seconds", "signal_price", "delivery_price", "drift_pct")}
+        row.update({"telegram_accepted_at_ms": accepted_at_ms, "telegram_message_id": message_id,
+                    "delivery_delay_seconds": max(0.0, (accepted_at_ms-event["candle_close_ms"])/1000.0),
+                    "status": "late" if (accepted_at_ms-event["candle_close_ms"]) > 300_000 else "on_time"})
+        next_state[event["symbol"]]["last_signal_delivery"] = row
+        delivery_rows.append(row)
         time.sleep(0.15)
 
-    state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
-    return {"sent": len(messages), "events": len(events)}
+    tmp = state_file.with_suffix(state_file.suffix + ".tmp")
+    if state_file.exists():
+        backup = state_file.with_suffix(state_file.suffix + ".bak")
+        backup.write_text(state_file.read_text(encoding="utf-8"), encoding="utf-8")
+    tmp.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    tmp.replace(state_file)
+    return {"sent": len(events), "events": len(events), "delivery_audit": delivery_rows}
 
 
 def main():
