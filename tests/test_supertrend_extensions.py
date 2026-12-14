@@ -1,0 +1,48 @@
+import unittest
+from supertrend_extensions import calculate, parse_candles, select_top_performers
+
+
+def candles_from_closes(closes, width=2.0):
+    rows=[]
+    for i, close in enumerate(closes):
+        rows.append({"timestamp_ms": i * 900000, "open": close, "high": close + width/2,
+                     "low": close - width/2, "close": close, "volume": 100+i})
+    return rows
+
+
+class SupertrendExtensionsTests(unittest.TestCase):
+    def test_requires_sufficient_history(self):
+        with self.assertRaises(ValueError):
+            calculate(candles_from_closes([100.0] * 101))
+
+    def test_returns_four_targets_from_confirmed_flip(self):
+        closes = [100.0] * 130 + [120.0 + i for i in range(30)]
+        result = calculate(candles_from_closes(closes, width=1.0))
+        self.assertTrue(result["flips"])
+        self.assertEqual(len(result["flips"][-1]["targets"]), 4)
+        self.assertEqual(result["parameters"]["atr_multiplier"], 5.0)
+        self.assertEqual(result["parameters"]["deviation_multiplier"], 2.7)
+
+    def test_parse_candles_normalizes_seconds_and_sorts(self):
+        payload={"returnCode":0,"result":[
+            {"t":1700000900,"o":"10","h":"12","l":"9","c":"11","a":"5","s":"abc_usdt"},
+            {"t":1700000000,"o":"9","h":"11","l":"8","c":"10","a":"4","s":"abc_usdt"}]}
+        parsed=parse_candles(payload,"abc_usdt")
+        self.assertEqual(parsed[0]["timestamp_ms"],1700000000000)
+        self.assertEqual(len(parsed),2)
+
+    def test_top_gainers_respects_usdt_perpetual_and_turnover_floor(self):
+        def fake(url, params=None):
+            if url.endswith("/symbol/list"):
+                return {"returnCode":0,"result":[
+                    {"symbol":"a_usdt","contractType":"PERPETUAL","quoteCoin":"usdt"},
+                    {"symbol":"b_usdt","contractType":"PERPETUAL","quoteCoin":"usdt"}]}
+            return {"returnCode":0,"result":[
+                {"s":"a_usdt","o":"100","c":"110","v":"500000"},
+                {"s":"b_usdt","o":"100","c":"130","v":"1000"}]}
+        result=select_top_performers(40,250000,fetch_json=fake)
+        self.assertEqual([x["symbol"] for x in result],["a_usdt"])
+
+
+if __name__ == "__main__":
+    unittest.main()
