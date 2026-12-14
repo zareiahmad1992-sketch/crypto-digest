@@ -14,6 +14,7 @@ import argparse
 import json
 import math
 import os
+import html
 import time
 import urllib.parse
 import urllib.request
@@ -247,16 +248,143 @@ def scan(limit: int = 40, interval: str = DEFAULT_INTERVAL, min_turnover_usdt: f
     return report
 
 
+
+def _format_price(value: float) -> str:
+    return f"{value:,.8f}".rstrip("0").rstrip(".")
+
+
+def _telegram_request(token: str, payload: dict) -> dict:
+    body = json.dumps(payload).encode("utf-8")
+    req = urllib.request.Request(
+        f"https://api.telegram.org/bot{token}/sendMessage",
+        data=body,
+        headers={"Content-Type": "application/json", "Accept": "application/json"},
+        method="POST",
+    )
+    with urllib.request.urlopen(req, timeout=20) as response:
+        result = json.loads(response.read().decode("utf-8"))
+    if not result.get("ok"):
+        raise RuntimeError(f"Telegram sendMessage failed: {result.get('description', 'unknown error')}")
+    return result
+
+
+def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_state.json",
+                     token: str | None = None, chat_id: str | None = None,
+                     send=_telegram_request) -> dict:
+    """Send only newly confirmed trend flips and first-time TP level crossings.
+
+    The state file is advanced only after all generated messages are accepted by Telegram.
+    Missing credentials fail closed; this function never sends a test message.
+    """
+    token = (token if token is not None else os.getenv("BOT_TOKEN", "")).strip()
+    chat_id = (chat_id if chat_id is not None else os.getenv("CHANNEL_ID", "")).strip()
+    if not token or not chat_id:
+        raise RuntimeError("Telegram delivery not started: BOT_TOKEN and CHANNEL_ID must both be configured.")
+
+    state_file = Path(state_path)
+    state_file.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        state = json.loads(state_file.read_text(encoding="utf-8")) if state_file.exists() else {}
+    except (OSError, json.JSONDecodeError):
+        state = {}
+    if not isinstance(state, dict):
+        state = {}
+
+    next_state = dict(state)
+    events = []
+    for item in report.get("results", []):
+        symbol = str(item.get("symbol", "")).upper().replace("_", "/")
+        if not symbol:
+            continue
+        old = state.get(item["symbol"], {})
+        if not isinstance(old, dict):
+            old = {}
+        last_bar = item.get("last_bar", {})
+        flips = item.get("flips", [])
+        latest_flip = flips[-1] if flips else None
+        old_flip_ts = int(old.get("last_flip_ts", 0) or 0)
+        latest_flip_ts = int(latest_flip.get("timestamp_ms", 0) or 0) if latest_flip else 0
+        notified = set(str(x) for x in old.get("notified_targets", []))
+
+        if latest_flip and latest_flip_ts > old_flip_ts:
+            direction = "LONG 🟢" if latest_flip["direction"] == "bullish" else "SHORT 🔴"
+            targets = latest_flip.get("targets", [])
+            target_text = "\n".join(
+                f"TP{t['index']}: <code>{_format_price(float(t['price']))}</code>"
+                for t in targets
+            ) or "سطوح هدف در دسترس نیست"
+            events.append(
+                f"🚨 <b>{symbol} | سیگنال جدید BOSWaves</b>\n"
+                f"جهت: <b>{direction}</b>\n"
+                f"قیمت تغییر روند: <code>{_format_price(float(latest_flip['flip_price']))}</code>\n"
+                f"{target_text}\n"
+                f"تایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
+            )
+            notified = set()
+            old_flip_ts = latest_flip_ts
+
+        active = item.get("active_targets", [])
+        for target in active:
+            crossed_at = target.get("crossed_at_ms")
+            if not target.get("crossed") or crossed_at is None:
+                continue
+            key = f"{old_flip_ts}:{target.get('index')}:{crossed_at}"
+            if key in notified:
+                continue
+            notified.add(key)
+            volume = target.get("crossing_volume")
+            vol_text = f" | حجم کندل: <code>{_format_price(float(volume))}</code>" if volume is not None else ""
+            events.append(
+                f"🎯 <b>{symbol} | برخورد به TP{target.get('index')}</b>\n"
+                f"قیمت هدف: <code>{_format_price(float(target['price']))}</code>"
+                f"{vol_text}\nتایم‌فریم: {html.escape(str(item.get('timeframe', '15m')))}"
+            )
+
+        next_state[item["symbol"]] = {
+            "last_flip_ts": old_flip_ts,
+            "notified_targets": sorted(notified),
+            "last_seen_trend": item.get("trend"),
+        }
+
+    if not events:
+        state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
+        return {"sent": 0, "events": 0}
+
+    messages = []
+    header = "📊 <b>BOSWaves | گزارش رویدادهای جدید</b>\n"
+    current = header
+    for event in events:
+        if len(current) + len(event) + 2 > 3800:
+            messages.append(current)
+            current = header + event
+        else:
+            current += ("\n\n" if current != header else "") + event
+    if current != header:
+        messages.append(current)
+
+    for message in messages:
+        send(token, {"chat_id": chat_id, "text": message, "parse_mode": "HTML",
+                     "disable_web_page_preview": True})
+        time.sleep(0.15)
+
+    state_file.write_text(json.dumps(next_state, ensure_ascii=False, indent=2), encoding="utf-8")
+    return {"sent": len(messages), "events": len(events)}
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--limit", type=int, default=40)
     parser.add_argument("--timeframe", choices=sorted(INTERVAL_MS), default=DEFAULT_INTERVAL)
     parser.add_argument("--min-turnover-usdt", type=float, default=250_000)
     parser.add_argument("--output", default="artifacts/boswaves_supertrend_radar.json")
+    parser.add_argument("--telegram", action="store_true", help="Send only new confirmed flips and TP crossings")
+    parser.add_argument("--state", default="data/boswaves_telegram_state.json")
     args = parser.parse_args()
     report = scan(args.limit, args.timeframe, args.min_turnover_usdt, args.output)
+    delivery = deliver_telegram(report, args.state) if args.telegram else {"sent": 0, "events": 0}
     print(json.dumps({"selected": len(report["selected_symbols"]), "successful": len(report["results"]),
-                      "errors": len(report["errors"]), "output": args.output}, ensure_ascii=False))
+                      "errors": len(report["errors"]), "telegram_messages": delivery["sent"],
+                      "telegram_events": delivery["events"], "output": args.output}, ensure_ascii=False))
 
 
 if __name__ == "__main__":
