@@ -71,6 +71,8 @@ def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=
                 "direction":direction,"candle_timestamp_ms":int(stamp)}
         audit.append(record)
     record["status"]=status
+    if status=="sent":
+        record["delivered_at_ms"]=int(datetime.now(timezone.utc).timestamp()*1000)
     if detail: record["detail"]=str(detail)[:240]
     state["signal_audit"]=audit[-5000:]
     return record
@@ -81,7 +83,7 @@ def daily_summary_message(state, local_date):
     sent_today=[]
     for item in audit:
         if item.get("status")=="sent":
-            stamp=int(item.get("candle_timestamp_ms") or 0)
+            stamp=int(item.get("delivered_at_ms") or item.get("candle_timestamp_ms") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
     closed=[]
