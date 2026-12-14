@@ -9,7 +9,17 @@ class StagedBreakEvenStopTests(unittest.TestCase):
             "direction": direction,
             "entry": 100.0,
             "stop": 95.0 if direction == "bullish" else 105.0,
-            "targets": ([\n                {"index": 1, "price": 105.0},\n                {"index": 2, "price": 110.0},\n                {"index": 3, "price": 115.0},\n                {"index": 4, "price": 120.0},\n            ] if direction == "bullish" else [\n                {"index": 1, "price": 95.0},\n                {"index": 2, "price": 90.0},\n                {"index": 3, "price": 85.0},\n                {"index": 4, "price": 80.0},\n            ]),
+            "targets": ([
+                {"index": 1, "price": 105.0},
+                {"index": 2, "price": 110.0},
+                {"index": 3, "price": 115.0},
+                {"index": 4, "price": 120.0},
+            ] if direction == "bullish" else [
+                {"index": 1, "price": 95.0},
+                {"index": 2, "price": 90.0},
+                {"index": 3, "price": 85.0},
+                {"index": 4, "price": 80.0},
+            ]),
         }
 
     def test_long_stop_moves_entry_then_prior_target(self):
