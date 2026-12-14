@@ -1,0 +1,49 @@
+name: HTMA MarkitTick Telegram Card (manual, dry-run)
+
+on:
+  workflow_dispatch:
+    inputs:
+      timeframe:
+        description: Signal timeframe
+        required: true
+        default: "1h"
+        type: choice
+        options: ["15m", "1h", "4h"]
+      limit:
+        description: Number of core XT USDT perpetual symbols
+        required: true
+        default: "30"
+        type: choice
+        options: ["10", "20", "30"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: htma-markittick-manual-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan closed XT candles and render Telegram cards (no delivery)
+        env:
+          ACCOUNT_EQUITY_USD: "200"
+          TARGET_LEVERAGE: "10"
+          HTMA_TELEGRAM_SEND_ENABLED: "0"
+        run: |
+          python htma_markittick.py --limit "${{ inputs.limit }}" --timeframe "${{ inputs.timeframe }}"
+      - name: Upload preview report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-markittick-telegram-preview
+          path: artifacts/htma_markittick.json
+          if-no-files-found: error
+          retention-days: 14
