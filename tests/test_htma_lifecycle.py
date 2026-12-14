@@ -92,7 +92,8 @@ class LifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"state.json"; calls=[]
             with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
-                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[signal]}):
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[signal]}), \
+                 patch("htma_lifecycle.entry_message",return_value="test entry message"):
                 report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
             self.assertEqual(report["signals_opened"],1)
