@@ -2,7 +2,8 @@ name: BOSWaves Signal Lifecycle and Daily Report
 
 on:
   schedule:
-    - cron: "*/15 * * * *"\n    - cron: "55 19 * * *"
+    - cron: "*/15 * * * *"
+    - cron: "55 19 * * *"
   workflow_dispatch:
     inputs:
       mode:
