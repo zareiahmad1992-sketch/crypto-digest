@@ -152,7 +152,7 @@ def main():
         "symbols_requested":len(symbols),"symbols_successfully_scanned":len(symbols)-len(errors),
         "signals_replayed":sum(len(v) for v in all_scenarios.values())//(len(ALLOCATIONS)*len(COSTS)),
         "allocation_scenarios":ALLOCATIONS,
-        "cost_scenarios_bps_per_side":{"%s":{"fee":v[0],"slippage":v[1]} for k,v in COSTS.items()},
+        "cost_scenarios_bps_per_side":{k:{"fee":v[0],"slippage":v[1]} for k,v in COSTS.items()},
         "assumptions":{
             "entry":"confirmed flip candle close, same as tracker",
             "partial_exits":"four tranches at TP1..TP4; compare equal, front-loaded, and back-loaded allocation",
