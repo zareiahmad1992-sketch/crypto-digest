@@ -57,9 +57,27 @@ def ticks():
     result=get_json("/future/market/v3/public/symbol/list",{})
     out={}
     if isinstance(result,list):
-        for x in result:
-            try: out[x["symbol"].lower()]=float(x["minStepPrice"])
-            except (KeyError,TypeError,ValueError): pass
+        items=result
+    elif isinstance(result,dict):
+        items=[]
+        for key,value in result.items():
+            if isinstance(value,dict):
+                item=dict(value); item.setdefault("symbol",key); items.append(item)
+            elif isinstance(value,list):
+                items.extend(value)
+    else:
+        items=[]
+    for x in items:
+        try:
+            symbol=str(x["symbol"]).lower()
+            tick=float(x.get("minStepPrice") or 0)
+            if tick<=0:
+                precision=int(x["pricePrecision"])
+                tick=10.0**(-precision)
+            if tick>0 and math.isfinite(tick):
+                out[symbol]=tick
+        except (KeyError,TypeError,ValueError,OverflowError):
+            pass
     return out
 
 def rtick(v,tick):
