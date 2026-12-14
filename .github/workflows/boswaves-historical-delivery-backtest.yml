@@ -5,13 +5,13 @@ on:
     branches:
       - feat/boswaves-historical-delivery-backtest
   pull_request:
-    branches: [main]
+    branches: [main, feat/boswaves-historical-delivery-backtest]
 
 permissions:
   contents: read
 
 concurrency:
-  group: boswaves-historical-outcomes-v2
+  group: boswaves-net-pnl-validation-v1
   cancel-in-progress: false
 
 jobs:
@@ -26,13 +26,15 @@ jobs:
       - name: Install project dependencies
         run: python -m pip install --upgrade pip requests beautifulsoup4 urllib3
       - name: Compile modules
-        run: python -m compileall -q supertrend_extensions.py boswaves_historical_delivery_backtest.py boswaves_historical_outcome_backtest.py
+        run: python -m compileall -q supertrend_extensions.py boswaves_historical_delivery_backtest.py boswaves_historical_outcome_backtest.py boswaves_historical_net_pnl_backtest.py
       - name: Run unit tests
         run: python -m unittest discover -s tests -v
       - name: Replay signal detection and delivery schedule
         run: python boswaves_historical_delivery_backtest.py --days 30 --limit 40
       - name: Replay TP and staged stop outcomes on subsequent closed candles
         run: python boswaves_historical_outcome_backtest.py --days 30 --limit 40
+      - name: Replay net PnL with staged exits and cost sensitivity
+        run: python boswaves_historical_net_pnl_backtest.py --days 90 --limit 40
       - name: Upload historical replay reports
         if: always()
         uses: actions/upload-artifact@v4
