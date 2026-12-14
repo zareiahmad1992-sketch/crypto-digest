@@ -11,7 +11,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: boswaves-historical-outcomes-v2
+  group: boswaves-net-pnl-validation-v1
   cancel-in-progress: false
 
 jobs:
