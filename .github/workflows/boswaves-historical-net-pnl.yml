@@ -1,0 +1,37 @@
+name: BOSWaves Historical Net PnL Scenarios
+on:
+  push:
+    branches:
+      - research/boswaves-net-pnl-scenarios
+  pull_request:
+    branches: [main]
+permissions:
+  contents: read
+concurrency:
+  group: boswaves-net-pnl-scenarios
+  cancel-in-progress: false
+jobs:
+  net-pnl:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: python -m pip install --upgrade pip requests beautifulsoup4 urllib3
+      - name: Compile
+        run: python -m compileall -q supertrend_extensions.py boswaves_historical_delivery_backtest.py boswaves_historical_net_pnl_backtest.py
+      - name: Run project tests
+        run: python -m unittest discover -s tests -v
+      - name: Run net PnL scenarios
+        run: python boswaves_historical_net_pnl_backtest.py --days 30 --limit 40
+      - name: Upload report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boswaves-historical-net-pnl-scenarios
+          path: artifacts/boswaves_historical_net_pnl.json
+          if-no-files-found: warn
+          retention-days: 30
