@@ -81,3 +81,14 @@ The 1h all-event ledger was recalculated with total modeled fees plus funding mu
 ## Current decision
 
 **Research status: promising but not validated.** Do not deploy, connect to live execution, or resume Telegram alerts. The next meaningful gate is to obtain/verify all four exact Pine sources, reproduce their closed-bar outputs against TradingView on the same candles, then freeze the rules and test a genuinely untouched chronological holdout with both long and short coverage. If that parity/holdout gate fails, the apparent edge should be rejected rather than tuned further.
+
+
+## Source-code audit update (2026-12-14)
+
+A later audit recovered the full original Pine files for **MTF MAs & RSI Confluence** and **Hilbert Transform Moving Average [MarkitTick]** from the user's Library. This exposed additional fidelity gaps in the combined Python prototype:
+
+- **MTF MAs & RSI Confluence is an indicator/dashboard, not a single binary entry signal.** It plots multiple timeframe EMA/SMA values and separately reports RSI regime, momentum, RSI-vs-MA, recent RSI/MA cross, and divergence. The prototype's EMA50/EMA200 + RSI>50 + RSI>SMA14 rule is only a heuristic interpretation; it is not a faithful implementation of a source-defined signal.
+- **HTMA defaults and warm-up are explicit in the original source:** Fast Limit 0.5, Slow Limit 0.05, no smoothing, 50-bar warm-up, ATR 14, 2 ATR stop, and 1R/2R/3R targets. The source's direction is HTMA relative to its signal line, while its entry events are confirmed crossovers. The combined prototype did not enforce the 50-bar warm-up. It also used the state for consensus, not the indicator's own crossover entry event.
+- The complete original **Supertrend Extensions [BOSWaves]** and **AI Trend Navigator [Zeiierman]** sources were not available in the recovered Library files during this audit. Their combined-test implementations therefore remain unverified reconstructions.
+
+**Consequence:** the positive combined-test figures above are exploratory diagnostics only and must not be presented as validated performance of the four original TradingView indicators. The all-event and cost-stress figures do not cure this source-parity problem. The current result is therefore **inconclusive / not yet validated**, not a pass. No further parameter tuning is justified until the four source definitions and the MTF direction-mapping rule are fixed and checked against TradingView bar outputs.
