@@ -101,7 +101,7 @@
       "watermark_ms": 1797252300000
     },
     "trump_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "useless_usdt": {
       "watermark_ms": 1797253200000
@@ -225,5 +225,5 @@
   },
   "history": [],
   "outbox": [],
-  "last_run_utc": "2026-12-14T18:20:54.892803+00:00"
+  "last_run_utc": "2026-12-14T18:22:00.083207+00:00"
 }

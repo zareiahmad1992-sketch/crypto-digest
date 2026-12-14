@@ -2,16 +2,16 @@
   "schema_version": 2,
   "symbols": {
     "1000000mog_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "a_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "agt_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "aia_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "andd_usdt": {
       "watermark_ms": 1797253200000
@@ -23,7 +23,7 @@
       "watermark_ms": 1797253200000
     },
     "byd_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "cap_usdt": {
       "watermark_ms": 1797253200000
@@ -32,16 +32,16 @@
       "watermark_ms": 1797252300000
     },
     "cro_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "damd_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "dusk_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "eden_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "ena_usdt": {
       "watermark_ms": 1797253200000
@@ -50,46 +50,46 @@
       "watermark_ms": 1797253200000
     },
     "fight_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "gssg_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "hana_usdt": {
       "watermark_ms": 1797253200000
     },
     "icnt_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "init_usdt": {
       "watermark_ms": 1797252300000
     },
     "magic_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "mask_usdt": {
       "watermark_ms": 1797253200000
     },
     "o_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "portal_usdt": {
       "watermark_ms": 1797253200000
     },
     "sapien_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "skdd_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "skyai_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "softbank_usdt": {
       "watermark_ms": 1797253200000
     },
     "soxs_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "sqd_usdt": {
       "watermark_ms": 1797253200000
@@ -107,10 +107,10 @@
       "watermark_ms": 1797253200000
     },
     "wlfi_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "woo_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000
     },
     "xdc_usdt": {
       "watermark_ms": 1797253200000
@@ -128,10 +128,102 @@
       "watermark_ms": 1797253200000
     },
     "strk_usdt": {
-      "watermark_ms": 1797253200000
+      "watermark_ms": 1797271200000,
+      "id": "strk_usdt:1797271200000",
+      "symbol": "strk_usdt",
+      "direction": "bullish",
+      "entry": 0.04277,
+      "stop": 0.03796534434526919,
+      "initial_stop": 0.03796534434526919,
+      "initial_risk": 0.004804655654730809,
+      "stop_stage": 0,
+      "targets": [
+        {
+          "index": 1,
+          "price": 0.04421423,
+          "hit": false
+        },
+        {
+          "index": 2,
+          "price": 0.045658460000000005,
+          "hit": false
+        },
+        {
+          "index": 3,
+          "price": 0.04710269,
+          "hit": false
+        },
+        {
+          "index": 4,
+          "price": 0.04854692000000001,
+          "hit": false
+        }
+      ],
+      "status": "open",
+      "opened_at_ms": 1797271200000,
+      "last_checked_ms": 1797271200000,
+      "tp_hits": [],
+      "timeframe": "15m"
+    },
+    "ant_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "anuu_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "axl_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "bat_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "ddog_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "mira_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "nio_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "nvd_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "shell_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "snow_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "snps_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "snxx_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "sqqq_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "stxx_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "towns_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "tsll_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "uvxy_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "vktx_usdt": {
+      "watermark_ms": 1797271200000
+    },
+    "wdc_usdt": {
+      "watermark_ms": 1797271200000
     }
   },
   "history": [],
   "outbox": [],
-  "last_run_utc": "2026-12-14T13:24:01.316395+00:00"
+  "last_run_utc": "2026-12-14T18:20:54.892803+00:00"
 }
