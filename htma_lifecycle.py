@@ -260,7 +260,9 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
                 msgs,done=advance(slot["active"],candles,timeframe)
-                for msg in msgs: sender(token,channel,msg); sent+=1
+                for msg in msgs:
+                    sender(token,channel,msg,slot["active"].get("telegram_message_id"))
+                    sent+=1
                 if done:
                     slot["history"].append(slot["active"]); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
             all_signals=calc.get("signals") or ([calc["latest_signal"]] if calc.get("latest_signal") else [])
@@ -297,7 +299,11 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 recovered=stamp!=int(candles[-1]["timestamp_ms"])
                 audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
                              "Recovered from recent closed-candle history." if recovered else None)
-                sender(token,channel,entry_message(p,sig,now_ms))
+                delivery=sender(token,channel,entry_message(p,sig,now_ms))
+                if isinstance(delivery,dict):
+                    message=delivery.get("result") or {}
+                    if isinstance(message,dict) and message.get("message_id") is not None:
+                        p["telegram_message_id"]=int(message["message_id"])
                 sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
                 audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"sent",
                              "Recovered from recent closed-candle history." if recovered else None)
