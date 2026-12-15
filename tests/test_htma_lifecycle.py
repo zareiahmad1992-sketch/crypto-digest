@@ -159,7 +159,7 @@ class LifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"state.json"; save_state(state,path)
             def fail(*args): raise RuntimeError("temporary Telegram outage")
-            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \\
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
                 first=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
                                 fetcher=lambda *args:candles,sender=fail)
@@ -183,8 +183,8 @@ class LifecycleTests(unittest.TestCase):
         signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"state.json"
-            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \\
-                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}), \\
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}), \
                  patch("htma_lifecycle.entry_message",return_value="entry alert"):
                 first=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                                 fetcher=lambda *args:candles,
