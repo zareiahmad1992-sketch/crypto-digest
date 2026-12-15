@@ -98,7 +98,7 @@ def daily_summary_message(state, local_date):
     active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
     result_icon="🟢" if net_r>0 else "🔴" if net_r<0 else "⚪"
     return "\n".join([
-        "🌙 <b>گزارش پایان روز | HTMA</b>",
+        "🌙 <b>گزارش روزانه HTMA | جمع‌بندی پایان روز</b>",
         f"📅 <b>{local_date}</b>  ·  منطقه زمانی: Yerevan",
         "━━━━━━━━━━━━━━━━━━",
         "📨 <b>فعالیت امروز</b>",
