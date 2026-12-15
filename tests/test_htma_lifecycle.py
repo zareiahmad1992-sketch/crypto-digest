@@ -177,7 +177,7 @@ class LifecycleTests(unittest.TestCase):
                                  fetcher=lambda *args:candles,sender=lambda *args:{"ok":True})
         self.assertEqual(report["universe_requested"],2)
         self.assertEqual(report["symbols_selected"],2)
-        self.assertEqual(report["symbols_skipped_unavailable"],["eth_usdt"] if False else [])
+        self.assertEqual(report["symbols_skipped_unavailable"],[])
         # ETH remains selected because it already has an open simulated position.
         self.assertEqual(report["symbols_processed"],2)
 
