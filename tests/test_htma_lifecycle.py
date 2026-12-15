@@ -145,4 +145,59 @@ class LifecycleTests(unittest.TestCase):
             active=load_state(path)["symbols"]["btc_usdt"]["active"]
             self.assertEqual(active["telegram_message_id"],98765)
 
+
+    def test_lifecycle_alert_is_persisted_and_retried_after_send_failure(self):
+        from htma_markittick import INTERVAL_MS
+        from htma_lifecycle import create_position
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        candles[-1]["high"]=103.0
+        position=create_position("btc_usdt","1h",sig())
+        position["telegram_message_id"]=555
+        state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":BASE,"active":position,"history":[]}},
+               "sent_signal_ids":[],"signal_audit":[]}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; save_state(state,path)
+            def fail(*args): raise RuntimeError("temporary Telegram outage")
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \\
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
+                first=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                fetcher=lambda *args:candles,sender=fail)
+                queued=load_state(path)
+                self.assertEqual(first["notifications_pending"],1)
+                self.assertEqual(queued["symbols"]["btc_usdt"]["active"]["next_target_index"],1)
+                self.assertEqual(queued["notification_outbox"][0]["attempts"],1)
+                delivered=[]
+                second=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                 fetcher=lambda *args:candles,
+                                 sender=lambda *args: delivered.append(args) or {"ok":True})
+            self.assertEqual(second["notifications_pending"],0)
+            self.assertEqual(len(delivered),1)
+            self.assertEqual(delivered[0][3],555)
+
+    def test_entry_alert_is_persisted_and_retry_sets_thread_root_id(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \\
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}), \\
+                 patch("htma_lifecycle.entry_message",return_value="entry alert"):
+                first=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                                fetcher=lambda *args:candles,
+                                sender=lambda *args: (_ for _ in ()).throw(RuntimeError("temporary Telegram outage")))
+                queued=load_state(path)
+                self.assertEqual(first["notifications_pending"],1)
+                self.assertEqual(queued["symbols"]["btc_usdt"]["active"]["telegram_message_id"] if queued["symbols"]["btc_usdt"]["active"] else None,None)
+                second=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                                 fetcher=lambda *args:candles,
+                                 sender=lambda *args: {"ok":True,"result":{"message_id":98765}})
+            final=load_state(path)
+            self.assertEqual(second["notifications_pending"],0)
+            self.assertEqual(final["symbols"]["btc_usdt"]["active"]["telegram_message_id"],98765)
+            self.assertEqual(final["signal_audit"][-1]["status"],"sent")
+
 if __name__=="__main__": unittest.main()
