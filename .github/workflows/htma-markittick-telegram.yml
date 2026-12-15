@@ -7,7 +7,7 @@ on:
       - "htma_lifecycle.py"
       - ".github/workflows/htma-markittick-telegram.yml"
   schedule:
-    # Offset from common quarter-hour boundaries to reduce scheduler congestion.
+    # Offset from common quarter-hour boundaries; watchdog workflow provides recovery if GitHub misses a scheduled event.
     - cron: "7,22,37,52 * * * *"
     # Daily end-of-day summary at 23:58 Yerevan time (UTC+4).
     - cron: "58 19 * * *"
