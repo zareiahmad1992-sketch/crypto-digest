@@ -191,7 +191,7 @@ class LifecycleTests(unittest.TestCase):
                                 sender=lambda *args: (_ for _ in ()).throw(RuntimeError("temporary Telegram outage")))
                 queued=load_state(path)
                 self.assertEqual(first["notifications_pending"],1)
-                self.assertEqual(queued["symbols"]["btc_usdt"]["active"]["telegram_message_id"] if queued["symbols"]["btc_usdt"]["active"] else None,None)
+                self.assertIsNone(queued["symbols"]["btc_usdt"]["active"].get("telegram_message_id"))
                 second=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                                  fetcher=lambda *args:candles,
                                  sender=lambda *args: {"ok":True,"result":{"message_id":98765}})
