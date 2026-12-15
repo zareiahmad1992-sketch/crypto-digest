@@ -55,6 +55,7 @@ def _get_json(url: str, params: dict | None = None, timeout: int = 15) -> dict:
 
 
 SYMBOL_LIST = f"{BASE}/future/market/v3/public/symbol/list"
+TICKER_LIST = f"{BASE}/future/market/v1/public/q/tickers"
 
 
 def normalize_contract_symbol(value: str) -> str:
@@ -62,16 +63,31 @@ def normalize_contract_symbol(value: str) -> str:
 
 
 def fetch_contract_symbols(fetch_json=_get_json) -> set[str]:
-    """Return XT's currently listed/tradeable USDT-M contract symbols."""
-    payload=fetch_json(SYMBOL_LIST)
-    rows=payload.get("result")
-    if not isinstance(rows,list):
-        raise ValueError("XT contract symbol list result must be a list")
-    symbols={normalize_contract_symbol(row.get("symbol")) for row in rows
-             if isinstance(row,dict) and normalize_contract_symbol(row.get("symbol"))}
-    if not symbols:
-        raise ValueError("XT contract symbol list returned no usable symbols")
-    return symbols
+    """Return currently available XT USDT-M symbols, with a ticker-list fallback."""
+    errors=[]
+    for url in (SYMBOL_LIST,TICKER_LIST):
+        try:
+            payload=fetch_json(url)
+            rows=payload.get("result")
+            if isinstance(rows,dict):
+                rows=next((rows.get(key) for key in ("symbols","list","data")
+                           if isinstance(rows.get(key),list)),None)
+            if not isinstance(rows,list):
+                errors.append(f"{url.rsplit('/',1)[-1]}: result_type={type(rows).__name__}; keys={','.join(sorted(payload.keys()))[:100]}")
+                continue
+            symbols=set()
+            for row in rows:
+                if not isinstance(row,dict):
+                    continue
+                symbol=normalize_contract_symbol(row.get("symbol") or row.get("s") or row.get("pair"))
+                if symbol:
+                    symbols.add(symbol)
+            if symbols:
+                return symbols
+            errors.append(f"{url.rsplit('/',1)[-1]}: no usable symbols in result[]")
+        except Exception as exc:
+            errors.append(f"{url.rsplit('/',1)[-1]}: {type(exc).__name__}: {str(exc)[:100]}")
+    raise ValueError("XT contract preflight failed: "+" | ".join(errors))
 
 
 def _timestamp_ms(value) -> int:
