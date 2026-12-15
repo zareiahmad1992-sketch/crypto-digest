@@ -54,6 +54,26 @@ def _get_json(url: str, params: dict | None = None, timeout: int = 15) -> dict:
     return data
 
 
+SYMBOL_LIST = f"{BASE}/future/market/v3/public/symbol/list"
+
+
+def normalize_contract_symbol(value: str) -> str:
+    return str(value or "").strip().lower().replace("_","").replace("-","").replace("/","")
+
+
+def fetch_contract_symbols(fetch_json=_get_json) -> set[str]:
+    """Return XT's currently listed/tradeable USDT-M contract symbols."""
+    payload=fetch_json(SYMBOL_LIST)
+    rows=payload.get("result")
+    if not isinstance(rows,list):
+        raise ValueError("XT contract symbol list result must be a list")
+    symbols={normalize_contract_symbol(row.get("symbol")) for row in rows
+             if isinstance(row,dict) and normalize_contract_symbol(row.get("symbol"))}
+    if not symbols:
+        raise ValueError("XT contract symbol list returned no usable symbols")
+    return symbols
+
+
 def _timestamp_ms(value) -> int:
     n = int(value)
     if n >= 1_000_000_000_000:
