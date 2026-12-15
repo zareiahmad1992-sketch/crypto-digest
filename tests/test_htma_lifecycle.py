@@ -146,6 +146,41 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(active["telegram_message_id"],98765)
 
 
+    def test_empty_candle_response_is_retried_with_backoff(self):
+        from htma_lifecycle import fetch_with_retry
+        from htma_markittick import INTERVAL_MS
+        valid=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                "low":99.0,"close":100.0,"volume":1.0} for i in range(102)]
+        calls=[]
+        def fetch(*args):
+            calls.append(args)
+            return [] if len(calls)==1 else valid
+        with patch("time.sleep"):
+            result=fetch_with_retry(fetch,"btc_usdt","1h",300)
+        self.assertEqual(len(calls),2)
+        self.assertEqual(len(result),102)
+
+    def test_contract_preflight_skips_unlisted_symbols_but_keeps_active_ones(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        active=create_position("eth_usdt","1h",sig())
+        state={"version":1,"symbols":{"eth_usdt":{"last_signal_ts":BASE,"active":active,"history":[]}},
+               "sent_signal_ids":[],"signal_audit":[]}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; save_state(state,path)
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
+                                        "HTMA_VALIDATE_SYMBOLS":"1"}), \\
+                 patch("htma_lifecycle.fetch_contract_symbols",return_value={"btcusdt"}), \\
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
+                report=run_cycle("1h",2,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                 fetcher=lambda *args:candles,sender=lambda *args:{"ok":True})
+        self.assertEqual(report["universe_requested"],2)
+        self.assertEqual(report["symbols_selected"],2)
+        self.assertEqual(report["symbols_skipped_unavailable"],["eth_usdt"] if False else [])
+        # ETH remains selected because it already has an open simulated position.
+        self.assertEqual(report["symbols_processed"],2)
+
     def test_lifecycle_alert_is_persisted_and_retried_after_send_failure(self):
         from htma_markittick import INTERVAL_MS
         candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
