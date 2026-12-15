@@ -126,4 +126,23 @@ class LifecycleTests(unittest.TestCase):
         self.assertGreaterEqual(len(UNIVERSE),40)
         self.assertLessEqual(len(UNIVERSE),50)
 
+
+    def test_entry_telegram_message_id_is_persisted_for_threaded_updates(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}), \
+                 patch("htma_lifecycle.entry_message",return_value="entry"):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,
+                    sender=lambda *args:{"ok":True,"result":{"message_id":98765}})
+            self.assertEqual(report["signals_opened"],1)
+            active=load_state(path)["symbols"]["btc_usdt"]["active"]
+            self.assertEqual(active["telegram_message_id"],98765)
+
 if __name__=="__main__": unittest.main()
