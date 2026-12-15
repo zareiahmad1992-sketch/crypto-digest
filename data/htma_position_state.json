@@ -148,7 +148,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797328800000,
+        "last_processed_candle_ts": 1797332400000,
         "closed": false
       },
       "history": []
@@ -235,8 +235,32 @@
       ]
     },
     "inj_usdt": {
-      "last_signal_ts": 0,
-      "active": null,
+      "last_signal_ts": 1797332400000,
+      "active": {
+        "trade_id": "inj_usdt:1h:1797332400000",
+        "trace_id": "HTMA-INJUSDT-1H-LONG-1797332400000",
+        "signal_id": "HTMA-INJUSDT-1H-LONG-1797332400000",
+        "symbol": "inj_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "entry": 4.745,
+        "entry_ts": 1797332400000,
+        "risk_distance": 0.169243485371328,
+        "active_stop": 4.575756514628672,
+        "active_stop_stage": "SL",
+        "targets": [
+          4.914243485371328,
+          5.083486970742656,
+          5.252730456113984
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797332400000,
+        "closed": false,
+        "telegram_message_id": 2169
+      },
       "history": []
     },
     "sui_usdt": {
@@ -268,7 +292,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797328800000,
+        "last_processed_candle_ts": 1797332400000,
         "closed": false,
         "trace_id": "HTMA-FILUSDT-1H-SHORT-1797267600000",
         "signal_id": "HTMA-FILUSDT-1H-SHORT-1797267600000"
@@ -414,7 +438,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797328800000,
+        "last_processed_candle_ts": 1797332400000,
         "closed": false,
         "trace_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000",
         "signal_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000"
@@ -422,7 +446,7 @@
       "history": []
     }
   },
-  "updated_at": "2026-12-15T11:25:48.940306+00:00",
+  "updated_at": "2026-12-15T12:48:42.282352+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -430,7 +454,8 @@
     "HTMA-UNIUSDT-1H-SHORT-1797274800000",
     "HTMA-ATOMUSDT-1H-SHORT-1797274800000",
     "HTMA-OPUSDT-1H-SHORT-1797274800000",
-    "HTMA-ARBUSDT-1H-SHORT-1797278400000"
+    "HTMA-ARBUSDT-1H-SHORT-1797278400000",
+    "HTMA-INJUSDT-1H-LONG-1797332400000"
   ],
   "signal_audit": [
     {
@@ -4244,6 +4269,15 @@
       "direction": "LONG",
       "candle_timestamp_ms": 1796554800000,
       "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797332400000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797332400000,
+      "status": "sent",
+      "delivered_at_ms": 1797338917742
     }
   ]
 }
