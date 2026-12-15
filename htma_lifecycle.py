@@ -389,7 +389,6 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
     daily_report_sent=maybe_send_daily_summary(state,now_ms,sender,token,channel)
     if daily_report_sent: sent+=1
-    sent+=flush_notification_outbox(state,sender,token,channel,state_path)
     save_state(state,state_path)
     return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),
             "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
