@@ -119,10 +119,11 @@ class LifecycleTests(unittest.TestCase):
             self.assertIn("گزارش روزانه HTMA",calls[0][2])
 
 
-    def test_universe_excludes_xt_invalid_symbol_contracts(self):
-        self.assertNotIn("pepe_usdt",UNIVERSE)
-        self.assertNotIn("bonk_usdt",UNIVERSE)
-        self.assertNotIn("floki_usdt",UNIVERSE)
+    def test_universe_excludes_delisted_and_uses_exact_xt_contract_symbols(self):
+        self.assertNotIn("ton_usdt",UNIVERSE)
+        self.assertNotIn("zeta_usdt",UNIVERSE)
+        self.assertNotIn("shib_usdt",UNIVERSE)
+        self.assertIn("1000shib_usdt",UNIVERSE)
         self.assertGreaterEqual(len(UNIVERSE),40)
         self.assertLessEqual(len(UNIVERSE),50)
 
