@@ -250,9 +250,13 @@ def format_signal(symbol: str, timeframe: str, signal: dict, equity_usd: float =
     ])
 
 
-def _telegram_send(token: str, chat_id: str, message: str) -> dict:
-    body = json.dumps({"chat_id": chat_id, "text": message, "parse_mode": "HTML",
-                       "disable_web_page_preview": True}).encode("utf-8")
+def _telegram_send(token: str, chat_id: str, message: str, reply_to_message_id: int | None = None) -> dict:
+    payload = {"chat_id": chat_id, "text": message, "parse_mode": "HTML",
+               "disable_web_page_preview": True}
+    if reply_to_message_id is not None:
+        payload["reply_parameters"] = {"message_id": int(reply_to_message_id),
+                                       "allow_sending_without_reply": True}
+    body = json.dumps(payload).encode("utf-8")
     req = urllib.request.Request(f"https://api.telegram.org/bot{token}/sendMessage", data=body,
                                  headers={"Content-Type": "application/json"}, method="POST")
     with urllib.request.urlopen(req, timeout=20) as response:
