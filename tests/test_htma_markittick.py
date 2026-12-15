@@ -103,6 +103,21 @@ class HTMAMarkitTickTests(unittest.TestCase):
         self.assertEqual(normalize_contract_symbol("SHIB/USDT"),"shibusdt")
         self.assertIn("/future/market/v3/public/symbol/list",calls[0])
 
+    def test_contract_preflight_falls_back_to_all_tickers_response(self):
+        from htma_markittick import fetch_contract_symbols, TICKER_LIST
+        calls=[]
+        responses=[
+            {"result":{"unexpected":"object"}},
+            {"returnCode":0,"result":[{"s":"BTC_USDT"},{"s":"ETHUSDT"}]},
+        ]
+        def fetch_json(url):
+            calls.append(url)
+            return responses[len(calls)-1]
+        symbols=fetch_contract_symbols(fetch_json)
+        self.assertEqual(symbols,{"btcusdt","ethusdt"})
+        self.assertEqual(calls[-1],TICKER_LIST)
+        self.assertEqual(len(calls),2)
+
     def test_xt_market_error_reports_nested_invalid_symbol_code(self):
         class Response:
             def __enter__(self): return self
