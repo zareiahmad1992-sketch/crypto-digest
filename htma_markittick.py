@@ -24,7 +24,7 @@ DEFAULT_TIMEFRAME = "1h"
 INTERVAL_MS = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
 CORE_SYMBOLS = [
     "btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt",
-    "ada_usdt", "doge_usdt", "trx_usdt", "ton_usdt", "link_usdt",
+    "ada_usdt", "doge_usdt", "trx_usdt", "link_usdt",
     "avax_usdt", "ltc_usdt", "bch_usdt", "dot_usdt", "uni_usdt",
     "aave_usdt", "etc_usdt", "xlm_usdt", "hbar_usdt", "atom_usdt",
     "near_usdt", "apt_usdt", "arb_usdt", "op_usdt", "inj_usdt",
