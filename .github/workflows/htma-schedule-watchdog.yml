@@ -2,6 +2,11 @@ name: HTMA schedule watchdog
 on:
   schedule:
     - cron: "*/5 * * * *"
+  # Backup trigger: this existing 5-minute workflow is dispatched reliably even
+  # during periods when GitHub's schedule event delivery is delayed.
+  workflow_run:
+    workflows: ["Futures Alerts FAST 5m"]
+    types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
