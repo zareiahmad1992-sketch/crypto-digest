@@ -96,17 +96,22 @@ def daily_summary_message(state, local_date):
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
     active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
+    result_icon="🟢" if net_r>0 else "🔴" if net_r<0 else "⚪"
     return "\n".join([
-        "📊 <b>گزارش روزانه HTMA [MarkitTick]</b>",
-        f"تاریخ: <b>{local_date}</b> (Asia/Yerevan)",
-        f"سیگنال‌های ارسال‌شده: <b>{len(sent_today)}</b>",
-        f"موقعیت‌های بسته‌شده: <b>{len(closed)}</b> | سودده: {wins} | زیان‌ده: {losses}",
-        f"خالص نتیجه موقعیت‌های بسته‌شده: <b>{net_r:+.3f}R</b> | برآورد: <b>{net_r*EQUITY*RISK_FRACTION:+.2f} USD</b>",
-        f"موقعیت‌های باز: <b>{active}</b>",
-        "نتایج شبیه‌سازی هستند؛ کارمزد، لغزش و Funding کسر نشده‌اند. سفارش واقعی ثبت نمی‌شود.",
-        "🆔 @crypto_digest_ir"
+        "🌙 <b>گزارش پایان روز | HTMA</b>",
+        f"📅 <b>{local_date}</b>  ·  منطقه زمانی: Yerevan",
+        "━━━━━━━━━━━━━━━━━━",
+        "📨 <b>فعالیت امروز</b>",
+        f"⚡ سیگنال‌های ارسال‌شده: <b>{len(sent_today)}</b>",
+        f"📦 موقعیت‌های بسته‌شده: <b>{len(closed)}</b>",
+        f"🟢 سودده: <b>{wins}</b>   🔴 زیان‌ده: <b>{losses}</b>",
+        f"{result_icon} خالص نتیجه: <b>{net_r:+.3f}R</b>  |  برآورد: <b>{net_r*EQUITY*RISK_FRACTION:+.2f} USD</b>",
+        f"🧭 موقعیت‌های در حال پیگیری: <b>{active}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🧪 تمام نتایج شبیه‌سازی‌اند؛ کارمزد، لغزش و Funding کسر نشده‌اند.",
+        "🚫 هیچ سفارش واقعی ثبت نمی‌شود.",
+        "🔔 @crypto_digest_ir"
     ])
-
 
 def maybe_send_daily_summary(state, now_ms, sender, token, channel):
     local_now=datetime.fromtimestamp(now_ms/1000,timezone.utc).astimezone(ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan")))
@@ -128,17 +133,55 @@ def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else ma
 def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
-    return [f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b> | <b>{p['direction']}</b>",
-            f"تایم‌فریم: <b>{p['timeframe']}</b> | شناسه پیگیری: <code>{trace_id}</code>"]
+    direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
+    direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
+    return [
+        f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>  {direction_icon} <b>{direction_label}</b>",
+        f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
+        f"🆔 کد پیگیری: <code>{trace_id}</code>"
+    ]
 
 def final_message(p,x,reason,c):
     p["realized_r"]+=p["remaining_fraction"]*r_at(p,x); p["remaining_fraction"]=0
     pnl=p["realized_r"]*EQUITY*RISK_FRACTION
     outcome="سود" if p["realized_r"]>0 else "زیان" if p["realized_r"]<0 else "سر به سر"
-    return "\n".join(["🏁 <b>گزارش نهایی موقعیت HTMA [MarkitTick]</b>",*header(p),f"ورود: <code>{price(p['entry'])}</code> | خروج: <code>{price(x)}</code>",f"علت خروج: <b>{reason}</b>",f"اهداف ثبت‌شده: {', '.join(p['milestones']) or 'بدون هدف'}",f"نتیجه: <b>{outcome} {p['realized_r']:+.3f}R</b> | برآورد: <b>{pnl:+.2f} USD</b>",f"ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD | مدت: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت","کارمزد، لغزش و Funding کسر نشده‌اند؛ این موقعیت شبیه‌سازی است، نه معامله واقعی.","🆔 @crypto_digest_ir"])
+    icon="🏆" if p["realized_r"]>0 else "🛑" if p["realized_r"]<0 else "⚖️"
+    return "\n".join([
+        f"{icon} <b>جمع‌بندی نهایی موقعیت | HTMA</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        *header(p),
+        f"🎬 ورود: <code>{price(p['entry'])}</code>",
+        f"🏁 خروج: <code>{price(x)}</code>",
+        f"📌 دلیل خروج: <b>{reason}</b>",
+        f"🎯 اهداف لمس‌شده: <b>{', '.join(p['milestones']) or 'هیچ‌کدام'}</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        f"📈 نتیجه: <b>{outcome} | {p['realized_r']:+.3f}R</b>",
+        f"💵 برآورد سود/زیان: <b>{pnl:+.2f} USD</b>",
+        f"🛡 ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD",
+        f"⌛ مدت پیگیری: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت",
+        "🧪 هزینه‌ها کسر نشده‌اند؛ این موقعیت شبیه‌سازی است.",
+        "🚫 هیچ معامله واقعی اجرا نشده است.",
+        "🔔 @crypto_digest_ir"
+    ])
 
 def status_message(p,m,c):
-    return "\n".join(["🔔 <b>به‌روزرسانی موقعیت HTMA [MarkitTick]</b>",*header(p),f"رویداد: <b>{m}</b>",f"قیمت بسته‌شدن کندل: <code>{price(c['close'])}</code>",f"استاپ فعال از کندل بعد: <code>{price(p['active_stop'])}</code>",f"اهداف: TP1 {price(p['targets'][0])} | TP2 {price(p['targets'][1])} | TP3 {price(p['targets'][2])}","موقعیت شبیه‌سازی‌شده است؛ سفارش واقعی ثبت نشده است.","🆔 @crypto_digest_ir"])
+    event=str(m)
+    if "TP1" in event: icon="🥇"
+    elif "TP2" in event: icon="🥈"
+    elif "TP3" in event: icon="🥉"
+    else: icon="🔔"
+    return "\n".join([
+        f"{icon} <b>آپدیت موقعیت | HTMA</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        *header(p),
+        f"📣 <b>{event}</b>",
+        f"💹 قیمت بسته‌شدن کندل: <code>{price(c['close'])}</code>",
+        f"🛡 استاپ فعال از کندل بعد: <code>{price(p['active_stop'])}</code>",
+        "🎯 <b>نقشه اهداف</b>",
+        f"1️⃣ <code>{price(p['targets'][0])}</code>   2️⃣ <code>{price(p['targets'][1])}</code>   3️⃣ <code>{price(p['targets'][2])}</code>",
+        f"📊 سود تحقق‌یافته تا این لحظه: <b>{p['realized_r']:+.3f}R</b>",
+        "🧪 موقعیت شبیه‌سازی‌شده است؛ سفارش واقعی ثبت نشده."
+    ])
 
 def create_position(sym,tf,sig):
     d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
@@ -174,7 +217,20 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
-    return card+"\n\n"+f"🆔 شناسه پیگیری: <code>{p.get('trace_id') or p['trade_id']}</code>\n\n"+"📊 <b>قواعد پیگیری شبیه‌سازی</b>\nتقسیم فرضی خروج: یک‌سوم در هر هدف 1R/2R/3R. پس از TP1 استاپ از کندل بعد روی ورود؛ پس از TP2 روی TP1. در برخورد هم‌زمان استاپ و هدف در یک کندل، استاپ مقدم است. این‌ها فرض پژوهشی‌اند؛ سفارش واقعی اجرا نمی‌شود."
+    return "\n".join([
+        "🚀 <b>فرصت جدید شناسایی شد!</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        card,
+        "━━━━━━━━━━━━━━━━━━",
+        f"🆔 شناسه پیگیری: <code>{p.get('trace_id') or p['trade_id']}</code>",
+        "🧭 <b>نحوه پیگیری موقعیت</b>",
+        "🥉 خروج فرضی در سه پله مساوی: TP1 / TP2 / TP3",
+        "🛡 پس از TP1، استاپ از کندل بعد به نقطه ورود منتقل می‌شود.",
+        "🔒 پس از TP2، استاپ از کندل بعد روی TP1 قرار می‌گیرد.",
+        "⚠️ در برخورد هم‌زمان هدف و استاپ در یک کندل، استاپ مقدم است.",
+        "🧪 صرفاً هشدار و شبیه‌سازی پژوهشی است؛ سفارش واقعی اجرا نمی‌شود.",
+        "🔔 @crypto_digest_ir"
+    ])
 
 def fetch_with_retry(fetcher,symbol,timeframe,limit):
     last_error=None
