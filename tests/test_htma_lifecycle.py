@@ -148,10 +148,10 @@ class LifecycleTests(unittest.TestCase):
 
     def test_lifecycle_alert_is_persisted_and_retried_after_send_failure(self):
         from htma_markittick import INTERVAL_MS
-        from htma_lifecycle import create_position
         candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
                   "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
         candles[-1]["high"]=103.0
+        later_candles=candles+[bar(105,o=100,h=101,l=99,c=100)]
         position=create_position("btc_usdt","1h",sig())
         position["telegram_message_id"]=555
         state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":BASE,"active":position,"history":[]}},
@@ -167,13 +167,24 @@ class LifecycleTests(unittest.TestCase):
                 self.assertEqual(first["notifications_pending"],1)
                 self.assertEqual(queued["symbols"]["btc_usdt"]["active"]["next_target_index"],1)
                 self.assertEqual(queued["notification_outbox"][0]["attempts"],1)
+                # A later stop candle must not overtake the still-undelivered TP1 alert.
+                second=run_cycle("1h",1,path,now_ms=later_candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                 fetcher=lambda *args:later_candles,sender=fail)
+                held=load_state(path)
+                self.assertEqual(second["notifications_pending"],1)
+                self.assertIsNotNone(held["symbols"]["btc_usdt"]["active"])
+                self.assertEqual(held["symbols"]["btc_usdt"]["active"]["last_processed_candle_ts"],candles[-1]["timestamp_ms"])
                 delivered=[]
-                second=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
-                                 fetcher=lambda *args:candles,
-                                 sender=lambda *args: delivered.append(args) or {"ok":True})
-            self.assertEqual(second["notifications_pending"],0)
-            self.assertEqual(len(delivered),1)
+                third=run_cycle("1h",1,path,now_ms=later_candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                fetcher=lambda *args:later_candles,
+                                sender=lambda *args: delivered.append(args) or {"ok":True})
+            self.assertEqual(third["notifications_pending"],0)
+            self.assertEqual(len(delivered),2)
             self.assertEqual(delivered[0][3],555)
+            self.assertEqual(delivered[1][3],555)
+            final=load_state(path)
+            self.assertIsNone(final["symbols"]["btc_usdt"]["active"])
+            self.assertEqual(final["symbols"]["btc_usdt"]["history"][-1]["exit_reason"],"SL")
 
     def test_entry_alert_is_persisted_and_retry_sets_thread_root_id(self):
         from htma_markittick import INTERVAL_MS

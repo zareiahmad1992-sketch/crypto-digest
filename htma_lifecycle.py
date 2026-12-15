@@ -186,8 +186,10 @@ def flush_notification_outbox(state, sender, token, channel, state_path=STATE_PA
     return delivered
 
 
-def has_pending_entry_notification(state, trade_id):
-    return any(isinstance(x,dict) and x.get("kind")=="entry" and x.get("trade_id")==trade_id
+def has_pending_position_notification(state, trade_id):
+    """Keep position events ordered until all earlier alerts are delivered."""
+    return any(isinstance(x,dict) and x.get("kind") in {"entry","lifecycle"}
+               and x.get("trade_id")==trade_id
                for x in state.get("notification_outbox",[]))
 
 
@@ -327,8 +329,8 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
                 active=slot["active"]
-                # Do not advance a newly opened position until its entry alert is delivered.
-                if not has_pending_entry_notification(state,active.get("trade_id")):
+                # Do not advance a position while any earlier entry/TP/SL alert is pending.
+                if not has_pending_position_notification(state,active.get("trade_id")):
                     msgs,done=advance(active,candles,timeframe)
                     for index,msg in enumerate(msgs):
                         notification_id=f"lifecycle:{active.get('trade_id')}:{active.get('last_processed_candle_ts')}:{index}"
