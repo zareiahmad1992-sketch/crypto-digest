@@ -256,7 +256,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
         candidate=None
         try:
             candles=closed_candles(fetch_with_retry(fetcher,sym,timeframe,300),timeframe,now_ms); ok,why=validate_candles(candles,timeframe,now_ms)
-            if not ok: raise RuntimeError(why)
+            if not ok: raise RuntimeError(f"{why}; candles_received={len(candles)}; required=102; timeframe={timeframe}")
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
                 msgs,done=advance(slot["active"],candles,timeframe)
