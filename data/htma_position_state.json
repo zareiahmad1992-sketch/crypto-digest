@@ -831,9 +831,14 @@
           "exit_reason": "SL"
         }
       ]
+    },
+    "1000shib_usdt": {
+      "last_signal_ts": 0,
+      "active": null,
+      "history": []
     }
   },
-  "updated_at": "2026-12-15T23:26:58.366381+00:00",
+  "updated_at": "2026-12-15T23:29:12.414195+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -5061,6 +5066,94 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1797361200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1796522400000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796522400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-SHORT-1796752800000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796752800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1796814000000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1796814000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-SHORT-1796853600000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1796853600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1797030000000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797030000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797066000000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797066000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1797080400000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797080400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797105600000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797105600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1797134400000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797134400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797253200000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797253200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1797343200000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797343200000,
       "status": "stale"
     }
   ],
