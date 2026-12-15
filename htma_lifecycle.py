@@ -5,7 +5,7 @@ import json, os
 from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
-from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, format_signal, closed_candles, validate_candles
+from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, fetch_contract_symbols, normalize_contract_symbol, format_signal, closed_candles, validate_candles
 
 EXTRA_SYMBOLS = ["shib_usdt","wif_usdt","sei_usdt","tia_usdt","jup_usdt","strk_usdt","zeta_usdt","zro_usdt","ena_usdt","pendle_usdt","mnt_usdt","ondo_usdt","fet_usdt","grt_usdt","sand_usdt","mana_usdt","ldo_usdt"]
 UNIVERSE = list(dict.fromkeys(CORE_SYMBOLS + EXTRA_SYMBOLS))
@@ -302,10 +302,16 @@ def entry_message(p,sig,now):
 def fetch_with_retry(fetcher,symbol,timeframe,limit):
     last_error=None
     for attempt in range(3):
-        try: return fetcher(symbol,timeframe,limit)
+        try:
+            candles=fetcher(symbol,timeframe,limit)
+            if len(candles)>=102:
+                return candles
+            last_error=RuntimeError(
+                f"insufficient_history; candles_received={len(candles)}; required=102; timeframe={timeframe}")
         except Exception as exc:
             last_error=exc
-            if attempt<2: __import__("time").sleep(1.0*(attempt+1))
+        if attempt<2:
+            __import__("time").sleep(1.0*(attempt+1))
     raise last_error
 
 def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=None,fetcher=fetch_candles,sender=_telegram_send):
@@ -314,7 +320,24 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     token=os.getenv("BOT_TOKEN","").strip(); channel=os.getenv("CHANNEL_ID","").strip()
     if not token or not channel: raise RuntimeError("Missing BOT_TOKEN or CHANNEL_ID")
     now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
-    symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]; state=load_state(state_path); state.setdefault("symbols",{})
+    requested_symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]
+    state=load_state(state_path); state.setdefault("symbols",{})
+    symbols=list(requested_symbols); skipped_unavailable=[]; symbol_preflight_error=None
+    if os.getenv("HTMA_VALIDATE_SYMBOLS","0").strip().lower() in {"1","true","yes","on"}:
+        try:
+            available=fetch_contract_symbols()
+        except Exception as exc:
+            # If the listing endpoint is temporarily unavailable, keep the prior scan
+            # universe rather than disabling all alerts; expose the degraded preflight.
+            symbol_preflight_error=f"{type(exc).__name__}: {str(exc)[:160]}"
+        else:
+            active_symbols={sym for sym in requested_symbols
+                            if isinstance(state["symbols"].get(sym),dict) and state["symbols"][sym].get("active")}
+            symbols=[sym for sym in requested_symbols
+                     if normalize_contract_symbol(sym) in available or sym in active_symbols]
+            skipped_unavailable=[sym for sym in requested_symbols if sym not in symbols]
+            if not symbols:
+                raise RuntimeError("No requested symbols are currently listed on XT USDT-M futures")
     migrated_positions=migrate_state(state)
     sent=opened=closed=detected=suppressed=0; errors=[]
     sent_ids=state["sent_signal_ids"]
@@ -392,7 +415,9 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     daily_report_sent=maybe_send_daily_summary(state,now_ms,sender,token,channel)
     if daily_report_sent: sent+=1
     save_state(state,state_path)
-    return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),
+    return {"timeframe":timeframe,"universe_requested":len(requested_symbols),"symbols_selected":len(symbols),
+            "symbols_skipped_unavailable":skipped_unavailable,"symbol_preflight_error":symbol_preflight_error,
+            "symbols_processed":len(symbols)-len(errors),
             "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
             "notifications_pending":len(state.get("notification_outbox",[])),

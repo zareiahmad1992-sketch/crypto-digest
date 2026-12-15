@@ -58,6 +58,7 @@ jobs:
           HTMA_RISK_FRACTION: "0.01"
           TARGET_LEVERAGE: "10"
           HTMA_REPORT_TIMEZONE: "Asia/Yerevan"
+          HTMA_VALIDATE_SYMBOLS: "1"
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
