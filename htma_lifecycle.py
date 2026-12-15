@@ -326,6 +326,11 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     if os.getenv("HTMA_VALIDATE_SYMBOLS","0").strip().lower() in {"1","true","yes","on"}:
         try:
             available=fetch_contract_symbols()
+        except Exception as exc:
+            # If the listing endpoint is temporarily unavailable, keep the prior scan
+            # universe rather than disabling all alerts; expose the degraded preflight.
+            symbol_preflight_error=f"{type(exc).__name__}: {str(exc)[:160]}"
+        else:
             active_symbols={sym for sym in requested_symbols
                             if isinstance(state["symbols"].get(sym),dict) and state["symbols"][sym].get("active")}
             symbols=[sym for sym in requested_symbols
@@ -333,12 +338,6 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             skipped_unavailable=[sym for sym in requested_symbols if sym not in symbols]
             if not symbols:
                 raise RuntimeError("No requested symbols are currently listed on XT USDT-M futures")
-        except Exception as exc:
-            # If the listing endpoint is temporarily unavailable, keep the prior scan
-            # universe rather than disabling all alerts; expose the degraded preflight.
-            symbols=list(requested_symbols)
-            skipped_unavailable=[]
-            symbol_preflight_error=f"{type(exc).__name__}: {str(exc)[:160]}"
     migrated_positions=migrate_state(state)
     sent=opened=closed=detected=suppressed=0; errors=[]
     sent_ids=state["sent_signal_ids"]
