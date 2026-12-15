@@ -127,6 +127,71 @@ def save_state(s,path=STATE_PATH):
     path.parent.mkdir(parents=True,exist_ok=True); s["updated_at"]=datetime.now(timezone.utc).isoformat()
     tmp=path.with_suffix(path.suffix+".tmp"); tmp.write_text(json.dumps(s,ensure_ascii=False,indent=2),encoding="utf-8"); tmp.replace(path)
 
+def enqueue_notification(state, notification_id, kind, text, symbol=None, trade_id=None,
+                         signal_id=None, reply_to_message_id=None):
+    """Persist a Telegram notification before attempting delivery."""
+    outbox=state.setdefault("notification_outbox",[])
+    if not isinstance(outbox,list):
+        raise RuntimeError("Invalid notification_outbox state; refusing to reset")
+    if any(x.get("notification_id")==notification_id for x in outbox if isinstance(x,dict)):
+        return False
+    outbox.append({
+        "notification_id":str(notification_id),"kind":str(kind),"text":str(text),
+        "symbol":symbol,"trade_id":trade_id,"signal_id":signal_id,
+        "reply_to_message_id":reply_to_message_id,"attempts":0,
+        "last_error":None,
+        "created_at":datetime.now(timezone.utc).isoformat()
+    })
+    return True
+
+
+def flush_notification_outbox(state, sender, token, channel, state_path=STATE_PATH):
+    """Deliver persisted notifications; failures remain queued for the next cycle.
+
+    Delivery is at-least-once: if Telegram accepts a message but the response is
+    lost before local persistence, a retry can produce a duplicate.
+    """
+    outbox=state.setdefault("notification_outbox",[])
+    if not isinstance(outbox,list):
+        raise RuntimeError("Invalid notification_outbox state; refusing to reset")
+    delivered=0
+    for item in list(outbox):
+        if not isinstance(item,dict) or not item.get("notification_id"):
+            raise RuntimeError("Invalid notification_outbox record; refusing to discard it")
+        try:
+            response=sender(token,channel,item["text"],item.get("reply_to_message_id"))
+        except Exception as exc:
+            item["attempts"]=int(item.get("attempts",0))+1
+            item["last_error"]=f"{type(exc).__name__}: {str(exc)[:200]}"
+            item["last_attempt_at"]=datetime.now(timezone.utc).isoformat()
+            save_state(state,state_path)
+            continue
+        result=response.get("result",{}) if isinstance(response,dict) else {}
+        message_id=result.get("message_id") if isinstance(result,dict) else None
+        if item.get("kind")=="entry" and message_id is not None:
+            slot=state.get("symbols",{}).get(item.get("symbol"),{})
+            active=slot.get("active") if isinstance(slot,dict) else None
+            if isinstance(active,dict) and active.get("trade_id")==item.get("trade_id"):
+                active["telegram_message_id"]=int(message_id)
+        if item.get("signal_id"):
+            for record in state.get("signal_audit",[]):
+                if isinstance(record,dict) and record.get("signal_id")==item["signal_id"]:
+                    record["status"]="sent"
+                    record["delivered_at_ms"]=int(datetime.now(timezone.utc).timestamp()*1000)
+                    break
+        state["notification_outbox"]=[x for x in outbox if x.get("notification_id")!=item["notification_id"]]
+        outbox=state["notification_outbox"]
+        save_state(state,state_path)
+        delivered+=1
+    return delivered
+
+
+def has_pending_entry_notification(state, trade_id):
+    return any(isinstance(x,dict) and x.get("kind")=="entry" and x.get("trade_id")==trade_id
+               for x in state.get("notification_outbox",[]))
+
+
+
 def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
 def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
 def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
@@ -252,6 +317,8 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     sent=opened=closed=detected=suppressed=0; errors=[]
     sent_ids=state["sent_signal_ids"]
     sent_id_set=set(str(x) for x in sent_ids)
+    # Retry persisted notifications before advancing any open position.
+    sent+=flush_notification_outbox(state,sender,token,channel,state_path)
     for sym in symbols:
         candidate=None
         try:
@@ -259,12 +326,21 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             if not ok: raise RuntimeError(f"{why}; candles_received={len(candles)}; required=102; timeframe={timeframe}")
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
-                msgs,done=advance(slot["active"],candles,timeframe)
-                for msg in msgs:
-                    sender(token,channel,msg,slot["active"].get("telegram_message_id"))
-                    sent+=1
-                if done:
-                    slot["history"].append(slot["active"]); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
+                active=slot["active"]
+                # Do not advance a newly opened position until its entry alert is delivered.
+                if not has_pending_entry_notification(state,active.get("trade_id")):
+                    msgs,done=advance(active,candles,timeframe)
+                    for index,msg in enumerate(msgs):
+                        notification_id=f"lifecycle:{active.get('trade_id')}:{active.get('last_processed_candle_ts')}:{index}"
+                        enqueue_notification(state,notification_id,"lifecycle",msg,symbol=sym,
+                                             trade_id=active.get("trade_id"),
+                                             reply_to_message_id=active.get("telegram_message_id"))
+                    if msgs:
+                        # State advancement and its corresponding alerts become durable together.
+                        save_state(state,state_path)
+                        sent+=flush_notification_outbox(state,sender,token,channel,state_path)
+                    if done:
+                        slot["history"].append(active); slot["history"]=slot["history"][-100:]; slot["active"]=None; closed+=1
             all_signals=calc.get("signals") or ([calc["latest_signal"]] if calc.get("latest_signal") else [])
             fresh=[]
             audit_ids={x.get("signal_id") for x in state.get("signal_audit",[]) if isinstance(x,dict)}
@@ -299,15 +375,13 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 recovered=stamp!=int(candles[-1]["timestamp_ms"])
                 audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
                              "Recovered from recent closed-candle history." if recovered else None)
-                delivery=sender(token,channel,entry_message(p,sig,now_ms))
-                if isinstance(delivery,dict):
-                    message=delivery.get("result") or {}
-                    if isinstance(message,dict) and message.get("message_id") is not None:
-                        p["telegram_message_id"]=int(message["message_id"])
                 sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
-                audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"sent",
-                             "Recovered from recent closed-candle history." if recovered else None)
-                slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1; sent+=1
+                slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1
+                enqueue_notification(state,f"entry:{signal_id}","entry",entry_message(p,sig,now_ms),
+                                     symbol=sym,trade_id=p["trade_id"],signal_id=signal_id)
+                # Persist the position and entry alert before making the network call.
+                save_state(state,state_path)
+                sent+=flush_notification_outbox(state,sender,token,channel,state_path)
         except Exception as e:
             if candidate:
                 audit_signal(state,candidate["signal_id"],sym,timeframe,candidate["direction"],candidate["stamp"],
@@ -315,10 +389,12 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             errors.append({"symbol":sym,"error":f"{type(e).__name__}: {str(e)[:160]}"})
     daily_report_sent=maybe_send_daily_summary(state,now_ms,sender,token,channel)
     if daily_report_sent: sent+=1
+    sent+=flush_notification_outbox(state,sender,token,channel,state_path)
     save_state(state,state_path)
     return {"timeframe":timeframe,"universe_requested":len(symbols),"symbols_processed":len(symbols)-len(errors),
             "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
+            "notifications_pending":len(state.get("notification_outbox",[])),
             "active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
 
 def main():
