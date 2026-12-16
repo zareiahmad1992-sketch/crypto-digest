@@ -58,7 +58,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797408000000,
+        "last_processed_candle_ts": 1797411600000,
         "closed": false,
         "telegram_message_id": 2220
       },
@@ -1365,7 +1365,7 @@
       "history": []
     }
   },
-  "updated_at": "2026-12-16T10:01:41.442211+00:00",
+  "updated_at": "2026-12-16T10:21:07.162954+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
