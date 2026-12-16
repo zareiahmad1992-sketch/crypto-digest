@@ -1163,7 +1163,7 @@
       "history": []
     }
   },
-  "updated_at": "2026-12-16T07:10:59.606858+00:00",
+  "updated_at": "2026-12-16T07:25:19.969688+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -5716,19 +5716,5 @@
       "detail": "Active position HTMA-ARBUSDT-1H-LONG-1797343200000"
     }
   ],
-  "notification_outbox": [
-    {
-      "notification_id": "lifecycle:tia_usdt:1h:1797343200000:1797400800000:0",
-      "kind": "lifecycle",
-      "text": "🏆 <b>جمع‌بندی نهایی موقعیت | HTMA</b>\n━━━━━━━━━━━━━━━━━━\n🪙 <b>TIA/USDT</b>  🟢 <b>لانگ / خرید</b>\n⏱ تایم‌فریم: <b>1h</b>\n🆔 کد پیگیری: <code>HTMA-TIAUSDT-1H-LONG-1797343200000</code>\n🎬 ورود: <code>0.2324</code>\n🏁 خروج: <code>0.2324</code>\n📌 دلیل خروج: <b>استاپ سربه‌سر پس از TP1</b>\n🎯 اهداف لمس‌شده: <b>TP1</b>\n━━━━━━━━━━━━━━━━━━\n📈 نتیجه: <b>سود | +0.333R</b>\n💵 برآورد سود/زیان: <b>+0.67 USD</b>\n🛡 ریسک اولیه مرجع: 2.00 USD\n⌛ مدت پیگیری: 16 ساعت\n🧪 هزینه‌ها کسر نشده‌اند؛ این موقعیت شبیه‌سازی است.\n🚫 هیچ معامله واقعی اجرا نشده است.\n🔔 @crypto_digest_ir",
-      "symbol": "tia_usdt",
-      "trade_id": "tia_usdt:1h:1797343200000",
-      "signal_id": null,
-      "reply_to_message_id": 2180,
-      "attempts": 1,
-      "last_error": "URLError: <urlopen error [Errno 104] Connection reset by peer>",
-      "created_at": "2026-12-16T07:10:55.240468+00:00",
-      "last_attempt_at": "2026-12-16T07:10:55.719581+00:00"
-    }
-  ]
+  "notification_outbox": []
 }
