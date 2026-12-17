@@ -21,6 +21,8 @@ jobs:
         with:
           python-version: "3.12"
       - run: python -m pip install requests
+      - name: Test filter calculations and closed HTF alignment
+        run: python -m unittest discover -s tests -p "test_htma_filter_comparison.py"
       - name: Run isolated filter comparison
         run: python htma_filter_comparison.py
       - uses: actions/upload-artifact@v4
