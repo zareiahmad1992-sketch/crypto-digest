@@ -60,7 +60,7 @@ def simulate(rows,ma,fa,atr,tick,start,end,step,gate=None):
         sl_l=b.rtick(entry-dist,tick); sl_s=b.rtick(entry+dist,tick); rl=abs(entry-sl_l); rs=abs(sl_s-entry)
         t1l,t2l,t3l=[b.rtick(entry+rl*k,tick) for k in (1,2,3)]
         t1s,t2s,t3s=[b.rtick(entry-rs*k,tick) for k in (1,2,3)]
-        allow_l=gate is None or gate[i] in (1,2); allow_s=gate is None or gate[i] in (-1,2)
+        allow_l=gate is None or gate[i] in (1,2); allow_s=gate is None or gate[i] in (-1,2,-2)
         nl=up and allow_l and not ol and not(closed and trades[-1]["dir"]==1) and sl_l>0 and rl>(tick or 0) and t3l>entry
         ns=dn and allow_s and not os and not(closed and trades[-1]["dir"]==-1) and sl_s>0 and rs>(tick or 0) and 0<t3s<entry
         if (nl and os) or (ns and ol):
@@ -96,7 +96,7 @@ def main():
         if not rows or not hrs: coverage.append({"symbol":s,"ok":False}); continue
         ma,fa=b.engine(rows); atr=b.atr_pine(rows); hm,hf=b.engine(hrs); adx=adx_wilder(rows,14)
         hg=htf_gate(rows,hrs,hm,hf,b.TF["1h"],b.TF["4h"])
-        ag=[1 if x is not None and x>=20 else 0 for x in adx]
+        ag=[2 if x is not None and x>=20 else 0 for x in adx]
         cg=[2 if ag[i] and hg[i]==1 else (-2 if ag[i] and hg[i]==-1 else 0) for i in range(len(rows))]
         gates={"baseline":None,"adx14_min20":ag,"htf4h_alignment":hg,"adx14_plus_htf4h":cg}
         coverage.append({"symbol":s,"ok":True,"candles_1h":sum(start<=x["time"]<end for x in rows),"candles_4h":sum(start<=x["time"]<end for x in hrs)})
