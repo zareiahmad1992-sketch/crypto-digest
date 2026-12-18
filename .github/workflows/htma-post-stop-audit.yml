@@ -35,7 +35,15 @@ jobs:
           git add data/htma_post_stop_reviews.json
           if ! git diff --cached --quiet; then
             git commit -m "data: update HTMA post-stop price reviews [skip ci]"
-            git push origin HEAD:main
+            for attempt in 1 2 3; do
+              git pull --rebase origin main
+              if git push origin HEAD:main; then
+                exit 0
+              fi
+              sleep $((attempt * 2))
+            done
+            echo "Could not persist audit after three rebase/push attempts" >&2
+            exit 1
           fi
       - name: Upload review snapshot
         if: always()
