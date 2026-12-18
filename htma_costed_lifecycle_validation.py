@@ -83,8 +83,11 @@ def funding_cost_r(events,entry_ms,close_ms,side,entry_price,stop_distance):
     direction=1.0 if side=="LONG" else -1.0
     return sum(direction*x["rate"]*entry_price/stop_distance for x in events if entry_ms<x["time"]<=close_ms)
 
-def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
-    m15,f15=b.engine(rows15); atr15=b.atr_pine(rows15); m5,f5=b.engine(rows5)
+def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps,indicators=None):
+    if indicators is None:
+        m15,f15=b.engine(rows15); atr15=b.atr_pine(rows15); m5,f5=b.engine(rows5)
+    else:
+        (m15,f15),atr15,(m5,f5)=indicators
     close5=[r["time"]+b.TF["5m"] for r in rows5]
     bar5={close5[i]:r for i,r in enumerate(rows5)}; signals=[]
     for i,r in enumerate(rows15):
@@ -167,7 +170,12 @@ def summarize(trades):
 
 def main():
     now=int(datetime.now(timezone.utc).timestamp()*1000); end=now-now%b.TF["15m"]; start=end-90*86400000; start-=start%b.TF["4h"]; split=start+60*86400000; fetch_start=start-80*b.TF["4h"]
-    symbols=b.SYMBOLS; ticks=b.ticks(); fees,fee_diag=fee_rates(symbols); data={}; errors=[]
+    symbols=b.SYMBOLS; ticks=b.ticks()
+    try: fees,fee_diag=fee_rates(symbols)
+    except Exception as exc:
+        fees={s:FALLBACK_TAKER_FEE for s in symbols}
+        fee_diag={"symbols_with_exchange_fee":0,"fallback_symbols":list(symbols),"fallback_taker_fee":FALLBACK_TAKER_FEE,"fetch_error":f"{type(exc).__name__}: {str(exc)[:160]}"}
+    data={}; errors=[]
     with ThreadPoolExecutor(max_workers=4) as pool:
         jobs={pool.submit(b.fetch,s,tf,fetch_start,end):(s,tf) for s in symbols for tf in ("5m","15m")}
         for f in as_completed(jobs):
@@ -186,11 +194,12 @@ def main():
         r15=data.get((s,"15m"),[]); r5=data.get((s,"5m"),[])
         if not r15 or not r5:coverage.append({"symbol":s,"ok":False});continue
         coverage.append({"symbol":s,"ok":True,"15m":len(r15),"5m":len(r5)})
+        indicators=(b.engine(r15),b.atr_pine(r15),b.engine(r5))
         for name,conf in (("15m_baseline",False),("15m_plus_5m_confirmation",True)):
             for slip in SLIPPAGE_BPS:
                 # Simulate continuously across the full 90d so positions carry across the OOS boundary.
                 all_funding=[x for x in funding[s] if start<=x["time"]<=end]
-                all_trades=simulate(r15,r5,s,ticks.get(s),fees,all_funding,start,end,conf,slip)
+                all_trades=simulate(r15,r5,s,ticks.get(s),fees,all_funding,start,end,conf,slip,indicators)
                 for period,cut in (("development_60d",split),("out_of_sample_30d",split)):
                     cohort=[t for t in all_trades if (t["entry_ts"]<cut if period=="development_60d" else t["entry_ts"]>=cut)]
                     key=f"{name}|{period}|slip_{slip}bps"; variants.setdefault(key,[]).extend(cohort)
