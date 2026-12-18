@@ -200,12 +200,20 @@ def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
 def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
 def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
 def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
+BACKTEST_HIGHLIGHT_SYMBOLS = {"aave_usdt", "stx_usdt", "arb_usdt"}
+
+
+def is_backtest_highlight(symbol):
+    return str(symbol or "").strip().lower().replace("/", "_") in BACKTEST_HIGHLIGHT_SYMBOLS
+
+
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
+    highlight_badge = " 🏅" if is_backtest_highlight(p.get("symbol")) else ""
     return [
-        f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>  {direction_icon} <b>{direction_label}</b>",
+        f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
         f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
         f"🆔 کد پیگیری: <code>{trace_id}</code>"
     ]
@@ -286,8 +294,10 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
+    highlight_line = ["🏅 <b>عملکرد بهتر در بک‌تست اخیر</b>"] if is_backtest_highlight(p.get("symbol")) else []
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
+        *highlight_line,
         "━━━━━━━━━━━━━━━━━━",
         card,
         "━━━━━━━━━━━━━━━━━━",
