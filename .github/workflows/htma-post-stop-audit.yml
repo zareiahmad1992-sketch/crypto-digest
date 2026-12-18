@@ -1,0 +1,41 @@
+name: HTMA post-stop price follow-up audit
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+permissions:
+  contents: write
+concurrency:
+  group: htma-post-stop-followup
+  cancel-in-progress: false
+jobs:
+  post-stop-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run read-only post-stop candle audit
+        run: python htma_post_stop_audit.py --state data/htma_position_state.json --output data/htma_post_stop_reviews.json
+      - name: Persist review data (no Telegram credentials or sends)
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/htma_post_stop_reviews.json
+          if ! git diff --cached --quiet; then
+            git commit -m "data: update HTMA post-stop price reviews [skip ci]"
+            git push origin HEAD:main
+          fi
+      - name: Upload review snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-post-stop-reviews-${{ github.run_id }}
+          path: data/htma_post_stop_reviews.json
+          if-no-files-found: warn
+          retention-days: 90
