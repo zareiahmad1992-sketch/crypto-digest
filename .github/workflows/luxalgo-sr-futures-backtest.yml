@@ -28,7 +28,6 @@ jobs:
       - uses: actions/setup-node@v4
         with:
           node-version: "22"
-          cache: "npm"
       - name: Validate research script
         run: node --check scripts/luxalgo_sr_futures_backtest.mjs
       - name: Install published indicator port
