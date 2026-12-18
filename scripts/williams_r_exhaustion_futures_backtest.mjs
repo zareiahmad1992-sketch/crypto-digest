@@ -302,7 +302,7 @@ function simulate(events,bars,atrAt,segmentEndAt,tf,symbol,splitName,splitStart,
       return direction*(exit-entry)/riskDistance-feeR;
     };
     trades.push({
-      symbol,timeframe:tf.name,split,signal:event.signal,
+      symbol,timeframe:tf.name,split:splitName,signal:event.signal,
       side:direction===1?"LONG":"SHORT",
       signalTime:toIso(event.time),
       entryTime:toIso(entryBar.time),
@@ -367,10 +367,10 @@ async function poolMap(items,concurrency,fn) {
       if (i>=items.length) return;
       try { results[i]=await fn(items[i]); }
       catch(error) {
-        results[i]={...items[i],status:"fetch_or_calculation_error",error:String(error).slice(0,500),trades:[],events:0};
+        results[i]={...items[i],timeframe:items[i].timeframe.name,status:"fetch_or_calculation_error",error:String(error).slice(0,500),trades:[],events:0};
       }
       const r=results[i];
-      console.log("[DONE] "+r.symbol+" "+r.timeframe+" "+r.status+
+      console.log("[DONE] "+r.symbol+" "+(typeof r.timeframe==="string"?r.timeframe:r.timeframe.name)+" "+r.status+
         " candles="+(r.candles||0)+" signals="+(r.events||0)+" trades="+(r.trades||[]).length);
     }
   });
