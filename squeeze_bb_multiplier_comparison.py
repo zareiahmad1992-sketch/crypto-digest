@@ -205,7 +205,7 @@ def run(days=90, symbols_count=29):
         "comparison": {
             "original": original,
             "corrected": corrected,
-            "delta_corrected_minus_original": comparison_delta(original, corrected),,
+            "delta_corrected_minus_original": comparison_delta(original, corrected),
         },
         "limitations": [
             "Current liquid-symbol universe may introduce survivorship bias.",
