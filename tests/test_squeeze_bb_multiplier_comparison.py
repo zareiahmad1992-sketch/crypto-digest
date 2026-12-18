@@ -43,3 +43,17 @@ def test_bb_two_is_never_more_tightly_squeezed_than_bb_one_point_five():
     original_state, _, _ = squeeze_components(rows, 1.5)
     corrected_state, _, _ = squeeze_components(rows, 2.0)
     assert all(not corrected_state[i] or original_state[i] for i in range(len(rows)))
+
+
+
+def test_comparison_delta_uses_win_rate_pct_metric_key():
+    from squeeze_bb_multiplier_comparison import comparison_delta
+
+    original = {"oos": {"n": 10, "expectancy_r": -0.1, "profit_factor": 0.8, "win_rate_pct": 51.0}}
+    corrected = {"oos": {"n": 12, "expectancy_r": 0.05, "profit_factor": 1.1, "win_rate_pct": 55.0}}
+    assert comparison_delta(original, corrected) == {
+        "oos_trades": 2,
+        "oos_expectancy_r": 0.15000000000000002,
+        "oos_profit_factor": 0.30000000000000004,
+        "oos_win_rate_pct": 4.0,
+    }
