@@ -3,6 +3,7 @@
 import json, os, time
 from datetime import datetime, timezone
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from bisect import bisect_right
 import requests
 import htma_historical_backtest as b
 
@@ -84,7 +85,8 @@ def funding_cost_r(events,entry_ms,close_ms,side,entry_price,stop_distance):
 
 def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
     m15,f15=b.engine(rows15); atr15=b.atr_pine(rows15); m5,f5=b.engine(rows5)
-    bar5={r["time"]+b.TF["5m"]:r for r in rows5}; signals=[]
+    close5=[r["time"]+b.TF["5m"] for r in rows5]
+    bar5={close5[i]:r for i,r in enumerate(rows5)}; signals=[]
     for i,r in enumerate(rows15):
         close_ts=r["time"]+b.TF["15m"]
         if close_ts<start or close_ts>=end or i<b.WARM or atr15[i] is None:continue
@@ -93,10 +95,12 @@ def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
         direction=1 if up else -1; entry_ts=close_ts; entry=b.rtick(r["close"],tick)
         if confirm5:
             found=False
-            for ts in sorted(t for t in bar5 if close_ts<t<=close_ts+3*b.TF["5m"]):
-                idx=next((j for j,x in enumerate(rows5) if x["time"]+b.TF["5m"]==ts),None)
-                if idx is not None and ((m5[idx]>f5[idx]) if direction==1 else (m5[idx]<f5[idx])):
-                    entry_ts=ts; entry=b.rtick(bar5[ts]["close"],tick); found=True; break
+            first=bisect_right(close5,close_ts)
+            for idx in range(first,min(first+3,len(rows5))):
+                ts=close5[idx]
+                if ts>close_ts+3*b.TF["5m"]: break
+                if (m5[idx]>f5[idx]) if direction==1 else (m5[idx]<f5[idx]):
+                    entry_ts=ts; entry=b.rtick(rows5[idx]["close"],tick); found=True; break
             if not found:continue
         risk=atr15[i]*b.STOP_ATR; sl=b.rtick(entry-direction*risk,tick); risk=abs(entry-sl)
         if risk<=0:continue
