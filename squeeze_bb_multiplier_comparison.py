@@ -198,7 +198,7 @@ def run(days=90, symbols_count=29):
                 "oos_trades": corrected["oos"]["n"] - original["oos"]["n"],
                 "oos_expectancy_r": corrected["oos"]["expectancy_r"] - original["oos"]["expectancy_r"],
                 "oos_profit_factor": corrected["oos"]["profit_factor"] - original["oos"]["profit_factor"],
-                "oos_win_rate_pct": corrected["oos"]["win_rate"] - original["oos"]["win_rate"],
+                "oos_win_rate_pct": corrected["oos"]["win_rate_pct"] - original["oos"]["win_rate_pct"],
             },
         },
         "limitations": [
