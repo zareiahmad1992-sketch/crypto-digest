@@ -44,7 +44,7 @@ class PostStopAuditTests(unittest.TestCase):
     def test_short_adverse_continuation_classification(self):
         state = state_for("SHORT")
         rows = [candle(1_000_000 + i * 3_600_000, 120, 121, 91, 115) for i in range(1, 25)] + [candle(1_000_000 + i * 3_600_000, 110, 111, 91, 105) for i in range(25, 49)]
-        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=49 * 3_600_000)
+        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=1_000_000 + 50 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["classification"], "stop_correct_adverse_continuation")
         self.assertTrue(cp["adverse_1r_reached"])
@@ -52,7 +52,7 @@ class PostStopAuditTests(unittest.TestCase):
     def test_missing_candles_are_not_silently_classified(self):
         state = state_for()
         rows = [candle(1_000_000 + i * 3_600_000, 90, 91, 89, 90) for i in range(2, 25)]
-        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=49 * 3_600_000)
+        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=1_000_000 + 50 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["status"], "incomplete_data")
 
