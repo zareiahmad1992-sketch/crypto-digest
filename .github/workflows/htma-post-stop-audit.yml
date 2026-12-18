@@ -1,5 +1,11 @@
 name: HTMA post-stop price follow-up audit
 on:
+  push:
+    branches: ["main"]
+    paths:
+      - "htma_post_stop_audit.py"
+      - "data/htma_position_state.json"
+      - ".github/workflows/htma-post-stop-audit.yml"
   schedule:
     - cron: "17 * * * *"
   workflow_dispatch:
