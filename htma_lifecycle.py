@@ -89,17 +89,26 @@ def daily_summary_message(state, local_date):
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
     closed=[]
-    for slot in state.get("symbols",{}).values():
+    by_symbol={}
+    for symbol,slot in state.get("symbols",{}).items():
         for p in slot.get("history",[]):
             stamp=int(p.get("exit_ts") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 closed.append(p)
+                stats=by_symbol.setdefault(symbol,{"trades":0,"wins":0,"losses":0,"net_r":0.0})
+                realized=float(p.get("realized_r",0))
+                stats["trades"]+=1
+                stats["wins"]+=int(realized>0)
+                stats["losses"]+=int(realized<0)
+                stats["net_r"]+=realized
     wins=sum(float(p.get("realized_r",0))>0 for p in closed)
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
     active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
+    profitable=sorted(((symbol,stats) for symbol,stats in by_symbol.items() if stats["net_r"]>0),
+                      key=lambda item:(item[1]["net_r"],item[1]["trades"]),reverse=True)[:5]
     result_icon="🟢" if net_r>0 else "🔴" if net_r<0 else "⚪"
-    return "\n".join([
+    lines=[
         "🌙 <b>گزارش روزانه HTMA | جمع‌بندی پایان روز</b>",
         f"📅 <b>{local_date}</b>  ·  منطقه زمانی: Yerevan",
         "━━━━━━━━━━━━━━━━━━",
@@ -108,12 +117,24 @@ def daily_summary_message(state, local_date):
         f"📦 موقعیت‌های بسته‌شده: <b>{len(closed)}</b>",
         f"🟢 سودده: <b>{wins}</b>   🔴 زیان‌ده: <b>{losses}</b>",
         f"{result_icon} خالص نتیجه: <b>{net_r:+.3f}R</b>  |  برآورد: <b>{net_r*EQUITY*RISK_FRACTION:+.2f} USD</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🏆 <b>ارزهای سودده امروز (بر اساس R تحقق‌یافته)</b>"
+    ]
+    if profitable:
+        for symbol,stats in profitable:
+            coin=str(symbol).upper().replace("_USDT","").replace("_","/")
+            medal=" 🏅" if is_backtest_highlight(symbol) else ""
+            lines.append(f"• {medal} <b>#{coin}</b>  <b>{stats['net_r']:+.3f}R</b>  |  {stats['trades']} معامله · {stats['wins']} برد / {stats['losses']} باخت")
+    else:
+        lines.append("ℹ️ امروز ارز با نتیجه خالص مثبت از معاملات بسته‌شده ثبت نشد.")
+    lines.extend([
         f"🧭 موقعیت‌های در حال پیگیری: <b>{active}</b>",
         "━━━━━━━━━━━━━━━━━━",
         "🧪 تمام نتایج شبیه‌سازی‌اند؛ کارمزد، لغزش و Funding کسر نشده‌اند.",
         "🚫 هیچ سفارش واقعی ثبت نمی‌شود.",
         "🔔 @crypto_digest_ir"
     ])
+    return "\n".join(lines)
 
 def maybe_send_daily_summary(state, now_ms, sender, token, channel):
     local_now=datetime.fromtimestamp(now_ms/1000,timezone.utc).astimezone(ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan")))
