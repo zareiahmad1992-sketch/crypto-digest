@@ -11,9 +11,11 @@ Record what the market did after each simulated HTMA position exited through its
 - Missing candles, gaps, unsupported timeframes, and API errors are explicitly marked; they are never silently treated as a valid result.
 
 ## Classifications
-- `stop_correct_adverse_continuation`: price extended at least 1R further against the original position before revisiting TP1.
+- `stop_correct_adverse_continuation`: price extended at least 1R further against the original position and did not revisit TP1 in the window.
+- `stop_correct_adverse_continuation_then_tp1_later`: adverse 1R extension occurred first, then TP1 was revisited later.
 - `possibly_too_tight_tp1_revisited`: TP1 was revisited while maximum further adverse excursion stayed below 0.5R.
-- `mixed` / `mixed_same_candle_ambiguous`: both meaningful adverse continuation and TP1 revisit occurred; OHLC cannot establish intrabar order when both occur in one candle.
+- `mixed_tp1_then_adverse_continuation`: TP1 was revisited before adverse continuation reached 1R.
+- `mixed_same_candle_ambiguous`: both thresholds occurred in the same candle; OHLC cannot establish intrabar order.
 - `inconclusive_no_clear_threshold`: neither clear condition was met.
 - `pending`, `incomplete_data`, and `fetch_error`: insufficient time or data.
 
