@@ -7,6 +7,9 @@ on:
       - "htma_costed_lifecycle_validation.py"
       - "tests/test_htma_costed_lifecycle_validation.py"
       - ".github/workflows/htma-costed-lifecycle-validation.yml"
+concurrency:
+  group: htma-costed-lifecycle-validation
+  cancel-in-progress: true
 permissions:
   contents: read
   actions: write
