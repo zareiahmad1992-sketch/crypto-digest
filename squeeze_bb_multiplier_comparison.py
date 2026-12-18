@@ -138,6 +138,17 @@ def summarize_variant(rows_by_symbol, start_ms, end_ms, split_ms, fees, fee_diag
     }, trades
 
 
+
+def comparison_delta(original, corrected):
+    """Return corrected-minus-original OOS metric deltas using bt.metrics keys."""
+    return {
+        "oos_trades": corrected["oos"]["n"] - original["oos"]["n"],
+        "oos_expectancy_r": corrected["oos"]["expectancy_r"] - original["oos"]["expectancy_r"],
+        "oos_profit_factor": corrected["oos"]["profit_factor"] - original["oos"]["profit_factor"],
+        "oos_win_rate_pct": corrected["oos"]["win_rate_pct"] - original["oos"]["win_rate_pct"],
+    }
+
+
 def run(days=90, symbols_count=29):
     fa.CAPITAL_USD = float(os.getenv("ACCOUNT_EQUITY_USD", "200"))
     end_ms = fa.now_ms()
@@ -194,12 +205,7 @@ def run(days=90, symbols_count=29):
         "comparison": {
             "original": original,
             "corrected": corrected,
-            "delta_corrected_minus_original": {
-                "oos_trades": corrected["oos"]["n"] - original["oos"]["n"],
-                "oos_expectancy_r": corrected["oos"]["expectancy_r"] - original["oos"]["expectancy_r"],
-                "oos_profit_factor": corrected["oos"]["profit_factor"] - original["oos"]["profit_factor"],
-                "oos_win_rate_pct": corrected["oos"]["win_rate_pct"] - original["oos"]["win_rate_pct"],
-            },
+            "delta_corrected_minus_original": comparison_delta(original, corrected),,
         },
         "limitations": [
             "Current liquid-symbol universe may introduce survivorship bias.",
