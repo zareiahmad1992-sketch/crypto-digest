@@ -36,7 +36,7 @@ jobs:
         run: |
           python -m py_compile squeeze_bb_multiplier_comparison.py tradingview_indicator_timeframe_backtest.py
       - name: Unit tests
-        run: pytest -q tests/test_squeeze_bb_multiplier_comparison.py
+        run: python -m pytest -q tests/test_squeeze_bb_multiplier_comparison.py
       - name: Run controlled 1h comparison on 29 symbols
         run: python squeeze_bb_multiplier_comparison.py --days 90 --symbols 29
       - name: Upload report and trade records
