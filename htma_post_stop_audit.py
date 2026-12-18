@@ -45,7 +45,7 @@ def _measure(p: dict, candles: list[dict], horizon_hours: int, now_ms: int) -> d
     if not step:
         return {"status": "unsupported_timeframe", "timeframe": tf}
     exit_ts = int(p["exit_ts"])
-    horizon_end = exit_ts + horizon_hours * 3_600_000
+    horizon_end = exit_ts + (horizon_hours + step // 3_600_000) * 3_600_000
     if now_ms < horizon_end:
         return {"status": "pending", "horizon_hours": horizon_hours,
                 "due_at": _utc(horizon_end)}
