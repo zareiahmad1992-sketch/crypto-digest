@@ -172,7 +172,7 @@ function metrics(trades, key="netR1x") {
     netR2x: trades.length ? mean(trades.map(t=>t.netR2x)) : null
   };
 }
-function simulateGroup(events, bars, atrAt, segmentEndAt, tf, splitName, splitStart, splitEnd) {
+function simulateGroup(events, bars, atrAt, segmentEndAt, tf, groupCategory, splitName, splitStart, splitEnd) {
   const stepMs=tf.minutes*60_000;
   const maxHoldBars=Math.max(1,Math.floor(MAX_HOLD_HOURS*60/tf.minutes));
   const trades=[];
@@ -219,7 +219,7 @@ function simulateGroup(events, bars, atrAt, segmentEndAt, tf, splitName, splitSt
       return direction*(exit-entry)/riskDistance-feeR;
     };
     trades.push({
-      symbol:event.symbol, timeframe:tf.name, category:event.category, split:splitName,
+      symbol:event.symbol, timeframe:tf.name, category:groupCategory, signalType:event.category, split:splitName,
       side:direction===1?"LONG":"SHORT", signalTime:toIso(event.time),
       entryTime:toIso(entryBar.time), exitTime:toIso(bars[exitIndex].time),
       signalFreq:event.freq, entry:entryFill, stop, target, exit:exitFill, exitReason,
@@ -303,7 +303,7 @@ async function runOne(symbol, tf, startMs, endMs, splitMs) {
         const intendedEntry=e.index+(e.freq==="once_per_bar_close"?1:0);
         return intendedEntry>=0 && bars[intendedEntry] && bars[intendedEntry].time>=split.start && bars[intendedEntry].time<split.end;
       });
-      const trades=simulateGroup(chosen,bars,atrAt,segmentEndAt,tf,split.name,split.start,split.end);
+      const trades=simulateGroup(chosen,bars,atrAt,segmentEndAt,tf,category,split.name,split.start,split.end);
       outputTrades.push(...trades);
     }
   }
@@ -466,7 +466,7 @@ async function main() {
   fs.writeFileSync("luxalgo_sr_futures_metrics.csv",rowsToCsv(aggregate.summary,summaryColumns));
   const symbolColumns=["symbol","timeframe","category","split","trades","winRatePct","expectancyR","profitFactor","totalR","maxDrawdownR","expectancyR_1_5x","expectancyR_2x"];
   fs.writeFileSync("luxalgo_sr_futures_symbol_metrics.csv",rowsToCsv(aggregate.symbolSummary,symbolColumns));
-  const tradeColumns=["symbol","timeframe","category","split","side","signalTime","entryTime","exitTime","signalFreq","entry","stop","target","exit","exitReason","holdBars","grossR","netR1x","netR1_5x","netR2x"];
+  const tradeColumns=["symbol","timeframe","category","signalType","split","side","signalTime","entryTime","exitTime","signalFreq","entry","stop","target","exit","exitReason","holdBars","grossR","netR1x","netR1_5x","netR2x"];
   fs.writeFileSync("luxalgo_sr_futures_trades.csv",rowsToCsv(trades,tradeColumns));
   console.log("[SUMMARY] "+JSON.stringify(report.totals));
   for (const tf of TIMEFRAMES) {
