@@ -658,7 +658,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2281
       },
@@ -744,7 +744,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2374
       },
@@ -802,7 +802,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2429
       },
@@ -923,7 +923,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2307
       },
@@ -1405,7 +1405,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2268
       },
@@ -1602,7 +1602,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2178
       },
@@ -1706,8 +1706,32 @@
       ]
     },
     "inj_usdt": {
-      "last_signal_ts": 1797332400000,
-      "active": null,
+      "last_signal_ts": 1797552000000,
+      "active": {
+        "trade_id": "inj_usdt:1h:1797552000000",
+        "trace_id": "HTMA-INJUSDT-1H-SHORT-1797552000000",
+        "signal_id": "HTMA-INJUSDT-1H-SHORT-1797552000000",
+        "symbol": "inj_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "entry": 4.819,
+        "entry_ts": 1797552000000,
+        "risk_distance": 0.1442229093489536,
+        "active_stop": 4.9632229093489535,
+        "active_stop_stage": "SL",
+        "targets": [
+          4.674777090651046,
+          4.530554181302093,
+          4.386331271953139
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797552000000,
+        "closed": false,
+        "telegram_message_id": 2438
+      },
       "history": [
         {
           "trade_id": "inj_usdt:1h:1797332400000",
@@ -1978,7 +2002,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2339
       },
@@ -2769,7 +2793,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797548400000,
+        "last_processed_candle_ts": 1797552000000,
         "closed": false,
         "telegram_message_id": 2299
       },
@@ -3089,7 +3113,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-18T00:56:11.584517+00:00",
+  "updated_at": "2026-12-18T01:16:08.915428+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -3185,7 +3209,8 @@
     "HTMA-STRKUSDT-1H-LONG-1797505200000",
     "HTMA-LTCUSDT-1H-LONG-1797512400000",
     "HTMA-TRXUSDT-1H-LONG-1797530400000",
-    "HTMA-BCHUSDT-1H-SHORT-1797548400000"
+    "HTMA-BCHUSDT-1H-SHORT-1797548400000",
+    "HTMA-INJUSDT-1H-SHORT-1797552000000"
   ],
   "signal_audit": [
     {
@@ -8715,6 +8740,15 @@
       "candle_timestamp_ms": 1797548400000,
       "status": "blocked_open_position",
       "detail": "Active position HTMA-STXUSDT-1H-LONG-1797487200000"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1797552000000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797552000000,
+      "status": "sent",
+      "delivered_at_ms": 1797556562147
     }
   ],
   "notification_outbox": []
