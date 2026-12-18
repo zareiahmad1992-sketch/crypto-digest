@@ -1,0 +1,57 @@
+name: Williams R Exhaustion Futures Research Backtest
+
+on:
+  push:
+    paths:
+      - "scripts/williams_r_exhaustion_futures_backtest.mjs"
+      - ".github/workflows/williams-r-exhaustion-futures-backtest.yml"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Historical lookback in days"
+        required: false
+        default: "90"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: williams-r-exhaustion-futures-backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+      - name: Validate research script
+        run: node --check scripts/williams_r_exhaustion_futures_backtest.mjs
+      - name: Run 29-symbol futures walk-forward backtest
+        env:
+          BACKTEST_DAYS: ${{ github.event.inputs.days || '90' }}
+        run: node scripts/williams_r_exhaustion_futures_backtest.mjs
+      - name: Publish report summary
+        if: always()
+        run: |
+          if [ -f williams_r_exhaustion_summary.md ]; then
+            cat williams_r_exhaustion_summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Research run did not produce a report. Inspect the job logs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload report and trade-level results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: williams-r-exhaustion-futures-results
+          path: |
+            williams_r_exhaustion_summary.md
+            williams_r_exhaustion_summary.json
+            williams_r_exhaustion_metrics.csv
+            williams_r_exhaustion_symbol_metrics.csv
+            williams_r_exhaustion_trades.csv
+          if-no-files-found: warn
+          retention-days: 30
