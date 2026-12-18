@@ -1,13 +1,35 @@
 import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
-from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE
+from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
 def bar(n,o=100,h=101,l=99,c=100):
     return {"timestamp_ms":BASE+n*3600000,"open":o,"high":h,"low":l,"close":c}
 class LifecycleTests(unittest.TestCase):
+    def test_backtest_highlight_is_visual_only_and_limited_to_three_symbols(self):
+        for symbol in ("aave_usdt", "stx_usdt", "arb_usdt"):
+            self.assertTrue(is_backtest_highlight(symbol))
+            position=create_position(symbol,"1h",sig())
+            self.assertIn("🏅", header(position)[0])
+        for symbol in ("btc_usdt", "xrp_usdt", "link_usdt"):
+            self.assertFalse(is_backtest_highlight(symbol))
+            position=create_position(symbol,"1h",sig())
+            self.assertNotIn("🏅", header(position)[0])
+
+    def test_entry_message_marks_highlight_without_changing_signal_card(self):
+        from unittest.mock import patch
+        position=create_position("aave_usdt","1h",sig())
+        with patch("htma_lifecycle.format_signal", return_value="signal card"):
+            message=entry_message(position,sig(),BASE+3600000)
+        self.assertIn("🏅 <b>عملکرد بهتر در بک‌تست اخیر</b>",message)
+        self.assertIn("signal card",message)
+        ordinary=create_position("btc_usdt","1h",sig())
+        with patch("htma_lifecycle.format_signal", return_value="signal card"):
+            ordinary_message=entry_message(ordinary,sig(),BASE+3600000)
+        self.assertNotIn("🏅",ordinary_message)
+
     def test_long_short_targets(self):
         p=create_position("btc_usdt","1h",sig())
         self.assertEqual(p["targets"],[102,104,106])
@@ -100,6 +122,25 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(len(calls),1)
             audit=load_state(path)["signal_audit"]
             self.assertIn("Recovered from recent closed-candle history",audit[-1]["detail"])
+
+    def test_daily_summary_ranks_profitable_coins_and_marks_backtest_highlights(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        stamp=int(datetime(2026,12,15,21,0,tzinfo=ZoneInfo("Asia/Yerevan")).timestamp()*1000)
+        state={"symbols":{
+            "btc_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":-0.5}]},
+            "aave_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.8}]},
+            "arb_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.6}]},
+            "stx_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.3}]},
+        }}
+        message=daily_summary_message(state,"2026-12-15")
+        self.assertIn("ارزهای سودده امروز",message)
+        self.assertIn("🏅 <b>#AAVE</b>",message)
+        self.assertIn("🏅 <b>#ARB</b>",message)
+        self.assertIn("🏅 <b>#STX</b>",message)
+        self.assertNotIn("<b>#BTC</b>",message)
+        self.assertLess(message.index("#AAVE"),message.index("#ARB"))
+        self.assertLess(message.index("#ARB"),message.index("#STX"))
 
     def test_daily_summary_sends_once_after_local_day_close(self):
         from datetime import datetime, timezone

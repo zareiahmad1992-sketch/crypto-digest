@@ -89,17 +89,26 @@ def daily_summary_message(state, local_date):
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
     closed=[]
-    for slot in state.get("symbols",{}).values():
+    by_symbol={}
+    for symbol,slot in state.get("symbols",{}).items():
         for p in slot.get("history",[]):
             stamp=int(p.get("exit_ts") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 closed.append(p)
+                stats=by_symbol.setdefault(symbol,{"trades":0,"wins":0,"losses":0,"net_r":0.0})
+                realized=float(p.get("realized_r",0))
+                stats["trades"]+=1
+                stats["wins"]+=int(realized>0)
+                stats["losses"]+=int(realized<0)
+                stats["net_r"]+=realized
     wins=sum(float(p.get("realized_r",0))>0 for p in closed)
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
     active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
+    profitable=sorted(((symbol,stats) for symbol,stats in by_symbol.items() if stats["net_r"]>0),
+                      key=lambda item:(item[1]["net_r"],item[1]["trades"]),reverse=True)[:5]
     result_icon="🟢" if net_r>0 else "🔴" if net_r<0 else "⚪"
-    return "\n".join([
+    lines=[
         "🌙 <b>گزارش روزانه HTMA | جمع‌بندی پایان روز</b>",
         f"📅 <b>{local_date}</b>  ·  منطقه زمانی: Yerevan",
         "━━━━━━━━━━━━━━━━━━",
@@ -108,12 +117,24 @@ def daily_summary_message(state, local_date):
         f"📦 موقعیت‌های بسته‌شده: <b>{len(closed)}</b>",
         f"🟢 سودده: <b>{wins}</b>   🔴 زیان‌ده: <b>{losses}</b>",
         f"{result_icon} خالص نتیجه: <b>{net_r:+.3f}R</b>  |  برآورد: <b>{net_r*EQUITY*RISK_FRACTION:+.2f} USD</b>",
+        "━━━━━━━━━━━━━━━━━━",
+        "🏆 <b>ارزهای سودده امروز (بر اساس R تحقق‌یافته)</b>"
+    ]
+    if profitable:
+        for symbol,stats in profitable:
+            coin=str(symbol).upper().replace("_USDT","").replace("_","/")
+            medal=" 🏅" if is_backtest_highlight(symbol) else ""
+            lines.append(f"• {medal} <b>#{coin}</b>  <b>{stats['net_r']:+.3f}R</b>  |  {stats['trades']} معامله · {stats['wins']} برد / {stats['losses']} باخت")
+    else:
+        lines.append("ℹ️ امروز ارز با نتیجه خالص مثبت از معاملات بسته‌شده ثبت نشد.")
+    lines.extend([
         f"🧭 موقعیت‌های در حال پیگیری: <b>{active}</b>",
         "━━━━━━━━━━━━━━━━━━",
         "🧪 تمام نتایج شبیه‌سازی‌اند؛ کارمزد، لغزش و Funding کسر نشده‌اند.",
         "🚫 هیچ سفارش واقعی ثبت نمی‌شود.",
         "🔔 @crypto_digest_ir"
     ])
+    return "\n".join(lines)
 
 def maybe_send_daily_summary(state, now_ms, sender, token, channel):
     local_now=datetime.fromtimestamp(now_ms/1000,timezone.utc).astimezone(ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan")))
@@ -200,12 +221,20 @@ def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
 def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
 def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
 def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
+BACKTEST_HIGHLIGHT_SYMBOLS = {"aave_usdt", "stx_usdt", "arb_usdt"}
+
+
+def is_backtest_highlight(symbol):
+    return str(symbol or "").strip().lower().replace("/", "_") in BACKTEST_HIGHLIGHT_SYMBOLS
+
+
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
+    highlight_badge = " 🏅" if is_backtest_highlight(p.get("symbol")) else ""
     return [
-        f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>  {direction_icon} <b>{direction_label}</b>",
+        f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
         f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
         f"🆔 کد پیگیری: <code>{trace_id}</code>"
     ]
@@ -286,8 +315,10 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
+    highlight_line = ["🏅 <b>عملکرد بهتر در بک‌تست اخیر</b>"] if is_backtest_highlight(p.get("symbol")) else []
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
+        *highlight_line,
         "━━━━━━━━━━━━━━━━━━",
         card,
         "━━━━━━━━━━━━━━━━━━",
