@@ -1,3 +1,4 @@
+# Activated on main: initial historical replay and hourly post-stop follow-up.
 #!/usr/bin/env python3
 """Read-only post-stop price-path audit for archived HTMA simulated positions.
 
