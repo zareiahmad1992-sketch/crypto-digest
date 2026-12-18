@@ -55,6 +55,8 @@ def fetch_funding(symbol,start,end,max_pages=100):
     first=get_json(FUNDING_URL,{"symbol":symbol,"limit":100})
     rows,prev,nxt=parse_funding(first); byid={x["id"]:x for x in rows}; traces=[]
     for direction,active in (("PREV",prev),("NEXT",nxt)):
+        times=[x["time"] for x in byid.values()]
+        if times and min(times)<=start and max(times)>=end: break
         if not active or not rows: continue
         cursor=rows[0]["id"] if direction=="PREV" else rows[-1]["id"]; seen={cursor}
         for _ in range(max_pages):
@@ -67,7 +69,9 @@ def fetch_funding(symbol,start,end,max_pages=100):
             if cur in seen: traces.append({"direction":direction,"stalled":True}); break
             seen.add(cur); cursor=cur; active=p if direction=="PREV" else n
             if not active: break
-        traces.append({"direction":direction,"has_more":bool(active)})
+        times=[x["time"] for x in byid.values()]
+        reached=bool(times and min(times)<=start and max(times)>=end)
+        traces.append({"direction":direction,"has_more":bool(active and not reached)})
     ordered=sorted((x for x in byid.values() if start<=x["time"]<=end),key=lambda x:x["time"])
     lo=min((x["time"] for x in byid.values()),default=None); hi=max((x["time"] for x in byid.values()),default=None)
     complete=bool(byid and lo<=start and hi>=end and not any(x.get("stalled") or x.get("has_more") for x in traces))
@@ -150,7 +154,12 @@ def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
 def summarize(trades):
     closed=[x for x in trades if x["net_r"] is not None]; opened=[x for x in trades if x["net_r"] is None]
     net=[x["net_r"] for x in closed]; gross=[x["gross_r"] for x in closed]; wins=sum(x for x in net if x>0); losses=-sum(x for x in net if x<0)
-    return {"trades":len(trades),"closed":len(closed),"open_at_window_end":len(opened),"positive_net_pct":round(100*sum(x>0 for x in net)/len(net),2) if net else None,"gross_r":round(sum(gross),4),"net_r":round(sum(net),4),"avg_net_r":round(sum(net)/len(net),5) if net else None,"pf":round(wins/losses,4) if losses else None,"tp1":sum(x["tp1"] for x in trades),"tp2":sum(x["tp2"] for x in trades),"tp3":sum(x["tp3"] for x in closed),"long":sum(x["direction"]=="LONG" for x in trades),"short":sum(x["direction"]=="SHORT" for x in trades)}
+    by_direction={}
+    for direction in ("LONG","SHORT"):
+        part=[x for x in closed if x["direction"]==direction]; vals=[x["net_r"] for x in part]
+        pos=sum(x for x in vals if x>0); neg=-sum(x for x in vals if x<0)
+        by_direction[direction]={"closed":len(part),"net_r":round(sum(vals),4),"avg_net_r":round(sum(vals)/len(vals),5) if vals else None,"pf":round(pos/neg,4) if neg else None}
+    return {"trades":len(trades),"closed":len(closed),"open_at_window_end":len(opened),"positive_net_pct":round(100*sum(x>0 for x in net)/len(net),2) if net else None,"gross_r":round(sum(gross),4),"net_r":round(sum(net),4),"avg_net_r":round(sum(net)/len(net),5) if net else None,"pf":round(wins/losses,4) if losses else None,"tp1":sum(x["tp1"] for x in trades),"tp2":sum(x["tp2"] for x in trades),"tp3":sum(x["tp3"] for x in closed),"long":sum(x["direction"]=="LONG" for x in trades),"short":sum(x["direction"]=="SHORT" for x in trades),"by_direction":by_direction}
 
 def main():
     now=int(datetime.now(timezone.utc).timestamp()*1000); end=now-now%b.TF["15m"]; start=end-90*86400000; start-=start%b.TF["4h"]; split=start+60*86400000; fetch_start=start-80*b.TF["4h"]
@@ -168,7 +177,7 @@ def main():
             s=jobs[f]
             try:funding[s],fdiag[s]=f.result()
             except Exception as e:funding[s]=[];fdiag[s]={"complete":False,"error":str(e)[:160]}
-    variants={}; coverage=[]
+    variants={}; per_symbol={}; coverage=[]
     for s in symbols:
         r15=data.get((s,"15m"),[]); r5=data.get((s,"5m"),[])
         if not r15 or not r5:coverage.append({"symbol":s,"ok":False});continue
@@ -181,8 +190,9 @@ def main():
                 for period,cut in (("development_60d",split),("out_of_sample_30d",split)):
                     cohort=[t for t in all_trades if (t["entry_ts"]<cut if period=="development_60d" else t["entry_ts"]>=cut)]
                     key=f"{name}|{period}|slip_{slip}bps"; variants.setdefault(key,[]).extend(cohort)
+                per_symbol.setdefault(s,{})[key]=summarize(cohort)
     results={k:summarize(v) for k,v in variants.items()}
-    report={"generated_at":datetime.now(timezone.utc).isoformat(),"symbols":symbols,"window_days":90,"split_days":{"development":60,"oos":30},"results":results,"data":{"series":len(data),"expected":len(symbols)*2,"candle_errors":errors,"coverage":coverage,"funding_complete_symbols":sum(x.get("complete",False) for x in fdiag.values()),"funding_diagnostics":fdiag,"fee_diagnostics":fee_diag},"method":{"one_position_per_symbol":True,"position_lifecycle":"Production htma_lifecycle.py semantics: 1/3 at each TP; after TP1 stop to BE; after TP2 stop to TP1; stop has priority over target on same candle; opposite confirmed 15m signal closes current position at close.","fees":"Per-symbol XT taker metadata where exposed, otherwise conservative fallback 0.06%; entry and exit charged on actual tranche notionals.","slippage":"Sensitivity at 0, 2, 5 bps adverse each side.","funding":"Historical XT funding events; positive rate costs LONG and benefits SHORT, sign reversed for SHORT. Incomplete history remains visible and invalidates full-cost conclusion.","entry":"Baseline at 15m confirmed close; confirmation version waits up to 15m for later closed 5m HTMA alignment.","stop":"Production baseline 2x ATR14; no wider-stop sweep."},"limitations":["Research only; no production files, Telegram, or orders changed.","XT funding endpoint may not cover full 90-day requested window; incomplete coverage must be treated as unresolved, not zero funding.","If fees absent from public contract metadata, fallback 0.06% taker fee is used and disclosed.","Slippage is a sensitivity assumption, not measured historical fill data.","Historical candle OHLC cannot reconstruct queue position or intrabar execution; stop-first tie handling is conservative."]}
+    report={"generated_at":datetime.now(timezone.utc).isoformat(),"symbols":symbols,"window_days":90,"split_days":{"development":60,"oos":30},"results":results,"per_symbol_results":per_symbol,"data":{"series":len(data),"expected":len(symbols)*2,"candle_errors":errors,"coverage":coverage,"funding_complete_symbols":sum(x.get("complete",False) for x in fdiag.values()),"funding_diagnostics":fdiag,"fee_diagnostics":fee_diag},"method":{"one_position_per_symbol":True,"position_lifecycle":"Production htma_lifecycle.py semantics: 1/3 at each TP; after TP1 stop to BE; after TP2 stop to TP1; stop has priority over target on same candle; opposite confirmed 15m signal closes current position at close.","fees":"Per-symbol XT taker metadata where exposed, otherwise conservative fallback 0.06%; entry and exit charged on actual tranche notionals.","slippage":"Sensitivity at 0, 2, 5 bps adverse each side.","funding":"Historical XT funding events; positive rate costs LONG and benefits SHORT, sign reversed for SHORT. Incomplete history remains visible and invalidates full-cost conclusion.","entry":"Baseline at 15m confirmed close; confirmation version waits up to 15m for later closed 5m HTMA alignment.","stop":"Production baseline 2x ATR14; no wider-stop sweep."},"limitations":["Research only; no production files, Telegram, or orders changed.","XT funding endpoint may not cover full 90-day requested window; incomplete coverage must be treated as unresolved, not zero funding.","If fees absent from public contract metadata, fallback 0.06% taker fee is used and disclosed.","Slippage is a sensitivity assumption, not measured historical fill data.","Historical candle OHLC cannot reconstruct queue position or intrabar execution; stop-first tie handling is conservative."]}
     with open("htma_costed_lifecycle_validation.json","w") as f:json.dump(report,f,indent=2)
     lines=["# HTMA Costed Lifecycle Validation","",f"Generated UTC: {report['generated_at']}","","| Variant | Period | Slippage | Entries | Closed | Open | Net R | Avg net R | PF | Positive % | TP1 | TP2 | TP3 | LONG | SHORT |","|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|"]
     for k,m in results.items():
