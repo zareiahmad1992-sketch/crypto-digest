@@ -45,7 +45,7 @@ def _measure(p: dict, candles: list[dict], horizon_hours: int, now_ms: int) -> d
     if not step:
         return {"status": "unsupported_timeframe", "timeframe": tf}
     exit_ts = int(p["exit_ts"])
-    horizon_end = exit_ts + (horizon_hours + step // 3_600_000) * 3_600_000
+    horizon_end = exit_ts + step + horizon_hours * 3_600_000
     if now_ms < horizon_end:
         return {"status": "pending", "horizon_hours": horizon_hours,
                 "due_at": _utc(horizon_end)}
@@ -99,9 +99,11 @@ def _measure(p: dict, candles: list[dict], horizon_hours: int, now_ms: int) -> d
     if tp1_ts is not None and adverse_one_ts is not None:
         if tp1_ts == adverse_one_ts or both_same_candle:
             classification = "mixed_same_candle_ambiguous"
+        elif adverse_one_ts < tp1_ts:
+            classification = "stop_correct_adverse_continuation_then_tp1_later"
         else:
-            classification = "mixed"
-    elif adverse_one_ts is not None and (tp1_ts is None or adverse_one_ts < tp1_ts):
+            classification = "mixed_tp1_then_adverse_continuation"
+    elif adverse_one_ts is not None:
         classification = "stop_correct_adverse_continuation"
     elif tp1_ts is not None and max_adv < EARLY_STOP_ADVERSE_CAP_R:
         classification = "possibly_too_tight_tp1_revisited"
