@@ -1,0 +1,48 @@
+name: Isolated 1h Indicator Combination Research
+
+on:
+  push:
+    branches:
+      - research/indicator-combinations-1h-20261218
+    paths:
+      - "indicator_combinations_1h.py"
+      - ".github/workflows/indicator-combinations-1h.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: indicator-combinations-1h
+  cancel-in-progress: false
+
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    env:
+      ACCOUNT_EQUITY_USD: "200"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install requests beautifulsoup4 urllib3
+      - name: Compile research scripts
+        run: |
+          python -m py_compile indicator_combinations_1h.py tradingview_indicator_timeframe_backtest.py
+      - name: Run independent 1h combination backtest
+        run: python indicator_combinations_1h.py --days 90 --symbols 29
+      - name: Upload combination report and trade records
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: indicator-combinations-1h-${{ github.run_number }}
+          path: |
+            reports/indicator_combinations_1h.json
+            reports/indicator_combinations_1h_trades.csv
+          if-no-files-found: warn
+          retention-days: 30
