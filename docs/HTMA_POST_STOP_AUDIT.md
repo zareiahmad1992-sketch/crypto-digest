@@ -1,0 +1,26 @@
+# HTMA post-stop follow-up audit
+
+## Purpose
+Record what the market did after each simulated HTMA position exited through its active stop. This is a read-only market-data audit, not a change to entry/exit logic and not a live-trading feature.
+
+## Data and timing
+- Source: XT USDT-M public OHLC candles, using the position's recorded timeframe (the current archive is predominantly 1h).
+- The stop-hit candle is excluded. Measurement starts with the next fully closed candle.
+- Each stop exit is measured at 24h and 48h after exit.
+- The report stores MFE and MAE relative to the recorded exit price, normalized by the original risk distance (R), whether original TP1 was revisited, and when adverse thresholds were reached.
+- Missing candles, gaps, unsupported timeframes, and API errors are explicitly marked; they are never silently treated as a valid result.
+
+## Classifications
+- `stop_correct_adverse_continuation`: price extended at least 1R further against the original position before revisiting TP1.
+- `possibly_too_tight_tp1_revisited`: TP1 was revisited while maximum further adverse excursion stayed below 0.5R.
+- `mixed` / `mixed_same_candle_ambiguous`: both meaningful adverse continuation and TP1 revisit occurred; OHLC cannot establish intrabar order when both occur in one candle.
+- `inconclusive_no_clear_threshold`: neither clear condition was met.
+- `pending`, `incomplete_data`, and `fetch_error`: insufficient time or data.
+
+These are descriptive labels, not proof that a stop was wrong: the trade was already closed and the counterfactual path is not a replay of execution, spread, slippage, or liquidity.
+
+## Operation and safety
+- Run manually with `python htma_post_stop_audit.py` or via the hourly GitHub Actions workflow.
+- The workflow reads the existing position archive and writes `data/htma_post_stop_reviews.json`.
+- It does not import or invoke Telegram send functions, does not need Telegram secrets, does not modify position state, and does not submit exchange orders.
+- Existing Telegram workflows are untouched by this research branch.
