@@ -19,7 +19,7 @@ def state_for(direction="LONG"):
         "entry": entry, "entry_ts": 1000, "risk_distance": risk,
         "targets": [tp1, entry + sign * risk * 2, entry + sign * risk * 3],
         "active_stop_stage": "SL", "realized_r": -1.0,
-        "closed": True, "exit_reason": "SL", "exit_ts": 0,
+        "closed": True, "exit_reason": "SL", "exit_ts": 1_000_000,
         "exit_price": exit_price, "telegram_message_id": 123,
     }
     return {"symbols": {"demo_usdt": {"history": [trade]}}}
@@ -28,14 +28,14 @@ def state_for(direction="LONG"):
 class PostStopAuditTests(unittest.TestCase):
     def test_future_candles_are_not_used_before_horizon_due(self):
         state = state_for()
-        report = build_reviews(state, fetcher=lambda *a: [], now_ms=23 * 3_600_000)
+        report = build_reviews(state, fetcher=lambda *a: [], now_ms=1_000_000 + 23 * 3_600_000)
         self.assertEqual(report["reviews"][0]["checkpoints"]["24h"]["status"], "pending")
         self.assertEqual(report["reviews"][0]["checkpoints"]["48h"]["status"], "pending")
 
     def test_long_tp1_revisit_classification(self):
         state = state_for("LONG")
-        rows = [candle(i * 3_600_000, 90, 111, 89, 105) for i in range(1, 49)]
-        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=49 * 3_600_000)
+        rows = [candle(1_000_000 + i * 3_600_000, 90, 111, 89, 105) for i in range(1, 49)]
+        report = build_reviews(state, fetcher=lambda *a: rows, now_ms=1_000_000 + 49 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["status"], "complete")
         self.assertEqual(cp["classification"], "possibly_too_tight_tp1_revisited")
@@ -43,7 +43,7 @@ class PostStopAuditTests(unittest.TestCase):
 
     def test_short_adverse_continuation_classification(self):
         state = state_for("SHORT")
-        rows = [candle(i * 3_600_000, 120, 121, 91, 115) for i in range(1, 25)] + [candle(i * 3_600_000, 110, 111, 91, 105) for i in range(25, 49)]
+        rows = [candle(1_000_000 + i * 3_600_000, 120, 121, 91, 115) for i in range(1, 25)] + [candle(1_000_000 + i * 3_600_000, 110, 111, 91, 105) for i in range(25, 49)]
         report = build_reviews(state, fetcher=lambda *a: rows, now_ms=49 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["classification"], "stop_correct_adverse_continuation")
@@ -51,7 +51,7 @@ class PostStopAuditTests(unittest.TestCase):
 
     def test_missing_candles_are_not_silently_classified(self):
         state = state_for()
-        rows = [candle(i * 3_600_000, 90, 91, 89, 90) for i in range(2, 25)]
+        rows = [candle(1_000_000 + i * 3_600_000, 90, 91, 89, 90) for i in range(2, 25)]
         report = build_reviews(state, fetcher=lambda *a: rows, now_ms=49 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["status"], "incomplete_data")
