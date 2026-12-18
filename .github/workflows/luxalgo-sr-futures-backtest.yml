@@ -1,0 +1,62 @@
+name: LuxAlgo S/R MTF Futures Research Backtest
+
+on:
+  push:
+    paths:
+      - "scripts/luxalgo_sr_futures_backtest.mjs"
+      - ".github/workflows/luxalgo-sr-futures-backtest.yml"
+  workflow_dispatch:
+    inputs:
+      days:
+        description: "Historical lookback in days"
+        required: false
+        default: "90"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: luxalgo-sr-futures-backtest
+  cancel-in-progress: false
+
+jobs:
+  backtest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: "npm"
+      - name: Validate research script
+        run: node --check scripts/luxalgo_sr_futures_backtest.mjs
+      - name: Install published indicator port
+        run: npm install --no-save lightweight-charts-indicators@0.30.0 oakscriptjs@0.29.0
+      - name: Verify indicator export
+        run: node --input-type=module -e "import { calculateSupportResistanceSignalsMtf } from 'lightweight-charts-indicators'; if (typeof calculateSupportResistanceSignalsMtf !== 'function') process.exit(1); console.log('LuxAlgo S/R MTF export ready');"
+      - name: Run 29-symbol futures walk-forward test
+        env:
+          BACKTEST_DAYS: ${{ github.event.inputs.days || '90' }}
+        run: node scripts/luxalgo_sr_futures_backtest.mjs
+      - name: Publish report summary
+        if: always()
+        run: |
+          if [ -f luxalgo_sr_futures_summary.md ]; then
+            cat luxalgo_sr_futures_summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "Research run did not produce a report. Review the job logs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload reports and trade-level results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: luxalgo-sr-futures-results
+          path: |
+            luxalgo_sr_futures_summary.md
+            luxalgo_sr_futures_summary.json
+            luxalgo_sr_futures_metrics.csv
+            luxalgo_sr_futures_symbol_metrics.csv
+            luxalgo_sr_futures_trades.csv
+          if-no-files-found: warn
+          retention-days: 30
