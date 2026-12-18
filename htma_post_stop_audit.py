@@ -78,7 +78,7 @@ def _measure(p: dict, candles: list[dict], horizon_hours: int, now_ms: int) -> d
     both_same_candle = False
     for c in rows:
         high, low = float(c["high"]), float(c["low"])
-        fav = max(0.0, (high - exit_price) * sign / risk)
+        fav = max(0.0, ((high - exit_price) if direction == "LONG" else (exit_price - low)) / risk)
         adv = max(0.0, (exit_price - (low if direction == "LONG" else high)) * sign / risk)
         favorable.append(fav)
         adverse.append(adv)
