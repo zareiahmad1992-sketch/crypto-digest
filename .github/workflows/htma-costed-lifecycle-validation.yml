@@ -1,0 +1,33 @@
+name: HTMA costed lifecycle validation
+on:
+  workflow_dispatch:
+  push:
+    branches: ["research/htma-costed-lifecycle-validation-20261218"]
+    paths:
+      - "htma_costed_lifecycle_validation.py"
+      - "tests/test_htma_costed_lifecycle_validation.py"
+      - ".github/workflows/htma-costed-lifecycle-validation.yml"
+permissions:
+  contents: read
+  actions: write
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install requests
+      - run: python -m unittest discover -s tests -p "test_htma_costed_lifecycle_validation.py" -v
+      - name: Run 29-symbol costed lifecycle comparison
+        run: python htma_costed_lifecycle_validation.py
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: htma-costed-lifecycle-validation
+          path: |
+            htma_costed_lifecycle_validation.md
+            htma_costed_lifecycle_validation.json
+          if-no-files-found: warn
