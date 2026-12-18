@@ -159,7 +159,8 @@ function maxDrawdown(values) {
   return dd;
 }
 function metrics(trades, key="netR1x") {
-  const vals=trades.map(t=>t[key]).filter(Number.isFinite);
+  const ordered=trades.slice().sort((a,b)=>a.exitTime.localeCompare(b.exitTime));
+  const vals=ordered.map(t=>t[key]).filter(Number.isFinite);
   return {
     trades: vals.length,
     winRatePct: vals.length ? 100*vals.filter(x=>x>0).length/vals.length : null,
@@ -312,7 +313,7 @@ async function runOne(symbol, tf, startMs, endMs, splitMs) {
     rawEvents:cleanEvents.length,
     eventsByType:Object.fromEntries(["breakout","retest","test","rejection"].map(c=>[c,cleanEvents.filter(e=>e.category===c).length])),
     trades:outputTrades,
-    coverage:{gaps:Math.max(0,bars.length-segments.reduce((n,s)=>n+s.length,0)),segments:segments.length}
+    coverage:{gaps:Math.max(0,segments.length-1),segments:segments.length}
   };
 }
 async function poolMap(items, concurrency, fn) {
@@ -417,7 +418,7 @@ async function main() {
   md.push("# LuxAlgo Support & Resistance Signals MTF — Futures Backtest");
   md.push("");
   md.push("- Generated: "+report.generatedAt);
-  md.push("- Window: "+DAYS+" days; "+SYMBOLS.length+" symbols; "+TIMEFRAMES.map(x=>x.name).join(", ");
+  md.push("- Window: "+DAYS+" days; "+SYMBOLS.length+" symbols; "+TIMEFRAMES.map(x=>x.name).join(", "));
   md.push("- Coverage: "+report.totals.successfulPairs+"/"+report.totals.symbolTimeframePairs+" symbol-timeframe pairs successful");
   md.push("- Train/OOS boundary: "+report.split.boundary+" (UTC)");
   md.push("- Model: stop 1 ATR(17), target 1.5R, 24h max hold, stop-first same-candle resolution");
