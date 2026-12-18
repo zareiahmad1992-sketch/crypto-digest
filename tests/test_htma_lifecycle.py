@@ -1,7 +1,7 @@
 import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
-from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight
+from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
@@ -122,6 +122,25 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(len(calls),1)
             audit=load_state(path)["signal_audit"]
             self.assertIn("Recovered from recent closed-candle history",audit[-1]["detail"])
+
+    def test_daily_summary_ranks_profitable_coins_and_marks_backtest_highlights(self):
+        from datetime import datetime
+        from zoneinfo import ZoneInfo
+        stamp=int(datetime(2026,12,15,21,0,tzinfo=ZoneInfo("Asia/Yerevan")).timestamp()*1000)
+        state={"symbols":{
+            "btc_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":-0.5}]},
+            "aave_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.8}]},
+            "arb_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.6}]},
+            "stx_usdt":{"active":None,"history":[{"exit_ts":stamp,"realized_r":0.3}]},
+        }}
+        message=daily_summary_message(state,"2026-12-15")
+        self.assertIn("ارزهای سودده امروز",message)
+        self.assertIn("🏅 <b>#AAVE</b>",message)
+        self.assertIn("🏅 <b>#ARB</b>",message)
+        self.assertIn("🏅 <b>#STX</b>",message)
+        self.assertNotIn("<b>#BTC</b>",message)
+        self.assertLess(message.index("#AAVE"),message.index("#ARB"))
+        self.assertLess(message.index("#ARB"),message.index("#STX"))
 
     def test_daily_summary_sends_once_after_local_day_close(self):
         from datetime import datetime, timezone
