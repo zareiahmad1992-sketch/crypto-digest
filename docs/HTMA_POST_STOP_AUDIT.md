@@ -6,7 +6,7 @@ Record what the market did after each simulated HTMA position exited through its
 ## Data and timing
 - Source: XT USDT-M public OHLC candles, using the position's recorded timeframe (the current archive is predominantly 1h).
 - The stop-hit candle is excluded. Measurement starts with the next fully closed candle.
-- Each stop exit is measured at 24h and 48h after exit.
+- Each stop exit is measured over the next 24 and 48 fully closed candles after the stop candle. The archive stores the stop candle's open timestamp rather than its exact intrabar fill time, so the first post-stop candle begins one interval later.
 - The report stores MFE and MAE relative to the recorded exit price, normalized by the original risk distance (R), whether original TP1 was revisited, and when adverse thresholds were reached.
 - Missing candles, gaps, unsupported timeframes, and API errors are explicitly marked; they are never silently treated as a valid result.
 
