@@ -89,7 +89,7 @@ def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
         direction=1 if up else -1; entry_ts=close_ts; entry=b.rtick(r["close"],tick)
         if confirm5:
             found=False
-            for ts in sorted(t for t in bar5 if close_ts<t<=close_ts+15*b.TF["5m"]):
+            for ts in sorted(t for t in bar5 if close_ts<t<=close_ts+3*b.TF["5m"]):
                 idx=next((j for j,x in enumerate(rows5) if x["time"]+b.TF["5m"]==ts),None)
                 if idx is not None and ((m5[idx]>f5[idx]) if direction==1 else (m5[idx]<f5[idx])):
                     entry_ts=ts; entry=b.rtick(bar5[ts]["close"],tick); found=True; break
@@ -116,7 +116,7 @@ def simulate(rows15,rows5,symbol,tick,fees,funding,start,end,confirm5,slip_bps):
         if pos and ts>pos["entry_ts"]:
             while fidx<len(funding) and funding[fidx]["time"]<=ts:
                 ev=funding[fidx]
-                if ev["time"]>pos["entry_ts"]:pos["funding_cost_r"]+=pos["direction"]*ev["rate"]*pos["entry"]/pos["risk"]
+                if ev["time"]>pos["entry_ts"]:pos["funding_cost_r"]+=pos["direction"]*ev["rate"]*pos["entry"]*pos["remaining"]/pos["risk"]
                 fidx+=1
             d=pos["direction"]; stop=pos["stop"]; i=pos["next"]
             stop_hit=bar["low"]<=stop if d==1 else bar["high"]>=stop
@@ -173,11 +173,14 @@ def main():
         r15=data.get((s,"15m"),[]); r5=data.get((s,"5m"),[])
         if not r15 or not r5:coverage.append({"symbol":s,"ok":False});continue
         coverage.append({"symbol":s,"ok":True,"15m":len(r15),"5m":len(r5)})
-        for period,a,z in (("development_60d",start,split),("out_of_sample_30d",split,end)):
-            fwin=[x for x in funding[s] if a<=x["time"]<=z]
-            for name,conf in (("15m_baseline",False),("15m_plus_5m_confirmation",True)):
-                for slip in SLIPPAGE_BPS:
-                    key=f"{name}|{period}|slip_{slip}bps"; variants.setdefault(key,[]).extend(simulate(r15,r5,s,ticks.get(s),fees,fwin,a,z,conf,slip))
+        for name,conf in (("15m_baseline",False),("15m_plus_5m_confirmation",True)):
+            for slip in SLIPPAGE_BPS:
+                # Simulate continuously across the full 90d so positions carry across the OOS boundary.
+                all_funding=[x for x in funding[s] if start<=x["time"]<=end]
+                all_trades=simulate(r15,r5,s,ticks.get(s),fees,all_funding,start,end,conf,slip)
+                for period,cut in (("development_60d",split),("out_of_sample_30d",split)):
+                    cohort=[t for t in all_trades if (t["entry_ts"]<cut if period=="development_60d" else t["entry_ts"]>=cut)]
+                    key=f"{name}|{period}|slip_{slip}bps"; variants.setdefault(key,[]).extend(cohort)
     results={k:summarize(v) for k,v in variants.items()}
     report={"generated_at":datetime.now(timezone.utc).isoformat(),"symbols":symbols,"window_days":90,"split_days":{"development":60,"oos":30},"results":results,"data":{"series":len(data),"expected":len(symbols)*2,"candle_errors":errors,"coverage":coverage,"funding_complete_symbols":sum(x.get("complete",False) for x in fdiag.values()),"funding_diagnostics":fdiag,"fee_diagnostics":fee_diag},"method":{"one_position_per_symbol":True,"position_lifecycle":"Production htma_lifecycle.py semantics: 1/3 at each TP; after TP1 stop to BE; after TP2 stop to TP1; stop has priority over target on same candle; opposite confirmed 15m signal closes current position at close.","fees":"Per-symbol XT taker metadata where exposed, otherwise conservative fallback 0.06%; entry and exit charged on actual tranche notionals.","slippage":"Sensitivity at 0, 2, 5 bps adverse each side.","funding":"Historical XT funding events; positive rate costs LONG and benefits SHORT, sign reversed for SHORT. Incomplete history remains visible and invalidates full-cost conclusion.","entry":"Baseline at 15m confirmed close; confirmation version waits up to 15m for later closed 5m HTMA alignment.","stop":"Production baseline 2x ATR14; no wider-stop sweep."},"limitations":["Research only; no production files, Telegram, or orders changed.","XT funding endpoint may not cover full 90-day requested window; incomplete coverage must be treated as unresolved, not zero funding.","If fees absent from public contract metadata, fallback 0.06% taker fee is used and disclosed.","Slippage is a sensitivity assumption, not measured historical fill data.","Historical candle OHLC cannot reconstruct queue position or intrabar execution; stop-first tie handling is conservative."]}
     with open("htma_costed_lifecycle_validation.json","w") as f:json.dump(report,f,indent=2)
