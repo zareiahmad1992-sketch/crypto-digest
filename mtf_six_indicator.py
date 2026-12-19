@@ -143,7 +143,9 @@ def volume_break_signal(b):
 
 def analyse(symbol):
     data={tf:candles(symbol,tf,240) for tf in ("4h","1h","30m","15m","5m")}
-    if any(len(v)<120 for v in data.values()): raise ValueError("insufficient closed-candle history")
+    minimums={"4h":40,"1h":30,"30m":30,"15m":30,"5m":60}
+    short={tf:len(data[tf]) for tf,n in minimums.items() if len(data[tf])<n}
+    if short: raise ValueError("insufficient closed-candle history: "+",".join(f"{tf}={count}" for tf,count in short.items()))
     # Six roles/timeframes: LuxAlgo S/R MTF (4h), %R Exhaustion (1h),
     # LuxAlgo S/R Levels+Breaks (1h), LazyBear Squeeze (30m),
     # SuperTrend (15m), ChrisMoody MACD (5m).
@@ -155,11 +157,12 @@ def analyse(symbol):
       "supertrend_15m":supertrend(data["15m"])[0],
       "macd_5m":macd_signal(data["5m"]),
     }
-    # Conservative model B: 4h structure + 1h exhaustion, with >=2 aligned
-    # confirmations among the four remaining indicator outputs.
+    # Six-indicator consensus: 4h structure sets direction; at least 3 of
+    # the other five indicators must agree. Exhaustion is a confirmation,
+    # not a hard mandatory gate (it is a rare reversal-only event).
     direction=sig["structure_4h"]
-    aligned=sum(v==direction for k,v in sig.items() if k not in ("structure_4h","exhaustion_1h"))
-    valid=(direction!=0 and sig["exhaustion_1h"]==direction and aligned>=2)
+    aligned=sum(v==direction for k,v in sig.items() if k!="structure_4h")
+    valid=(direction!=0 and aligned>=3)
     # Entry is next tradable price proxy; SL is 1.5 ATR from 15m close.
     b=data["15m"]; av=atr(b,14); a=av[-1]
     entry=b[-1]["c"]; risk=max(a*1.5,entry*0.002)
@@ -168,7 +171,7 @@ def analyse(symbol):
     return {"symbol":symbol,"side":side,"valid":valid,"entry_reference":entry,"stop_loss":sl,
             "tp1":entry+direction*risk if direction==1 else entry-risk,
             "tp2":entry+direction*2*risk if direction==1 else entry-2*risk,
-            "risk_distance":risk,"confirmations":aligned,"signals":sig,
+            "risk_distance":risk,"confirmations":aligned,"required_confirmations":3,"signals":sig,
             "closed_at_ms":b[-1]["t"]+INTERVAL_MS["15m"],
             "source":"XT USDT perpetual OHLCV","execution":"alert_only_no_orders"}
 
