@@ -32,7 +32,7 @@ jobs:
           python-version: "3.12"
       - name: Scan closed candles and send new alerts
         env:
-          BOT_TOKEN: \${{ secrets.BOT_TOKEN }}
+          BOT_TOKEN: \${{ secrets.TOKEN_BOT_6ANDIKATOR }}
           INDICATOR_CHAT_ID: \${{ secrets.INDICATOR_CHAT_ID }}
         run: |
           if [ "\${{ github.event_name }}" = "workflow_dispatch" ]; then
