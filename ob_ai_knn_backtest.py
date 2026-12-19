@@ -143,7 +143,12 @@ def order_block_signals(rows):
             if (side=="LONG" and c["close"]<c["open"]) or (side=="SHORT" and c["close"]>c["open"]):
                 lo=min(c["open"],c["close"]); hi=max(c["open"],c["close"])
                 if lo<=rows[i]["close"]<=hi:
-                    out.append((i,side,abs(rows[i+1]["open"]-(c["low"] if side=="LONG" else c["high"]))))
+                    entry=rows[i+1]["open"]
+                    # OB risk is the exact entry-to-block-wick distance. Reject
+                    # gaps that place the next-bar entry beyond invalidation.
+                    risk=(entry-c["low"]) if side=="LONG" else (c["high"]-entry)
+                    if risk>0:
+                        out.append((i,side,risk))
                 break
     return out
 
@@ -174,7 +179,10 @@ def main(days=90,symbols_count=30):
                 fee=fee_for_symbol(sym,fees,fa.TAKER_FEE)
                 fd=funding_diag["per_symbol"].get(sym,{})
                 candidate={"symbol":sym,"side":side,"trigger_ms":rows[i]["time"]+IV,"entry_ms":entrybar["time"],"entry":entry,"atr_15m":a,"entry_type":mode,"adx_1h":None}
-                t=simulate_custom(candidate,rows,fee,stop_atr_mult=1.5,tp1_r=1,tp2_r=2,tp3_r=3,tp1_fraction=.5,move_be=True,max_hold_hours=48,funding_records=funding.get(sym,[]),funding_coverage_complete=fd.get("coverage_complete",False))
+                # AI uses a 1.5x ATR stop; OB/combined use the measured
+                # block-wick risk distance directly (not 1.5x that distance).
+                stop_mult=1.0 if mode in ("ORDER_BLOCKS","OB_PLUS_AI") else 1.5
+                t=simulate_custom(candidate,rows,fee,stop_atr_mult=stop_mult,tp1_r=1,tp2_r=2,tp3_r=3,tp1_fraction=.5,move_be=True,max_hold_hours=48,funding_records=funding.get(sym,[]),funding_coverage_complete=fd.get("coverage_complete",False))
                 if t:
                     t["knn_prediction"]=p
                     trades.append(t);trades_csv.append({"mode":mode,**t})
