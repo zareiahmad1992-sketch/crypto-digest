@@ -215,5 +215,9 @@ def main():
             "results":results,"errors":errors,"sent_ids":sent,"telegram_configured":bool(os.getenv("BOT_TOKEN") and os.getenv("INDICATOR_CHAT_ID"))}
     REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
+    for item in errors:
+        print(f"SCAN_ERROR {item['symbol']}: {item['error']}")
+    if results and not any(x["valid"] for x in results):
+        print("NO_SIGNAL: scan completed; no setup passed the six-indicator confirmation rule.")
     if not results:raise SystemExit("No successful scans; refusing to persist an empty scan.")
 if __name__=="__main__":main()
