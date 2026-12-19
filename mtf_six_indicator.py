@@ -13,7 +13,7 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE = "https://fapi.xt.com"
-INTERVAL_MS = {"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000}
+INTERVAL_MS = {"1m":60000,"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000}
 SYMBOLS_LIMIT = 40  # scheduled scan universe
 STATE_PATH = Path("data/mtf_six_indicator_state.json")
 REPORT_PATH = Path("artifacts/mtf_six_indicator_report.json")
@@ -223,6 +223,59 @@ def telegram_preflight(token,chat_id):
             chat_type=chat.get("type")
     return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title","")}
 
+
+def monitor_positions(state, token, chat):
+    """Follow active signals on closed 1m candles and reply to the original alert."""
+    events=[]; errors=[]
+    if not token or not chat: return events, errors
+    for key,pos in list(state.items()):
+        if pos.get("status","active")!="active": continue
+        required=("entry_reference","stop_loss","tp1","tp2","message_id","closed_at_ms")
+        if any(k not in pos for k in required):
+            errors.append({"signal":key,"error":"legacy position lacks stored entry/SL/TP prices"})
+            continue
+        try:
+            bars=candles(pos["symbol"],"1m",500)
+            start=int(pos.get("last_checked_ms",pos["closed_at_ms"]))
+            fresh=[b for b in bars if b["t"]>=start and b["t"]+60000<=int(time.time()*1000)]
+            if not fresh: continue
+            side=pos["side"]; sl=float(pos["stop_loss"]); tp1=float(pos["tp1"]); tp2=float(pos["tp2"])
+            for bar in fresh:
+                if pos.get("status")!="active": break
+                if side=="LONG":
+                    hit_sl=bar["l"]<=sl; hit1=bar["h"]>=tp1; hit2=bar["h"]>=tp2
+                else:
+                    hit_sl=bar["h"]>=sl; hit1=bar["l"]<=tp1; hit2=bar["l"]<=tp2
+                if hit_sl and (hit1 or hit2):
+                    msg=(f'⚠️ <b>نتیجه مبهم | {html.escape(pos["symbol"].upper())}</b>\\n'
+                         f'در یک کندل ۱ دقیقه‌ای SL و TP لمس شدند؛ ترتیب دقیق مشخص نیست. برای ثبت محافظه‌کارانه SL اول لحاظ شد.')
+                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":"SL_FIRST_AMBIGUOUS_1M","closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
+                    events.append({"signal":key,"event":"SL_FIRST_AMBIGUOUS_1M"}); break
+                if hit_sl:
+                    outcome="SL_AFTER_TP1" if pos.get("tp1_hit") else "SL"
+                    msg=(f'🛑 <b>حد ضرر | {html.escape(pos["symbol"].upper())}</b>\\n'
+                         f'SL لمس شد: <code>{sl:.8g}</code> | TP1: {"قبلاً لمس شده" if pos.get("tp1_hit") else "لمس نشده"}')
+                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":outcome,"closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
+                    events.append({"signal":key,"event":outcome}); break
+                if hit1 and not pos.get("tp1_hit"):
+                    msg=(f'🎯 <b>TP1 رسید | {html.escape(pos["symbol"].upper())}</b>\\n'
+                         f'تارگت اول لمس شد: <code>{tp1:.8g}</code>. پیگیری تا TP2 یا SL ادامه دارد.')
+                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"tp1_hit":True,"tp1_hit_at_ms":bar["t"]+60000,"tp1_message_id":sent["message_id"]})
+                    events.append({"signal":key,"event":"TP1"})
+                if hit2:
+                    msg=(f'🏁 <b>TP2 رسید | {html.escape(pos["symbol"].upper())}</b>\\n'
+                         f'تارگت دوم لمس شد: <code>{tp2:.8g}</code>. نتیجه: موفق (TP2).')
+                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":"TP2","closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
+                    events.append({"signal":key,"event":"TP2"}); break
+            pos["last_checked_ms"]=fresh[-1]["t"]+60000
+        except Exception as e:
+            errors.append({"signal":key,"error":f"{type(e).__name__}: {str(e)[:180]}"})
+    return events, errors
+
 def main():
     p=argparse.ArgumentParser()
     p.add_argument("--limit",type=int,default=40)
@@ -230,7 +283,7 @@ def main():
     args=p.parse_args()
     symbols=select_symbols(args.limit)
     state=json.loads(STATE_PATH.read_text()) if STATE_PATH.exists() else {}
-    results=[]; errors=[]; sent=[]
+    results=[]; errors=[]; sent=[]; tracking_events=[]; tracking_errors=[]
     token=os.getenv("BOT_TOKEN","").strip()
     chat=os.getenv("INDICATOR_CHAT_ID","").strip()
     telegram_status={"configured":bool(token and chat),"ok":False}
@@ -243,6 +296,9 @@ def main():
         except Exception as e:
             telegram_status["error"]=f"{type(e).__name__}: {str(e)[:300]}"
             errors.append({"symbol":"__telegram_preflight__","error":telegram_status["error"]})
+    if token and chat and not args.dry_run and telegram_status.get('ok'):
+        tracking_events, tracking_errors = monitor_positions(state, token, chat)
+        errors.extend({'symbol':'__tracking__','error':x['signal']+': '+x['error']} for x in tracking_errors)
     for symbol in symbols:
         try:
             x=analyse(symbol); results.append(x)
@@ -261,13 +317,13 @@ def main():
                  f'⚠️ Research alert only — no order execution.')
             sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
             mid=sent_message["message_id"]
-            state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"]}
+            state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"],"entry_reference":x["entry_reference"],"stop_loss":x["stop_loss"],"tp1":x["tp1"],"tp2":x["tp2"],"last_checked_ms":x["closed_at_ms"],"status":"active","tp1_hit":False}
             sent.append(key)
         except Exception as e: errors.append({"symbol":symbol,"error":f"{type(e).__name__}: {str(e)[:180]}"})
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True); STATE_PATH.write_text(json.dumps(state,indent=2))
     REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
     report={"generated_at":datetime.now(timezone.utc).isoformat(),"mode":"alert_only","selected_symbols":symbols,
-            "results":results,"errors":errors,"sent_ids":sent,"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
+            "results":results,"errors":errors,"sent_ids":sent,"tracking_events":tracking_events,"tracking_errors":tracking_errors,"active_positions":sum(1 for x in state.values() if x.get("status","active")=="active"),"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
     REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
     for item in errors:
