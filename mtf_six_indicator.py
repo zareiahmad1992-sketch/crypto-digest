@@ -175,12 +175,28 @@ def analyse(symbol):
             "closed_at_ms":b[-1]["t"]+INTERVAL_MS["15m"],
             "source":"XT USDT perpetual OHLCV","execution":"alert_only_no_orders"}
 
-def send_telegram(token,chat_id,text):
-    body=json.dumps({"chat_id":chat_id,"text":text,"parse_mode":"HTML","disable_web_page_preview":True}).encode()
-    req=Request(f"https://api.telegram.org/bot{token}/sendMessage",data=body,headers={"Content-Type":"application/json"})
-    with urlopen(req,timeout=20) as r: ans=json.loads(r.read().decode())
-    if not ans.get("ok"):raise RuntimeError("Telegram API rejected sendMessage")
-    return ans["result"]["message_id"]
+def telegram_call(token,method,payload=None):
+    url=f"https://api.telegram.org/bot{token}/{method}"
+    try:
+        if payload is None:
+            req=Request(url,headers={"Accept":"application/json"})
+        else:
+            req=Request(url,data=json.dumps(payload).encode(),headers={"Content-Type":"application/json"})
+        with urlopen(req,timeout=20) as r: ans=json.loads(r.read().decode())
+    except Exception as e:
+        detail=""
+        if hasattr(e,"read"):
+            try: detail=e.read().decode("utf-8","replace")[:300]
+            except Exception: pass
+        raise RuntimeError(f"Telegram {method} request failed: {type(e).__name__}: {e}; {detail}") from e
+    if not ans.get("ok"):
+        raise RuntimeError(f"Telegram {method} rejected request: {ans.get('error_code')} {ans.get('description')}")
+    return ans["result"]
+
+def telegram_preflight(token,chat_id):
+    me=telegram_call(token,"getMe")
+    chat=telegram_call(token,"getChat",{"chat_id":chat_id})
+    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat.get("type")}
 
 def main():
     p=argparse.ArgumentParser()
@@ -190,15 +206,22 @@ def main():
     symbols=select_symbols(args.limit)
     state=json.loads(STATE_PATH.read_text()) if STATE_PATH.exists() else {}
     results=[]; errors=[]; sent=[]
+    token=os.getenv("BOT_TOKEN","").strip()
+    chat=os.getenv("INDICATOR_CHAT_ID","").strip()
+    telegram_status={"configured":bool(token and chat),"ok":False}
+    if token and chat and not args.dry_run:
+        try:
+            telegram_status.update(telegram_preflight(token,chat))
+        except Exception as e:
+            telegram_status["error"]=f"{type(e).__name__}: {str(e)[:300]}"
+            errors.append({"symbol":"__telegram_preflight__","error":telegram_status["error"]})
     for symbol in symbols:
         try:
             x=analyse(symbol); results.append(x)
             if not x["valid"]:continue
             key=f'{symbol}:{x["side"]}:{x["closed_at_ms"]}'
             if key in state:continue
-            token=os.getenv("BOT_TOKEN","").strip()
-            chat=os.getenv("INDICATOR_CHAT_ID","").strip()
-            if args.dry_run or not token or not chat: continue
+            if args.dry_run or not token or not chat or not telegram_status.get("ok"): continue
             msg=(f'🚨 <b>6 INDICATOR MTF | {html.escape(symbol.upper())}</b>\n'
                  f'📍 <b>{x["side"]}</b> | 15m closed confirmation\n'
                  f'Entry ref: <code>{x["entry_reference"]:.8g}</code>\n'
@@ -215,7 +238,7 @@ def main():
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True); STATE_PATH.write_text(json.dumps(state,indent=2))
     REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
     report={"generated_at":datetime.now(timezone.utc).isoformat(),"mode":"alert_only","selected_symbols":symbols,
-            "results":results,"errors":errors,"sent_ids":sent,"telegram_configured":bool(os.getenv("BOT_TOKEN") and os.getenv("INDICATOR_CHAT_ID"))}
+            "results":results,"errors":errors,"sent_ids":sent,"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
     REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
     for item in errors:
