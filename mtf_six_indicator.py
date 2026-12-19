@@ -229,7 +229,7 @@ def monitor_positions(state, token, chat):
     events=[]; errors=[]
     if not token or not chat: return events, errors
     for key,pos in list(state.items()):
-        if pos.get("status","active")!="active": continue
+        if not pos.get("symbol") or pos.get("status","active")!="active": continue
         required=("entry_reference","stop_loss","tp1","tp2","message_id","closed_at_ms")
         if any(k not in pos for k in required):
             errors.append({"signal":key,"error":"legacy position lacks stored entry/SL/TP prices"})
@@ -291,8 +291,12 @@ def main():
         try:
             telegram_status.update(telegram_preflight(token,chat))
             chat=str(telegram_status["chat_id"])
-            test_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":"✅ تست اتصال ربات 6andicator موفق بود. ارسال پیام به گروه تأیید شد.","disable_web_page_preview":True})
-            telegram_status["test_message_id"]=test_message.get("message_id")
+            meta=state.setdefault("__meta__",{})
+            if not meta.get("telegram_test_sent"):
+                test_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":"✅ تست اتصال ربات 6andicator موفق بود. ارسال پیام به گروه تأیید شد.","disable_web_page_preview":True})
+                telegram_status["test_message_id"]=test_message.get("message_id")
+                meta["telegram_test_sent"]=True
+                meta["telegram_test_message_id"]=test_message.get("message_id")
         except Exception as e:
             telegram_status["error"]=f"{type(e).__name__}: {str(e)[:300]}"
             errors.append({"symbol":"__telegram_preflight__","error":telegram_status["error"]})
