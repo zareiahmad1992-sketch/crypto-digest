@@ -1,0 +1,60 @@
+name: Six Indicator Multi-Timeframe Telegram Alerts
+
+on:
+  workflow_dispatch:
+    inputs:
+      limit:
+        description: XT USDT perpetual symbols (up to 40)
+        required: true
+        default: "40"
+        type: choice
+        options: ["20", "30", "40"]
+  schedule:
+    - cron: "*/5 * * * *"
+
+permissions:
+  contents: write
+concurrency:
+  group: six-indicator-mtf-telegram
+  cancel-in-progress: false
+
+jobs:
+  scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: research/mtf-six-indicator-telegram-20261219
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Scan closed candles and send new alerts
+        env:
+          BOT_TOKEN: \${{ secrets.BOT_TOKEN }}
+          INDICATOR_CHAT_ID: \${{ secrets.INDICATOR_CHAT_ID }}
+        run: |
+          if [ "\${{ github.event_name }}" = "workflow_dispatch" ]; then
+            python mtf_six_indicator.py --limit "\${{ inputs.limit }}"
+          else
+            python mtf_six_indicator.py --limit 40
+          fi
+      - name: Persist deduplication state
+        if: success()
+        run: |
+          git config user.name "crypto-digest-six-indicator"
+          git config user.email "crypto-digest-six-indicator@users.noreply.github.com"
+          git add data/mtf_six_indicator_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: persist six-indicator alert state [skip ci]"
+            git push origin HEAD:research/mtf-six-indicator-telegram-20261219
+          fi
+      - name: Upload scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: six-indicator-mtf-report
+          path: artifacts/mtf_six_indicator_report.json
+          if-no-files-found: ignore
+          retention-days: 30
