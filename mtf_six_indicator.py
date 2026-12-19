@@ -14,7 +14,7 @@ from urllib.request import Request, urlopen
 
 BASE = "https://fapi.xt.com"
 INTERVAL_MS = {"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000}
-SYMBOLS_LIMIT = 40
+SYMBOLS_LIMIT = 40  # scheduled scan universe
 STATE_PATH = Path("data/mtf_six_indicator_state.json")
 REPORT_PATH = Path("artifacts/mtf_six_indicator_report.json")
 
