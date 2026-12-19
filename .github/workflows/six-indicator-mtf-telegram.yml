@@ -1,6 +1,12 @@
 name: Six Indicator Multi-Timeframe Telegram Alerts
 
 on:
+  push:
+    branches:
+      - research/mtf-six-indicator-telegram-20261219
+    paths:
+      - "mtf_six_indicator.py"
+      - ".github/workflows/six-indicator-mtf-telegram.yml"
   workflow_dispatch:
     inputs:
       limit:
