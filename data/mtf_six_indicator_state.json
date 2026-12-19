@@ -1,1 +1,38 @@
-{}
+{
+  "gssg_usdt:LONG:1797713100000": {
+    "message_id": 28,
+    "symbol": "gssg_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  },
+  "bard_usdt:LONG:1797713100000": {
+    "message_id": 29,
+    "symbol": "bard_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  },
+  "aero_usdt:LONG:1797713100000": {
+    "message_id": 30,
+    "symbol": "aero_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  },
+  "anuu_usdt:LONG:1797713100000": {
+    "message_id": 31,
+    "symbol": "anuu_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  },
+  "ltc_usdt:LONG:1797713100000": {
+    "message_id": 32,
+    "symbol": "ltc_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  },
+  "icp_usdt:LONG:1797713100000": {
+    "message_id": 33,
+    "symbol": "icp_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1797713100000
+  }
+}
