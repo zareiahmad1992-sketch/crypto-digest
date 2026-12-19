@@ -1,0 +1,219 @@
+#!/usr/bin/env python3
+"""Independent six-indicator multi-timeframe futures alert engine.
+
+Research alerts only: no exchange orders. Signals are evaluated on closed candles.
+The indicator implementations below are transparent approximations of the named
+TradingView scripts; proprietary Pine source parity is NOT claimed.
+"""
+from __future__ import annotations
+import argparse, hashlib, html, json, os, time
+from datetime import datetime, timezone
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+BASE = "https://fapi.xt.com"
+INTERVAL_MS = {"5m":300000,"15m":900000,"30m":1800000,"1h":3600000,"4h":14400000}
+SYMBOLS_LIMIT = 40
+STATE_PATH = Path("data/mtf_six_indicator_state.json")
+REPORT_PATH = Path("artifacts/mtf_six_indicator_report.json")
+
+def get_json(url, params=None):
+    if params: url += ("&" if "?" in url else "?") + urlencode(params)
+    req = Request(url, headers={"Accept":"application/json","User-Agent":"crypto-digest-mtf-six/1"})
+    with urlopen(req, timeout=25) as r: data=json.loads(r.read().decode())
+    if not isinstance(data,dict) or data.get("returnCode") not in (0,"0",None):
+        raise RuntimeError(f"XT API error: {str(data)[:200]}")
+    return data.get("result")
+
+def select_symbols(limit=40):
+    configs=get_json(BASE+"/future/market/v1/public/symbol/list")
+    tickers=get_json(BASE+"/future/market/v1/public/q/tickers")
+    if not isinstance(configs,list) or not isinstance(tickers,list): raise RuntimeError("XT market metadata unavailable")
+    cfg={str(x.get("symbol") or x.get("pair") or "").lower():x for x in configs if isinstance(x,dict)}
+    ranked=[]
+    for x in tickers:
+        if not isinstance(x,dict): continue
+        s=str(x.get("s") or x.get("symbol") or "").lower()
+        c=cfg.get(s)
+        if not s.endswith("_usdt") or not c: continue
+        if str(c.get("quoteCoin","usdt")).lower()!="usdt" or c.get("tradeSwitch") is False: continue
+        try: op,cl,vol=float(x["o"]),float(x["c"]),float(x.get("v") or 0)
+        except (KeyError,TypeError,ValueError): continue
+        if op>0 and cl>0 and vol>=250000:
+            pct=(cl/op-1)*100
+            if pct>0: ranked.append((pct,vol,s))
+    ranked.sort(reverse=True)
+    return [s for _,_,s in ranked[:min(40,max(1,int(limit)))]]
+
+def candles(symbol, tf, limit=240):
+    rows=get_json(BASE+"/future/market/v1/public/q/kline",{"symbol":symbol,"interval":tf,"limit":limit})
+    if not isinstance(rows,list): raise RuntimeError(f"Invalid {tf} candles for {symbol}")
+    out={}
+    for x in rows:
+        try:
+            t=int(x["t"]); t=t*1000 if t<10**11 else t
+            bar={"t":t,"o":float(x["o"]),"h":float(x["h"]),"l":float(x["l"]),"c":float(x["c"]),"v":float(x.get("a") or x.get("v") or 0)}
+            if bar["l"]>0 and bar["h"]>=bar["l"] and bar["l"]<=min(bar["o"],bar["c"])<=max(bar["o"],bar["c"])<=bar["h"]: out[t]=bar
+        except (KeyError,TypeError,ValueError): pass
+    now=int(time.time()*1000); step=INTERVAL_MS[tf]
+    return [out[t] for t in sorted(out) if t+step<=now]
+
+def ema(a,n):
+    if len(a)<n:return []
+    v=sum(a[:n])/n; z=[None]*(n-1)+[v]; k=2/(n+1)
+    for x in a[n:]: v+=k*(x-v); z.append(v)
+    return z
+
+def atr(b,n=14):
+    if len(b)<n+1:return []
+    tr=[]
+    for i,x in enumerate(b):
+        p=b[i-1]["c"] if i else x["c"]
+        tr.append(max(x["h"]-x["l"],abs(x["h"]-p),abs(x["l"]-p)))
+    return ema(tr,n) if False else wilder(tr,n)
+
+def wilder(a,n):
+    if len(a)<n:return []
+    v=sum(a[:n])/n; z=[None]*(n-1)+[v]
+    for x in a[n:]:v=(v*(n-1)+x)/n;z.append(v)
+    return z
+
+def supertrend(b,n=14,m=3.0):
+    av=atr(b,n); up=lo=None; trend=0; line=None
+    for i,x in enumerate(b):
+        if i>=len(av) or av[i] is None: continue
+        mid=(x["h"]+x["l"])/2; ru=mid+m*av[i]; rl=mid-m*av[i]
+        pc=b[i-1]["c"] if i else x["c"]
+        lo=max(rl,lo) if lo is not None and pc>lo else rl
+        up=min(ru,up) if up is not None and pc<up else ru
+        if x["c"]>up:trend=1
+        elif x["c"]<lo:trend=-1
+        line=lo if trend==1 else up
+    return trend,line
+
+def macd_signal(b):
+    c=[x["c"] for x in b]; f=ema(c,12); s=ema(c,26)
+    vals=[(x-y) if x is not None and y is not None else None for x,y in zip(f,s)]
+    clean=[x for x in vals if x is not None]
+    sig=ema(clean,9)
+    if not clean or not sig:return 0
+    return 1 if clean[-1]>sig[-1] and clean[-1]>0 else -1 if clean[-1]<sig[-1] and clean[-1]<0 else 0
+
+def squeeze_signal(b):
+    c=[x["c"] for x in b]; h=[x["h"] for x in b]; l=[x["l"] for x in b]
+    if len(b)<22:return 0
+    # LazyBear-style momentum proxy: close relative to Donchian midpoint/SMA.
+    mid=(max(h[-20:])+min(l[-20:]))/2
+    base=sum(c[-20:])/20
+    mom=c[-1]-(mid+base)/2
+    prev=(c[-2]-( (max(h[-21:-1])+min(l[-21:-1]))/2 + sum(c[-21:-1])/20 )/2)
+    return 1 if mom>0 and mom>prev else -1 if mom<0 and mom<prev else 0
+
+def williams_r(b,n=21):
+    if len(b)<n:return None
+    hh=max(x["h"] for x in b[-n:]); ll=min(x["l"] for x in b[-n:])
+    return -100*(hh-b[-1]["c"])/(hh-ll) if hh>ll else -50
+
+def exhaustion_signal(b):
+    r=williams_r(b,21); old=williams_r(b[:-1],21)
+    if r is None or old is None:return 0
+    # reversal from an extreme zone, not a raw overbought/oversold fade
+    return 1 if old<-80 and r>old else -1 if old>-20 and r<old else 0
+
+def structure_signal(b):
+    if len(b)<30:return 0
+    # Confirmed 3-left/3-right pivot breakout. The last 3 bars are excluded
+    # from pivot discovery; breakout must close beyond the latest known level.
+    hist=b[:-3]; highs=[]; lows=[]
+    for i in range(max(3,len(hist)-80),len(hist)-3):
+        w=hist[i-3:i+4]
+        if hist[i]["h"]==max(x["h"] for x in w):highs.append(hist[i]["h"])
+        if hist[i]["l"]==min(x["l"] for x in w):lows.append(hist[i]["l"])
+    if not highs or not lows:return 0
+    return 1 if b[-1]["c"]>highs[-1] else -1 if b[-1]["c"]<lows[-1] else 0
+
+def volume_break_signal(b):
+    if len(b)<30:return 0
+    # S/R break proxy with relative volume confirmation.
+    highs=[x["h"] for x in b[-25:-1]]; lows=[x["l"] for x in b[-25:-1]]
+    baseline=sum(x["v"] for x in b[-21:-1])/20
+    if baseline<=0 or b[-1]["v"]<baseline*1.2:return 0
+    return 1 if b[-1]["c"]>max(highs) else -1 if b[-1]["c"]<min(lows) else 0
+
+def analyse(symbol):
+    data={tf:candles(symbol,tf,240) for tf in ("4h","1h","30m","15m","5m")}
+    if any(len(v)<120 for v in data.values()): raise ValueError("insufficient closed-candle history")
+    # Six roles/timeframes: LuxAlgo S/R MTF (4h), %R Exhaustion (1h),
+    # LuxAlgo S/R Levels+Breaks (1h), LazyBear Squeeze (30m),
+    # SuperTrend (15m), ChrisMoody MACD (5m).
+    sig={
+      "structure_4h":structure_signal(data["4h"]),
+      "exhaustion_1h":exhaustion_signal(data["1h"]),
+      "volume_break_1h":volume_break_signal(data["1h"]),
+      "squeeze_30m":squeeze_signal(data["30m"]),
+      "supertrend_15m":supertrend(data["15m"])[0],
+      "macd_5m":macd_signal(data["5m"]),
+    }
+    # Conservative model B: 4h structure + 1h exhaustion, with >=2 aligned
+    # confirmations among the four remaining indicator outputs.
+    direction=sig["structure_4h"]
+    aligned=sum(v==direction for k,v in sig.items() if k not in ("structure_4h","exhaustion_1h"))
+    valid=(direction!=0 and sig["exhaustion_1h"]==direction and aligned>=2)
+    # Entry is next tradable price proxy; SL is 1.5 ATR from 15m close.
+    b=data["15m"]; av=atr(b,14); a=av[-1]
+    entry=b[-1]["c"]; risk=max(a*1.5,entry*0.002)
+    side="LONG" if direction==1 else "SHORT"
+    sl=entry-risk if direction==1 else entry+risk
+    return {"symbol":symbol,"side":side,"valid":valid,"entry_reference":entry,"stop_loss":sl,
+            "tp1":entry+direction*risk if direction==1 else entry-risk,
+            "tp2":entry+direction*2*risk if direction==1 else entry-2*risk,
+            "risk_distance":risk,"confirmations":aligned,"signals":sig,
+            "closed_at_ms":b[-1]["t"]+INTERVAL_MS["15m"],
+            "source":"XT USDT perpetual OHLCV","execution":"alert_only_no_orders"}
+
+def send_telegram(token,chat_id,text):
+    body=json.dumps({"chat_id":chat_id,"text":text,"parse_mode":"HTML","disable_web_page_preview":True}).encode()
+    req=Request(f"https://api.telegram.org/bot{token}/sendMessage",data=body,headers={"Content-Type":"application/json"})
+    with urlopen(req,timeout=20) as r: ans=json.loads(r.read().decode())
+    if not ans.get("ok"):raise RuntimeError("Telegram API rejected sendMessage")
+    return ans["result"]["message_id"]
+
+def main():
+    p=argparse.ArgumentParser()
+    p.add_argument("--limit",type=int,default=40)
+    p.add_argument("--dry-run",action="store_true")
+    args=p.parse_args()
+    symbols=select_symbols(args.limit)
+    state=json.loads(STATE_PATH.read_text()) if STATE_PATH.exists() else {}
+    results=[]; errors=[]; sent=[]
+    for symbol in symbols:
+        try:
+            x=analyse(symbol); results.append(x)
+            if not x["valid"]:continue
+            key=f'{symbol}:{x["side"]}:{x["closed_at_ms"]}'
+            if key in state:continue
+            token=os.getenv("BOT_TOKEN","").strip()
+            chat=os.getenv("INDICATOR_CHAT_ID","").strip()
+            if args.dry_run or not token or not chat: continue
+            msg=(f'🚨 <b>6 INDICATOR MTF | {html.escape(symbol.upper())}</b>\n'
+                 f'📍 <b>{x["side"]}</b> | 15m closed confirmation\n'
+                 f'Entry ref: <code>{x["entry_reference"]:.8g}</code>\n'
+                 f'SL: <code>{x["stop_loss"]:.8g}</code>\n'
+                 f'TP1: <code>{x["tp1"]:.8g}</code> | TP2: <code>{x["tp2"]:.8g}</code>\n'
+                 f'Confirmations: {x["confirmations"]}/4\n'
+                 f'4h structure + 1h exhaustion + multi-TF filters\n'
+                 f'ID: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\n'
+                 f'⚠️ Research alert only — no order execution.')
+            mid=send_telegram(token,chat,msg)
+            state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"]}
+            sent.append(key)
+        except Exception as e: errors.append({"symbol":symbol,"error":f"{type(e).__name__}: {str(e)[:180]}"})
+    STATE_PATH.parent.mkdir(parents=True,exist_ok=True); STATE_PATH.write_text(json.dumps(state,indent=2))
+    REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
+    report={"generated_at":datetime.now(timezone.utc).isoformat(),"mode":"alert_only","selected_symbols":symbols,
+            "results":results,"errors":errors,"sent_ids":sent,"telegram_configured":bool(os.getenv("BOT_TOKEN") and os.getenv("INDICATOR_CHAT_ID"))}
+    REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
+    print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
+    if not results:raise SystemExit("No successful scans; refusing to persist an empty scan.")
+if __name__=="__main__":main()
