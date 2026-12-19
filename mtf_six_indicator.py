@@ -198,18 +198,29 @@ def telegram_preflight(token,chat_id):
     chat=telegram_call(token,"getChat",{"chat_id":chat_id})
     chat_type=chat.get("type")
     if chat_type not in ("group","supergroup"):
-        updates=telegram_call(token,"getUpdates")
-        matches=[]
-        for update in updates:
-            message=update.get("message") or update.get("my_chat_member") or update.get("channel_post") or {}
-            candidate=message.get("chat") or {}
-            if candidate.get("type") in ("group","supergroup") and str(candidate.get("title","")).strip().lower()=="6andicator":
-                matches.append(candidate)
-        unique={str(x.get("id")):x for x in matches if x.get("id") is not None}
-        if len(unique)!=1:
-            raise RuntimeError(f"Configured chat is {chat_type}; could not uniquely resolve 6andicator from bot updates (matches={len(unique)}). Ensure the bot is admin and send a fresh group message.")
-        chat=next(iter(unique.values()))
-        chat_type=chat.get("type")
+        # Prefer the public Telegram username; getUpdates may be empty when
+        # another poller has consumed updates or a webhook is configured.
+        public_chat_error=None
+        try:
+            public_chat=telegram_call(token,"getChat",{"chat_id":"@6andicator"})
+            if public_chat.get("type") in ("group","supergroup"):
+                chat=public_chat
+                chat_type=chat.get("type")
+        except Exception as e:
+            public_chat_error=f"{type(e).__name__}: {str(e)[:160]}"
+        if chat_type not in ("group","supergroup"):
+            updates=telegram_call(token,"getUpdates")
+            matches=[]
+            for update in updates:
+                message=update.get("message") or update.get("my_chat_member") or update.get("channel_post") or {}
+                candidate=message.get("chat") or {}
+                if candidate.get("type") in ("group","supergroup") and str(candidate.get("title","")).strip().lower()=="6andicator":
+                    matches.append(candidate)
+            unique={str(x.get("id")):x for x in matches if x.get("id") is not None}
+            if len(unique)!=1:
+                raise RuntimeError(f"Configured chat is {chat_type}; @6andicator lookup failed ({public_chat_error or 'not a group'}); update matches={len(unique)}. Verify the public group username.")
+            chat=next(iter(unique.values()))
+            chat_type=chat.get("type")
     return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title","")}
 
 def main():
