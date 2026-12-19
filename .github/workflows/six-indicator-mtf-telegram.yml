@@ -5,6 +5,7 @@ on:
     branches: [main]
     paths:
       - '.github/workflows/six-indicator-mtf-telegram.yml'
+      - 'mtf_six_indicator.py'
   workflow_dispatch:
     inputs:
       limit:
