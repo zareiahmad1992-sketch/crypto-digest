@@ -202,7 +202,7 @@ def telegram_preflight(token,chat_id):
         # another poller has consumed updates or a webhook is configured.
         public_chat_error=None
         try:
-            public_chat=telegram_call(token,"getChat",{"chat_id":"@6andicator"})
+            public_chat=telegram_call(token,"getChat",{"chat_id":"@sixandicatorsmh"})
             if public_chat.get("type") in ("group","supergroup"):
                 chat=public_chat
                 chat_type=chat.get("type")
@@ -218,7 +218,7 @@ def telegram_preflight(token,chat_id):
                     matches.append(candidate)
             unique={str(x.get("id")):x for x in matches if x.get("id") is not None}
             if len(unique)!=1:
-                raise RuntimeError(f"Configured chat is {chat_type}; @6andicator lookup failed ({public_chat_error or 'not a group'}); update matches={len(unique)}. Verify the public group username.")
+                raise RuntimeError(f"Configured chat is {chat_type}; @sixandicatorsmh lookup failed ({public_chat_error or 'not a group'}); update matches={len(unique)}. Verify the public group username @sixandicatorsmh.")
             chat=next(iter(unique.values()))
             chat_type=chat.get("type")
     return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title","")}
