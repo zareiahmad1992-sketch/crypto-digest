@@ -198,8 +198,19 @@ def telegram_preflight(token,chat_id):
     chat=telegram_call(token,"getChat",{"chat_id":chat_id})
     chat_type=chat.get("type")
     if chat_type not in ("group","supergroup"):
-        raise RuntimeError(f"INDICATOR_CHAT_ID resolves to {chat_type}, not the 6andicator group; refusing to send to a private chat")
-    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type}
+        updates=telegram_call(token,"getUpdates")
+        matches=[]
+        for update in updates:
+            message=update.get("message") or update.get("my_chat_member") or update.get("channel_post") or {}
+            candidate=message.get("chat") or {}
+            if candidate.get("type") in ("group","supergroup") and str(candidate.get("title","")).strip().lower()=="6andicator":
+                matches.append(candidate)
+        unique={str(x.get("id")):x for x in matches if x.get("id") is not None}
+        if len(unique)!=1:
+            raise RuntimeError(f"Configured chat is {chat_type}; could not uniquely resolve 6andicator from bot updates (matches={len(unique)}). Ensure the bot is admin and send a fresh group message.")
+        chat=next(iter(unique.values()))
+        chat_type=chat.get("type")
+    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title","")}
 
 def main():
     p=argparse.ArgumentParser()
@@ -215,6 +226,9 @@ def main():
     if token and chat and not args.dry_run:
         try:
             telegram_status.update(telegram_preflight(token,chat))
+            chat=str(telegram_status["chat_id"])
+            test_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":"✅ تست اتصال ربات 6andicator موفق بود. ارسال پیام به گروه تأیید شد.","disable_web_page_preview":True})
+            telegram_status["test_message_id"]=test_message.get("message_id")
         except Exception as e:
             telegram_status["error"]=f"{type(e).__name__}: {str(e)[:300]}"
             errors.append({"symbol":"__telegram_preflight__","error":telegram_status["error"]})
