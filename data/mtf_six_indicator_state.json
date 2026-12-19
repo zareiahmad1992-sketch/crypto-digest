@@ -8,7 +8,7 @@
     "stop_loss": 0.016561715775921564,
     "tp1": 0.016914284224078435,
     "tp2": 0.017090568448156873,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   },
@@ -21,7 +21,7 @@
     "stop_loss": 0.08584798264725454,
     "tp1": 0.08937201735274544,
     "tp2": 0.09113403470549089,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   },
@@ -34,7 +34,7 @@
     "stop_loss": 0.4010297681833926,
     "tp1": 0.40997023181660747,
     "tp2": 0.41444046363321496,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   },
@@ -47,7 +47,7 @@
     "stop_loss": 41.24118647932681,
     "tp1": 41.8788135206732,
     "tp2": 42.19762704134639,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   },
@@ -60,7 +60,7 @@
     "stop_loss": 43.56632004473337,
     "tp1": 44.27367995526664,
     "tp2": 44.627359910533265,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   },
@@ -73,7 +73,7 @@
     "stop_loss": 1.5327842668156169,
     "tp1": 1.5592157331843832,
     "tp2": 1.5724314663687664,
-    "last_checked_ms": 1797713100000,
+    "last_checked_ms": 1797713580000,
     "status": "active",
     "tp1_hit": false
   }
