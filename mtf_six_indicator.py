@@ -197,13 +197,13 @@ def telegram_preflight(token,chat_id):
     me=telegram_call(token,"getMe")
     chat=telegram_call(token,"getChat",{"chat_id":chat_id})
     chat_type=chat.get("type")
-    if chat_type not in ("group","supergroup"):
+    if chat_type not in ("group","supergroup","channel"):
         # Prefer the public Telegram username; getUpdates may be empty when
         # another poller has consumed updates or a webhook is configured.
         public_chat_error=None
         try:
             public_chat=telegram_call(token,"getChat",{"chat_id":"@sixandicatorsmh"})
-            if public_chat.get("type") in ("group","supergroup"):
+            if public_chat.get("type") in ("group","supergroup","channel"):
                 chat=public_chat
                 chat_type=chat.get("type")
         except Exception as e:
