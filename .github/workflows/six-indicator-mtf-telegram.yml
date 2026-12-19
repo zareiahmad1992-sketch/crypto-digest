@@ -1,6 +1,10 @@
 name: Six Indicator Multi-Timeframe Telegram Alerts
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/six-indicator-mtf-telegram.yml'
   workflow_dispatch:
     inputs:
       limit:
@@ -30,6 +34,14 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate scanner and Telegram configuration
+        env:
+          BOT_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
+          INDICATOR_CHAT_ID: ${{ secrets.INDICATOR_CHAT_ID }}
+        run: |
+          python -m py_compile mtf_six_indicator.py
+          test -n "$BOT_TOKEN" || { echo 'ERROR: TOKEN_BOT_6ANDIKATOR secret is empty or unavailable'; exit 1; }
+          test -n "$INDICATOR_CHAT_ID" || { echo 'ERROR: INDICATOR_CHAT_ID secret is empty or unavailable'; exit 1; }
       - name: Scan closed candles and send new alerts
         env:
           BOT_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
