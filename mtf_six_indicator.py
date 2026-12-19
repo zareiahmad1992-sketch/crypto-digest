@@ -208,7 +208,7 @@ def telegram_preflight(token,chat_id):
                 chat_type=chat.get("type")
         except Exception as e:
             public_chat_error=f"{type(e).__name__}: {str(e)[:160]}"
-        if chat_type not in ("group","supergroup"):
+        if chat_type not in ("group","supergroup","channel"):
             updates=telegram_call(token,"getUpdates")
             matches=[]
             for update in updates:
