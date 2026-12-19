@@ -183,3 +183,5 @@ def main(days=90,symbols_count=30):
     print(json.dumps(report,indent=2))
 if __name__=="__main__":
     p=argparse.ArgumentParser();p.add_argument("--days",type=int,default=90);p.add_argument("--symbols",type=int,default=30);a=p.parse_args();main(a.days,a.symbols)
+
+# CI trigger: run the isolated research workflow on this branch.
