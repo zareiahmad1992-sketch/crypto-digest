@@ -14,6 +14,11 @@ class IndicatorPortTests(unittest.TestCase):
         self.assertEqual(out[:2],[None,None])
         self.assertAlmostEqual(out[2],2)
         self.assertAlmostEqual(out[3],8/3)
+    def test_rma_skips_leading_missing_values(self):
+        out=rma([None,None,1,2,3,4],3)
+        self.assertEqual(out[:4],[None,None,None,None])
+        self.assertAlmostEqual(out[4],2)
+        self.assertAlmostEqual(out[5],8/3)
     def test_confirmed_pivot_available_after_right_bars(self):
         x=rows([5,6,10,7,6])
         hi,_=confirmed_pivots(x,2,2)
