@@ -196,7 +196,10 @@ def telegram_call(token,method,payload=None):
 def telegram_preflight(token,chat_id):
     me=telegram_call(token,"getMe")
     chat=telegram_call(token,"getChat",{"chat_id":chat_id})
-    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat.get("type")}
+    chat_type=chat.get("type")
+    if chat_type not in ("group","supergroup"):
+        raise RuntimeError(f"INDICATOR_CHAT_ID resolves to {chat_type}, not the 6andicator group; refusing to send to a private chat")
+    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type}
 
 def main():
     p=argparse.ArgumentParser()
@@ -227,11 +230,12 @@ def main():
                  f'Entry ref: <code>{x["entry_reference"]:.8g}</code>\n'
                  f'SL: <code>{x["stop_loss"]:.8g}</code>\n'
                  f'TP1: <code>{x["tp1"]:.8g}</code> | TP2: <code>{x["tp2"]:.8g}</code>\n'
-                 f'Confirmations: {x["confirmations"]}/4\n'
+                 f'Confirmations: {x["confirmations"]}/5\n'
                  f'4h structure + 1h exhaustion + multi-TF filters\n'
                  f'ID: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\n'
                  f'⚠️ Research alert only — no order execution.')
-            mid=send_telegram(token,chat,msg)
+            sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
+            mid=sent_message["message_id"]
             state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"]}
             sent.append(key)
         except Exception as e: errors.append({"symbol":symbol,"error":f"{type(e).__name__}: {str(e)[:180]}"})
