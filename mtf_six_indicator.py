@@ -327,7 +327,7 @@ def main():
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True); STATE_PATH.write_text(json.dumps(state,indent=2))
     REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
     report={"generated_at":datetime.now(timezone.utc).isoformat(),"mode":"alert_only","selected_symbols":symbols,
-            "results":results,"errors":errors,"sent_ids":sent,"tracking_events":tracking_events,"tracking_errors":tracking_errors,"active_positions":sum(1 for x in state.values() if x.get("status","active")=="active"),"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
+            "results":results,"errors":errors,"sent_ids":sent,"tracking_events":tracking_events,"tracking_errors":tracking_errors,"active_positions":sum(1 for x in state.values() if x.get("symbol") and x.get("status","active")=="active"),"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
     REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
     for item in errors:
