@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-19T14:10:52.660000+00:00",
+  "generated_at": "2026-12-19T18:26:47.421000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -14,16 +14,16 @@
     "early_stop_adverse_cap_r": 0.5,
     "note": "OHLC cannot reveal intrabar order when TP1 and adverse threshold occur in the same candle; such cases are marked ambiguous/mixed."
   },
-  "trade_count": 106,
+  "trade_count": 117,
   "checkpoint_classification_counts": {
-    "stop_correct_adverse_continuation": 46,
+    "stop_correct_adverse_continuation": 69,
     "mixed_same_candle_ambiguous": 7,
-    "pending": 93,
+    "pending": 90,
     "inconclusive_no_clear_threshold": 10,
     "stop_correct_adverse_continuation_then_tp1_later": 16,
     "possibly_too_tight_tp1_revisited": 14,
-    "mixed": 9,
-    "mixed_tp1_then_adverse_continuation": 17
+    "mixed_tp1_then_adverse_continuation": 19,
+    "mixed": 9
   },
   "reviews": [
     {
@@ -150,6 +150,35 @@
       }
     },
     {
+      "trade_id": "1000shib_usdt:1h:1797624000000",
+      "trace_id": "HTMA-1000SHIBUSDT-1H-LONG-1797624000000",
+      "telegram_message_id": 2551,
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.003222,
+      "entry_ts": 1797624000000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 0.003282848565640006,
+      "stop_stage": "TP1",
+      "realized_r": 1.3333333333333326,
+      "risk_distance": 6.0848565640005975e-05,
+      "tp1": 0.003282848565640006,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
+        }
+      }
+    },
+    {
       "trade_id": "aave_usdt:1h:1797595200000",
       "trace_id": "HTMA-AAVEUSDT-1H-SHORT-1797595200000",
       "telegram_message_id": 2475,
@@ -167,9 +196,21 @@
       "tp1": 89.7276608421584,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.663712,
+          "max_adverse_excursion_r": 3.110746,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T16:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -331,14 +372,55 @@
       "tp1": 0.12422633575496228,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.596457,
+          "max_adverse_excursion_r": 2.026569,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T00:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T17:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "ada_usdt:1h:1797613200000",
+      "trace_id": "HTMA-ADAUSDT-1H-LONG-1797613200000",
+      "telegram_message_id": 2512,
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.1293,
+      "entry_ts": 1797613200000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 0.13255916534847495,
+      "stop_stage": "TP1",
+      "realized_r": 1.3333333333333348,
+      "risk_distance": 0.0032591653484749378,
+      "tp1": 0.13255916534847495,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -413,9 +495,21 @@
       "tp1": 0.33331453723472504,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.351833,
+          "max_adverse_excursion_r": 4.50353,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T18:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -536,9 +630,21 @@
       "tp1": 0.9067527202876775,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.584357,
+          "max_adverse_excursion_r": 2.896655,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T19:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -859,14 +965,55 @@
       "tp1": 175.6880544719336,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T16:00:00+00:00"
+          "classification": "mixed_tp1_then_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.072134,
+          "max_adverse_excursion_r": 3.127327,
+          "tp1_revisited": true,
+          "tp1_first_touch_at": "2026-12-18T16:00:00+00:00",
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T16:00:00+00:00",
+          "window_end": "2026-12-19T16:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T16:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "bch_usdt:1h:1797624000000",
+      "trace_id": "HTMA-BCHUSDT-1H-LONG-1797624000000",
+      "telegram_message_id": 2537,
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 178.54,
+      "entry_ts": 1797624000000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 182.80547340727577,
+      "stop_stage": "TP1",
+      "realized_r": 1.3333333333333335,
+      "risk_distance": 4.265473407275777,
+      "tp1": 182.80547340727577,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -1035,9 +1182,21 @@
       "tp1": 425.5497712618284,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.256552,
+          "max_adverse_excursion_r": 1.836027,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -1105,9 +1264,21 @@
       "tp1": 43387.077499579245,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.398958,
+          "max_adverse_excursion_r": 1.568592,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-19T00:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -1134,9 +1305,21 @@
       "tp1": 0.04451342837590783,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.662894,
+          "max_adverse_excursion_r": 3.129544,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -1498,9 +1681,21 @@
       "tp1": 4.575217862573887,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.220507,
+          "max_adverse_excursion_r": 3.666836,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -1580,14 +1775,55 @@
       "tp1": 1388.7111700169148,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.251,
+          "max_adverse_excursion_r": 3.115409,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T15:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T16:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T15:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "eth_usdt:1h:1797606000000",
+      "trace_id": "HTMA-ETHUSDT-1H-LONG-1797606000000",
+      "telegram_message_id": 2491,
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 1496.71,
+      "entry_ts": 1797606000000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 1537.6234409276337,
+      "stop_stage": "TP1",
+      "realized_r": 1.333333333333334,
+      "risk_distance": 40.91344092763366,
+      "tp1": 1537.6234409276337,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -1920,6 +2156,35 @@
       }
     },
     {
+      "trade_id": "grt_usdt:1h:1797645600000",
+      "trace_id": "HTMA-GRTUSDT-1H-LONG-1797645600000",
+      "telegram_message_id": 2586,
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.0143,
+      "entry_ts": 1797645600000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 0.0143,
+      "stop_stage": "BE",
+      "realized_r": 0.3333333333333333,
+      "risk_distance": 0.0003383118078210883,
+      "tp1": 0.014638311807821089,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
+        }
+      }
+    },
+    {
       "trade_id": "hbar_usdt:1h:1797339600000",
       "trace_id": "HTMA-HBARUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2176,
@@ -1990,9 +2255,21 @@
       "tp1": 0.04522477372588182,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.574972,
+          "max_adverse_excursion_r": 1.762681,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -2183,9 +2460,21 @@
       "tp1": 4.674777090651046,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.409089,
+          "max_adverse_excursion_r": 1.927572,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T00:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -2212,14 +2501,55 @@
       "tp1": 0.1879150957632542,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T16:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.247634,
+          "max_adverse_excursion_r": 1.904969,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T16:00:00+00:00",
+          "window_end": "2026-12-19T16:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T16:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "jup_usdt:1h:1797616800000",
+      "trace_id": "HTMA-JUPUSDT-1H-LONG-1797616800000",
+      "telegram_message_id": 2528,
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.2007,
+      "entry_ts": 1797616800000,
+      "exit_ts": 1797696000000,
+      "exit_at": "2026-12-19T16:00:00+00:00",
+      "exit_price": 0.2007,
+      "stop_stage": "BE",
+      "realized_r": 0.3333333333333333,
+      "risk_distance": 0.005129898862135365,
+      "tp1": 0.20582989886213535,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T17:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T17:00:00+00:00"
         }
       }
     },
@@ -2735,14 +3065,55 @@
       "tp1": 2.190979175344618,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.246604,
+          "max_adverse_excursion_r": 1.95563,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T17:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "near_usdt:1h:1797616800000",
+      "trace_id": "HTMA-NEARUSDT-1H-LONG-1797616800000",
+      "telegram_message_id": 2525,
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 2.338,
+      "entry_ts": 1797616800000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 2.338,
+      "stop_stage": "BE",
+      "realized_r": 0.3333333333333333,
+      "risk_distance": 0.06420110503868062,
+      "tp1": 2.4022011050386807,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -2805,9 +3176,21 @@
       "tp1": 0.201587883793792,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T18:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.0,
+          "max_adverse_excursion_r": 2.775345,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T18:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T18:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T18:00:00+00:00",
+          "window_end": "2026-12-19T18:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -2957,9 +3340,21 @@
       "tp1": 0.838694109769567,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T16:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.240179,
+          "max_adverse_excursion_r": 2.623146,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T16:00:00+00:00",
+          "window_end": "2026-12-19T16:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -2986,9 +3381,21 @@
       "tp1": 1.0070914670579312,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.825393,
+          "max_adverse_excursion_r": 2.186586,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T02:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -3268,9 +3675,21 @@
       "tp1": 0.02912615816511914,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T18:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.423965,
+          "max_adverse_excursion_r": 1.474334,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-19T01:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T02:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T18:00:00+00:00",
+          "window_end": "2026-12-19T18:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -3391,9 +3810,21 @@
       "tp1": 53.9050157369418,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.12627,
+          "max_adverse_excursion_r": 2.61096,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T18:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T21:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -3514,14 +3945,55 @@
       "tp1": 0.03910922905604478,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T18:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.110897,
+          "max_adverse_excursion_r": 2.606643,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T18:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T00:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T18:00:00+00:00",
+          "window_end": "2026-12-19T18:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T18:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "strk_usdt:1h:1797613200000",
+      "trace_id": "HTMA-STRKUSDT-1H-LONG-1797613200000",
+      "telegram_message_id": 2521,
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.04332,
+      "entry_ts": 1797613200000,
+      "exit_ts": 1797692400000,
+      "exit_at": "2026-12-19T15:00:00+00:00",
+      "exit_price": 0.0454000231398026,
+      "stop_stage": "TP1",
+      "realized_r": 1.3333333333333333,
+      "risk_distance": 0.002080023139802601,
+      "tp1": 0.0454000231398026,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T16:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T16:00:00+00:00"
         }
       }
     },
@@ -3543,14 +4015,55 @@
       "tp1": 0.5462820786125036,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.424111,
+          "max_adverse_excursion_r": 3.716458,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T18:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T15:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "sui_usdt:1h:1797613200000",
+      "trace_id": "HTMA-SUIUSDT-1H-LONG-1797613200000",
+      "telegram_message_id": 2516,
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.5822,
+      "entry_ts": 1797613200000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 0.5973894454761711,
+      "stop_stage": "TP1",
+      "realized_r": 1.3333333333333326,
+      "risk_distance": 0.015189445476171114,
+      "tp1": 0.5973894454761711,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -3731,14 +4244,55 @@
       "tp1": 0.23651117662747928,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.366606,
+          "max_adverse_excursion_r": 1.695607,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T21:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T17:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "tia_usdt:1h:1797620400000",
+      "trace_id": "HTMA-TIAUSDT-1H-LONG-1797620400000",
+      "telegram_message_id": 2534,
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.2527,
+      "entry_ts": 1797620400000,
+      "exit_ts": 1797699600000,
+      "exit_at": "2026-12-19T17:00:00+00:00",
+      "exit_price": 0.2527,
+      "stop_stage": "BE",
+      "realized_r": 0.3333333333333333,
+      "risk_distance": 0.006956305365064156,
+      "tp1": 0.2596563053650641,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T18:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T18:00:00+00:00"
         }
       }
     },
@@ -4107,9 +4661,21 @@
       "tp1": 3.880033977036439,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T15:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.440192,
+          "max_adverse_excursion_r": 3.726244,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-18T16:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T19:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T15:00:00+00:00",
+          "window_end": "2026-12-19T15:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -4288,9 +4854,21 @@
           "window_end": "2026-12-18T16:00:00+00:00"
         },
         "48h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 48,
-          "due_at": "2026-12-19T16:00:00+00:00"
+          "classification": "mixed_tp1_then_adverse_continuation",
+          "candles": 48,
+          "expected_candles": 48,
+          "max_favorable_excursion_r": 2.082472,
+          "max_adverse_excursion_r": 2.238888,
+          "tp1_revisited": true,
+          "tp1_first_touch_at": "2026-12-17T16:00:00+00:00",
+          "adverse_0_5r_first_at": "2026-12-18T05:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-18T08:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-17T16:00:00+00:00",
+          "window_end": "2026-12-19T16:00:00+00:00"
         }
       }
     },
@@ -4312,14 +4890,55 @@
       "tp1": 0.11495155605731468,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-19T17:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.556999,
+          "max_adverse_excursion_r": 1.550657,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-19T00:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-19T01:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-18T17:00:00+00:00",
+          "window_end": "2026-12-19T17:00:00+00:00"
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-20T17:00:00+00:00"
+        }
+      }
+    },
+    {
+      "trade_id": "xlm_usdt:1h:1797638400000",
+      "trace_id": "HTMA-XLMUSDT-1H-LONG-1797638400000",
+      "telegram_message_id": 2559,
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.11951,
+      "entry_ts": 1797638400000,
+      "exit_ts": 1797688800000,
+      "exit_at": "2026-12-19T14:00:00+00:00",
+      "exit_price": 0.11951,
+      "stop_stage": "BE",
+      "realized_r": 0.3333333333333333,
+      "risk_distance": 0.0028371830541247187,
+      "tp1": 0.12234718305412473,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-20T15:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-21T15:00:00+00:00"
         }
       }
     },
