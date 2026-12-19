@@ -28,6 +28,22 @@ class IndicatorPortTests(unittest.TestCase):
         x=rows([5,6,10,7,6,8,11,12,13,14])
         sig=order_block_signals(x)
         self.assertTrue(all(i>=4 for i,_,_ in sig))
+    def test_ob_uses_exact_block_wick_risk_and_rejects_invalid_gap(self):
+        from unittest.mock import patch
+        x=[
+            {"time":0,"open":9,"high":10,"low":8,"close":9,"volume":1},
+            {"time":1,"open":12,"high":13,"low":9,"close":10,"volume":1},
+            {"time":2,"open":10.5,"high":12,"low":10,"close":11,"volume":1},
+            {"time":3,"open":11.5,"high":12,"low":11,"close":11.7,"volume":1},
+        ]
+        with patch("ob_ai_knn_backtest.confirmed_pivots",return_value=({2:(0,10)},{2:(0,1)})):
+            sig=order_block_signals(x)
+        self.assertEqual(len(sig),1)
+        self.assertEqual(sig[0][1],"LONG")
+        self.assertAlmostEqual(sig[0][2],2.5)
+        x[3]["open"]=8
+        with patch("ob_ai_knn_backtest.confirmed_pivots",return_value=({2:(0,10)},{2:(0,1)})):
+            self.assertEqual(order_block_signals(x),[])
     def test_indicator_series_shape(self):
         x=rows([100+i*0.2 for i in range(100)])
         line,avg,pred,atr=indicator_series(x)
