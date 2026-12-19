@@ -31,12 +31,19 @@ def wma(x,n):
     return out
 
 def rma(x,n):
-    out=[None]*len(x); valid=[v for v in x[:n] if v is not None]
-    if len(valid)<n:return out
-    prev=sum(valid)/n; out[n-1]=prev
-    for i in range(n,len(x)):
-        if x[i] is None: continue
-        prev=(prev*(n-1)+x[i])/n; out[i]=prev
+    # Pine ta.rma seeds from the first n non-na observations, not the first
+    # n array slots. KNN/true-range series intentionally contain leading None.
+    out=[None]*len(x); seed=[]
+    prev=None
+    for i,v in enumerate(x):
+        if v is None: continue
+        if prev is None:
+            seed.append(v)
+            if len(seed)<n: continue
+            prev=sum(seed)/n
+        else:
+            prev=(prev*(n-1)+v)/n
+        out[i]=prev
     return out
 
 def ema(x,n):
@@ -176,7 +183,7 @@ def main(days=90,symbols_count=30):
         capped=bt.portfolio_filter(oos,data,max_positions=fa.MAX_FULL_RISK_POSITIONS)
         results[mode]={"all":bt.metrics(selected),"train":bt.metrics(train),"oos":bt.metrics(oos),"oos_portfolio_capped":bt.metrics(capped),"oos_qualified":len(capped)>=30 and bt.metrics(capped)["expectancy_r"]>0 and bt.metrics(capped)["profit_factor"]>1.0}
     os.makedirs("reports",exist_ok=True)
-    report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M","period_days":days,"symbols_requested":symbols_count,"symbols_downloaded":len(data),"fee_schedule":fee_diag,"funding_history":funding_diag,"definitions":{"AI":"Published AI Trend Navigator KNN default settings: hl2 SMA5, Price Action RMA5, K=3, window=30, smoothing=50; closed-bar signals from classifier/average crosses, classifier slope switches and prediction changes.","OB":"Mechanical BOS on confirmed 2-left/2-right pivots; last opposite candle body within 12 bars; close-in-zone requirement; next 15m open entry. This is an explicit proxy, not a claim of exact TradingView source parity.","combo":"Same-bar direction agreement between OB structure event and AI signal."},"limitations":["Research-only; no live or Telegram behavior changed.","15m candles; only closed signal bars and next-bar-open entries.","1R/2R/3R partial exits, stop-first intrabar handling, BE after TP1; XT fees and available timestamped funding; slippage reserve via shared simulator.","Order Blocks script is protected/third-party; OB definition is mechanically specified and may differ from its exact Pine implementation.","KNN port uses published default settings; chart-platform VWAP variants are not enabled in this run."]}
+    report={"generated_at_utc":datetime.now(timezone.utc).isoformat(),"exchange":"XT USDT-M","period_days":days,"symbols_requested":symbols_count,"symbols_downloaded":len(data),"fee_schedule":fee_diag,"funding_history":funding_diag,"results":results,"trade_rows_by_mode":{m:sum(1 for t in trades_csv if t["mode"]==m) for m in ("AI_TREND_NAVIGATOR","ORDER_BLOCKS","OB_PLUS_AI")},"definitions":{"AI":"Published AI Trend Navigator KNN default settings: hl2 SMA5, Price Action RMA5, K=3, window=30, smoothing=50; closed-bar signals from classifier/average crosses, classifier slope switches and prediction changes.","OB":"Mechanical BOS on confirmed 2-left/2-right pivots; last opposite candle body within 12 bars; close-in-zone requirement; next 15m open entry. This is an explicit proxy, not a claim of exact TradingView source parity.","combo":"Same-bar direction agreement between OB structure event and AI signal."},"limitations":["Research-only; no live or Telegram behavior changed.","15m candles; only closed signal bars and next-bar-open entries.","1R/2R/3R partial exits, stop-first intrabar handling, BE after TP1; XT fees and available timestamped funding; slippage reserve via shared simulator.","Order Blocks script is protected/third-party; OB definition is mechanically specified and may differ from its exact Pine implementation.","KNN port uses published default settings; chart-platform VWAP variants are not enabled in this run."]}
     with open("reports/ob_ai_knn_backtest.json","w") as f:json.dump(report,f,indent=2)
     with open("reports/ob_ai_knn_trades.csv","w",newline="") as f:
         w=csv.DictWriter(f,fieldnames=sorted({k for t in trades_csv for k in t}));w.writeheader();w.writerows(trades_csv)
