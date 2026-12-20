@@ -257,7 +257,7 @@ def monitor_positions(state, token, chat):
                     # entry stop, intrabar order is unknowable: close as BE.
                     hit_entry_same_bar=(bar["l"]<=entry) if side=="LONG" else (bar["h"]>=entry)
                     if hit_entry_same_bar:
-                        be_msg=(f'🟡 <b>بازگشت به نقطه ورود | {html.escape(pos["symbol"].upper())}</b>\\n'
+                        be_msg=(f'🟡 <b>بازگشت به نقطه ورود | {html.escape(pos["symbol"].upper())}</b>\n'
                                 f'در همان کندل ۱ دقیقه‌ای پس از لمس TP1، نقطه ورود هم لمس شد. نتیجه محافظه‌کارانه BE ثبت شد.')
                         be_sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":be_msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
                         pos.update({"status":"closed","outcome":"BE_AMBIGUOUS_1M","closed_at_ms":bar["t"]+60000,"final_message_id":be_sent["message_id"]})
