@@ -50,6 +50,45 @@ def build(data):
     for (symbol,d),xs in sorted(grouped.items()):
         result["symbol_direction"].append({"symbol":symbol,"direction":d,**stats(xs),"sample_warning":len(xs)<10})
     result["symbol_direction"].sort(key=lambda x:x["net_r"],reverse=True)
+
+    # Same-symbol and nearby-time matched Long/Short comparison.
+    from datetime import datetime
+    def ctx(x): return x.get("entry_context") or {}
+    def num(x,k):
+        v=ctx(x).get(k)
+        return float(v) if isinstance(v,(int,float)) else None
+    matched=[]
+    used=set()
+    for a in rows:
+        if a["direction"]!="LONG" or not a.get("entry_time_yerevan"): continue
+        ta=datetime.fromisoformat(a["entry_time_yerevan"])
+        candidates=[]
+        for j,b in enumerate(rows):
+            if j in used or b["direction"]!="SHORT" or b.get("symbol")!=a.get("symbol") or not b.get("entry_time_yerevan"): continue
+            tb=datetime.fromisoformat(b["entry_time_yerevan"])
+            days=abs((ta-tb).total_seconds())/86400
+            if days>7: continue
+            ca,cb=ctx(a),ctx(b)
+            if ca.get("entry_trend_aligned") != cb.get("entry_trend_aligned"): continue
+            diffs=[]; valid=True
+            for k,limit in (("entry_volume_vs_prior20_median",0.5),("entry_range_vs_prior20_median",0.5),("entry_location_in_prior20_range",0.25)):
+                va,vb=num(a,k),num(b,k)
+                if va is None or vb is None or abs(va-vb)>limit: valid=False; break
+                diffs.append(abs(va-vb)/limit)
+            if valid: candidates.append((days+sum(diffs),j,b,days))
+        if candidates:
+            _,j,b,days=min(candidates,key=lambda z:z[0]); used.add(j)
+            matched.append({"symbol":a.get("symbol"),"long_trace_id":a.get("trace_id"),"short_trace_id":b.get("trace_id"),
+                "entry_gap_days":round(days,2),"long_r":a.get("realized_r"),"short_r":b.get("realized_r"),
+                "long_minus_short_r":round(float(a.get("realized_r",0))-float(b.get("realized_r",0)),4),
+                "trend_aligned":ctx(a).get("entry_trend_aligned")})
+    result["same_symbol_time_context_matched_long_short"]={"matched_pairs":len(matched),
+        "long_net_r":round(sum(float(x["long_r"] or 0) for x in matched),4),
+        "short_net_r":round(sum(float(x["short_r"] or 0) for x in matched),4),
+        "mean_long_minus_short_r":round(sum(x["long_minus_short_r"] for x in matched)/len(matched),4) if matched else None,
+        "matching_rule":"same symbol; entry within 7 days; same trend-aligned flag; volume ratio difference <=0.5; range ratio difference <=0.5; location difference <=0.25",
+        "pairs":matched}
+    result["limitations"].append("No timestamp-aligned market benchmark history is present to classify bull/bear/sideways regimes reliably; add BTC/market candles before regime conclusions.")
     return result
 
 def main():
