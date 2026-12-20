@@ -78,6 +78,9 @@ jobs:
             git commit -m "chore: persist HTMA simulated position state [skip ci]"
             git push origin HEAD:main
           fi
+      - name: Build detailed stop-loss and coin-performance forensics
+        if: always() && hashFiles('data/htma_position_state.json') != ''
+        run: python htma_trade_forensics.py --state data/htma_position_state.json --output data/htma_trade_forensics.json
       - name: Audit price action after historical stop losses
         if: always() && hashFiles('data/htma_position_state.json') != ''
         run: python htma_post_stop_audit.py --state data/htma_position_state.json --output data/htma_post_stop_reviews.json
@@ -89,5 +92,6 @@ jobs:
           path: |
             data/htma_position_state.json
             data/htma_post_stop_reviews.json
+            data/htma_trade_forensics.json
           if-no-files-found: warn
           retention-days: 30
