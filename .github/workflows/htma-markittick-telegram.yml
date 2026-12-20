@@ -78,11 +78,16 @@ jobs:
             git commit -m "chore: persist HTMA simulated position state [skip ci]"
             git push origin HEAD:main
           fi
-      - name: Upload state snapshot
+      - name: Audit price action after historical stop losses
+        if: always() && hashFiles('data/htma_position_state.json') != ''
+        run: python htma_post_stop_audit.py --state data/htma_position_state.json --output data/htma_post_stop_reviews.json
+      - name: Upload state and post-stop audit
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: htma-position-state-${{ github.run_id }}
-          path: data/htma_position_state.json
+          name: htma-risk-review-${{ github.run_id }}
+          path: |
+            data/htma_position_state.json
+            data/htma_post_stop_reviews.json
           if-no-files-found: warn
           retention-days: 30
