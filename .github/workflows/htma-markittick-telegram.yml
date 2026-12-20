@@ -5,6 +5,7 @@ on:
     paths:
       - "htma_markittick.py"
       - "htma_lifecycle.py"
+      - "htma_trade_forensics.py"
       - ".github/workflows/htma-markittick-telegram.yml"
   schedule:
     # Offset from common quarter-hour boundaries; watchdog workflow provides recovery if GitHub misses a scheduled event.
