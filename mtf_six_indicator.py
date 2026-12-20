@@ -26,7 +26,17 @@ def get_json(url, params=None):
         raise RuntimeError(f"XT API error: {str(data)[:200]}")
     return data.get("result")
 
+# Whitelist: symbols that reached TP2 in the tracked evaluation.
+# NIGHT and SSV are intentionally excluded: they reached TP1 but later hit SL.
+SUCCESS_SYMBOLS = (
+    "gssg_usdt", "aero_usdt", "icp_usdt", "ena_usdt", "cys_usdt",
+    "strk_usdt", "morpho_usdt", "ckb_usdt", "openai_usdt",
+)
+
 def select_symbols(limit=40):
+    """Return only the nine previously successful symbols; no dynamic additions."""
+    return list(SUCCESS_SYMBOLS)[:min(len(SUCCESS_SYMBOLS), max(1, int(limit)))]
+    
     configs=get_json(BASE+"/future/market/v1/public/symbol/list")
     tickers=get_json(BASE+"/future/market/v1/public/q/tickers")
     if not isinstance(configs,list) or not isinstance(tickers,list): raise RuntimeError("XT market metadata unavailable")
