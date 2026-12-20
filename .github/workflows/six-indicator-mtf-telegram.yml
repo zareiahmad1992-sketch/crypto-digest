@@ -17,6 +17,7 @@ on:
         options: ["20", "30", "40"]
   schedule:
     - cron: "*/5 * * * *"
+    - cron: "0 19 * * *" # 23:00 Yerevan time: daily performance summary
 
 permissions:
   contents: write
@@ -36,6 +37,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Validate Python syntax
+        run: python -m py_compile mtf_six_indicator.py
       - name: Scan closed candles and send new alerts
         env:
           BOT_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
