@@ -416,7 +416,7 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
-    highlight_line = (["🏆 <b>Strong Performer | عملکرد تاریخی تأییدشده</b>",
+    highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
                        "📊 حداقل ۵ معامله بسته، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R"]
                       if is_backtest_highlight(p.get("symbol")) else [])
     return "\n".join([
