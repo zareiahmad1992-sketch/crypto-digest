@@ -36,25 +36,6 @@ SUCCESS_SYMBOLS = (
 def select_symbols(limit=40):
     """Return only the nine previously successful symbols; no dynamic additions."""
     return list(SUCCESS_SYMBOLS)[:min(len(SUCCESS_SYMBOLS), max(1, int(limit)))]
-    
-    configs=get_json(BASE+"/future/market/v1/public/symbol/list")
-    tickers=get_json(BASE+"/future/market/v1/public/q/tickers")
-    if not isinstance(configs,list) or not isinstance(tickers,list): raise RuntimeError("XT market metadata unavailable")
-    cfg={str(x.get("symbol") or x.get("pair") or "").lower():x for x in configs if isinstance(x,dict)}
-    ranked=[]
-    for x in tickers:
-        if not isinstance(x,dict): continue
-        s=str(x.get("s") or x.get("symbol") or "").lower()
-        c=cfg.get(s)
-        if not s.endswith("_usdt") or not c: continue
-        if str(c.get("quoteCoin","usdt")).lower()!="usdt" or c.get("tradeSwitch") is False: continue
-        try: op,cl,vol=float(x["o"]),float(x["c"]),float(x.get("v") or 0)
-        except (KeyError,TypeError,ValueError): continue
-        if op>0 and cl>0 and vol>=250000:
-            pct=(cl/op-1)*100
-            if pct>0: ranked.append((pct,vol,s))
-    ranked.sort(reverse=True)
-    return [s for _,_,s in ranked[:min(40,max(1,int(limit)))]]
 
 def candles(symbol, tf, limit=240):
     rows=get_json(BASE+"/future/market/v1/public/q/kline",{"symbol":symbol,"interval":tf,"limit":limit})
