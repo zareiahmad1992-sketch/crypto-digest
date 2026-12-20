@@ -1,5 +1,6 @@
 #!/usr/bin/env python3
-"""Read-only descriptive research for HTMA long/short edge and entry context."""
+"""Read-only descriptive research for HTMA long/short edge and entry context.
+Produces machine-readable JSON for reproducible review."""
 from __future__ import annotations
 import argparse, json, math
 from pathlib import Path
