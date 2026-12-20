@@ -132,6 +132,12 @@ def daily_summary_message(state, local_date):
             lines.append(f"• {medal} <b>#{coin}</b>  <b>{stats['net_r']:+.3f}R</b>  |  {stats['trades']} معامله · {stats['wins']} برد / {stats['losses']} باخت")
     else:
         lines.append("ℹ️ امروز ارز با نتیجه خالص مثبت از معاملات بسته‌شده ثبت نشد.")
+    profiles=state.get("strong_performer_profiles",{})
+    if profiles:
+        lines.extend(["━━━━━━━━━━━━━━━━━━","🏆 <b>Strong Performerهای تاریخچه</b>"])
+        for symbol,stats in sorted(profiles.items(),key=lambda item:item[1]["net_r"],reverse=True)[:8]:
+            coin=str(symbol).upper().replace("_USDT","").replace("_","/")
+            lines.append(f"🏆 <b>#{coin}</b>  {stats['net_r']:+.2f}R | {stats['trades']} معامله | WR {stats['win_rate']*100:.0f}% | PF {stats['profit_factor']:.2f}")
     lines.extend([
         f"🧭 موقعیت‌های در حال پیگیری: <b>{active}</b>",
         "━━━━━━━━━━━━━━━━━━",
