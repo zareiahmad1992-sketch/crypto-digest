@@ -323,7 +323,19 @@ def final_message(p,x,reason,c,diagnostic=None):
     pnl=p["realized_r"]*EQUITY*RISK_FRACTION
     outcome="سود" if p["realized_r"]>0 else "زیان" if p["realized_r"]<0 else "سر به سر"
     icon="🏆" if p["realized_r"]>0 else "🛑" if p["realized_r"]<0 else "⚖️"
-    return "\n".join([
+    diagnostic_lines=[]
+    if diagnostic:
+        diagnostic_lines=[
+            "🔎 <b>بررسی اولیه علت SL</b>",
+            f"🕒 زمان کندل به وقت ایروان: <b>{diagnostic['time']}</b>",
+            (f"📏 دامنه کندل نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['range_ratio']:.2f}x</b>"
+             if diagnostic.get("range_ratio") is not None else "📏 نسبت دامنه کندل: داده ناکافی"),
+            (f"📊 حجم نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['volume_ratio']:.2f}x</b>"
+             if diagnostic.get("volume_ratio") is not None else "📊 نسبت حجم: داده ناکافی"),
+        ]
+        diagnostic_lines.extend(f"• {tag}" for tag in diagnostic["tags"])
+        diagnostic_lines.append("⚠️ جهش شبیه پامپ/دامپ فقط یک احتمال مبتنی بر OHLCV است؛ خبر یا دستکاری بازار بدون منبع خبری قابل تأیید نیست.")
+    lines=[
         f"{icon} <b>جمع‌بندی نهایی موقعیت | HTMA</b>",
         "━━━━━━━━━━━━━━━━━━",
         *header(p),
@@ -336,17 +348,14 @@ def final_message(p,x,reason,c,diagnostic=None):
         f"💵 برآورد سود/زیان: <b>{pnl:+.2f} USD</b>",
         f"🛡 ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD",
         f"⌛ مدت پیگیری: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت",
-        *([ "🔎 <b>بررسی اولیه علت SL</b>",
-             f"🕒 زمان کندل به وقت ایروان: <b>{diagnostic['time']}</b>",
-             f"📏 دامنه کندل نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['range_ratio']:.2f}x</b>" if diagnostic.get("range_ratio") is not None else "📏 نسبت دامنه کندل: داده ناکافی",
-             f"📊 حجم نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['volume_ratio']:.2f}x</b>" if diagnostic.get("volume_ratio") is not None else "📊 نسبت حجم: داده ناکافی",
-             *[f"• {tag}" for tag in diagnostic["tags"]],
-             "⚠️ جهش شبیه پامپ/دامپ فقط یک احتمال مبتنی بر OHLCV است؛ خبر یا دستکاری بازار بدون منبع خبری قابل تأیید نیست."]
-           ] if diagnostic else []),
+    ]
+    lines.extend(diagnostic_lines)
+    lines.extend([
         "🧪 کارمزد و لغزش برآوردی کسر شده‌اند؛ Funding لحاظ نشده و این موقعیت شبیه‌سازی است.",
         "🚫 هیچ معامله واقعی اجرا نشده است.",
         "🔔 @crypto_digest_ir"
     ])
+    return "\n".join(lines)
 
 def status_message(p,m,c):
     event=str(m)
