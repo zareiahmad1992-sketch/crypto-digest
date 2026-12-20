@@ -15,6 +15,11 @@ STATE_PATH = Path("data/htma_position_state.json")
 EQUITY = float(os.getenv("ACCOUNT_EQUITY_USD","200"))
 RISK_FRACTION = float(os.getenv("HTMA_RISK_FRACTION","0.01"))
 LEVERAGE = int(os.getenv("TARGET_LEVERAGE","10"))
+# Conservative round-trip execution model; applied to each exited fraction.
+FEE_RATE = max(0.0, float(os.getenv("HTMA_FEE_RATE","0.0005")))
+SLIPPAGE_RATE = max(0.0, float(os.getenv("HTMA_SLIPPAGE_RATE","0.0003")))
+DAILY_LOSS_LIMIT_R = max(0.0, float(os.getenv("HTMA_DAILY_LOSS_LIMIT_R","3.0")))
+ALLOW_SHORTS = os.getenv("HTMA_ALLOW_SHORTS","0").strip().lower() in {"1","true","yes","on"}
 ALLOC = (1/3,1/3,1/3)
 TARGET_R = (1.0,2.0,3.0)
 
@@ -221,6 +226,27 @@ def price(x): return f"{float(x):,.10f}".rstrip("0").rstrip(".")
 def touch(c,d,l,stop=False): return c["low"]<=l if d=="LONG" and stop else c["high"]>=l if d=="SHORT" and stop else c["high"]>=l if d=="LONG" else c["low"]<=l
 def stop_fill(c,d,s): return min(float(s),float(c["open"])) if d=="LONG" else max(float(s),float(c["open"]))
 def r_at(p,x): return (float(x)-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk_distance"]
+
+def execution_cost_r(p, exit_price, fraction):
+    """Estimated entry+exit fee and slippage, expressed in initial-risk R."""
+    qty = EQUITY * RISK_FRACTION / max(float(p["risk_distance"]), 1e-12)
+    entry_notional = qty * float(p["entry"]) * fraction
+    exit_notional = qty * float(exit_price) * fraction
+    cost_usd = (entry_notional + exit_notional) * (FEE_RATE + SLIPPAGE_RATE)
+    return cost_usd / max(EQUITY * RISK_FRACTION, 1e-12)
+
+def daily_realized_r(state, now_ms):
+    local_date = datetime.fromtimestamp(now_ms/1000, timezone.utc).astimezone(
+        ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan"))).date().isoformat()
+    total = 0.0
+    for slot in state.get("symbols", {}).values():
+        for position in slot.get("history", []):
+            stamp = int(position.get("exit_ts") or 0)
+            if stamp and datetime.fromtimestamp(stamp/1000, timezone.utc).astimezone(
+                ZoneInfo(os.getenv("HTMA_REPORT_TIMEZONE","Asia/Yerevan"))).date().isoformat() == local_date:
+                total += float(position.get("realized_r", 0.0))
+    return total
+
 BACKTEST_HIGHLIGHT_SYMBOLS = {"aave_usdt", "stx_usdt", "arb_usdt"}
 
 
@@ -240,7 +266,10 @@ def header(p):
     ]
 
 def final_message(p,x,reason,c):
-    p["realized_r"]+=p["remaining_fraction"]*r_at(p,x); p["remaining_fraction"]=0
+    remaining = float(p["remaining_fraction"])
+    p["realized_r"] += remaining*r_at(p,x) - execution_cost_r(p,x,remaining)
+    p["execution_cost_r"] = float(p.get("execution_cost_r",0.0)) + execution_cost_r(p,x,remaining)
+    p["remaining_fraction"]=0
     pnl=p["realized_r"]*EQUITY*RISK_FRACTION
     outcome="سود" if p["realized_r"]>0 else "زیان" if p["realized_r"]<0 else "سر به سر"
     icon="🏆" if p["realized_r"]>0 else "🛑" if p["realized_r"]<0 else "⚖️"
@@ -285,7 +314,7 @@ def create_position(sym,tf,sig):
     d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
     stamp=int(sig["timestamp_ms"])
     trace_id=f"HTMA-{sym.upper().replace('_','')}-{tf.upper()}-{d}-{stamp}"
-    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"closed":False}
+    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"execution_cost_r":0.0,"closed":False}
 
 def advance(p,candles,tf):
     msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
@@ -300,7 +329,11 @@ def advance(p,candles,tf):
             if target_hit: reason += " (برخورد هم‌زمان؛ استاپ مقدم)";
             msgs.append(final_message(p,fill,reason,c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
         while i<3 and touch(c,d,float(p["targets"][i])):
-            level=float(p["targets"][i]); p["realized_r"]+=ALLOC[i]*TARGET_R[i]; p["remaining_fraction"]=max(0,p["remaining_fraction"]-ALLOC[i]); p["milestones"].append(f"TP{i+1}"); i+=1; p["next_target_index"]=i
+            level=float(p["targets"][i]); tranche=ALLOC[i]
+            cost_r=execution_cost_r(p,level,tranche)
+            p["realized_r"]+=tranche*TARGET_R[i]-cost_r
+            p["execution_cost_r"]=float(p.get("execution_cost_r",0.0))+cost_r
+            p["remaining_fraction"]=max(0,p["remaining_fraction"]-tranche); p["milestones"].append(f"TP{i+1}"); i+=1; p["next_target_index"]=i
             if i==1:
                 p["active_stop"]=p["entry"]; p["active_stop_stage"]="BE"; msgs.append(status_message(p,"TP1 لمس شد؛ یک‌سوم فرضی بسته شد. استاپ از کندل بعد روی نقطه ورود.",c))
             elif i==2:
@@ -423,7 +456,24 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                                  f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
                     suppressed+=1
             elif fresh:
-                fresh.sort(key=lambda x:x[0])
+                # Risk gates are applied before opening a new simulated position.
+                daily_r = daily_realized_r(state, now_ms)
+                fresh = [item for item in fresh if ALLOW_SHORTS or item[2]["direction"] != "SHORT"]
+                if daily_r <= -DAILY_LOSS_LIMIT_R:
+                    for stamp, signal_id, item in fresh:
+                        audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,
+                                     "blocked_daily_loss_limit",f"Daily realized result {daily_r:.3f}R")
+                    suppressed += len(fresh)
+                    fresh = []
+                elif not fresh:
+                    for stamp, signal_id, item in all_signals[-1:]:
+                        if item["direction"] == "SHORT" and not ALLOW_SHORTS:
+                            signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{item['direction']}-{int(item['timestamp_ms'])}"
+                            audit_signal(state,signal_id,sym,timeframe,item["direction"],int(item["timestamp_ms"]),
+                                         "blocked_short_validation","Short entries paused pending out-of-sample validation.")
+                            suppressed += 1
+                if fresh:
+                    fresh.sort(key=lambda x:x[0])
                 for stamp,signal_id,item in fresh[:-1]:
                     audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"superseded_by_newer_signal")
                     suppressed+=1
