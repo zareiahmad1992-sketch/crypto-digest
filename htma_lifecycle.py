@@ -459,7 +459,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 # Risk gates are applied before opening a new simulated position.
                 daily_r = daily_realized_r(state, now_ms)
                 fresh = [item for item in fresh if ALLOW_SHORTS or item[2]["direction"] != "SHORT"]
-                if daily_r <= -DAILY_LOSS_LIMIT_R:
+                if DAILY_LOSS_LIMIT_R > 0 and daily_r <= -DAILY_LOSS_LIMIT_R:
                     for stamp, signal_id, item in fresh:
                         audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,
                                      "blocked_daily_loss_limit",f"Daily realized result {daily_r:.3f}R")
