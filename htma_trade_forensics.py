@@ -65,6 +65,26 @@ def candle_features(rows, index, position):
         "tags":tags,
     }
 
+def entry_features(rows, index, position):
+    prior=rows[max(0,index-20):index]
+    if len(prior)<10: return None
+    ranges=[max(0.0,float(x['high'])-float(x['low'])) for x in prior]
+    vols=[float(x.get('volume',0) or 0) for x in prior]
+    base_range=med(ranges); base_vol=med(vols)
+    current=rows[index]
+    recent=prior[-6:]
+    sign=1 if position.get('direction')=='LONG' else -1
+    trend_aligned=(float(recent[-1]['close'])-float(recent[0]['close']))*sign>0 if len(recent)>=2 else None
+    hi=max(float(x['high']) for x in prior); lo=min(float(x['low']) for x in prior)
+    entry=float(position.get('entry',current['close']))
+    location=(entry-lo)/(hi-lo) if hi>lo else 0.5
+    chased=(location>=0.85) if sign==1 else (location<=0.15)
+    current_range=max(0.0,float(current['high'])-float(current['low']))
+    volume=float(current.get('volume',0) or 0)
+    return {'entry_volume_vs_prior20_median':round(volume/base_vol,3) if base_vol>0 else None,
+            'entry_range_vs_prior20_median':round(current_range/base_range,3) if base_range>0 else None,
+            'entry_trend_aligned':trend_aligned,'entry_location_in_prior20_range':round(location,3),
+            'entry_chased_recent_extreme':chased}
 def build_report(state, fetcher=fetch_candles, now_ms=None):
     now_ms=int(datetime.now(timezone.utc).timestamp()*1000) if now_ms is None else int(now_ms)
     trades=[]
@@ -92,6 +112,8 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
             idx=index_by_ts.get(ts)
             features=candle_features(ordered,idx,p) if idx is not None and idx>20 else None
             entry_ts=int(p.get("entry_ts") or 0)
+            entry_idx=index_by_ts.get(entry_ts)
+            entry_context=entry_features(ordered,entry_idx,p) if entry_idx is not None else None
             entry_local=datetime.fromtimestamp(entry_ts/1000,timezone.utc).astimezone(TZ) if entry_ts else None
             reviews.append({
                 "trace_id":p.get("trace_id") or p.get("trade_id"),
@@ -100,6 +122,7 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
                 "exit_time_yerevan":datetime.fromtimestamp(ts/1000,timezone.utc).astimezone(TZ).isoformat() if ts else None,
                 "exit_reason":p.get("exit_reason"),"stop_stage":p.get("active_stop_stage"),
                 "realized_r":round(float(p.get("realized_r",0)),4),
+                "entry_context":entry_context,
                 "stop_forensics":features if is_sl else None,
                 "status":"reviewed" if features is not None else ("candle_fetch_error" if error else "insufficient_historical_candles"),
                 "data_error":error,
@@ -126,12 +149,20 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
     for item in sl_reviews:
         for tag in (item.get("stop_forensics") or {}).get("tags",[]):
             tag_counts[tag]=tag_counts.get(tag,0)+1
+    feature_groups={}
+    for label, subset in (("winners",[x for x in reviews if x["realized_r"]>0]),("losers",[x for x in reviews if x["realized_r"]<0])):
+        contexts=[x["entry_context"] for x in subset if x.get("entry_context")]
+        feature_groups[label]={"trades_with_entry_context":len(contexts),
+            "trend_aligned_rate":round(sum(bool(x.get("entry_trend_aligned")) for x in contexts)/len(contexts),3) if contexts else None,
+            "recent_extreme_chase_rate":round(sum(bool(x.get("entry_chased_recent_extreme")) for x in contexts)/len(contexts),3) if contexts else None,
+            "mean_entry_volume_ratio":round(med([x["entry_volume_vs_prior20_median"] for x in contexts if x.get("entry_volume_vs_prior20_median") is not None]),3) if contexts else None}
     return {
         "schema_version":1,"generated_at":datetime.fromtimestamp(now_ms/1000,timezone.utc).isoformat(),
         "trade_count":len(trades),"stop_loss_count":len(sl_reviews),
         "stop_loss_reviewed":sum(x["status"]=="reviewed" for x in sl_reviews),
         "stop_loss_pending_or_missing":sum(x["status"]!="reviewed" for x in sl_reviews),
         "stop_loss_tag_counts":tag_counts,
+        "winner_vs_loser_entry_context":feature_groups,
         "strong_performer_criteria":{"min_closed_trades":5,"min_win_rate":0.60,"min_profit_factor":1.5,"min_average_r":0.20,"note":"Exploratory badge only; small samples are not proof of durable edge."},
         "symbol_performance":ranked,"reviews":reviews,
         "limitations":["OHLCV spike is only a pump/dump-like anomaly, not proof of manipulation.",
