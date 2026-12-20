@@ -135,9 +135,9 @@ class LifecycleTests(unittest.TestCase):
         refresh_performance_highlights(state)
         message=daily_summary_message(state,"2026-12-15")
         self.assertIn("ارزهای سودده امروز",message)
-        self.assertIn("🏆 <b>#AAVE</b>",message)
-        self.assertIn("🏆 <b>#ARB</b>",message)
-        self.assertIn("🏆 <b>#STX</b>",message)
+        self.assertIn("🏅 <b>#AAVE</b>",message)
+        self.assertIn("🏅 <b>#ARB</b>",message)
+        self.assertIn("🏅 <b>#STX</b>",message)
         self.assertNotIn("<b>#BTC</b>",message)
 
     def test_daily_summary_sends_once_after_local_day_close(self):
