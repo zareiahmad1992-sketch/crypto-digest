@@ -289,7 +289,27 @@ def header(p):
         f"🆔 کد پیگیری: <code>{trace_id}</code>"
     ]
 
-def final_message(p,x,reason,c):
+def stop_diagnostic(p, candle, prior_candles):
+    ranges = [max(0.0, float(x["high"])-float(x["low"])) for x in prior_candles[-20:]]
+    volumes = [float(x.get("volume",0) or 0) for x in prior_candles[-20:]]
+    base_range = sorted(ranges)[len(ranges)//2] if ranges else 0.0
+    base_volume = sorted(volumes)[len(volumes)//2] if volumes else 0.0
+    current_range = max(0.0, float(candle["high"])-float(candle["low"]))
+    range_ratio = current_range/base_range if base_range>0 else None
+    volume_ratio = float(candle.get("volume",0) or 0)/base_volume if base_volume>0 else None
+    sign = 1 if p["direction"]=="LONG" else -1
+    recent = prior_candles[-6:]
+    aligned = (float(recent[-1]["close"])-float(recent[0]["close"]))*sign>0 if len(recent)>=2 else None
+    local = datetime.fromtimestamp(int(candle["timestamp_ms"])/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan"))
+    tags=[]
+    if range_ratio is not None and range_ratio>=2.5: tags.append("کندل خروج با دامنه غیرعادی")
+    if volume_ratio is not None and volume_ratio>=2.0: tags.append("جهش حجم معاملات")
+    if aligned is False: tags.append("روند ۶ کندل قبل با جهت معامله همسو نبود")
+    if not tags: tags.append("نشانه واضحی از جهش دامنه/حجم در داده OHLCV دیده نشد")
+    return {"range_ratio":range_ratio,"volume_ratio":volume_ratio,"aligned":aligned,"time":local.strftime("%Y-%m-%d %H:%M"),"tags":tags}
+
+
+def final_message(p,x,reason,c,diagnostic=None):
     remaining = float(p["remaining_fraction"])
     p["realized_r"] += remaining*r_at(p,x) - execution_cost_r(p,x,remaining)
     p["execution_cost_r"] = float(p.get("execution_cost_r",0.0)) + execution_cost_r(p,x,remaining)
@@ -310,6 +330,13 @@ def final_message(p,x,reason,c):
         f"💵 برآورد سود/زیان: <b>{pnl:+.2f} USD</b>",
         f"🛡 ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD",
         f"⌛ مدت پیگیری: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت",
+        *([ "🔎 <b>بررسی اولیه علت SL</b>",
+             f"🕒 زمان کندل به وقت ایروان: <b>{diagnostic['time']}</b>",
+             f"📏 دامنه کندل نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['range_ratio']:.2f}x</b>" if diagnostic.get("range_ratio") is not None else "📏 نسبت دامنه کندل: داده ناکافی",
+             f"📊 حجم نسبت به میانه ۲۰ کندل قبل: <b>{diagnostic['volume_ratio']:.2f}x</b>" if diagnostic.get("volume_ratio") is not None else "📊 نسبت حجم: داده ناکافی",
+             *[f"• {tag}" for tag in diagnostic["tags"]],
+             "⚠️ جهش شبیه پامپ/دامپ فقط یک احتمال مبتنی بر OHLCV است؛ خبر یا دستکاری بازار بدون منبع خبری قابل تأیید نیست."]
+           ] if diagnostic else []),
         "🧪 کارمزد و لغزش برآوردی کسر شده‌اند؛ Funding لحاظ نشده و این موقعیت شبیه‌سازی است.",
         "🚫 هیچ معامله واقعی اجرا نشده است.",
         "🔔 @crypto_digest_ir"
@@ -351,7 +378,9 @@ def advance(p,candles,tf):
         if stop_hit:
             fill=stop_fill(c,d,stop); stage=p.get("active_stop_stage","SL"); reason={"SL":"حد ضرر اولیه","BE":"استاپ سربه‌سر پس از TP1","TP1":"استاپ روی TP1 پس از TP2"}.get(stage,"حد ضرر");
             if target_hit: reason += " (برخورد هم‌زمان؛ استاپ مقدم)";
-            msgs.append(final_message(p,fill,reason,c)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
+            prior_candles=[x for x in candles if int(x["timestamp_ms"])<ts][-20:]
+            diagnostic=stop_diagnostic(p,c,prior_candles)
+            msgs.append(final_message(p,fill,reason,c,diagnostic)); p.update(closed=True,exit_ts=ts,exit_price=fill,exit_reason="SL"); p["last_processed_candle_ts"]=ts; return msgs,True
         while i<3 and touch(c,d,float(p["targets"][i])):
             level=float(p["targets"][i]); tranche=ALLOC[i]
             cost_r=execution_cost_r(p,level,tranche)
