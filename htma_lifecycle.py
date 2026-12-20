@@ -247,18 +247,42 @@ def daily_realized_r(state, now_ms):
                 total += float(position.get("realized_r", 0.0))
     return total
 
-BACKTEST_HIGHLIGHT_SYMBOLS = {"aave_usdt", "stx_usdt", "arb_usdt"}
+STRONG_PERFORMER_SYMBOLS = set()
+
+
+def refresh_performance_highlights(state):
+    """Refresh visual-only badges from closed, realized history; never changes entry eligibility."""
+    global STRONG_PERFORMER_SYMBOLS
+    profiles = {}
+    for symbol, slot in state.get("symbols", {}).items():
+        trades = [p for p in slot.get("history", [])
+                  if isinstance(p, dict) and p.get("closed") is True]
+        if len(trades) < 5:
+            continue
+        values = [float(p.get("realized_r", 0.0)) for p in trades]
+        wins = [r for r in values if r > 0]
+        losses = [-r for r in values if r < 0]
+        net = sum(values)
+        pf = sum(wins) / sum(losses) if sum(losses) > 0 else 0.0
+        win_rate = len(wins) / len(trades)
+        avg_r = net / len(trades)
+        if net > 0 and win_rate >= 0.60 and pf >= 1.50 and avg_r >= 0.20:
+            profiles[symbol] = {"trades": len(trades), "win_rate": win_rate,
+                                "profit_factor": pf, "avg_r": avg_r, "net_r": net}
+    STRONG_PERFORMER_SYMBOLS = set(profiles)
+    state["strong_performer_profiles"] = profiles
+    return profiles
 
 
 def is_backtest_highlight(symbol):
-    return str(symbol or "").strip().lower().replace("/", "_") in BACKTEST_HIGHLIGHT_SYMBOLS
+    return str(symbol or "").strip().lower().replace("/", "_") in STRONG_PERFORMER_SYMBOLS
 
 
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
-    highlight_badge = " 🏅" if is_backtest_highlight(p.get("symbol")) else ""
+    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol")) else ""
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
         f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
@@ -348,7 +372,9 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
-    highlight_line = ["🏅 <b>عملکرد بهتر در بک‌تست اخیر</b>"] if is_backtest_highlight(p.get("symbol")) else []
+    highlight_line = (["🏆 <b>Strong Performer | عملکرد تاریخی تأییدشده</b>",
+                       "📊 حداقل ۵ معامله بسته، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R"]
+                      if is_backtest_highlight(p.get("symbol")) else [])
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
         *highlight_line,
@@ -388,6 +414,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     now_ms=int(__import__("time").time()*1000) if now_ms is None else int(now_ms)
     requested_symbols=UNIVERSE[:max(1,min(int(limit),len(UNIVERSE)))]
     state=load_state(state_path); state.setdefault("symbols",{})
+    refresh_performance_highlights(state)
     symbols=list(requested_symbols); skipped_unavailable=[]; symbol_preflight_error=None
     if os.getenv("HTMA_VALIDATE_SYMBOLS","0").strip().lower() in {"1","true","yes","on"}:
         try:
