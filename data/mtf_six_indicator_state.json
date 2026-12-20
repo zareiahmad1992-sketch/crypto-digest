@@ -524,27 +524,34 @@
     "message_id": 105,
     "symbol": "xdp_usdt",
     "side": "LONG",
-    "closed_at_ms": 1797791400000,
+    "closed_at_ms": 1797800760000,
     "entry_reference": 0.01121,
-    "stop_loss": 0.011069992817087634,
+    "stop_loss": 0.01121,
     "tp1": 0.011350007182912365,
     "tp2": 0.01149001436582473,
-    "last_checked_ms": 1797798120000,
-    "status": "active",
-    "tp1_hit": false
+    "last_checked_ms": 1797803700000,
+    "status": "closed",
+    "tp1_hit": true,
+    "tp1_hit_at_ms": 1797798180000,
+    "active_stop_stage": "BREAKEVEN",
+    "tp1_message_id": 112,
+    "outcome": "TP2",
+    "final_message_id": 113
   },
   "fhe_usdt:LONG:1797791400000": {
     "message_id": 106,
     "symbol": "fhe_usdt",
     "side": "LONG",
-    "closed_at_ms": 1797791400000,
+    "closed_at_ms": 1797800160000,
     "entry_reference": 0.02067,
     "stop_loss": 0.020281490858556427,
     "tp1": 0.021058509141443575,
     "tp2": 0.02144701828288715,
-    "last_checked_ms": 1797798120000,
-    "status": "active",
-    "tp1_hit": false
+    "last_checked_ms": 1797803700000,
+    "status": "closed",
+    "tp1_hit": false,
+    "outcome": "SL",
+    "final_message_id": 114
   },
   "kmno_usdt:LONG:1797791400000": {
     "message_id": 107,
@@ -565,13 +572,15 @@
     "message_id": 111,
     "symbol": "strk_usdt",
     "side": "LONG",
-    "closed_at_ms": 1797797700000,
+    "closed_at_ms": 1797799440000,
     "entry_reference": 0.05454,
     "stop_loss": 0.052946917639873754,
     "tp1": 0.05613308236012624,
     "tp2": 0.057726164720252486,
-    "last_checked_ms": 1797798120000,
-    "status": "active",
-    "tp1_hit": false
+    "last_checked_ms": 1797803700000,
+    "status": "closed",
+    "tp1_hit": false,
+    "outcome": "SL",
+    "final_message_id": 115
   }
 }
