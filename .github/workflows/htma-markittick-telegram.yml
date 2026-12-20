@@ -62,7 +62,7 @@ jobs:
           HTMA_ALLOW_SHORTS: "0"
           HTMA_FEE_RATE: "0.0005"
           HTMA_SLIPPAGE_RATE: "0.0003"
-          HTMA_DAILY_LOSS_LIMIT_R: "3.0"
+          HTMA_DAILY_LOSS_LIMIT_R: "0"
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
