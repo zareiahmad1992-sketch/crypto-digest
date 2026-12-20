@@ -199,7 +199,7 @@ def telegram_preflight(token,chat_id):
 
 
 def monitor_positions(state, token, chat):
-    """Follow active signals on closed 1m candles and reply to the original alert."""
+    """Follow active signals on closed 1m candles; TP1 moves the simulated SL to entry."""
     events=[]; errors=[]
     if not token or not chat: return events, errors
     for key,pos in list(state.items()):
@@ -210,45 +210,89 @@ def monitor_positions(state, token, chat):
             continue
         try:
             bars=candles(pos["symbol"],"1m",500)
-            start=int(pos.get("last_checked_ms",pos["closed_at_ms"]))
-            fresh=[b for b in bars if b["t"]>=start and b["t"]+60000<=int(time.time()*1000)]
+            start_ms=int(pos.get("last_checked_ms",pos["closed_at_ms"]))
+            fresh=[b for b in bars if b["t"]>=start_ms and b["t"]+60000<=int(time.time()*1000)]
             if not fresh: continue
-            side=pos["side"]; sl=float(pos["stop_loss"]); tp1=float(pos["tp1"]); tp2=float(pos["tp2"])
+            side=pos["side"]; entry=float(pos["entry_reference"])
+            original_sl=float(pos.get("initial_stop_loss",pos["stop_loss"]))
+            tp1=float(pos["tp1"]); tp2=float(pos["tp2"])
             for bar in fresh:
                 if pos.get("status")!="active": break
-                if side=="LONG":
-                    hit_sl=bar["l"]<=sl; hit1=bar["h"]>=tp1; hit2=bar["h"]>=tp2
-                else:
-                    hit_sl=bar["h"]>=sl; hit1=bar["l"]<=tp1; hit2=bar["l"]<=tp2
-                if hit_sl and (hit1 or hit2):
-                    msg=(f'⚠️ <b>نتیجه مبهم | {html.escape(pos["symbol"].upper())}</b>\\n'
-                         f'در یک کندل ۱ دقیقه‌ای SL و TP لمس شدند؛ ترتیب دقیق مشخص نیست. برای ثبت محافظه‌کارانه SL اول لحاظ شد.')
-                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
-                    pos.update({"status":"closed","outcome":"SL_FIRST_AMBIGUOUS_1M","closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
-                    events.append({"signal":key,"event":"SL_FIRST_AMBIGUOUS_1M"}); break
+                hit1=(bar["h"]>=tp1) if side=="LONG" else (bar["l"]<=tp1)
+                hit2=(bar["h"]>=tp2) if side=="LONG" else (bar["l"]<=tp2)
+                current_sl=float(pos["stop_loss"])
+                hit_sl=(bar["l"]<=current_sl) if side=="LONG" else (bar["h"]>=current_sl)
+                # OHLC cannot establish the intrabar order. If TP1 and the
+                # newly activated breakeven level are both crossed in one bar,
+                # record the conservative BE outcome rather than assume a win.
+                if pos.get("tp1_hit") and hit_sl and hit2:
+                    msg=(f'⚠️ <b>کندل مبهم | {html.escape(pos["symbol"].upper())}</b>\n'
+                         f'در یک کندل ۱ دقیقه‌ای حد ورود و TP2 لمس شدند؛ ترتیب دقیق مشخص نیست. نتیجه محافظه‌کارانه BE ثبت شد.')
+                    sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":"BE_AMBIGUOUS_1M","closed_at_ms":bar["t"]+60000,"final_message_id":sent_message["message_id"]})
+                    events.append({"signal":key,"event":"BE_AMBIGUOUS_1M"}); break
                 if hit_sl:
-                    outcome="SL_AFTER_TP1" if pos.get("tp1_hit") else "SL"
-                    msg=(f'🛑 <b>حد ضرر | {html.escape(pos["symbol"].upper())}</b>\\n'
-                         f'SL لمس شد: <code>{sl:.8g}</code> | TP1: {"قبلاً لمس شده" if pos.get("tp1_hit") else "لمس نشده"}')
-                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
-                    pos.update({"status":"closed","outcome":outcome,"closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
+                    if pos.get("tp1_hit"):
+                        outcome="BREAKEVEN"
+                        msg=(f'🟡 <b>حد ضرر به نقطه ورود رسید | {html.escape(pos["symbol"].upper())}</b>\n'
+                             f'بعد از TP1، حد ضرر به ورود منتقل شده بود و قیمت به آن برگشت: <code>{entry:.8g}</code>.\n'
+                             f'نتیجه: سر‌به‌سر قبل از کارمزد.')
+                    else:
+                        outcome="SL"
+                        msg=(f'🛑 <b>حد ضرر | {html.escape(pos["symbol"].upper())}</b>\n'
+                             f'حد ضرر اولیه لمس شد: <code>{original_sl:.8g}</code>. TP1 لمس نشده بود.')
+                    sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":outcome,"closed_at_ms":bar["t"]+60000,"final_message_id":sent_message["message_id"]})
                     events.append({"signal":key,"event":outcome}); break
                 if hit1 and not pos.get("tp1_hit"):
-                    msg=(f'🎯 <b>TP1 رسید | {html.escape(pos["symbol"].upper())}</b>\\n'
-                         f'تارگت اول لمس شد: <code>{tp1:.8g}</code>. پیگیری تا TP2 یا SL ادامه دارد.')
-                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
-                    pos.update({"tp1_hit":True,"tp1_hit_at_ms":bar["t"]+60000,"tp1_message_id":sent["message_id"]})
-                    events.append({"signal":key,"event":"TP1"})
+                    # Activate breakeven immediately for all subsequent 1m bars.
+                    pos.update({"tp1_hit":True,"tp1_hit_at_ms":bar["t"]+60000,"stop_loss":entry,"active_stop_stage":"BREAKEVEN"})
+                    msg=(f'🎯 <b>TP1 رسید | {html.escape(pos["symbol"].upper())}</b>\n'
+                         f'تارگت اول لمس شد: <code>{tp1:.8g}</code>.\n'
+                         f'🛡 حد ضرر از این لحظه به نقطه ورود منتقل شد: <code>{entry:.8g}</code>. پیگیری تا TP2 یا BE ادامه دارد.')
+                    sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos["tp1_message_id"]=sent_message["message_id"]
+                    events.append({"signal":key,"event":"TP1_BREAKEVEN_ACTIVATED"})
                 if hit2:
-                    msg=(f'🏁 <b>TP2 رسید | {html.escape(pos["symbol"].upper())}</b>\\n'
+                    msg=(f'🏁 <b>TP2 رسید | {html.escape(pos["symbol"].upper())}</b>\n'
                          f'تارگت دوم لمس شد: <code>{tp2:.8g}</code>. نتیجه: موفق (TP2).')
-                    sent=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
-                    pos.update({"status":"closed","outcome":"TP2","closed_at_ms":bar["t"]+60000,"final_message_id":sent["message_id"]})
+                    sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","reply_parameters":{"message_id":int(pos["message_id"])},"disable_web_page_preview":True})
+                    pos.update({"status":"closed","outcome":"TP2","closed_at_ms":bar["t"]+60000,"final_message_id":sent_message["message_id"]})
                     events.append({"signal":key,"event":"TP2"}); break
             pos["last_checked_ms"]=fresh[-1]["t"]+60000
         except Exception as e:
             errors.append({"signal":key,"error":f"{type(e).__name__}: {str(e)[:180]}"})
     return events, errors
+
+def send_daily_report(state, token, chat):
+    """Send one Yerevan-local 23:00 summary per calendar day."""
+    if not token or not chat: return None
+    local_now=datetime.now(timezone.utc)+__import__("datetime").timedelta(hours=4)
+    if local_now.hour!=23: return None
+    day=local_now.date().isoformat()
+    meta=state.setdefault("__meta__",{})
+    if meta.get("daily_report_date")==day: return None
+    start_ms=int((local_now.replace(hour=0,minute=0,second=0,microsecond=0)-__import__("datetime").timedelta(hours=4)).timestamp()*1000)
+    positions=[p for k,p in state.items() if k!="__meta__" and isinstance(p,dict) and p.get("symbol")]
+    today=[p for p in positions if int(p.get("signal_created_at_ms",p.get("closed_at_ms",0)) or 0)>=start_ms]
+    closed_today=[p for p in positions if int(p.get("closed_at_ms",0) or 0)>=start_ms and p.get("status")=="closed"]
+    tp2=sum(p.get("outcome")=="TP2" for p in closed_today)
+    be=sum(p.get("outcome") in ("BREAKEVEN","BE_AMBIGUOUS_1M") for p in closed_today)
+    sl=sum(p.get("outcome")=="SL" for p in closed_today)
+    active=sum(p.get("status","active")=="active" for p in positions)
+    tp1=sum(bool(p.get("tp1_hit")) for p in today)
+    text=(f'📊 <b>گزارش روزانه 6andicator | {day}</b>\n'
+          f'📨 سیگنال‌های ثبت‌شده امروز: <b>{len(today)}</b>\n'
+          f'🎯 سیگنال‌های رسیده به TP1: <b>{tp1}</b>\n'
+          f'🏁 بسته‌شده با TP2: <b>{tp2}</b>\n'
+          f'🟡 سربه‌سر پس از TP1: <b>{be}</b>\n'
+          f'🛑 حد ضرر قبل از TP1: <b>{sl}</b>\n'
+          f'⏳ موقعیت‌های فعال: <b>{active}</b>\n'
+          f'<i>گزارش بر اساس پیگیری کندل‌های بسته‌شده ۱ دقیقه‌ای؛ نتیجه BE قبل از کارمزد است.</i>')
+    sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True})
+    meta["daily_report_date"]=day
+    meta["daily_report_message_id"]=sent_message.get("message_id")
+    return {"date":day,"message_id":sent_message.get("message_id"),"signals_today":len(today),"tp1":tp1,"tp2":tp2,"breakeven":be,"sl":sl,"active":active}
 
 def main():
     p=argparse.ArgumentParser()
@@ -295,13 +339,20 @@ def main():
                  f'⚠️ Research alert only — no order execution.')
             sent_message=telegram_call(token,"sendMessage",{"chat_id":chat,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
             mid=sent_message["message_id"]
-            state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"],"entry_reference":x["entry_reference"],"stop_loss":x["stop_loss"],"tp1":x["tp1"],"tp2":x["tp2"],"last_checked_ms":x["closed_at_ms"],"status":"active","tp1_hit":False}
+            state[key]={"message_id":mid,"symbol":symbol,"side":x["side"],"closed_at_ms":x["closed_at_ms"],"signal_created_at_ms":int(time.time()*1000),"entry_reference":x["entry_reference"],"stop_loss":x["stop_loss"],"initial_stop_loss":x["stop_loss"],"tp1":x["tp1"],"tp2":x["tp2"],"last_checked_ms":x["closed_at_ms"],"status":"active","tp1_hit":False,"active_stop_stage":"SL"}
             sent.append(key)
         except Exception as e: errors.append({"symbol":symbol,"error":f"{type(e).__name__}: {str(e)[:180]}"})
+    daily_report=None
+    if token and chat and not args.dry_run and telegram_status.get("ok"):
+        try:
+            daily_report=send_daily_report(state,token,chat)
+        except Exception as e:
+            tracking_errors.append({"signal":"__daily_report__","error":f"{type(e).__name__}: {str(e)[:180]}"})
+            errors.append({"symbol":"__daily_report__","error":tracking_errors[-1]["error"]})
     STATE_PATH.parent.mkdir(parents=True,exist_ok=True); STATE_PATH.write_text(json.dumps(state,indent=2))
     REPORT_PATH.parent.mkdir(parents=True,exist_ok=True)
     report={"generated_at":datetime.now(timezone.utc).isoformat(),"mode":"alert_only","selected_symbols":symbols,
-            "results":results,"errors":errors,"sent_ids":sent,"tracking_events":tracking_events,"tracking_errors":tracking_errors,"active_positions":sum(1 for x in state.values() if x.get("symbol") and x.get("status","active")=="active"),"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
+            "results":results,"errors":errors,"sent_ids":sent,"tracking_events":tracking_events,"tracking_errors":tracking_errors,"daily_report":daily_report,"active_positions":sum(1 for x in state.values() if x.get("symbol") and x.get("status","active")=="active"),"telegram_configured":bool(token and chat),"telegram_status":telegram_status}
     REPORT_PATH.write_text(json.dumps(report,indent=2),encoding="utf-8")
     print(f"Scanned {len(results)}/{len(symbols)}; qualifying={sum(x['valid'] for x in results)}; sent={len(sent)}; errors={len(errors)}")
     for item in errors:
