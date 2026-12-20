@@ -186,33 +186,16 @@ def telegram_call(token,method,payload=None):
 
 def telegram_preflight(token,chat_id):
     me=telegram_call(token,"getMe")
-    chat=telegram_call(token,"getChat",{"chat_id":chat_id})
+    # The public username is the authoritative destination requested by the
+    # user. Never silently send to a different, merely valid configured chat.
+    try:
+        chat=telegram_call(token,"getChat",{"chat_id":"@sixandicatorsmh"})
+    except Exception as e:
+        raise RuntimeError(f"Cannot resolve required Telegram destination @sixandicatorsmh: {type(e).__name__}: {str(e)[:180]}") from e
     chat_type=chat.get("type")
     if chat_type not in ("group","supergroup","channel"):
-        # Prefer the public Telegram username; getUpdates may be empty when
-        # another poller has consumed updates or a webhook is configured.
-        public_chat_error=None
-        try:
-            public_chat=telegram_call(token,"getChat",{"chat_id":"@sixandicatorsmh"})
-            if public_chat.get("type") in ("group","supergroup","channel"):
-                chat=public_chat
-                chat_type=chat.get("type")
-        except Exception as e:
-            public_chat_error=f"{type(e).__name__}: {str(e)[:160]}"
-        if chat_type not in ("group","supergroup","channel"):
-            updates=telegram_call(token,"getUpdates")
-            matches=[]
-            for update in updates:
-                message=update.get("message") or update.get("my_chat_member") or update.get("channel_post") or {}
-                candidate=message.get("chat") or {}
-                if candidate.get("type") in ("group","supergroup") and str(candidate.get("title","")).strip().lower()=="6andicator":
-                    matches.append(candidate)
-            unique={str(x.get("id")):x for x in matches if x.get("id") is not None}
-            if len(unique)!=1:
-                raise RuntimeError(f"Configured chat is {chat_type}; @sixandicatorsmh lookup failed ({public_chat_error or 'not a group'}); update matches={len(unique)}. Verify the public group username @sixandicatorsmh.")
-            chat=next(iter(unique.values()))
-            chat_type=chat.get("type")
-    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title","")}
+        raise RuntimeError(f"@sixandicatorsmh resolved to unsupported chat type: {chat_type}")
+    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title",""),"destination":"@sixandicatorsmh"}
 
 
 def monitor_positions(state, token, chat):
