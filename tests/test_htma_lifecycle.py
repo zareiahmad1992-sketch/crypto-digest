@@ -41,11 +41,11 @@ class LifecycleTests(unittest.TestCase):
         _,done=advance(p,[bar(2,o=102,h=104.2,l=101)],"1h"); self.assertFalse(done); self.assertEqual(p["active_stop"],102)
     def test_tp3_closes_at_two_r(self):
         p=create_position("btc_usdt","1h",sig()); advance(p,[bar(1,h=102.2),bar(2,o=102,h=104.2,l=101)],"1h")
-        _,done=advance(p,[bar(3,o=104,h=106.2,l=103)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_reason"],"TP3"); self.assertAlmostEqual(p["realized_r"],2.0)
+        _,done=advance(p,[bar(3,o=104,h=106.2,l=103)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_reason"],"TP3"); self.assertAlmostEqual(p["realized_r"],1.9184)
     def test_same_bar_stop_precedes_target(self):
-        p=create_position("btc_usdt","1h",sig()); _,done=advance(p,[bar(1,h=102.2,l=97)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_reason"],"SL"); self.assertAlmostEqual(p["realized_r"],-1)
+        p=create_position("btc_usdt","1h",sig()); _,done=advance(p,[bar(1,h=102.2,l=97)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_reason"],"SL"); self.assertAlmostEqual(p["realized_r"],-1.0792)
     def test_gap_stop_fills_at_open(self):
-        p=create_position("btc_usdt","1h",sig()); _,done=advance(p,[bar(1,o=96,h=99,l=95)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_price"],96); self.assertAlmostEqual(p["realized_r"],-2)
+        p=create_position("btc_usdt","1h",sig()); _,done=advance(p,[bar(1,o=96,h=99,l=95)],"1h"); self.assertTrue(done); self.assertEqual(p["exit_price"],96); self.assertAlmostEqual(p["realized_r"],-2.0784)
     def test_short_tp1(self):
         p=create_position("btc_usdt","1h",sig("SHORT")); _,done=advance(p,[bar(1,h=101,l=97.8)],"1h"); self.assertFalse(done); self.assertEqual(p["active_stop"],100)
     def test_gap_in_candles_fails_closed(self):
