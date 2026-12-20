@@ -59,6 +59,6 @@ def main():
     data=json.loads(Path(a.input).read_text(encoding="utf-8"))
     report=build(data)
     out=Path(a.output); out.parent.mkdir(parents=True,exist_ok=True)
-    out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\\n",encoding="utf-8")
+    out.write_text(json.dumps(report,ensure_ascii=False,indent=2)+"\n",encoding="utf-8")
     print(json.dumps(report,ensure_ascii=False,indent=2))
 if __name__=="__main__": main()
