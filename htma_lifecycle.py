@@ -135,7 +135,7 @@ def daily_summary_message(state, local_date):
     lines.extend([
         f"🧭 موقعیت‌های در حال پیگیری: <b>{active}</b>",
         "━━━━━━━━━━━━━━━━━━",
-        "🧪 تمام نتایج شبیه‌سازی‌اند؛ کارمزد، لغزش و Funding کسر نشده‌اند.",
+        "🧪 کارمزد و لغزش برآوردی از R کسر شده‌اند؛ Funding و تفاوت اجرای واقعی لحاظ نشده‌اند.",
         "🚫 هیچ سفارش واقعی ثبت نمی‌شود.",
         "🔔 @crypto_digest_ir"
     ])
@@ -286,7 +286,7 @@ def final_message(p,x,reason,c):
         f"💵 برآورد سود/زیان: <b>{pnl:+.2f} USD</b>",
         f"🛡 ریسک اولیه مرجع: {EQUITY*RISK_FRACTION:.2f} USD",
         f"⌛ مدت پیگیری: {max(0,int(c['timestamp_ms'])-p['entry_ts'])//3600000} ساعت",
-        "🧪 هزینه‌ها کسر نشده‌اند؛ این موقعیت شبیه‌سازی است.",
+        "🧪 کارمزد و لغزش برآوردی کسر شده‌اند؛ Funding لحاظ نشده و این موقعیت شبیه‌سازی است.",
         "🚫 هیچ معامله واقعی اجرا نشده است.",
         "🔔 @crypto_digest_ir"
     ])
@@ -341,7 +341,7 @@ def advance(p,candles,tf):
             else:
                 p["remaining_fraction"]=0; p.update(closed=True,exit_ts=ts,exit_price=level,exit_reason="TP3")
                 pnl=p["realized_r"]*EQUITY*RISK_FRACTION
-                msgs.append("\n".join(["🏁 <b>گزارش نهایی موقعیت HTMA [MarkitTick]</b>",*header(p),f"ورود: <code>{price(p['entry'])}</code> | خروج: <code>{price(level)}</code>","علت خروج: <b>TP3</b>",f"نتیجه: <b>{p['realized_r']:+.3f}R</b> | برآورد: <b>{pnl:+.2f} USD</b>","هزینه‌ها کسر نشده‌اند؛ موقعیت شبیه‌سازی است.","🆔 @crypto_digest_ir"]))
+                msgs.append("\n".join(["🏁 <b>گزارش نهایی موقعیت HTMA [MarkitTick]</b>",*header(p),f"ورود: <code>{price(p['entry'])}</code> | خروج: <code>{price(level)}</code>","علت خروج: <b>TP3</b>",f"نتیجه: <b>{p['realized_r']:+.3f}R</b> | برآورد: <b>{pnl:+.2f} USD</b>","کارمزد و لغزش برآوردی کسر شده‌اند؛ Funding لحاظ نشده و موقعیت شبیه‌سازی است.","🆔 @crypto_digest_ir"]))
                 p["last_processed_candle_ts"]=ts; return msgs,True
         p["last_processed_candle_ts"]=ts; last=ts
     return msgs,False
