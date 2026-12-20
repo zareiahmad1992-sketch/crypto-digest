@@ -26,7 +26,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2529
       },
@@ -114,7 +114,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2712
       },
@@ -324,7 +324,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2499
       },
@@ -568,7 +568,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2523
       },
@@ -688,7 +688,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2716
       },
@@ -895,7 +895,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2717
       },
@@ -1474,7 +1474,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2374
       },
@@ -1746,7 +1746,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2531
       },
@@ -2602,7 +2602,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2657
       },
@@ -2907,7 +2907,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2669
       },
@@ -3086,7 +3086,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2658
       },
@@ -3897,7 +3897,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2697
       },
@@ -4019,7 +4019,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2517
       },
@@ -4109,7 +4109,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2663
       },
@@ -4390,7 +4390,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2662
       },
@@ -4602,7 +4602,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2630
       },
@@ -4725,7 +4725,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2665
       },
@@ -4902,7 +4902,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2659
       },
@@ -5047,7 +5047,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2677
       },
@@ -5290,7 +5290,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -5443,7 +5443,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2660
       },
@@ -5773,7 +5773,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2666
       },
@@ -5919,7 +5919,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2650
       },
@@ -6067,7 +6067,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797786000000,
+        "last_processed_candle_ts": 1797789600000,
         "closed": false,
         "telegram_message_id": 2679
       },
@@ -6320,7 +6320,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-20T18:55:57.854123+00:00",
+  "updated_at": "2026-12-20T19:15:59.424390+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
