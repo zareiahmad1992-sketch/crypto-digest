@@ -45,15 +45,22 @@ jobs:
           python-version: "3.12"
       - name: Verify Telegram secrets exist
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
         run: |
           test -n "$BOT_TOKEN" || (echo "Missing BOT_TOKEN repository secret" && exit 1)
           test -n "$CHANNEL_ID" || (echo "Missing CHANNEL_ID repository secret" && exit 1)
+      - name: Require isolated HTMA Telegram credentials
+        env:
+          HTMA_BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
+          HTMA_CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
+        run: |
+          test -n "$HTMA_BOT_TOKEN" || { echo "Missing HTMA_BOT_TOKEN; refusing shared Bit-Mahdi credentials."; exit 1; }
+          test -n "$HTMA_CHANNEL_ID" || { echo "Missing HTMA_CHANNEL_ID; refusing shared Bit-Mahdi destination."; exit 1; }
       - name: Scan markets and send signals and lifecycle messages
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
           HTMA_TELEGRAM_SEND_ENABLED: "1"
           ACCOUNT_EQUITY_USD: "200"
           HTMA_RISK_FRACTION: "0.01"
