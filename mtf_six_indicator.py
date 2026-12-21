@@ -197,7 +197,11 @@ def telegram_preflight(token,chat_id):
     chat_type=chat.get("type")
     if chat_type not in ("group","supergroup","channel"):
         raise RuntimeError(f"@sixandicatorsmh resolved to unsupported chat type: {chat_type}")
-    return {"ok":True,"bot_username":me.get("username"),"chat_id":str(chat.get("id")),"chat_type":chat_type,"chat_title":chat.get("title",""),"destination":"@sixandicatorsmh"}
+    resolved_chat_id=str(chat.get("id"))
+    configured_chat_id=str(chat_id or "").strip()
+    if configured_chat_id and configured_chat_id != resolved_chat_id:
+        raise RuntimeError("INDICATOR_CHAT_ID does not match @sixandicatorsmh; refusing to send to a mismatched destination.")
+    return {"ok":True,"bot_username":me.get("username"),"chat_id":resolved_chat_id,"chat_type":chat_type,"chat_title":chat.get("title",""),"destination":"@sixandicatorsmh"}
 
 
 def monitor_positions(state, token, chat):
