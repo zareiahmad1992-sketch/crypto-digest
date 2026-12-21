@@ -1,6 +1,8 @@
 name: BOSWaves Supertrend Telegram Alerts
 
 on:
+  schedule:
+    - cron: "*/5 * * * *" # scan closed 15m candles; dedupe prevents repeat alerts
   workflow_dispatch:
     inputs:
       timeframe:
