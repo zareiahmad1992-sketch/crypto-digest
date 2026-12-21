@@ -80,10 +80,13 @@ WORKERS = 12
 
 # Preferred universe: established, broadly traded USDT perpetuals. These are
 # prioritized over speculative/new listings; remaining slots are filled by turnover.
+# Temporary Bit-Mahdi quarantine based on the mixed legacy history:
+# BTC (5 losses/7 trades), XRP (4/5), DOT (3/4) had the clearest repeated
+# negative outcomes. Re-evaluate after 30 days of clean, channel-attributed data.
 CORE_SYMBOLS = [
-    "btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt",
+    "eth_usdt", "bnb_usdt", "sol_usdt",
     "ada_usdt", "doge_usdt", "trx_usdt", "ton_usdt", "link_usdt",
-    "avax_usdt", "ltc_usdt", "bch_usdt", "dot_usdt", "uni_usdt",
+    "avax_usdt", "ltc_usdt", "bch_usdt", "uni_usdt",
     "aave_usdt", "etc_usdt", "xlm_usdt", "hbar_usdt", "atom_usdt",
     "near_usdt", "apt_usdt", "arb_usdt", "op_usdt", "inj_usdt",
     "sui_usdt", "fil_usdt", "icp_usdt", "render_usdt", "stx_usdt",
