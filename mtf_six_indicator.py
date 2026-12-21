@@ -31,6 +31,8 @@ def get_json(url, params=None):
 SUCCESS_SYMBOLS = (
     "gssg_usdt", "aero_usdt", "icp_usdt", "ena_usdt", "cys_usdt",
     "strk_usdt", "morpho_usdt", "ckb_usdt", "openai_usdt",
+    # User-requested priority additions from the market-leader report.
+    "skyai_usdt", "frax_usdt", "asp_usdt",
 )
 
 def select_symbols(limit=40):
