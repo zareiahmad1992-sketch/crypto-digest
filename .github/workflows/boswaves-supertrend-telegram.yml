@@ -1,6 +1,11 @@
 name: BOSWaves Supertrend Telegram Alerts
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/boswaves-supertrend-telegram.yml'
+      - 'supertrend_extensions.py'
   schedule:
     - cron: "*/5 * * * *" # scan closed 15m candles; dedupe prevents repeat alerts
   workflow_dispatch:
