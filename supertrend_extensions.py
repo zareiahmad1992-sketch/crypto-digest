@@ -1,4 +1,4 @@
-"""Read-only BOSWaves Supertrend Extensions radar for XT USDT perpetuals.
+"""BOSWaves Supertrend Extensions scanner and Telegram signal delivery for XT USDT perpetuals.
 
 Build marker: BOSWaves Telegram event delivery enabled 2026-12-14.
 
@@ -6,7 +6,7 @@ Faithful computational port of the supplied Pine v6 core:
 ATR(14), multiplier 5, SMA(high-low, 100) * 2.7 deviation levels,
 four projected targets, and crossing-volume annotations.
 
-This module never places orders and never sends Telegram messages.
+This module sends confirmed new signals only when invoked with --telegram. It never places orders.
 """
 from __future__ import annotations
 
@@ -357,6 +357,16 @@ def deliver_telegram(report: dict, state_path: str = "data/boswaves_telegram_sta
             interval_ms = INTERVAL_MS.get(str(item.get("timeframe", "15m")), INTERVAL_MS["15m"])
             candle_close_ms = int(latest_flip["timestamp_ms"]) + interval_ms
             age_seconds = max(0.0, (detected_at_ms - candle_close_ms) / 1000.0)
+            # The scan runs every five minutes. Never publish stale flips from a
+            # missed run or an outdated state watermark; advance the watermark so
+            # the same historical flip is not replayed on every subsequent scan.
+            if age_seconds > 300:
+                next_state[item["symbol"]] = {
+                    "last_flip_ts": latest_flip_ts,
+                    "notified_targets": [],
+                    "last_seen_trend": item.get("trend"),
+                }
+                continue
             signal_price = float(latest_flip["flip_price"])
             current_price = float(item.get("last_price", signal_price))
             drift_pct = ((current_price / signal_price) - 1.0) * 100.0 if signal_price else 0.0
