@@ -26,6 +26,8 @@ SYMBOL_LIST = f"{BASE}/future/market/v1/public/symbol/list"
 TICKERS = f"{BASE}/future/market/v1/public/q/tickers"
 KLINE = f"{BASE}/future/market/v1/public/q/kline"
 DEFAULT_INTERVAL = "15m"
+# User-requested priority additions; include only active, liquid XT USDT perpetuals.
+PRIORITY_SYMBOLS = ("skyai_usdt", "frax_usdt", "asp_usdt")
 INTERVAL_MS = {"5m": 300_000, "15m": 900_000, "30m": 1_800_000, "1h": 3_600_000, "4h": 14_400_000}
 
 
@@ -90,12 +92,17 @@ def select_top_performers(limit: int = 40, min_turnover_usdt: float = 250_000,
         if open_price <= 0 or close_price <= 0 or turnover < min_turnover_usdt:
             continue
         change_pct = (close_price / open_price - 1.0) * 100.0
-        if change_pct <= 0:
+        is_priority = symbol in PRIORITY_SYMBOLS
+        if change_pct <= 0 and not is_priority:
             continue
         ranked.append({"symbol": symbol, "change_24h_pct": change_pct,
-                       "turnover_24h_usdt": turnover, "last_price": close_price})
-    ranked.sort(key=lambda x: (x["change_24h_pct"], x["turnover_24h_usdt"]), reverse=True)
-    return ranked[:max(1, min(int(limit), 40))]
+                       "turnover_24h_usdt": turnover, "last_price": close_price,
+                       "priority_watchlist": is_priority})
+    ranked.sort(key=lambda x: (not x["priority_watchlist"], -x["change_24h_pct"], -x["turnover_24h_usdt"]))
+    cap = max(1, min(int(limit), 40))
+    priority = [x for x in ranked if x["priority_watchlist"]]
+    regular = [x for x in ranked if not x["priority_watchlist"]]
+    return priority + regular[:max(0, cap - len(priority))]
 
 
 def _timestamp_ms(value) -> int:
