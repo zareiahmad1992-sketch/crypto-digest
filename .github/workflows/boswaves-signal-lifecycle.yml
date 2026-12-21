@@ -30,18 +30,25 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Require isolated BOSWaves Telegram credentials
+        env:
+          BOSWAVES_BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          BOSWAVES_CHANNEL_ID: ${{ secrets.BOSWAVES_CHANNEL_ID }}
+        run: |
+          test -n "$BOSWAVES_BOT_TOKEN" || { echo "Missing BOSWAVES_BOT_TOKEN; refusing shared Bit-Mahdi credentials."; exit 1; }
+          test -n "$BOSWAVES_CHANNEL_ID" || { echo "Missing BOSWAVES_CHANNEL_ID; refusing shared Bit-Mahdi destination."; exit 1; }
       - name: Track open per-symbol signals (15m closed candles)
         if: ${{ inputs.mode != 'daily-report' && github.event.schedule != '55 19 * * *' }}
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.BOSWAVES_CHANNEL_ID }}
         run: |
           python boswaves_signal_tracker.py
       - name: Send nightly report at 23:55 Yerevan time
         if: ${{ inputs.mode == 'daily-report' || github.event.schedule == '55 19 * * *' }}
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.BOSWAVES_CHANNEL_ID }}
         run: |
           python boswaves_signal_tracker.py --daily-report
       - name: Persist per-symbol lifecycle state
