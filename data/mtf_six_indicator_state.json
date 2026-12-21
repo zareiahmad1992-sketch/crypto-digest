@@ -625,16 +625,20 @@
     "message_id": 121,
     "symbol": "openai_usdt",
     "side": "LONG",
-    "closed_at_ms": 1797834600000,
+    "closed_at_ms": 1797841680000,
     "signal_created_at_ms": 1797834670515,
     "entry_reference": 1391.48,
-    "stop_loss": 1384.3660069290988,
+    "stop_loss": 1391.48,
     "initial_stop_loss": 1384.3660069290988,
     "tp1": 1398.5939930709012,
     "tp2": 1405.7079861418022,
-    "last_checked_ms": 1797834660000,
-    "status": "active",
-    "tp1_hit": false,
-    "active_stop_stage": "SL"
+    "last_checked_ms": 1797859200000,
+    "status": "closed",
+    "tp1_hit": true,
+    "active_stop_stage": "BREAKEVEN",
+    "tp1_hit_at_ms": 1797840180000,
+    "tp1_message_id": 122,
+    "outcome": "BREAKEVEN",
+    "final_message_id": 123
   }
 }
