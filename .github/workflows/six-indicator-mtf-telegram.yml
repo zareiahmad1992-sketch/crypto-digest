@@ -1,6 +1,11 @@
 name: Six Indicator Multi-Timeframe Telegram Alerts
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/six-indicator-mtf-telegram.yml'
+      - 'mtf_six_indicator.py'
   schedule:
     - cron: "*/5 * * * *"
     - cron: "0 19 * * *" # 23:00 Yerevan daily performance summary
