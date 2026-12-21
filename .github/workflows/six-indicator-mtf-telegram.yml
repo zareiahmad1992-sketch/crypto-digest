@@ -1,11 +1,9 @@
 name: Six Indicator Multi-Timeframe Telegram Alerts
 
 on:
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/six-indicator-mtf-telegram.yml'
-      - 'mtf_six_indicator.py'
+  schedule:
+    - cron: "*/5 * * * *"
+    - cron: "0 19 * * *" # 23:00 Yerevan daily performance summary
   workflow_dispatch:
     inputs:
       limit:
@@ -14,9 +12,6 @@ on:
         default: "40"
         type: choice
         options: ["20", "30", "40"]
-  schedule:
-    - cron: "*/5 * * * *"
-    - cron: "0 19 * * *" # 23:00 Yerevan time: daily performance summary
 
 permissions:
   contents: write
@@ -31,14 +26,12 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: research/mtf-six-indicator-telegram-20261219
+          ref: main
           fetch-depth: 0
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Validate Python syntax
-        run: python -m py_compile mtf_six_indicator.py
-      - name: Validate scanner and Telegram configuration
+      - name: Validate Python syntax and Telegram configuration
         env:
           BOT_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
           INDICATOR_CHAT_ID: ${{ secrets.INDICATOR_CHAT_ID }}
@@ -56,15 +49,16 @@ jobs:
           else
             python mtf_six_indicator.py --limit 40
           fi
-      - name: Persist deduplication state
+      - name: Persist deduplication and tracking state
         if: success()
         run: |
           git config user.name "crypto-digest-six-indicator"
           git config user.email "crypto-digest-six-indicator@users.noreply.github.com"
           git add data/mtf_six_indicator_state.json
           if ! git diff --cached --quiet; then
-            git commit -m "auto: persist six-indicator alert state [skip ci]"
-            git push origin HEAD:research/mtf-six-indicator-telegram-20261219
+            git commit -m "auto: persist six-indicator alert and tracking state [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
           fi
       - name: Upload scan report
         if: always()
