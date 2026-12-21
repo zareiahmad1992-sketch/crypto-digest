@@ -34,10 +34,17 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Require isolated BOSWaves Telegram credentials
+        env:
+          BOSWAVES_BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          BOSWAVES_CHANNEL_ID: ${{ secrets.BOSWAVES_CHANNEL_ID }}
+        run: |
+          test -n "$BOSWAVES_BOT_TOKEN" || { echo "Missing BOSWAVES_BOT_TOKEN; refusing shared Bit-Mahdi credentials."; exit 1; }
+          test -n "$BOSWAVES_CHANNEL_ID" || { echo "Missing BOSWAVES_CHANNEL_ID; refusing shared Bit-Mahdi destination."; exit 1; }
       - name: Scan top 40 XT USDT perpetuals and send new events only
         env:
-          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.BOSWAVES_CHANNEL_ID }}
         run: |
           python supertrend_extensions.py --limit 40 --timeframe "${{ inputs.timeframe || '15m' }}" --telegram
           python - <<'PY'
