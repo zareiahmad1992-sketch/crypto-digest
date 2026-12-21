@@ -52,7 +52,6 @@ def build(data):
     result["symbol_direction"].sort(key=lambda x:x["net_r"],reverse=True)
 
     # Same-symbol and nearby-time matched Long/Short comparison.
-    from datetime import datetime
     def ctx(x): return x.get("entry_context") or {}
     def num(x,k):
         v=ctx(x).get(k)
