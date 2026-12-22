@@ -602,11 +602,12 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     suppressed += len(fresh)
                     fresh = []
                 elif not fresh:
-                    for stamp, signal_id, item in all_signals[-1:]:
-                        if item["direction"] == "SHORT" and not ALLOW_SHORTS:
-                            signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{item['direction']}-{int(item['timestamp_ms'])}"
-                            audit_signal(state,signal_id,sym,timeframe,item["direction"],int(item["timestamp_ms"]),
-                                         "blocked_short_validation","Short entries paused pending out-of-sample validation.")
+                    for signal in all_signals[-1:]:
+                        if signal.get("direction") == "SHORT" and not ALLOW_SHORTS:
+                            stamp = int(signal["timestamp_ms"])
+                            signal_id = f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
+                            audit_signal(state, signal_id, sym, timeframe, "SHORT", stamp,
+                                         "blocked_short_validation", "Short entries paused pending out-of-sample validation.")
                             suppressed += 1
                 if fresh:
                     fresh.sort(key=lambda x:x[0])
