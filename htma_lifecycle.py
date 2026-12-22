@@ -253,42 +253,87 @@ def daily_realized_r(state, now_ms):
                 total += float(position.get("realized_r", 0.0))
     return total
 
+# These symbols are temporarily hidden from NEW Bit-Mahdi entries based on the
+# latest closed-trade review. Existing positions are still tracked to completion.
+SUPPRESSED_SYMBOLS = {
+    "trx_usdt", "grt_usdt", "avax_usdt", "xrp_usdt",
+    "mnt_usdt", "ena_usdt", "xlm_usdt", "ada_usdt",
+}
 STRONG_PERFORMER_SYMBOLS = set()
+STRONG_PERFORMER_DIRECTIONS = set()
+
+
+def _performance_metrics(trades):
+    values = [float(p.get("realized_r", 0.0)) for p in trades]
+    wins = [r for r in values if r > 0]
+    losses = [-r for r in values if r < 0]
+    net = sum(values)
+    gross_loss = sum(losses)
+    pf = sum(wins) / gross_loss if gross_loss > 0 else 0.0
+    return {"trades": len(trades), "wins": len(wins), "losses": len(losses),
+            "win_rate": len(wins) / len(trades) if trades else 0.0,
+            "profit_factor": pf, "avg_r": net / len(trades) if trades else 0.0,
+            "net_r": net}
 
 
 def refresh_performance_highlights(state):
-    """Refresh visual-only badges from closed, realized history; never changes entry eligibility."""
-    global STRONG_PERFORMER_SYMBOLS
+    """Build overall and direction-specific profiles from closed, realized history."""
+    global STRONG_PERFORMER_SYMBOLS, STRONG_PERFORMER_DIRECTIONS
     profiles = {}
+    directional = {}
     for symbol, slot in state.get("symbols", {}).items():
         trades = [p for p in slot.get("history", [])
                   if isinstance(p, dict) and p.get("closed") is True]
-        if len(trades) < 5:
+        if len(trades) >= 5:
+            stats = _performance_metrics(trades)
+            if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
+                    and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
+                profiles[symbol] = stats
+        if symbol in SUPPRESSED_SYMBOLS:
             continue
-        values = [float(p.get("realized_r", 0.0)) for p in trades]
-        wins = [r for r in values if r > 0]
-        losses = [-r for r in values if r < 0]
-        net = sum(values)
-        pf = sum(wins) / sum(losses) if sum(losses) > 0 else 0.0
-        win_rate = len(wins) / len(trades)
-        avg_r = net / len(trades)
-        if net > 0 and win_rate >= 0.60 and pf >= 1.50 and avg_r >= 0.20:
-            profiles[symbol] = {"trades": len(trades), "win_rate": win_rate,
-                                "profit_factor": pf, "avg_r": avg_r, "net_r": net}
+        for direction in ("LONG", "SHORT"):
+            subset = [p for p in trades if str(p.get("direction", "")).upper() == direction]
+            if len(subset) < 3:
+                continue
+            stats = _performance_metrics(subset)
+            if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
+                    and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
+                directional[f"{symbol}:{direction}"] = stats
     STRONG_PERFORMER_SYMBOLS = set(profiles)
+    STRONG_PERFORMER_DIRECTIONS = {
+        (key.rsplit(":", 1)[0], key.rsplit(":", 1)[1]) for key in directional
+    }
     state["strong_performer_profiles"] = profiles
+    state["strong_performer_direction_profiles"] = directional
     return profiles
 
 
-def is_backtest_highlight(symbol):
-    return str(symbol or "").strip().lower().replace("/", "_") in STRONG_PERFORMER_SYMBOLS
+def is_backtest_highlight(symbol, direction=None):
+    normalized = str(symbol or "").strip().lower().replace("/", "_")
+    if direction:
+        return (normalized, str(direction).upper()) in STRONG_PERFORMER_DIRECTIONS
+    return any(sym == normalized for sym, _ in STRONG_PERFORMER_DIRECTIONS)
+
+
+def direction_performance_label(symbol, direction):
+    normalized = str(symbol or "").strip().lower().replace("/", "_")
+    available = {d for sym, d in STRONG_PERFORMER_DIRECTIONS if sym == normalized}
+    if not available:
+        return ""
+    if available == {"LONG", "SHORT"}:
+        return "🏆 سابقه موفق در هر دو جهت صعودی (LONG) و نزولی (SHORT)"
+    if direction == "LONG" and "LONG" in available:
+        return "🏆 سابقه موفق این ارز در جهت صعودی (LONG)؛ برای جهت نزولی تأیید نشده"
+    if direction == "SHORT" and "SHORT" in available:
+        return "🏆 سابقه موفق این ارز در جهت نزولی (SHORT)؛ برای جهت صعودی تأیید نشده"
+    return ""
 
 
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
-    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol")) else ""
+    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol"), p.get("direction")) else ""
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
         f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
@@ -417,8 +462,9 @@ def advance(p,candles,tf):
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
     highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
-                       "📊 حداقل ۵ معامله بسته، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R"]
-                      if is_backtest_highlight(p.get("symbol")) else [])
+                       "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
+                       direction_performance_label(p.get("symbol"), p.get("direction"))]
+                      if is_backtest_highlight(p.get("symbol"), p.get("direction")) else [])
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
         *highlight_line,
@@ -527,6 +573,25 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                                  f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
                     suppressed+=1
             elif fresh:
+                # Hide the eight weak coins from new channel entries; keep managing
+                # any already-open position above so its lifecycle is never abandoned.
+                eligible = []
+                directional_only = os.getenv("HTMA_DIRECTIONAL_STRONG_ONLY", "0").strip().lower() in {"1", "true", "yes", "on"}
+                for item in fresh:
+                    stamp, signal_id, signal = item
+                    direction = str(signal.get("direction", "")).upper()
+                    if sym in SUPPRESSED_SYMBOLS:
+                        audit_signal(state, signal_id, sym, timeframe, direction, stamp,
+                                     "blocked_weak_symbol", "Temporarily hidden from new Bit-Mahdi entries.")
+                        suppressed += 1
+                    elif directional_only and not is_backtest_highlight(sym, direction):
+                        audit_signal(state, signal_id, sym, timeframe, direction, stamp,
+                                     "blocked_direction_not_proven",
+                                     "No qualifying direction-specific closed-trade record.")
+                        suppressed += 1
+                    else:
+                        eligible.append(item)
+                fresh = eligible
                 # Risk gates are applied before opening a new simulated position.
                 daily_r = daily_realized_r(state, now_ms)
                 fresh = [item for item in fresh if ALLOW_SHORTS or item[2]["direction"] != "SHORT"]
