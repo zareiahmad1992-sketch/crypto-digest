@@ -38,7 +38,7 @@ class LifecycleTests(unittest.TestCase):
             "tia_usdt":{"history":[{"closed":True,"direction":"SHORT","realized_r":r}
                                       for r in (1.0,1.0,0.6,-0.0041601)]},
             "btc_usdt":{"history":[{"closed":True,"direction":"LONG","realized_r":r}
-                                      for r in (0.8,0.7,0.6,0.5,-0.2)]},
+                                      for r in (0.8,0.7)]},
         }}
         refresh_performance_highlights(state)
         self.assertTrue(is_backtest_highlight("uni_usdt","LONG"))
