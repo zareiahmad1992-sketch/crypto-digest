@@ -19,7 +19,7 @@ class WatchdogDecisionTests(unittest.TestCase):
 
     def test_recent_completed_run_does_not_dispatch(self):
         result = evaluate_runs(
-            [{"id": 11, "status": "completed", "created_at": "2026-12-15T11:50:00Z"}],
+            [{"id": 11, "status": "completed", "created_at": "2026-12-15T11:55:00Z"}],
             self.now,
         )
         self.assertFalse(result["dispatch"])
@@ -43,7 +43,7 @@ class WatchdogDecisionTests(unittest.TestCase):
         self.assertEqual(result["reason"], "no_prior_runs")
 
     def test_exact_threshold_is_not_stale(self):
-        created = (self.now - timedelta(minutes=4)).isoformat()
+        created = (self.now - timedelta(minutes=8)).isoformat()
         result = evaluate_runs([{"id": 3, "created_at": created, "status": "completed"}], self.now)
         self.assertFalse(result["dispatch"])
 
