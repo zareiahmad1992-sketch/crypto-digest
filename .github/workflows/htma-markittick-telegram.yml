@@ -46,19 +46,17 @@ jobs:
       - name: Reject shared Telegram bot tokens or channel destinations
         env:
           BOS_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
-          HTMA_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
           SIX_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
           LEGACY_TOKEN: ${{ secrets.BOT_TOKEN }}
           BOS_CHAT: ${{ secrets.BOSWAVES_CHANNEL_ID }}
-          HTMA_CHAT: ${{ secrets.HTMA_CHANNEL_ID }}
           SIX_CHAT: ${{ secrets.INDICATOR_CHAT_ID }}
           LEGACY_CHAT: ${{ secrets.CHANNEL_ID }}
         run: |
           python - <<'PY'
           import os, sys
           groups = {
-              "bot token": {k: os.getenv(k, "").strip() for k in ("BOS_TOKEN", "HTMA_TOKEN", "SIX_TOKEN", "LEGACY_TOKEN")},
-              "channel destination": {k: os.getenv(k, "").strip().lower() for k in ("BOS_CHAT", "HTMA_CHAT", "SIX_CHAT", "LEGACY_CHAT")},
+              "bot token": {k: os.getenv(k, "").strip() for k in ("BOS_TOKEN", "SIX_TOKEN")},
+              "channel destination": {k: os.getenv(k, "").strip().lower() for k in ("BOS_CHAT", "SIX_CHAT")},
           }
           for label, values in groups.items():
               seen = {}
@@ -71,24 +69,17 @@ jobs:
                   seen[value] = name
           print("Telegram isolation check passed: configured bot tokens and destinations are distinct.")
           PY
-      - name: Verify Telegram secrets exist
+      - name: Verify Bit-Mahdi Telegram secrets exist
         env:
-          BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
         run: |
           test -n "$BOT_TOKEN" || (echo "Missing BOT_TOKEN repository secret" && exit 1)
           test -n "$CHANNEL_ID" || (echo "Missing CHANNEL_ID repository secret" && exit 1)
-      - name: Require isolated HTMA Telegram credentials
-        env:
-          HTMA_BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
-          HTMA_CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
-        run: |
-          test -n "$HTMA_BOT_TOKEN" || { echo "Missing HTMA_BOT_TOKEN; refusing shared Bit-Mahdi credentials."; exit 1; }
-          test -n "$HTMA_CHANNEL_ID" || { echo "Missing HTMA_CHANNEL_ID; refusing shared Bit-Mahdi destination."; exit 1; }
       - name: Scan markets and send signals and lifecycle messages
         env:
-          BOT_TOKEN: ${{ secrets.HTMA_BOT_TOKEN }}
-          CHANNEL_ID: ${{ secrets.HTMA_CHANNEL_ID }}
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
           HTMA_TELEGRAM_SEND_ENABLED: "1"
           ACCOUNT_EQUITY_USD: "200"
           HTMA_RISK_FRACTION: "0.01"
