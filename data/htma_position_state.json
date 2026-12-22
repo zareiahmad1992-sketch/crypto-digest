@@ -6495,7 +6495,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-22T14:06:00.515234+00:00",
+  "updated_at": "2026-12-22T14:11:21.953465+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -14614,7 +14614,8 @@
       "timeframe": "1h",
       "direction": "SHORT",
       "candle_timestamp_ms": 1797940800000,
-      "status": "detected"
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
     },
     {
       "signal_id": "HTMA-OPUSDT-1H-LONG-1797937200000",
@@ -14751,6 +14752,8 @@
   "strong_performer_profiles": {
     "uni_usdt": {
       "trades": 6,
+      "wins": 4,
+      "losses": 2,
       "win_rate": 0.6666666666666666,
       "profit_factor": 2.833333333333329,
       "avg_r": 0.6111111111111106,
@@ -14758,6 +14761,8 @@
     },
     "hbar_usdt": {
       "trades": 5,
+      "wins": 3,
+      "losses": 2,
       "win_rate": 0.6,
       "profit_factor": 2.134080533808036,
       "avg_r": 0.4536322135232146,
@@ -14765,6 +14770,8 @@
     },
     "atom_usdt": {
       "trades": 5,
+      "wins": 3,
+      "losses": 2,
       "win_rate": 0.6,
       "profit_factor": 2.1666666666666674,
       "avg_r": 0.4666666666666668,
@@ -14772,6 +14779,8 @@
     },
     "near_usdt": {
       "trades": 6,
+      "wins": 4,
+      "losses": 2,
       "win_rate": 0.6666666666666666,
       "profit_factor": 1.6427436436668894,
       "avg_r": 0.21424788122229654,
@@ -14779,6 +14788,8 @@
     },
     "apt_usdt": {
       "trades": 5,
+      "wins": 3,
+      "losses": 2,
       "win_rate": 0.6,
       "profit_factor": 2.642407198606575,
       "avg_r": 0.6569628794426288,
@@ -14786,6 +14797,8 @@
     },
     "fil_usdt": {
       "trades": 5,
+      "wins": 4,
+      "losses": 1,
       "win_rate": 0.8,
       "profit_factor": 4.999999999999995,
       "avg_r": 0.7999999999999997,
@@ -14793,6 +14806,8 @@
     },
     "tia_usdt": {
       "trades": 7,
+      "wins": 6,
+      "losses": 1,
       "win_rate": 0.8571428571428571,
       "profit_factor": 6.262506573316889,
       "avg_r": 0.7517866533309856,
@@ -14800,6 +14815,8 @@
     },
     "strk_usdt": {
       "trades": 6,
+      "wins": 4,
+      "losses": 2,
       "win_rate": 0.6666666666666666,
       "profit_factor": 2.0000000000000004,
       "avg_r": 0.3333333333333333,
@@ -14807,10 +14824,158 @@
     },
     "1000shib_usdt": {
       "trades": 5,
+      "wins": 4,
+      "losses": 1,
       "win_rate": 0.8,
       "profit_factor": 3.3333333333333353,
       "avg_r": 0.4666666666666669,
       "net_r": 2.3333333333333344
+    }
+  },
+  "strong_performer_direction_profiles": {
+    "eth_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.333333333333324,
+      "avg_r": 0.7777777777777771,
+      "net_r": 2.3333333333333313
+    },
+    "bnb_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 1.6143802494589872,
+      "avg_r": 0.20479341648632976,
+      "net_r": 0.6143802494589893
+    },
+    "bch_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 1.6666666666666716,
+      "avg_r": 0.2222222222222232,
+      "net_r": 0.6666666666666696
+    },
+    "dot_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 1.6243793482599784,
+      "avg_r": 0.20812644941999336,
+      "net_r": 0.6243793482599801
+    },
+    "uni_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 4.000000000000002,
+      "avg_r": 1.0000000000000002,
+      "net_r": 3.0000000000000004
+    },
+    "uni_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 1.6666666666666612,
+      "avg_r": 0.2222222222222212,
+      "net_r": 0.6666666666666636
+    },
+    "etc_usdt:LONG": {
+      "trades": 4,
+      "wins": 3,
+      "losses": 1,
+      "win_rate": 0.75,
+      "profit_factor": 4.333333333333329,
+      "avg_r": 0.833333333333333,
+      "net_r": 3.333333333333332
+    },
+    "hbar_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.333333333333326,
+      "avg_r": 0.4444444444444433,
+      "net_r": 1.33333333333333
+    },
+    "apt_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 4.000000000000003,
+      "avg_r": 1.0000000000000002,
+      "net_r": 3.0000000000000004
+    },
+    "op_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.333333333333323,
+      "avg_r": 0.7777777777777768,
+      "net_r": 2.3333333333333304
+    },
+    "fil_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 1.6666666666666652,
+      "avg_r": 0.22222222222222196,
+      "net_r": 0.6666666666666659
+    },
+    "icp_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.284015182456219,
+      "avg_r": 0.7613383941520727,
+      "net_r": 2.2840151824562183
+    },
+    "tia_usdt:LONG": {
+      "trades": 3,
+      "wins": 3,
+      "losses": 0,
+      "win_rate": 1.0,
+      "profit_factor": 999.0,
+      "avg_r": 0.8888888888888888,
+      "net_r": 2.6666666666666665
+    },
+    "tia_usdt:SHORT": {
+      "trades": 4,
+      "wins": 3,
+      "losses": 1,
+      "win_rate": 0.75,
+      "profit_factor": 3.5958399066502276,
+      "avg_r": 0.6489599766625582,
+      "net_r": 2.595839906650233
+    },
+    "strk_usdt:LONG": {
+      "trades": 3,
+      "wins": 3,
+      "losses": 0,
+      "win_rate": 1.0,
+      "profit_factor": 999.0,
+      "avg_r": 1.222222222222222,
+      "net_r": 3.6666666666666665
+    },
+    "ldo_usdt:SHORT": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.2824786670873465,
+      "avg_r": 0.4274928890291159,
+      "net_r": 1.2824786670873478
     }
   }
 }
