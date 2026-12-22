@@ -87,6 +87,7 @@ jobs:
           HTMA_REPORT_TIMEZONE: "Asia/Yerevan"
           HTMA_VALIDATE_SYMBOLS: "1"
           HTMA_ALLOW_SHORTS: "0"
+          HTMA_DIRECTIONAL_STRONG_ONLY: "1"
           HTMA_FEE_RATE: "0.0005"
           HTMA_SLIPPAGE_RATE: "0.0003"
           HTMA_DAILY_LOSS_LIMIT_R: "0"
