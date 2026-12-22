@@ -955,7 +955,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797958800000,
+        "last_processed_candle_ts": 1797962400000,
         "closed": false,
         "telegram_message_id": 2717,
         "execution_cost_r": 0.046988713020879785
@@ -1598,7 +1598,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797958800000,
+        "last_processed_candle_ts": 1797962400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2769
@@ -5463,7 +5463,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797958800000,
+        "last_processed_candle_ts": 1797962400000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -5619,7 +5619,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797958800000,
+        "last_processed_candle_ts": 1797962400000,
         "closed": false,
         "telegram_message_id": 2660,
         "execution_cost_r": 0.02480903371023265
@@ -6520,7 +6520,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-22T18:51:12.608737+00:00",
+  "updated_at": "2026-12-22T19:01:22.432286+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -14856,6 +14856,48 @@
       "candle_timestamp_ms": 1797958800000,
       "status": "blocked_open_position",
       "detail": "Active position HTMA-MNTUSDT-1H-SHORT-1797562800000"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1797105600000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797105600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-SHORT-1797962400000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797962400000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
+    },
+    {
+      "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1797084000000",
+      "symbol": "1000shib_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797084000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SEIUSDT-1H-LONG-1797962400000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797962400000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1797123600000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797123600000,
+      "status": "stale"
     }
   ],
   "notification_outbox": [],
