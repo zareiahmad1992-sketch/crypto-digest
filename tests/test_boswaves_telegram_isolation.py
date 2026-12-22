@@ -1,6 +1,7 @@
 import json
 import tempfile
 import unittest
+from unittest.mock import patch
 from pathlib import Path
 
 from supertrend_extensions import deliver_telegram
@@ -35,10 +36,11 @@ class BoswavesTelegramIsolationTests(unittest.TestCase):
             }), encoding="utf-8")
             sent = []
 
-            result = deliver_telegram(
-                self.sample_report(), str(state_path), token="token", chat_id="channel",
-                send=lambda token, payload: sent.append(payload) or {"ok": True},
-            )
+            with patch("supertrend_extensions.time.time", return_value=902.0):
+                result = deliver_telegram(
+                    self.sample_report(), str(state_path), token="token", chat_id="channel",
+                    send=lambda token, payload: sent.append(payload) or {"ok": True},
+                )
 
             self.assertEqual(result["events"], 1)
             self.assertEqual(result["sent"], 1)
