@@ -2,5 +2,37 @@
   "__meta__": {
     "telegram_test_sent": true,
     "telegram_test_message_id": 124
+  },
+  "icp_usdt:SHORT:1797960600000": {
+    "message_id": 125,
+    "symbol": "icp_usdt",
+    "side": "SHORT",
+    "closed_at_ms": 1797960600000,
+    "signal_created_at_ms": 1797961481008,
+    "entry_reference": 1.406,
+    "stop_loss": 1.4170634063793384,
+    "initial_stop_loss": 1.4170634063793384,
+    "tp1": 1.3949365936206615,
+    "tp2": 1.383873187241323,
+    "last_checked_ms": 1797960600000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
+  },
+  "ena_usdt:SHORT:1797960600000": {
+    "message_id": 126,
+    "symbol": "ena_usdt",
+    "side": "SHORT",
+    "closed_at_ms": 1797960600000,
+    "signal_created_at_ms": 1797961483017,
+    "entry_reference": 0.1155,
+    "stop_loss": 0.11651561269436467,
+    "initial_stop_loss": 0.11651561269436467,
+    "tp1": 0.11448438730563534,
+    "tp2": 0.11346877461127068,
+    "last_checked_ms": 1797960600000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
