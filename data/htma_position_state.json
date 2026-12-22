@@ -931,35 +931,7 @@
     },
     "doge_usdt": {
       "last_signal_ts": 1797786000000,
-      "active": {
-        "trade_id": "doge_usdt:1h:1797786000000",
-        "trace_id": "HTMA-DOGEUSDT-1H-SHORT-1797786000000",
-        "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1797786000000",
-        "symbol": "doge_usdt",
-        "timeframe": "1h",
-        "direction": "SHORT",
-        "entry": 0.04957,
-        "entry_ts": 1797786000000,
-        "risk_distance": 0.0011064258341413112,
-        "active_stop": 0.04846357416585869,
-        "active_stop_stage": "TP1",
-        "targets": [
-          0.04846357416585869,
-          0.04735714833171738,
-          0.04625072249757607
-        ],
-        "next_target_index": 2,
-        "remaining_fraction": 0.3333333333333334,
-        "realized_r": 0.9530112869791202,
-        "milestones": [
-          "TP1",
-          "TP2"
-        ],
-        "last_processed_candle_ts": 1797962400000,
-        "closed": false,
-        "telegram_message_id": 2717,
-        "execution_cost_r": 0.046988713020879785
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "doge_usdt:1h:1797465600000",
@@ -1079,6 +1051,38 @@
           "telegram_message_id": 2652,
           "exit_ts": 1797771600000,
           "exit_price": 0.0503565574743617,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "doge_usdt:1h:1797786000000",
+          "trace_id": "HTMA-DOGEUSDT-1H-SHORT-1797786000000",
+          "signal_id": "HTMA-DOGEUSDT-1H-SHORT-1797786000000",
+          "symbol": "doge_usdt",
+          "timeframe": "1h",
+          "direction": "SHORT",
+          "entry": 0.04957,
+          "entry_ts": 1797786000000,
+          "risk_distance": 0.0011064258341413112,
+          "active_stop": 0.04846357416585869,
+          "active_stop_stage": "TP1",
+          "targets": [
+            0.04846357416585869,
+            0.04735714833171738,
+            0.04625072249757607
+          ],
+          "next_target_index": 2,
+          "remaining_fraction": 0,
+          "realized_r": 1.262716930468681,
+          "milestones": [
+            "TP1",
+            "TP2"
+          ],
+          "last_processed_candle_ts": 1797966000000,
+          "closed": true,
+          "telegram_message_id": 2717,
+          "execution_cost_r": 0.07061640286465302,
+          "exit_ts": 1797966000000,
+          "exit_price": 0.04846357416585869,
           "exit_reason": "SL"
         }
       ]
@@ -1598,7 +1602,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797962400000,
+        "last_processed_candle_ts": 1797966000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2769
@@ -5463,7 +5467,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797962400000,
+        "last_processed_candle_ts": 1797966000000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -5619,7 +5623,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797962400000,
+        "last_processed_candle_ts": 1797966000000,
         "closed": false,
         "telegram_message_id": 2660,
         "execution_cost_r": 0.02480903371023265
@@ -6520,7 +6524,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-22T19:54:44.298549+00:00",
+  "updated_at": "2026-12-22T20:06:13.790149+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -14898,6 +14902,24 @@
       "direction": "LONG",
       "candle_timestamp_ms": 1797123600000,
       "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOGEUSDT-1H-LONG-1797966000000",
+      "symbol": "doge_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797966000000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-LONG-1797966000000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797966000000,
+      "status": "blocked_weak_symbol",
+      "detail": "Temporarily hidden from new Bit-Mahdi entries."
     }
   ],
   "notification_outbox": [],
