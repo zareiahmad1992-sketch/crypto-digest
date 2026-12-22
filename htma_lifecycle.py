@@ -269,7 +269,7 @@ def _performance_metrics(trades):
     losses = [-r for r in values if r < 0]
     net = sum(values)
     gross_loss = sum(losses)
-    pf = sum(wins) / gross_loss if gross_loss > 0 else 0.0
+    pf = sum(wins) / gross_loss if gross_loss > 0 else (999.0 if wins else 0.0)
     return {"trades": len(trades), "wins": len(wins), "losses": len(losses),
             "win_rate": len(wins) / len(trades) if trades else 0.0,
             "profit_factor": pf, "avg_r": net / len(trades) if trades else 0.0,
