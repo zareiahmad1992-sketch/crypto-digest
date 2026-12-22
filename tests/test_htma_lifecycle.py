@@ -73,6 +73,7 @@ class LifecycleTests(unittest.TestCase):
                 report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
             self.assertEqual(report["signals_opened"],0)
+            self.assertEqual(report["errors"],[])
             self.assertEqual(calls,[])
             self.assertEqual(load_state(path)["signal_audit"][-1]["status"],"blocked_direction_not_proven")
 
