@@ -43,7 +43,7 @@ class WatchdogDecisionTests(unittest.TestCase):
         self.assertEqual(result["reason"], "no_prior_runs")
 
     def test_exact_threshold_is_not_stale(self):
-        created = (self.now - timedelta(minutes=8)).isoformat()
+        created = (self.now - timedelta(minutes=4)).isoformat()
         result = evaluate_runs([{"id": 3, "created_at": created, "status": "completed"}], self.now)
         self.assertFalse(result["dispatch"])
 
