@@ -46,7 +46,7 @@ class LifecycleTests(unittest.TestCase):
         self.assertIn("هر دو جهت",direction_performance_label("uni_usdt","LONG"))
         self.assertTrue(is_backtest_highlight("tia_usdt","SHORT"))
         self.assertFalse(is_backtest_highlight("tia_usdt","LONG"))
-        self.assertIn("فقط",direction_performance_label("tia_usdt","SHORT"))
+        self.assertIn("تأیید نشده",direction_performance_label("tia_usdt","SHORT"))
         self.assertFalse(is_backtest_highlight("btc_usdt","LONG"))
 
     def test_weak_coins_are_suppressed_from_new_entries(self):
