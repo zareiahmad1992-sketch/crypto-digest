@@ -1,14 +1,14 @@
 import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
-from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message, refresh_performance_highlights
+from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message, refresh_performance_highlights, direction_performance_label, SUPPRESSED_SYMBOLS
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
 def bar(n,o=100,h=101,l=99,c=100):
     return {"timestamp_ms":BASE+n*3600000,"open":o,"high":h,"low":l,"close":c}
 def qualifying_history():
-    return [{"closed":True,"realized_r":r} for r in (0.8,0.7,0.6,0.5,-0.2)]
+    return [{"closed":True,"direction":"LONG","realized_r":r} for r in (0.8,0.7,0.6,0.5,-0.2)]
 class LifecycleTests(unittest.TestCase):
     def test_strong_performer_badge_is_dynamic_and_visual_only(self):
         state={"symbols":{"aave_usdt":{"history":qualifying_history()},"stx_usdt":{"history":qualifying_history()},"arb_usdt":{"history":qualifying_history()},"btc_usdt":{"history":[{"closed":True,"realized_r":-0.5}]}}}
@@ -29,6 +29,53 @@ class LifecycleTests(unittest.TestCase):
         with patch("htma_lifecycle.format_signal", return_value="signal card"):
             ordinary_message=entry_message(ordinary,sig(),BASE+3600000)
         self.assertNotIn("Strong Performer",ordinary_message)
+
+    def test_directional_profiles_distinguish_long_short_and_both(self):
+        state={"symbols":{
+            "uni_usdt":{"history":[
+                *[{"closed":True,"direction":"LONG","realized_r":r} for r in (1.0,1.0,1.0)],
+                *[{"closed":True,"direction":"SHORT","realized_r":r} for r in (0.5,0.5,-0.3)]]},
+            "tia_usdt":{"history":[{"closed":True,"direction":"SHORT","realized_r":r}
+                                      for r in (1.0,1.0,0.6,-0.0041601)]},
+            "btc_usdt":{"history":[{"closed":True,"direction":"LONG","realized_r":r}
+                                      for r in (0.8,0.7,0.6,0.5,-0.2)]},
+        }}
+        refresh_performance_highlights(state)
+        self.assertTrue(is_backtest_highlight("uni_usdt","LONG"))
+        self.assertTrue(is_backtest_highlight("uni_usdt","SHORT"))
+        self.assertIn("هر دو جهت",direction_performance_label("uni_usdt","LONG"))
+        self.assertTrue(is_backtest_highlight("tia_usdt","SHORT"))
+        self.assertFalse(is_backtest_highlight("tia_usdt","LONG"))
+        self.assertIn("فقط",direction_performance_label("tia_usdt","SHORT"))
+        self.assertFalse(is_backtest_highlight("btc_usdt","LONG"))
+
+    def test_weak_coins_are_suppressed_from_new_entries(self):
+        self.assertEqual(SUPPRESSED_SYMBOLS,{"trx_usdt","grt_usdt","avax_usdt","xrp_usdt",
+                                             "mnt_usdt","ena_usdt","xlm_usdt","ada_usdt"})
+
+    def test_directional_strong_only_blocks_unproven_direction(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":0,"active":None,
+                "history":[{"closed":True,"direction":"SHORT","realized_r":1.0},
+                           {"closed":True,"direction":"SHORT","realized_r":1.0},
+                           {"closed":True,"direction":"SHORT","realized_r":1.0}]}},
+                "sent_signal_ids":[],"signal_audit":[]}
+            save_state(state,path)
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token",
+                                        "CHANNEL_ID":"channel","HTMA_DIRECTIONAL_STRONG_ONLY":"1"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
+            self.assertEqual(report["signals_opened"],0)
+            self.assertEqual(calls,[])
+            self.assertEqual(load_state(path)["signal_audit"][-1]["status"],"blocked_direction_not_proven")
+
     def test_long_short_targets(self):
         p=create_position("btc_usdt","1h",sig())
         self.assertEqual(p["targets"],[102,104,106])
