@@ -610,22 +610,22 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                             suppressed += 1
                 if fresh:
                     fresh.sort(key=lambda x:x[0])
-                for stamp,signal_id,item in fresh[:-1]:
-                    audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"superseded_by_newer_signal")
-                    suppressed+=1
-                stamp,signal_id,sig=fresh[-1]
-                candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
-                p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
-                recovered=stamp!=int(candles[-1]["timestamp_ms"])
-                audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
-                             "Recovered from recent closed-candle history." if recovered else None)
-                sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
-                slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1
-                enqueue_notification(state,f"entry:{signal_id}","entry",entry_message(p,sig,now_ms),
-                                     symbol=sym,trade_id=p["trade_id"],signal_id=signal_id)
-                # Persist the position and entry alert before making the network call.
-                save_state(state,state_path)
-                sent+=flush_notification_outbox(state,sender,token,channel,state_path)
+                    for stamp,signal_id,item in fresh[:-1]:
+                        audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"superseded_by_newer_signal")
+                        suppressed+=1
+                    stamp,signal_id,sig=fresh[-1]
+                    candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
+                    p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                    recovered=stamp!=int(candles[-1]["timestamp_ms"])
+                    audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
+                                 "Recovered from recent closed-candle history." if recovered else None)
+                    sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
+                    slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1
+                    enqueue_notification(state,f"entry:{signal_id}","entry",entry_message(p,sig,now_ms),
+                                         symbol=sym,trade_id=p["trade_id"],signal_id=signal_id)
+                    # Persist the position and entry alert before making the network call.
+                    save_state(state,state_path)
+                    sent+=flush_notification_outbox(state,sender,token,channel,state_path)
         except Exception as e:
             if candidate:
                 audit_signal(state,candidate["signal_id"],sym,timeframe,candidate["direction"],candidate["stamp"],
