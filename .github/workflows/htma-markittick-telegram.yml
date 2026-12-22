@@ -8,8 +8,8 @@ on:
       - "htma_trade_forensics.py"
       - ".github/workflows/htma-markittick-telegram.yml"
   schedule:
-    # Offset from common quarter-hour boundaries; watchdog workflow provides recovery if GitHub misses a scheduled event.
-    - cron: "7,22,37,52 * * * *"
+    # Run the HTMA market scan every five minutes; watchdog recovers missed schedules.
+    - cron: "*/5 * * * *"
     # Daily end-of-day summary at 23:58 Yerevan time (UTC+4).
     - cron: "58 19 * * *"
   workflow_dispatch:
