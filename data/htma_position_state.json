@@ -955,7 +955,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797940800000,
+        "last_processed_candle_ts": 1797944400000,
         "closed": false,
         "telegram_message_id": 2717,
         "execution_cost_r": 0.046988713020879785
@@ -5438,7 +5438,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797940800000,
+        "last_processed_candle_ts": 1797944400000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -5594,7 +5594,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1797940800000,
+        "last_processed_candle_ts": 1797944400000,
         "closed": false,
         "telegram_message_id": 2660,
         "execution_cost_r": 0.02480903371023265
@@ -6495,7 +6495,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-22T13:45:28.933729+00:00",
+  "updated_at": "2026-12-22T14:06:00.515234+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -14735,6 +14735,15 @@
       "direction": "LONG",
       "candle_timestamp_ms": 1797908400000,
       "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-FETUSDT-1H-SHORT-1797944400000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797944400000,
+      "status": "blocked_open_position",
+      "detail": "Active position HTMA-FETUSDT-1H-SHORT-1797735600000"
     }
   ],
   "notification_outbox": [],
@@ -14783,11 +14792,11 @@
       "net_r": 3.9999999999999987
     },
     "tia_usdt": {
-      "trades": 6,
-      "win_rate": 0.8333333333333334,
-      "profit_factor": 4.333333333333324,
-      "avg_r": 0.5555555555555552,
-      "net_r": 3.3333333333333313
+      "trades": 7,
+      "win_rate": 0.8571428571428571,
+      "profit_factor": 6.262506573316889,
+      "avg_r": 0.7517866533309856,
+      "net_r": 5.262506573316899
     },
     "strk_usdt": {
       "trades": 6,
