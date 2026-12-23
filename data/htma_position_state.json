@@ -6771,7 +6771,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T02:06:18.255687+00:00",
+  "updated_at": "2026-12-23T02:16:05.846978+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -15583,6 +15583,15 @@
   "notification_outbox": [],
   "daily_report_date": "2026-12-20",
   "strong_performer_profiles": {
+    "eth_usdt": {
+      "trades": 8,
+      "wins": 5,
+      "losses": 3,
+      "win_rate": 0.625,
+      "profit_factor": 2.0614331598225624,
+      "avg_r": 0.39803743493346044,
+      "net_r": 3.1842994794676835
+    },
     "doge_usdt": {
       "trades": 5,
       "wins": 3,
@@ -15667,13 +15676,13 @@
   },
   "strong_performer_direction_profiles": {
     "eth_usdt:LONG": {
-      "trades": 3,
-      "wins": 2,
+      "trades": 4,
+      "wins": 3,
       "losses": 1,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 3.333333333333324,
-      "avg_r": 0.7777777777777771,
-      "net_r": 2.3333333333333313
+      "win_rate": 0.75,
+      "profit_factor": 3.598151850203028,
+      "avg_r": 0.6495379625507588,
+      "net_r": 2.598151850203035
     },
     "bnb_usdt:LONG": {
       "trades": 3,
@@ -15703,13 +15712,13 @@
       "net_r": 0.6666666666666636
     },
     "etc_usdt:LONG": {
-      "trades": 4,
+      "trades": 5,
       "wins": 3,
-      "losses": 1,
-      "win_rate": 0.75,
-      "profit_factor": 4.333333333333329,
-      "avg_r": 0.833333333333333,
-      "net_r": 3.333333333333332
+      "losses": 2,
+      "win_rate": 0.6,
+      "profit_factor": 2.0984404396646723,
+      "avg_r": 0.45366153662582615,
+      "net_r": 2.2683076831291307
     },
     "hbar_usdt:LONG": {
       "trades": 3,
