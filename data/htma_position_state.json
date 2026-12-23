@@ -2822,7 +2822,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2780
@@ -3344,7 +3344,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2781
@@ -4702,7 +4702,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2782
@@ -5075,7 +5075,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2777
@@ -5689,7 +5689,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6488,7 +6488,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797998400000,
+        "last_processed_candle_ts": 1798002000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2785
@@ -6775,7 +6775,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T05:51:11.869767+00:00",
+  "updated_at": "2026-12-23T06:01:29.596267+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -15629,6 +15629,14 @@
       "symbol": "op_usdt",
       "timeframe": "1h",
       "direction": "LONG",
+      "candle_timestamp_ms": 1797112800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SOLUSDT-1H-SHORT-1797112800000",
+      "symbol": "sol_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
       "candle_timestamp_ms": 1797112800000,
       "status": "stale"
     }
