@@ -179,8 +179,8 @@ def _validate_stop_execution(p: dict, candles: list[dict]) -> dict:
             "estimated_cost_r": cost_r,
             "expected_net_r": expected_net_r,
             "stored_net_r": stored_net_r,
-            "net_r_matches": abs(expected_net_r - stored_net_r) <= 0.03,
-            "note": "Estimated cost reconciliation assumes the standard $200 equity, 1% risk, 0.05% fee and 0.03% slippage settings."
+            "net_r_matches": (abs(expected_net_r - stored_net_r) <= 0.03) if not p.get("milestones") else None,
+            "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
         }
     except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
         return {"status": "invalid_trade_or_candle_data", "error": str(exc)[:160]}
