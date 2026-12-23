@@ -11,7 +11,7 @@ from datetime import datetime, timedelta, timezone
 API = "https://api.github.com"
 
 
-def evaluate_runs(runs: list[dict], now: datetime, stale_minutes: int = 8) -> dict:
+def evaluate_runs(runs: list[dict], now: datetime, stale_minutes: int = 4) -> dict:
     """Return a deterministic watchdog decision without making network calls."""
     active = [r for r in runs if r.get("status") in {"queued", "in_progress"}]
     if active:
