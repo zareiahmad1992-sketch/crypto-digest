@@ -1,6 +1,6 @@
 import unittest
 
-from htma_post_stop_audit import build_reviews
+from htma_post_stop_audit import build_reviews, _validate_stop_execution
 
 
 def candle(ts, o, h, l, c):
@@ -55,6 +55,36 @@ class PostStopAuditTests(unittest.TestCase):
         report = build_reviews(state, fetcher=lambda *a: rows, now_ms=1_000_000 + 50 * 3_600_000)
         cp = report["reviews"][0]["checkpoints"]["24h"]
         self.assertEqual(cp["status"], "incomplete_data")
+
+    def test_long_stop_fill_is_reconciled_against_exit_ohlc(self):
+        trade = state_for("LONG")["symbols"]["demo_usdt"]["history"][0]
+        rows = [candle(trade["exit_ts"], 100.0, 101.0, 88.0, 90.0)]
+        result = _validate_stop_execution(trade, rows)
+        self.assertEqual(result["status"], "verified")
+        self.assertTrue(result["stop_touched"])
+        self.assertAlmostEqual(result["expected_fill_price"], trade["exit_price"])
+        self.assertTrue(result["net_r_matches"])
+
+    def test_short_stop_fill_is_reconciled_against_exit_ohlc(self):
+        trade = state_for("SHORT")["symbols"]["demo_usdt"]["history"][0]
+        rows = [candle(trade["exit_ts"], 100.0, 112.0, 99.0, 110.0)]
+        result = _validate_stop_execution(trade, rows)
+        self.assertEqual(result["status"], "verified")
+        self.assertTrue(result["stop_touched"])
+        self.assertAlmostEqual(result["expected_fill_price"], trade["exit_price"])
+
+    def test_stop_exit_mismatch_is_flagged(self):
+        trade = state_for("LONG")["symbols"]["demo_usdt"]["history"][0]
+        trade["exit_price"] = 95.0
+        rows = [candle(trade["exit_ts"], 100.0, 101.0, 88.0, 90.0)]
+        result = _validate_stop_execution(trade, rows)
+        self.assertEqual(result["status"], "mismatch")
+        self.assertFalse(result["stored_exit_matches_expected_fill"])
+
+    def test_missing_exit_candle_is_not_assumed_verified(self):
+        trade = state_for("LONG")["symbols"]["demo_usdt"]["history"][0]
+        result = _validate_stop_execution(trade, [])
+        self.assertEqual(result["status"], "missing_or_duplicate_exit_candle")
 
     def test_non_stop_closed_trades_are_ignored(self):
         state = state_for()
