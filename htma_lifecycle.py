@@ -261,7 +261,7 @@ SUPPRESSED_SYMBOLS = {
     # meets the strong-history gate below.
     "trx_usdt", "grt_usdt", "avax_usdt", "xrp_usdt",
     "mnt_usdt", "ena_usdt", "xlm_usdt", "ada_usdt",
-    "bch_usdt", "sei_usdt", "btc_usdt", "dot_usdt", "bnb_usdt",
+    "bch_usdt", "sei_usdt", "dot_usdt", "bnb_usdt",
 }
 STRONG_PERFORMER_SYMBOLS = set()
 STRONG_PERFORMER_DIRECTIONS = set()
@@ -588,7 +588,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     direction_is_proven = is_backtest_highlight(sym, direction)
                     if sym in SUPPRESSED_SYMBOLS and not direction_is_proven:
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
-                                     "blocked_weak_symbol_direction",
+                                     "blocked_direction_not_proven",
                                      "Overall symbol history is negative and this direction has not independently passed the strong-history gate.")
                         suppressed += 1
                     elif directional_only and not direction_is_proven:
