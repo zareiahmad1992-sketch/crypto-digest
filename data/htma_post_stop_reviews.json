@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T11:41:43.644000+00:00",
+  "generated_at": "2026-12-23T17:16:54.233000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -14,7 +14,7 @@
     "early_stop_adverse_cap_r": 0.5,
     "note": "OHLC cannot reveal intrabar order when TP1 and adverse threshold occur in the same candle; such cases are marked ambiguous/mixed."
   },
-  "trade_count": 172,
+  "trade_count": 174,
   "checkpoint_classification_counts": {
     "stop_correct_adverse_continuation": 139,
     "mixed_same_candle_ambiguous": 11,
@@ -23,7 +23,7 @@
     "mixed": 25,
     "inconclusive_no_clear_threshold": 19,
     "stop_correct_adverse_continuation_then_tp1_later": 24,
-    "pending": 17
+    "pending": 21
   },
   "reviews": [
     {
@@ -1230,6 +1230,53 @@
           "same_candle_tp1_and_adverse_1r": false,
           "window_start": "2026-12-21T05:00:00+00:00",
           "window_end": "2026-12-23T05:00:00+00:00"
+        }
+      }
+    },
+    {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1798034400000,
+        "open": 0.3381,
+        "high": 0.3389,
+        "low": 0.3355,
+        "stop_price": 0.3360065968862818,
+        "stored_exit_price": 0.3360065968862818,
+        "expected_fill_price": 0.3360065968862818,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.05459654447042788,
+        "expected_net_r": -1.0545965444704288,
+        "stored_net_r": -1.0545965444704288,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
+      "trade_id": "apt_usdt:1h:1797984000000",
+      "trace_id": "HTMA-APTUSDT-1H-LONG-1797984000000",
+      "telegram_message_id": 2781,
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.346,
+      "entry_ts": 1797984000000,
+      "exit_ts": 1798034400000,
+      "exit_at": "2026-12-23T14:00:00+00:00",
+      "exit_price": 0.3360065968862818,
+      "stop_stage": "SL",
+      "realized_r": -1.0545965444704288,
+      "risk_distance": 0.00999340311371815,
+      "tp1": 0.35599340311371813,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-24T15:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-25T15:00:00+00:00"
         }
       }
     },
@@ -5831,6 +5878,53 @@
           "same_candle_tp1_and_adverse_1r": false,
           "window_start": "2026-12-20T04:00:00+00:00",
           "window_end": "2026-12-22T04:00:00+00:00"
+        }
+      }
+    },
+    {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1798027200000,
+        "open": 0.04503,
+        "high": 0.04521,
+        "low": 0.04489,
+        "stop_price": 0.04494455625040081,
+        "stored_exit_price": 0.04494455625040081,
+        "expected_fill_price": 0.04494455625040081,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999987,
+        "estimated_cost_r": 0.06413320345109606,
+        "expected_net_r": -1.0641332034510946,
+        "stored_net_r": -1.0641332034510946,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
+      "trade_id": "hbar_usdt:1h:1797984000000",
+      "trace_id": "HTMA-HBARUSDT-1H-LONG-1797984000000",
+      "telegram_message_id": 2780,
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.04608,
+      "entry_ts": 1797984000000,
+      "exit_ts": 1798027200000,
+      "exit_at": "2026-12-23T12:00:00+00:00",
+      "exit_price": 0.04494455625040081,
+      "stop_stage": "SL",
+      "realized_r": -1.0641332034510946,
+      "risk_distance": 0.0011354437495991966,
+      "tp1": 0.0472154437495992,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-24T13:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-25T13:00:00+00:00"
         }
       }
     },
