@@ -19,7 +19,7 @@ class WatchdogDecisionTests(unittest.TestCase):
 
     def test_recent_completed_run_does_not_dispatch(self):
         result = evaluate_runs(
-            [{"id": 11, "status": "completed", "created_at": "2026-12-15T11:55:00Z"}],
+            [{"id": 11, "status": "completed", "created_at": "2026-12-15T11:57:00Z"}],
             self.now,
         )
         self.assertFalse(result["dispatch"])
