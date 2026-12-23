@@ -1,0 +1,84 @@
+name: Telegram delivery smoke test (Bit-Mahdi)
+
+on:
+  push:
+    branches: ["main"]
+    paths:
+      - ".github/workflows/telegram-delivery-smoke-test.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: bit-mahdi-telegram-smoke-test
+  cancel-in-progress: false
+
+jobs:
+  send-test-message:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Send one explicit Telegram test message and verify message_id
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timezone
+
+          token = os.environ.get("BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("CHANNEL_ID", "").strip()
+          if not token or not chat_id:
+              print("FAIL: BOT_TOKEN or CHANNEL_ID repository secret is missing.")
+              sys.exit(1)
+
+          stamp = datetime.now(timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC")
+          payload = {
+              "chat_id": chat_id,
+              "text": (
+                  "🧪 <b>BIT-MAHDI TELEGRAM DELIVERY TEST</b>\n"
+                  "This is a technical test message, not a trading signal.\n"
+                  f"Sent at: {stamp}\n"
+                  "If you can read this, Telegram delivery is working."
+              ),
+              "parse_mode": "HTML",
+              "disable_web_page_preview": True,
+          }
+          request = urllib.request.Request(
+              f"https://api.telegram.org/bot{token}/sendMessage",
+              data=json.dumps(payload).encode("utf-8"),
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              body = exc.read().decode("utf-8", errors="replace")
+              print(f"FAIL: Telegram HTTP {exc.code}: {body[:1000]}")
+              sys.exit(1)
+          except Exception as exc:
+              print(f"FAIL: Telegram request error: {type(exc).__name__}: {exc}")
+              sys.exit(1)
+
+          if result.get("ok") is not True:
+              print(f"FAIL: Telegram API rejected the message: {result}")
+              sys.exit(1)
+
+          message = result.get("result") or {}
+          message_id = message.get("message_id")
+          if not message_id:
+              print("FAIL: Telegram returned ok=true but no message_id.")
+              sys.exit(1)
+
+          print("PASS: Telegram API accepted the test message.")
+          print(f"chat_id={chat_id}")
+          print(f"message_id={message_id}")
+          print(f"date={message.get('date')}")
+          PY
