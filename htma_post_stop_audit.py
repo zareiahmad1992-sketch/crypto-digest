@@ -132,6 +132,60 @@ def _measure(p: dict, candles: list[dict], horizon_hours: int, now_ms: int) -> d
     }
 
 
+
+def _validate_stop_execution(p: dict, candles: list[dict]) -> dict:
+    """Independently reconcile the archived stop against its source OHLC candle.
+
+    XT candle timestamps are candle-open timestamps. The lifecycle stores the
+    timestamp of the candle that triggered the exit, so require an exact match;
+    never infer a stop touch from a neighbouring candle.
+    """
+    exit_ts = int(p["exit_ts"])
+    matches = [c for c in candles if int(c.get("timestamp_ms", -1)) == exit_ts]
+    if len(matches) != 1:
+        return {"status": "missing_or_duplicate_exit_candle",
+                "matching_candles": len(matches), "exit_candle_timestamp_ms": exit_ts}
+    c = matches[0]
+    try:
+        o, h, low = float(c["open"]), float(c["high"]), float(c["low"])
+        stop = float(p["active_stop"])
+        actual = float(p["exit_price"])
+        direction = str(p["direction"])
+        touched = low <= stop if direction == "LONG" else h >= stop
+        expected_fill = min(stop, o) if direction == "LONG" else max(stop, o)
+        risk = float(p["risk_distance"])
+        gross_r = ((expected_fill - float(p["entry"])) *
+                   (1 if direction == "LONG" else -1) / risk)
+        # The lifecycle charges fees/slippage to each exited fraction. SL exits
+        # close the remaining fraction, normally 1.0 for an initial stop.
+        fraction = float(p.get("remaining_fraction", 0.0))
+        if fraction <= 0:
+            fraction = 1.0 if not p.get("milestones") else max(0.0, 1.0 - len(p["milestones"]) / 3)
+        qty = 200.0 * 0.01 / max(risk, 1e-12)
+        cost_usd = (qty * float(p["entry"]) * fraction +
+                    qty * expected_fill * fraction) * (0.0005 + 0.0003)
+        cost_r = cost_usd / 2.0
+        expected_net_r = gross_r * fraction - cost_r
+        stored_net_r = float(p.get("realized_r", 0.0))
+        return {
+            "status": "verified" if touched and abs(actual - expected_fill) <= max(abs(stop) * 1e-8, 1e-12) else "mismatch",
+            "exit_candle_timestamp_ms": exit_ts,
+            "open": o, "high": h, "low": low,
+            "stop_price": stop, "stored_exit_price": actual,
+            "expected_fill_price": expected_fill,
+            "stop_touched": touched,
+            "stored_exit_matches_expected_fill": abs(actual - expected_fill) <= max(abs(stop) * 1e-8, 1e-12),
+            "gross_r_from_ohlc": gross_r,
+            "estimated_cost_r": cost_r,
+            "expected_net_r": expected_net_r,
+            "stored_net_r": stored_net_r,
+            "net_r_matches": abs(expected_net_r - stored_net_r) <= 0.03,
+            "note": "Estimated cost reconciliation assumes the standard $200 equity, 1% risk, 0.05% fee and 0.03% slippage settings."
+        }
+    except (KeyError, TypeError, ValueError, ZeroDivisionError) as exc:
+        return {"status": "invalid_trade_or_candle_data", "error": str(exc)[:160]}
+
+
 def build_reviews(state: dict, fetcher=fetch_candles, now_ms: int | None = None) -> dict:
     now_ms = int(datetime.now(timezone.utc).timestamp() * 1000) if now_ms is None else int(now_ms)
     trades = []
@@ -166,7 +220,12 @@ def build_reviews(state: dict, fetcher=fetch_candles, now_ms: int | None = None)
                         f"{h}h": _measure(p, candles, h, now_ms)
                         for h in HORIZONS_HOURS
                     }
+                execution_validation = (
+                    {"status": "fetch_error", "error": fetch_error}
+                    if fetch_error else _validate_stop_execution(p, candles)
+                )
                 reviews.append({
+                    "execution_validation": execution_validation,
                     "trade_id": p.get("trade_id"),
                     "trace_id": key,
                     "telegram_message_id": p.get("telegram_message_id"),
