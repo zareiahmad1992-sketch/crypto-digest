@@ -39,7 +39,7 @@ class DirectionalWeakCoinTests(unittest.TestCase):
         refresh_performance_highlights(state)
 
         self.assertIn("grt_usdt", SUPPRESSED_SYMBOLS)
-        self.assertFalse(is_backtest_highlight("grt_usdt"))
+        self.assertNotIn("grt_usdt", state["strong_performer_profiles"])
         self.assertTrue(is_backtest_highlight("grt_usdt", "LONG"))
         self.assertFalse(is_backtest_highlight("grt_usdt", "SHORT"))
         self.assertIn("grt_usdt:LONG", state["strong_performer_direction_profiles"])
