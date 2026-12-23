@@ -109,9 +109,6 @@ jobs:
       - name: Build detailed stop-loss and coin-performance forensics
         if: always() && hashFiles('data/htma_position_state.json') != ''
         run: python htma_trade_forensics.py --state data/htma_position_state.json --output data/htma_trade_forensics.json
-      - name: Audit price action after historical stop losses
-        if: always() && hashFiles('data/htma_position_state.json') != ''
-        run: python htma_post_stop_audit.py --state data/htma_position_state.json --output data/htma_post_stop_reviews.json
       - name: Upload state and post-stop audit
         if: always()
         uses: actions/upload-artifact@v4
@@ -119,7 +116,6 @@ jobs:
           name: htma-risk-review-${{ github.run_id }}
           path: |
             data/htma_position_state.json
-            data/htma_post_stop_reviews.json
             data/htma_trade_forensics.json
           if-no-files-found: warn
           retention-days: 30
