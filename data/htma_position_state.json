@@ -366,7 +366,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798052400000,
+        "last_processed_candle_ts": 1798056000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2796
@@ -2393,7 +2393,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798052400000,
+        "last_processed_candle_ts": 1798056000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2797
@@ -4302,7 +4302,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798052400000,
+        "last_processed_candle_ts": 1798056000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2791
@@ -4843,7 +4843,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798052400000,
+        "last_processed_candle_ts": 1798056000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2782
@@ -5834,7 +5834,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798052400000,
+        "last_processed_candle_ts": 1798056000000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6924,7 +6924,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T20:56:12.812950+00:00",
+  "updated_at": "2026-12-23T21:01:40.459489+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -16259,6 +16259,46 @@
       "timeframe": "1h",
       "direction": "SHORT",
       "candle_timestamp_ms": 1797210000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1797206400000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797206400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1797386400000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797386400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-SHORT-1797166800000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797166800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-SHORT-1797174000000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797174000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1797440400000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797440400000,
       "status": "stale"
     }
   ],
