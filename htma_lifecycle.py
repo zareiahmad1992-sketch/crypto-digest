@@ -256,8 +256,12 @@ def daily_realized_r(state, now_ms):
 # These symbols are temporarily hidden from NEW Bit-Mahdi entries based on the
 # latest closed-trade review. Existing positions are still tracked to completion.
 SUPPRESSED_SYMBOLS = {
+    # Overall-negative symbols from the latest closed-trade report. A coin is
+    # still eligible in a direction only when that direction independently
+    # meets the strong-history gate below.
     "trx_usdt", "grt_usdt", "avax_usdt", "xrp_usdt",
     "mnt_usdt", "ena_usdt", "xlm_usdt", "ada_usdt",
+    "bch_usdt", "sei_usdt", "btc_usdt", "dot_usdt", "bnb_usdt",
 }
 STRONG_PERFORMER_SYMBOLS = set()
 STRONG_PERFORMER_DIRECTIONS = set()
@@ -289,8 +293,9 @@ def refresh_performance_highlights(state):
             if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
                     and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
                 profiles[symbol] = stats
-        if symbol in SUPPRESSED_SYMBOLS:
-            continue
+        # Do not discard a symbol's profitable direction merely because
+        # its combined LONG+SHORT record is negative. Directional evidence is
+        # evaluated independently for every coin, including suppressed coins.
         for direction in ("LONG", "SHORT"):
             subset = [p for p in trades if str(p.get("direction", "")).upper() == direction]
             if len(subset) < 3:
@@ -580,11 +585,13 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 for item in fresh:
                     stamp, signal_id, signal = item
                     direction = str(signal.get("direction", "")).upper()
-                    if sym in SUPPRESSED_SYMBOLS:
+                    direction_is_proven = is_backtest_highlight(sym, direction)
+                    if sym in SUPPRESSED_SYMBOLS and not direction_is_proven:
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
-                                     "blocked_weak_symbol", "Temporarily hidden from new Bit-Mahdi entries.")
+                                     "blocked_weak_symbol_direction",
+                                     "Overall symbol history is negative and this direction has not independently passed the strong-history gate.")
                         suppressed += 1
-                    elif directional_only and not is_backtest_highlight(sym, direction):
+                    elif directional_only and not direction_is_proven:
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
                                      "blocked_direction_not_proven",
                                      "No qualifying direction-specific closed-trade record.")
