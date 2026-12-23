@@ -18,7 +18,7 @@ def state_for(direction="LONG"):
         "symbol": "demo_usdt", "timeframe": "1h", "direction": direction,
         "entry": entry, "entry_ts": 1000, "risk_distance": risk,
         "targets": [tp1, entry + sign * risk * 2, entry + sign * risk * 3],
-        "active_stop_stage": "SL", "realized_r": -1.0,
+        "active_stop": exit_price, "active_stop_stage": "SL", "realized_r": -1.0,
         "closed": True, "exit_reason": "SL", "exit_ts": 1_000_000,
         "exit_price": exit_price, "telegram_message_id": 123,
     }
