@@ -51,7 +51,8 @@ class LifecycleTests(unittest.TestCase):
 
     def test_weak_coins_are_suppressed_from_new_entries(self):
         self.assertEqual(SUPPRESSED_SYMBOLS,{"trx_usdt","grt_usdt","avax_usdt","xrp_usdt",
-                                             "mnt_usdt","ena_usdt","xlm_usdt","ada_usdt"})
+                                             "mnt_usdt","ena_usdt","xlm_usdt","ada_usdt",
+                                             "bch_usdt","sei_usdt","dot_usdt","bnb_usdt"})
 
     def test_directional_strong_only_blocks_unproven_direction(self):
         from htma_markittick import INTERVAL_MS
