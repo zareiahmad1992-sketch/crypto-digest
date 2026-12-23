@@ -6804,7 +6804,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T11:01:47.973321+00:00",
+  "updated_at": "2026-12-23T11:11:31.099829+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -15857,15 +15857,6 @@
       "avg_r": 0.7517866533309856,
       "net_r": 5.262506573316899
     },
-    "strk_usdt": {
-      "trades": 6,
-      "wins": 4,
-      "losses": 2,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 2.0000000000000004,
-      "avg_r": 0.3333333333333333,
-      "net_r": 2.0
-    },
     "1000shib_usdt": {
       "trades": 5,
       "wins": 4,
@@ -15977,13 +15968,13 @@
       "net_r": 2.595839906650233
     },
     "strk_usdt:LONG": {
-      "trades": 3,
+      "trades": 4,
       "wins": 3,
-      "losses": 0,
-      "win_rate": 1.0,
-      "profit_factor": 999.0,
-      "avg_r": 1.222222222222222,
-      "net_r": 3.6666666666666665
+      "losses": 1,
+      "win_rate": 0.75,
+      "profit_factor": 3.5879480049461874,
+      "avg_r": 0.6611817305965256,
+      "net_r": 2.6447269223861025
     },
     "ldo_usdt:SHORT": {
       "trades": 3,
