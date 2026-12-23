@@ -76,5 +76,21 @@
     "tp1_message_id": 132,
     "outcome": "TP2",
     "final_message_id": 133
+  },
+  "openai_usdt:LONG:1798061400000": {
+    "message_id": 134,
+    "symbol": "openai_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1798061400000,
+    "signal_created_at_ms": 1798061675404,
+    "entry_reference": 1475.14,
+    "stop_loss": 1466.644616042789,
+    "initial_stop_loss": 1466.644616042789,
+    "tp1": 1483.6353839572112,
+    "tp2": 1492.1307679144222,
+    "last_checked_ms": 1798061400000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
