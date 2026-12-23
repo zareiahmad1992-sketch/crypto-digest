@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-23T09:59:18.209000+00:00",
+  "generated_at": "2026-12-23T11:41:09.161000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -14,7 +14,7 @@
     "early_stop_adverse_cap_r": 0.5,
     "note": "OHLC cannot reveal intrabar order when TP1 and adverse threshold occur in the same candle; such cases are marked ambiguous/mixed."
   },
-  "trade_count": 171,
+  "trade_count": 172,
   "checkpoint_classification_counts": {
     "stop_correct_adverse_continuation": 139,
     "mixed_same_candle_ambiguous": 11,
@@ -23,10 +23,28 @@
     "mixed": 25,
     "inconclusive_no_clear_threshold": 19,
     "stop_correct_adverse_continuation_then_tp1_later": 24,
-    "pending": 15
+    "pending": 17
   },
   "reviews": [
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797476400000,
+        "open": 0.003103,
+        "high": 0.00313,
+        "low": 0.003102,
+        "stop_price": 0.003121,
+        "stored_exit_price": 0.003121,
+        "expected_fill_price": 0.003121,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.055368815881366974,
+        "expected_net_r": -0.055368815881366974,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "1000shib_usdt:1h:1797379200000",
       "trace_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797379200000",
       "telegram_message_id": 2196,
@@ -80,6 +98,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.003257,
+        "high": 0.003257,
+        "low": 0.003176,
+        "stop_price": 0.0031848225137030882,
+        "stored_exit_price": 0.0031848225137030882,
+        "expected_fill_price": 0.0031848225137030882,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000033,
+        "estimated_cost_r": 0.028609556064684225,
+        "expected_net_r": 0.30472377726865024,
+        "stored_net_r": 1.3333333333333346,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "1000shib_usdt:1h:1797476400000",
       "trace_id": "HTMA-1000SHIBUSDT-1H-LONG-1797476400000",
       "telegram_message_id": 2310,
@@ -133,6 +169,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797627600000,
+        "open": 0.003223,
+        "high": 0.003261,
+        "low": 0.003205,
+        "stop_price": 0.0032409642652378723,
+        "stored_exit_price": 0.0032409642652378723,
+        "expected_fill_price": 0.0032409642652378723,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999996,
+        "estimated_cost_r": 0.08288602136205447,
+        "expected_net_r": -1.0828860213620541,
+        "stored_net_r": -0.9999999999999996,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "1000shib_usdt:1h:1797570000000",
       "trace_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797570000000",
       "telegram_message_id": 2456,
@@ -186,6 +240,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 0.003303,
+        "high": 0.003307,
+        "low": 0.003252,
+        "stop_price": 0.003282848565640006,
+        "stored_exit_price": 0.003282848565640006,
+        "expected_fill_price": 0.003282848565640006,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999974,
+        "estimated_cost_r": 0.028507266620434634,
+        "expected_net_r": 0.3048260667128979,
+        "stored_net_r": 1.3333333333333326,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "1000shib_usdt:1h:1797624000000",
       "trace_id": "HTMA-1000SHIBUSDT-1H-LONG-1797624000000",
       "telegram_message_id": 2551,
@@ -239,6 +311,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.003221,
+        "high": 0.003276,
+        "low": 0.00322,
+        "stop_price": 0.003267,
+        "stored_exit_price": 0.003267,
+        "expected_fill_price": 0.003267,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.06803931537984265,
+        "expected_net_r": -0.06803931537984265,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "1000shib_usdt:1h:1797706800000",
       "trace_id": "HTMA-1000SHIBUSDT-1H-SHORT-1797706800000",
       "telegram_message_id": 2623,
@@ -292,6 +382,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 91.39,
+        "high": 94.11,
+        "low": 91.28,
+        "stop_price": 93.7123391578416,
+        "stored_exit_price": 93.7123391578416,
+        "expected_fill_price": 93.7123391578416,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000004,
+        "estimated_cost_r": 0.07445814169861716,
+        "expected_net_r": -1.0744581416986176,
+        "stored_net_r": -1.0000000000000004,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "aave_usdt:1h:1797595200000",
       "trace_id": "HTMA-AAVEUSDT-1H-SHORT-1797595200000",
       "telegram_message_id": 2475,
@@ -345,6 +453,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797667200000,
+        "open": 96.0,
+        "high": 96.78,
+        "low": 95.53,
+        "stop_price": 95.85071032435917,
+        "stored_exit_price": 95.85071032435917,
+        "expected_fill_price": 95.85071032435917,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000018,
+        "estimated_cost_r": 0.02224627930062013,
+        "expected_net_r": 0.31108705403271386,
+        "stored_net_r": 1.333333333333334,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "aave_usdt:1h:1797606000000",
       "trace_id": "HTMA-AAVEUSDT-1H-LONG-1797606000000",
       "telegram_message_id": 2493,
@@ -398,6 +524,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 95.74,
+        "high": 97.41,
+        "low": 95.68,
+        "stop_price": 96.65794033651969,
+        "stored_exit_price": 96.65794033651969,
+        "expected_fill_price": 96.65794033651969,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.10455353562468002,
+        "expected_net_r": -1.1045535356246825,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "aave_usdt:1h:1797750000000",
       "trace_id": "HTMA-AAVEUSDT-1H-SHORT-1797750000000",
       "telegram_message_id": 2668,
@@ -451,6 +595,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797346800000,
+        "open": 0.1209,
+        "high": 0.1209,
+        "low": 0.1191,
+        "stop_price": 0.11974976989718183,
+        "stored_exit_price": 0.11974976989718183,
+        "expected_fill_price": 0.11974976989718183,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999986,
+        "estimated_cost_r": 0.07046676411517652,
+        "expected_net_r": -1.070466764115175,
+        "stored_net_r": -0.9999999999999986,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797339600000",
       "trace_id": "HTMA-ADAUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2170,
@@ -504,6 +666,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797451200000,
+        "open": 0.1196,
+        "high": 0.1201,
+        "low": 0.1192,
+        "stop_price": 0.1198,
+        "stored_exit_price": 0.1198,
+        "expected_fill_price": 0.1198,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.047638082153414175,
+        "expected_net_r": -0.047638082153414175,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797411600000",
       "trace_id": "HTMA-ADAUSDT-1H-SHORT-1797411600000",
       "telegram_message_id": 2221,
@@ -557,6 +737,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 0.1295,
+        "high": 0.1307,
+        "low": 0.1284,
+        "stop_price": 0.13017366424503773,
+        "stored_exit_price": 0.13017366424503773,
+        "expected_fill_price": 0.13017366424503773,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999984,
+        "estimated_cost_r": 0.06924081349789965,
+        "expected_net_r": -1.0692408134978981,
+        "stored_net_r": -0.9999999999999984,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797577200000",
       "trace_id": "HTMA-ADAUSDT-1H-SHORT-1797577200000",
       "telegram_message_id": 2458,
@@ -610,6 +808,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 0.1336,
+        "high": 0.1337,
+        "low": 0.1318,
+        "stop_price": 0.13255916534847495,
+        "stored_exit_price": 0.13255916534847495,
+        "expected_fill_price": 0.13255916534847495,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000042,
+        "estimated_cost_r": 0.021425458144450533,
+        "expected_net_r": 0.31190787518888424,
+        "stored_net_r": 1.3333333333333348,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797613200000",
       "trace_id": "HTMA-ADAUSDT-1H-LONG-1797613200000",
       "telegram_message_id": 2512,
@@ -663,6 +879,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.1325,
+        "high": 0.1356,
+        "low": 0.1324,
+        "stop_price": 0.13441535935757323,
+        "stored_exit_price": 0.13441535935757323,
+        "expected_fill_price": 0.13441535935757323,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.09627886634144388,
+        "expected_net_r": -1.0962788663414462,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797728400000",
       "trace_id": "HTMA-ADAUSDT-1H-SHORT-1797728400000",
       "telegram_message_id": 2640,
@@ -716,6 +950,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797804000000,
+        "open": 0.1325,
+        "high": 0.1329,
+        "low": 0.1305,
+        "stop_price": 0.13092654877832355,
+        "stored_exit_price": 0.13092654877832355,
+        "expected_fill_price": 0.13092654877832355,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000004,
+        "estimated_cost_r": 0.08549238293825603,
+        "expected_net_r": -1.0854923829382601,
+        "stored_net_r": -1.0854923829382601,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ada_usdt:1h:1797786000000",
       "trace_id": "HTMA-ADAUSDT-1H-LONG-1797786000000",
       "telegram_message_id": 2716,
@@ -769,6 +1021,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797411600000,
+        "open": 0.3182,
+        "high": 0.3186,
+        "low": 0.3128,
+        "stop_price": 0.31782266048075514,
+        "stored_exit_price": 0.31782266048075514,
+        "expected_fill_price": 0.31782266048075514,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999994,
+        "estimated_cost_r": 0.059402784372030684,
+        "expected_net_r": -1.0594027843720302,
+        "stored_net_r": -0.9999999999999994,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "apt_usdt:1h:1797343200000",
       "trace_id": "HTMA-APTUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2177,
@@ -822,6 +1092,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 0.3444,
+        "high": 0.3538,
+        "low": 0.3414,
+        "stop_price": 0.35028546276527495,
+        "stored_exit_price": 0.35028546276527495,
+        "expected_fill_price": 0.35028546276527495,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999971,
+        "estimated_cost_r": 0.0652490483463076,
+        "expected_net_r": -1.0652490483463046,
+        "stored_net_r": -0.9999999999999971,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "apt_usdt:1h:1797580800000",
       "trace_id": "HTMA-APTUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2463,
@@ -875,6 +1163,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797825600000,
+        "open": 0.3562,
+        "high": 0.3599,
+        "low": 0.3557,
+        "stop_price": 0.358671199608868,
+        "stored_exit_price": 0.358671199608868,
+        "expected_fill_price": 0.358671199608868,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000013,
+        "estimated_cost_r": 0.024392801393429923,
+        "expected_net_r": 0.3089405319399039,
+        "stored_net_r": 1.2848143972131405,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "apt_usdt:1h:1797735600000",
       "trace_id": "HTMA-APTUSDT-1H-SHORT-1797735600000",
       "telegram_message_id": 2658,
@@ -928,6 +1234,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797318000000,
+        "open": 0.09706,
+        "high": 0.09924,
+        "low": 0.09697,
+        "stop_price": 0.09888,
+        "stored_exit_price": 0.09888,
+        "expected_fill_price": 0.09888,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.0390258754063297,
+        "expected_net_r": -0.0390258754063297,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "arb_usdt:1h:1797278400000",
       "trace_id": "HTMA-ARBUSDT-1H-SHORT-1797278400000",
       "telegram_message_id": null,
@@ -981,6 +1305,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797717600000,
+        "open": 0.10951,
+        "high": 0.1106,
+        "low": 0.10933,
+        "stop_price": 0.11009332939576709,
+        "stored_exit_price": 0.11009332939576709,
+        "expected_fill_price": 0.11009332939576709,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999998,
+        "estimated_cost_r": 0.07437053614033834,
+        "expected_net_r": -1.0743705361403382,
+        "stored_net_r": -0.9999999999999998,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "arb_usdt:1h:1797710400000",
       "trace_id": "HTMA-ARBUSDT-1H-SHORT-1797710400000",
       "telegram_message_id": 2629,
@@ -1034,6 +1376,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 0.1167,
+        "high": 0.11675,
+        "low": 0.11278,
+        "stop_price": 0.11354,
+        "stored_exit_price": 0.11354,
+        "expected_fill_price": 0.11354,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04409047760716472,
+        "expected_net_r": -0.04409047760716472,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "arb_usdt:1h:1797732000000",
       "trace_id": "HTMA-ARBUSDT-1H-LONG-1797732000000",
       "telegram_message_id": 2645,
@@ -1087,6 +1447,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797566400000,
+        "open": 0.928,
+        "high": 0.931,
+        "low": 0.924,
+        "stop_price": 0.924,
+        "stored_exit_price": 0.924,
+        "expected_fill_price": 0.924,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.045303603205573244,
+        "expected_net_r": -0.045303603205573244,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "atom_usdt:1h:1797451200000",
       "trace_id": "HTMA-ATOMUSDT-1H-LONG-1797451200000",
       "telegram_message_id": 2268,
@@ -1140,6 +1518,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 0.942,
+        "high": 0.947,
+        "low": 0.936,
+        "stop_price": 0.9452472797123226,
+        "stored_exit_price": 0.9452472797123226,
+        "expected_fill_price": 0.9452472797123226,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000018,
+        "estimated_cost_r": 0.07777711168251217,
+        "expected_net_r": -1.0777771116825139,
+        "stored_net_r": -1.0000000000000018,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "atom_usdt:1h:1797566400000",
       "trace_id": "HTMA-ATOMUSDT-1H-SHORT-1797566400000",
       "telegram_message_id": 2455,
@@ -1193,6 +1589,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.966,
+        "high": 0.984,
+        "low": 0.966,
+        "stop_price": 0.9839614380677789,
+        "stored_exit_price": 0.9839614380677789,
+        "expected_fill_price": 0.9839614380677789,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999974,
+        "estimated_cost_r": 0.08685101630323523,
+        "expected_net_r": -1.0868510163032328,
+        "stored_net_r": -0.9999999999999974,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "atom_usdt:1h:1797732000000",
       "trace_id": "HTMA-ATOMUSDT-1H-SHORT-1797732000000",
       "telegram_message_id": 2644,
@@ -1246,6 +1660,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797404400000,
+        "open": 5.574,
+        "high": 5.637,
+        "low": 5.535,
+        "stop_price": 5.636549309207103,
+        "stored_exit_price": 5.636549309207103,
+        "expected_fill_price": 5.636549309207103,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.07339605223230942,
+        "expected_net_r": -1.0733960522323103,
+        "stored_net_r": -1.0000000000000009,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "avax_usdt:1h:1797379200000",
       "trace_id": "HTMA-AVAXUSDT-1H-SHORT-1797379200000",
       "telegram_message_id": 2194,
@@ -1299,6 +1731,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797454800000,
+        "open": 5.595,
+        "high": 5.642,
+        "low": 5.582,
+        "stop_price": 5.61678890923294,
+        "stored_exit_price": 5.61678890923294,
+        "expected_fill_price": 5.61678890923294,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.07179828291936632,
+        "expected_net_r": -1.0717982829193688,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "avax_usdt:1h:1797436800000",
       "trace_id": "HTMA-AVAXUSDT-1H-SHORT-1797436800000",
       "telegram_message_id": 2252,
@@ -1352,6 +1802,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797584400000,
+        "open": 5.9,
+        "high": 5.904,
+        "low": 5.851,
+        "stop_price": 5.858540175365306,
+        "stored_exit_price": 5.858540175365306,
+        "expected_fill_price": 5.858540175365306,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999998,
+        "estimated_cost_r": 0.024041334713563154,
+        "expected_net_r": 0.30929199861977014,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "avax_usdt:1h:1797465600000",
       "trace_id": "HTMA-AVAXUSDT-1H-LONG-1797465600000",
       "telegram_message_id": 2281,
@@ -1405,6 +1873,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797735600000,
+        "open": 6.032,
+        "high": 6.032,
+        "low": 5.984,
+        "stop_price": 6.014,
+        "stored_exit_price": 6.014,
+        "expected_fill_price": 6.014,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.055691453479541936,
+        "expected_net_r": -0.055691453479541936,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "avax_usdt:1h:1797620400000",
       "trace_id": "HTMA-AVAXUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2530,
@@ -1458,6 +1944,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 6.032,
+        "high": 6.132,
+        "low": 6.029,
+        "stop_price": 6.115834910656122,
+        "stored_exit_price": 6.115834910656122,
+        "expected_fill_price": 6.115834910656122,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999983,
+        "estimated_cost_r": 0.11733057779071401,
+        "expected_net_r": -1.1173305777907123,
+        "stored_net_r": -0.9999999999999983,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "avax_usdt:1h:1797732000000",
       "trace_id": "HTMA-AVAXUSDT-1H-SHORT-1797732000000",
       "telegram_message_id": 2655,
@@ -1511,6 +2015,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797411600000,
+        "open": 180.61,
+        "high": 180.89,
+        "low": 178.17,
+        "stop_price": 178.4628178033867,
+        "stored_exit_price": 178.4628178033867,
+        "expected_fill_price": 178.4628178033867,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999994,
+        "estimated_cost_r": 0.0788766429273995,
+        "expected_net_r": -1.078876642927399,
+        "stored_net_r": -0.9999999999999994,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797393600000",
       "trace_id": "HTMA-BCHUSDT-1H-LONG-1797393600000",
       "telegram_message_id": 2206,
@@ -1564,6 +2086,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797469200000,
+        "open": 176.72,
+        "high": 180.19,
+        "low": 176.55,
+        "stop_price": 179.46,
+        "stored_exit_price": 179.46,
+        "expected_fill_price": 179.46,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.050931133120106074,
+        "expected_net_r": -0.050931133120106074,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797415200000",
       "trace_id": "HTMA-BCHUSDT-1H-SHORT-1797415200000",
       "telegram_message_id": 2227,
@@ -1617,6 +2157,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 183.62,
+        "high": 183.7,
+        "low": 178.83,
+        "stop_price": 180.11,
+        "stored_exit_price": 180.11,
+        "expected_fill_price": 180.11,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.049407643381920184,
+        "expected_net_r": -0.049407643381920184,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797480000000",
       "trace_id": "HTMA-BCHUSDT-1H-LONG-1797480000000",
       "telegram_message_id": 2318,
@@ -1670,6 +2228,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797606000000,
+        "open": 173.7,
+        "high": 176.8,
+        "low": 173.39,
+        "stop_price": 175.6880544719336,
+        "stored_exit_price": 175.6880544719336,
+        "expected_fill_price": 175.6880544719336,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999984,
+        "estimated_cost_r": 0.02294370707823598,
+        "expected_net_r": 0.3103896262550969,
+        "stored_net_r": 1.333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797548400000",
       "trace_id": "HTMA-BCHUSDT-1H-SHORT-1797548400000",
       "telegram_message_id": 2429,
@@ -1723,6 +2299,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 183.68,
+        "high": 184.03,
+        "low": 181.1,
+        "stop_price": 182.80547340727577,
+        "stored_exit_price": 182.80547340727577,
+        "expected_fill_price": 182.80547340727577,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000002,
+        "estimated_cost_r": 0.022590409951740432,
+        "expected_net_r": 0.310742923381593,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797624000000",
       "trace_id": "HTMA-BCHUSDT-1H-LONG-1797624000000",
       "telegram_message_id": 2537,
@@ -1776,6 +2370,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 183.0,
+        "high": 188.58,
+        "low": 182.94,
+        "stop_price": 185.97628394698282,
+        "stored_exit_price": 185.97628394698282,
+        "expected_fill_price": 185.97628394698282,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999968,
+        "estimated_cost_r": 0.08014098785796622,
+        "expected_net_r": -1.080140987857963,
+        "stored_net_r": -0.9999999999999968,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797710400000",
       "trace_id": "HTMA-BCHUSDT-1H-SHORT-1797710400000",
       "telegram_message_id": 2627,
@@ -1829,6 +2441,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 187.78,
+        "high": 187.81,
+        "low": 182.97,
+        "stop_price": 184.30023277576868,
+        "stored_exit_price": 184.30023277576868,
+        "expected_fill_price": 184.30023277576868,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000002,
+        "estimated_cost_r": 0.0855414075251452,
+        "expected_net_r": -1.0855414075251455,
+        "stored_net_r": -1.0000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797771600000",
       "trace_id": "HTMA-BCHUSDT-1H-LONG-1797771600000",
       "telegram_message_id": 2689,
@@ -1882,6 +2512,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797969600000,
+        "open": 177.82,
+        "high": 182.68,
+        "low": 177.26,
+        "stop_price": 180.32774197555426,
+        "stored_exit_price": 180.32774197555426,
+        "expected_fill_price": 180.32774197555426,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000027,
+        "estimated_cost_r": 0.06793323535394076,
+        "expected_net_r": -1.0679332353539435,
+        "stored_net_r": -1.0679332353539435,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bch_usdt:1h:1797955200000",
       "trace_id": "HTMA-BCHUSDT-1H-SHORT-1797955200000",
       "telegram_message_id": 2769,
@@ -1911,6 +2559,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797411600000,
+        "open": 429.67,
+        "high": 430.0,
+        "low": 423.37,
+        "stop_price": 427.92784731215755,
+        "stored_exit_price": 427.92784731215755,
+        "expected_fill_price": 427.92784731215755,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000003,
+        "estimated_cost_r": 0.07885205632687824,
+        "expected_net_r": -1.0788520563268813,
+        "stored_net_r": -1.000000000000003,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bnb_usdt:1h:1797368400000",
       "trace_id": "HTMA-BNBUSDT-1H-LONG-1797368400000",
       "telegram_message_id": 2184,
@@ -1964,6 +2630,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797458400000,
+        "open": 427.95,
+        "high": 431.77,
+        "low": 427.85,
+        "stop_price": 429.66,
+        "stored_exit_price": 429.66,
+        "expected_fill_price": 429.66,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.05749043728572541,
+        "expected_net_r": -0.05749043728572541,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bnb_usdt:1h:1797408000000",
       "trace_id": "HTMA-BNBUSDT-1H-SHORT-1797408000000",
       "telegram_message_id": 2220,
@@ -2017,6 +2701,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 443.5,
+        "high": 443.55,
+        "low": 433.72,
+        "stop_price": 439.87849581134395,
+        "stored_exit_price": 439.87849581134395,
+        "expected_fill_price": 439.87849581134395,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000022,
+        "estimated_cost_r": 0.02855952798538618,
+        "expected_net_r": 0.3047738053479479,
+        "stored_net_r": 1.3333333333333341,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bnb_usdt:1h:1797465600000",
       "trace_id": "HTMA-BNBUSDT-1H-LONG-1797465600000",
       "telegram_message_id": 2277,
@@ -2070,6 +2772,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 441.85,
+        "high": 445.11,
+        "low": 438.66,
+        "stop_price": 442.39022873817163,
+        "stored_exit_price": 442.39022873817163,
+        "expected_fill_price": 442.39022873817163,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.0832623678989004,
+        "expected_net_r": -1.0832623678989013,
+        "stored_net_r": -1.0000000000000009,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bnb_usdt:1h:1797562800000",
       "trace_id": "HTMA-BNBUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2447,
@@ -2123,6 +2843,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797840000000,
+        "open": 447.85,
+        "high": 447.85,
+        "low": 441.37,
+        "stop_price": 441.97,
+        "stored_exit_price": 441.97,
+        "expected_fill_price": 441.97,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.052286417207675066,
+        "expected_net_r": -0.052286417207675066,
+        "stored_net_r": 0.28104691612565824,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "bnb_usdt:1h:1797609600000",
       "trace_id": "HTMA-BNBUSDT-1H-LONG-1797609600000",
       "telegram_message_id": 2499,
@@ -2176,6 +2914,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 45719.9,
+        "high": 45725.4,
+        "low": 44509.3,
+        "stop_price": 45004.6,
+        "stored_exit_price": 45004.6,
+        "expected_fill_price": 45004.6,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04556159586419749,
+        "expected_net_r": -0.04556159586419749,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "btc_usdt:1h:1797480000000",
       "trace_id": "HTMA-BTCUSDT-1H-LONG-1797480000000",
       "telegram_message_id": 2315,
@@ -2229,6 +2985,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 45352.4,
+        "high": 45888.0,
+        "low": 45030.1,
+        "stop_price": 45664.12250042075,
+        "stored_exit_price": 45664.12250042075,
+        "expected_fill_price": 45664.12250042075,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999976,
+        "estimated_cost_r": 0.06337316827174866,
+        "expected_net_r": -1.0633731682717462,
+        "stored_net_r": -0.9999999999999976,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "btc_usdt:1h:1797559200000",
       "trace_id": "HTMA-BTCUSDT-1H-SHORT-1797559200000",
       "telegram_message_id": 2442,
@@ -2282,6 +3056,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797804000000,
+        "open": 46376.4,
+        "high": 46485.9,
+        "low": 45731.1,
+        "stop_price": 45763.9,
+        "stored_exit_price": 45763.9,
+        "expected_fill_price": 45763.9,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.0455633315738746,
+        "expected_net_r": -0.0455633315738746,
+        "stored_net_r": 0.2877700017594587,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "btc_usdt:1h:1797620400000",
       "trace_id": "HTMA-BTCUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2529,
@@ -2335,6 +3127,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 0.04543,
+        "high": 0.04689,
+        "low": 0.04534,
+        "stop_price": 0.04688657162409216,
+        "stored_exit_price": 0.04688657162409216,
+        "expected_fill_price": 0.04688657162409216,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000016,
+        "estimated_cost_r": 0.06242291303396338,
+        "expected_net_r": -1.0624229130339649,
+        "stored_net_r": -1.0000000000000016,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "doge_usdt:1h:1797559200000",
       "trace_id": "HTMA-DOGEUSDT-1H-SHORT-1797559200000",
       "telegram_message_id": 2444,
@@ -2388,6 +3198,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.05001,
+        "high": 0.05114,
+        "low": 0.04996,
+        "stop_price": 0.0503565574743617,
+        "stored_exit_price": 0.0503565574743617,
+        "expected_fill_price": 0.0503565574743617,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000002,
+        "estimated_cost_r": 0.08522834760770101,
+        "expected_net_r": -1.085228347607703,
+        "stored_net_r": -1.000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "doge_usdt:1h:1797735600000",
       "trace_id": "HTMA-DOGEUSDT-1H-SHORT-1797735600000",
       "telegram_message_id": 2652,
@@ -2441,6 +3269,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797966000000,
+        "open": 0.04785,
+        "high": 0.04853,
+        "low": 0.04764,
+        "stop_price": 0.04846357416585869,
+        "stored_exit_price": 0.04846357416585869,
+        "expected_fill_price": 0.04846357416585869,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000013,
+        "estimated_cost_r": 0.023627689843773232,
+        "expected_net_r": 0.3097056434895606,
+        "stored_net_r": 1.262716930468681,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "doge_usdt:1h:1797786000000",
       "trace_id": "HTMA-DOGEUSDT-1H-SHORT-1797786000000",
       "telegram_message_id": 2717,
@@ -2470,6 +3316,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797433200000,
+        "open": 0.531,
+        "high": 0.5324,
+        "low": 0.5226,
+        "stop_price": 0.5276935517449188,
+        "stored_exit_price": 0.5276935517449188,
+        "expected_fill_price": 0.5276935517449188,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.047689296036136475,
+        "expected_net_r": -1.0476892960361388,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "dot_usdt:1h:1797343200000",
       "trace_id": "HTMA-DOTUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2173,
@@ -2523,6 +3387,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797591600000,
+        "open": 0.5673,
+        "high": 0.5681,
+        "low": 0.5625,
+        "stop_price": 0.5626339148361674,
+        "stored_exit_price": 0.5626339148361674,
+        "expected_fill_price": 0.5626339148361674,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999992,
+        "estimated_cost_r": 0.019050512834491905,
+        "expected_net_r": 0.3142828204988412,
+        "stored_net_r": 1.333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "dot_usdt:1h:1797476400000",
       "trace_id": "HTMA-DOTUSDT-1H-LONG-1797476400000",
       "telegram_message_id": 2307,
@@ -2576,6 +3458,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797800400000,
+        "open": 0.5843,
+        "high": 0.5868,
+        "low": 0.5787,
+        "stop_price": 0.5819,
+        "stored_exit_price": 0.5819,
+        "expected_fill_price": 0.5819,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04228731840668384,
+        "expected_net_r": -0.04228731840668384,
+        "stored_net_r": 0.2910460149266495,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "dot_usdt:1h:1797620400000",
       "trace_id": "HTMA-DOTUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2531,
@@ -2629,6 +3529,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797991200000,
+        "open": 0.5461,
+        "high": 0.5471,
+        "low": 0.5382,
+        "stop_price": 0.5425388184233401,
+        "stored_exit_price": 0.5425388184233401,
+        "expected_fill_price": 0.5425388184233401,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.053533888234861236,
+        "expected_net_r": -1.0535338882348622,
+        "stored_net_r": -1.0535338882348622,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "dot_usdt:1h:1797980400000",
       "trace_id": "HTMA-DOTUSDT-1H-LONG-1797980400000",
       "telegram_message_id": 2778,
@@ -2658,6 +3576,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797368400000,
+        "open": 0.0997,
+        "high": 0.1001,
+        "low": 0.0976,
+        "stop_price": 0.0978969392605942,
+        "stored_exit_price": 0.0978969392605942,
+        "expected_fill_price": 0.0978969392605942,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000013,
+        "estimated_cost_r": 0.04093135159172463,
+        "expected_net_r": -1.040931351591726,
+        "stored_net_r": -1.0000000000000013,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ena_usdt:1h:1797339600000",
       "trace_id": "HTMA-ENAUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2182,
@@ -2711,6 +3647,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797462000000,
+        "open": 0.1006,
+        "high": 0.1024,
+        "low": 0.1006,
+        "stop_price": 0.10197987481180533,
+        "stored_exit_price": 0.10197987481180533,
+        "expected_fill_price": 0.10197987481180533,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999987,
+        "estimated_cost_r": 0.04019822416898414,
+        "expected_net_r": -1.0401982241689829,
+        "stored_net_r": -0.9999999999999987,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ena_usdt:1h:1797368400000",
       "trace_id": "HTMA-ENAUSDT-1H-SHORT-1797368400000",
       "telegram_message_id": 2190,
@@ -2764,6 +3718,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797624000000,
+        "open": 0.1179,
+        "high": 0.1188,
+        "low": 0.1176,
+        "stop_price": 0.11796009540369379,
+        "stored_exit_price": 0.11796009540369379,
+        "expected_fill_price": 0.11796009540369379,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000002,
+        "estimated_cost_r": 0.04809416786572298,
+        "expected_net_r": -1.0480941678657232,
+        "stored_net_r": -1.0000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ena_usdt:1h:1797584400000",
       "trace_id": "HTMA-ENAUSDT-1H-SHORT-1797584400000",
       "telegram_message_id": 2472,
@@ -2817,6 +3789,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797825600000,
+        "open": 0.1246,
+        "high": 0.1264,
+        "low": 0.1246,
+        "stop_price": 0.1263,
+        "stored_exit_price": 0.1263,
+        "expected_fill_price": 0.1263,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.03271835995603583,
+        "expected_net_r": -0.03271835995603583,
+        "stored_net_r": 0.2845224600659462,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ena_usdt:1h:1797768000000",
       "trace_id": "HTMA-ENAUSDT-1H-SHORT-1797768000000",
       "telegram_message_id": 2677,
@@ -2870,6 +3860,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797411600000,
+        "open": 4.569,
+        "high": 4.574,
+        "low": 4.503,
+        "stop_price": 4.513708831818013,
+        "stored_exit_price": 4.513708831818013,
+        "expected_fill_price": 4.513708831818013,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000001,
+        "estimated_cost_r": 0.07004780167680742,
+        "expected_net_r": -1.0700478016768085,
+        "stored_net_r": -1.000000000000001,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797393600000",
       "trace_id": "HTMA-ETCUSDT-1H-LONG-1797393600000",
       "telegram_message_id": 2207,
@@ -2923,6 +3931,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797469200000,
+        "open": 4.437,
+        "high": 4.507,
+        "low": 4.433,
+        "stop_price": 4.496,
+        "stored_exit_price": 4.496,
+        "expected_fill_price": 4.496,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.045238182572576786,
+        "expected_net_r": -0.045238182572576786,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797422400000",
       "trace_id": "HTMA-ETCUSDT-1H-SHORT-1797422400000",
       "telegram_message_id": 2233,
@@ -2976,6 +4002,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 4.754,
+        "high": 4.792,
+        "low": 4.733,
+        "stop_price": 4.7727821374261135,
+        "stored_exit_price": 4.7727821374261135,
+        "expected_fill_price": 4.7727821374261135,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999988,
+        "estimated_cost_r": 0.07650599497903832,
+        "expected_net_r": -1.076505994979037,
+        "stored_net_r": -0.9999999999999988,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797577200000",
       "trace_id": "HTMA-ETCUSDT-1H-SHORT-1797577200000",
       "telegram_message_id": 2459,
@@ -3029,6 +4073,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797757200000,
+        "open": 5.02,
+        "high": 5.042,
+        "low": 5.002,
+        "stop_price": 5.027478557386111,
+        "stored_exit_price": 5.027478557386111,
+        "expected_fill_price": 5.027478557386111,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000004,
+        "estimated_cost_r": 0.0967279629851089,
+        "expected_net_r": -1.0967279629851094,
+        "stored_net_r": -1.0000000000000004,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797732000000",
       "trace_id": "HTMA-ETCUSDT-1H-SHORT-1797732000000",
       "telegram_message_id": 2641,
@@ -3082,6 +4144,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 5.103,
+        "high": 5.103,
+        "low": 5.018,
+        "stop_price": 5.033,
+        "stored_exit_price": 5.033,
+        "expected_fill_price": 5.033,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.07021132865396867,
+        "expected_net_r": -0.07021132865396867,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797764400000",
       "trace_id": "HTMA-ETCUSDT-1H-LONG-1797764400000",
       "telegram_message_id": 2672,
@@ -3135,6 +4215,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797987600000,
+        "open": 4.964,
+        "high": 4.968,
+        "low": 4.907,
+        "stop_price": 4.916518870303758,
+        "stored_exit_price": 4.916518870303758,
+        "expected_fill_price": 4.916518870303758,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000002,
+        "estimated_cost_r": 0.06502565020419958,
+        "expected_net_r": -1.0650256502042015,
+        "stored_net_r": -1.0650256502042015,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "etc_usdt:1h:1797973200000",
       "trace_id": "HTMA-ETCUSDT-1H-LONG-1797973200000",
       "telegram_message_id": 2774,
@@ -3164,6 +4262,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797447600000,
+        "open": 1341.23,
+        "high": 1353.29,
+        "low": 1340.3,
+        "stop_price": 1348.2914307703786,
+        "stored_exit_price": 1348.2914307703786,
+        "expected_fill_price": 1348.2914307703786,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000029,
+        "estimated_cost_r": 0.023929799920620623,
+        "expected_net_r": 0.3094035334127137,
+        "stored_net_r": 1.3333333333333344,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797408000000",
       "trace_id": "HTMA-ETHUSDT-1H-SHORT-1797408000000",
       "telegram_message_id": 2216,
@@ -3217,6 +4333,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 1425.98,
+        "high": 1487.21,
+        "low": 1424.29,
+        "stop_price": 1466.948829983085,
+        "stored_exit_price": 1466.948829983085,
+        "expected_fill_price": 1466.948829983085,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999972,
+        "estimated_cost_r": 0.05919970165231982,
+        "expected_net_r": -1.0591997016523171,
+        "stored_net_r": -0.9999999999999972,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797562800000",
       "trace_id": "HTMA-ETHUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2446,
@@ -3270,6 +4404,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 1561.88,
+        "high": 1565.3,
+        "low": 1530.65,
+        "stop_price": 1537.6234409276337,
+        "stored_exit_price": 1537.6234409276337,
+        "expected_fill_price": 1537.6234409276337,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.000000000000001,
+        "estimated_cost_r": 0.01977725573555587,
+        "expected_net_r": 0.31355607759777787,
+        "stored_net_r": 1.333333333333334,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797606000000",
       "trace_id": "HTMA-ETHUSDT-1H-LONG-1797606000000",
       "telegram_message_id": 2491,
@@ -3323,6 +4475,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 1554.62,
+        "high": 1582.66,
+        "low": 1554.08,
+        "stop_price": 1576.5389997870059,
+        "stored_exit_price": 1576.5389997870059,
+        "expected_fill_price": 1576.5389997870059,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999963,
+        "estimated_cost_r": 0.09540742286703571,
+        "expected_net_r": -1.095407422867032,
+        "stored_net_r": -0.9999999999999963,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797750000000",
       "trace_id": "HTMA-ETHUSDT-1H-SHORT-1797750000000",
       "telegram_message_id": 2667,
@@ -3376,6 +4546,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 1563.43,
+        "high": 1563.43,
+        "low": 1517.95,
+        "stop_price": 1537.7527244383834,
+        "stored_exit_price": 1537.7527244383834,
+        "expected_fill_price": 1537.7527244383834,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000029,
+        "estimated_cost_r": 0.09658300171225227,
+        "expected_net_r": -1.096583001712255,
+        "stored_net_r": -1.0000000000000029,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797771600000",
       "trace_id": "HTMA-ETHUSDT-1H-LONG-1797771600000",
       "telegram_message_id": 2681,
@@ -3429,6 +4617,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797904800000,
+        "open": 1487.56,
+        "high": 1506.64,
+        "low": 1485.24,
+        "stop_price": 1502.8868899490662,
+        "stored_exit_price": 1502.8868899490662,
+        "expected_fill_price": 1502.8868899490662,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999968,
+        "estimated_cost_r": 0.026928568022897195,
+        "expected_net_r": 0.30640476531043515,
+        "stored_net_r": 1.2528142959313076,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797778800000",
       "trace_id": "HTMA-ETHUSDT-1H-SHORT-1797778800000",
       "telegram_message_id": 2712,
@@ -3470,6 +4676,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797987600000,
+        "open": 1528.4,
+        "high": 1529.81,
+        "low": 1516.49,
+        "stop_price": 1524.68,
+        "stored_exit_price": 1524.68,
+        "expected_fill_price": 1524.68,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.0454987665313083,
+        "expected_net_r": -0.0454987665313083,
+        "stored_net_r": 0.2648185168697042,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "eth_usdt:1h:1797969600000",
       "trace_id": "HTMA-ETHUSDT-1H-LONG-1797969600000",
       "telegram_message_id": 2771,
@@ -3499,6 +4723,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797642000000,
+        "open": 0.0867,
+        "high": 0.09,
+        "low": 0.0867,
+        "stop_price": 0.0893,
+        "stored_exit_price": 0.0893,
+        "expected_fill_price": 0.0893,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.034701766345927414,
+        "expected_net_r": -0.034701766345927414,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fet_usdt:1h:1797606000000",
       "trace_id": "HTMA-FETUSDT-1H-SHORT-1797606000000",
       "telegram_message_id": 2496,
@@ -3552,6 +4794,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797732000000,
+        "open": 0.0891,
+        "high": 0.0892,
+        "low": 0.0864,
+        "stop_price": 0.08738258062158105,
+        "stored_exit_price": 0.08738258062158105,
+        "expected_fill_price": 0.08738258062158105,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999989,
+        "estimated_cost_r": 0.04425474199985508,
+        "expected_net_r": -1.044254741999854,
+        "stored_net_r": -0.9999999999999989,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fet_usdt:1h:1797663600000",
       "trace_id": "HTMA-FETUSDT-1H-LONG-1797663600000",
       "telegram_message_id": 2598,
@@ -3605,6 +4865,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797973200000,
+        "open": 0.0821,
+        "high": 0.084,
+        "low": 0.0818,
+        "stop_price": 0.0827054351142288,
+        "stored_exit_price": 0.0827054351142288,
+        "expected_fill_price": 0.0827054351142288,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999992,
+        "estimated_cost_r": 0.01253785018844966,
+        "expected_net_r": 0.32079548314488343,
+        "stored_net_r": 1.295986449434651,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fet_usdt:1h:1797735600000",
       "trace_id": "HTMA-FETUSDT-1H-SHORT-1797735600000",
       "telegram_message_id": 2660,
@@ -3634,6 +4912,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797336000000,
+        "open": 0.3773,
+        "high": 0.3868,
+        "low": 0.3771,
+        "stop_price": 0.38137646369389877,
+        "stored_exit_price": 0.38137646369389877,
+        "expected_fill_price": 0.38137646369389877,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000009,
+        "estimated_cost_r": 0.020972120822764978,
+        "expected_net_r": 0.3123612125105687,
+        "stored_net_r": 1.3333333333333337,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fil_usdt:1h:1797267600000",
       "trace_id": "HTMA-FILUSDT-1H-SHORT-1797267600000",
       "telegram_message_id": null,
@@ -3687,6 +4983,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797616800000,
+        "open": 0.4374,
+        "high": 0.4455,
+        "low": 0.4372,
+        "stop_price": 0.44176501419200154,
+        "stored_exit_price": 0.44176501419200154,
+        "expected_fill_price": 0.44176501419200154,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000001,
+        "estimated_cost_r": 0.047071543739531346,
+        "expected_net_r": -1.0470715437395324,
+        "stored_net_r": -1.000000000000001,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fil_usdt:1h:1797580800000",
       "trace_id": "HTMA-FILUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2465,
@@ -3740,6 +5054,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797674400000,
+        "open": 0.4717,
+        "high": 0.4717,
+        "low": 0.4637,
+        "stop_price": 0.4638803469037095,
+        "stored_exit_price": 0.4638803469037095,
+        "expected_fill_price": 0.4638803469037095,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999982,
+        "estimated_cost_r": 0.01836257950256351,
+        "expected_net_r": 0.3149707538307692,
+        "stored_net_r": 1.3333333333333328,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fil_usdt:1h:1797624000000",
       "trace_id": "HTMA-FILUSDT-1H-LONG-1797624000000",
       "telegram_message_id": 2539,
@@ -3793,6 +5125,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.4533,
+        "high": 0.4698,
+        "low": 0.4533,
+        "stop_price": 0.4607,
+        "stored_exit_price": 0.4607,
+        "expected_fill_price": 0.4607,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.04403950861054223,
+        "expected_net_r": -0.04403950861054223,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "fil_usdt:1h:1797714000000",
       "trace_id": "HTMA-FILUSDT-1H-SHORT-1797714000000",
       "telegram_message_id": 2633,
@@ -3846,6 +5196,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797393600000,
+        "open": 0.01371,
+        "high": 0.01382,
+        "low": 0.01359,
+        "stop_price": 0.013819760855902426,
+        "stored_exit_price": 0.013819760855902426,
+        "expected_fill_price": 0.013819760855902426,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0,
+        "estimated_cost_r": 0.06835048218469611,
+        "expected_net_r": -1.068350482184696,
+        "stored_net_r": -1.0,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797379200000",
       "trace_id": "HTMA-GRTUSDT-1H-SHORT-1797379200000",
       "telegram_message_id": 2199,
@@ -3899,6 +5267,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797433200000,
+        "open": 0.01349,
+        "high": 0.01351,
+        "low": 0.01331,
+        "stop_price": 0.013395439285605345,
+        "stored_exit_price": 0.013395439285605345,
+        "expected_fill_price": 0.013395439285605345,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000018,
+        "estimated_cost_r": 0.06893534518515448,
+        "expected_net_r": -1.0689353451851562,
+        "stored_net_r": -1.0000000000000018,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797390000000",
       "trace_id": "HTMA-GRTUSDT-1H-LONG-1797390000000",
       "telegram_message_id": 2210,
@@ -3952,6 +5338,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797465600000,
+        "open": 0.01361,
+        "high": 0.01364,
+        "low": 0.01351,
+        "stop_price": 0.013639181669664142,
+        "stored_exit_price": 0.013639181669664142,
+        "expected_fill_price": 0.013639181669664142,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000013,
+        "estimated_cost_r": 0.06757075166135176,
+        "expected_net_r": -1.067570751661353,
+        "stored_net_r": -1.0000000000000013,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797436800000",
       "trace_id": "HTMA-GRTUSDT-1H-SHORT-1797436800000",
       "telegram_message_id": 2254,
@@ -4005,6 +5409,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797645600000,
+        "open": 0.01434,
+        "high": 0.01445,
+        "low": 0.01428,
+        "stop_price": 0.014421103963468195,
+        "stored_exit_price": 0.014421103963468195,
+        "expected_fill_price": 0.014421103963468195,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999971,
+        "estimated_cost_r": 0.07583056333028412,
+        "expected_net_r": -1.0758305633302812,
+        "stored_net_r": -0.9999999999999971,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797580800000",
       "trace_id": "HTMA-GRTUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2468,
@@ -4058,6 +5480,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 0.01448,
+        "high": 0.01451,
+        "low": 0.01426,
+        "stop_price": 0.0143,
+        "stored_exit_price": 0.0143,
+        "expected_fill_price": 0.0143,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04508661235199883,
+        "expected_net_r": -0.04508661235199883,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797645600000",
       "trace_id": "HTMA-GRTUSDT-1H-LONG-1797645600000",
       "telegram_message_id": 2586,
@@ -4111,6 +5551,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.01441,
+        "high": 0.01474,
+        "low": 0.0144,
+        "stop_price": 0.01465962098518341,
+        "stored_exit_price": 0.01465962098518341,
+        "expected_fill_price": 0.01465962098518341,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0,
+        "estimated_cost_r": 0.09316402934256265,
+        "expected_net_r": -1.0931640293425626,
+        "stored_net_r": -1.0,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "grt_usdt:1h:1797768000000",
       "trace_id": "HTMA-GRTUSDT-1H-SHORT-1797768000000",
       "telegram_message_id": 2678,
@@ -4164,6 +5622,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797350400000,
+        "open": 0.04569,
+        "high": 0.04575,
+        "low": 0.0452,
+        "stop_price": 0.04540205089045456,
+        "stored_exit_price": 0.04540205089045456,
+        "expected_fill_price": 0.04540205089045456,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000033,
+        "estimated_cost_r": 0.08646938818258701,
+        "expected_net_r": -1.0864693881825904,
+        "stored_net_r": -1.0000000000000033,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "hbar_usdt:1h:1797339600000",
       "trace_id": "HTMA-HBARUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2176,
@@ -4217,6 +5693,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 0.04689,
+        "high": 0.04746,
+        "low": 0.04659,
+        "stop_price": 0.04729522627411818,
+        "stored_exit_price": 0.04729522627411818,
+        "expected_fill_price": 0.04729522627411818,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999981,
+        "estimated_cost_r": 0.07229741254688278,
+        "expected_net_r": -1.072297412546881,
+        "stored_net_r": -0.9999999999999981,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "hbar_usdt:1h:1797598800000",
       "trace_id": "HTMA-HBARUSDT-1H-SHORT-1797598800000",
       "telegram_message_id": 2477,
@@ -4270,6 +5764,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797735600000,
+        "open": 0.04792,
+        "high": 0.04792,
+        "low": 0.04739,
+        "stop_price": 0.04751,
+        "stored_exit_price": 0.04751,
+        "expected_fill_price": 0.04751,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.043101818411292354,
+        "expected_net_r": -0.043101818411292354,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "hbar_usdt:1h:1797616800000",
       "trace_id": "HTMA-HBARUSDT-1H-LONG-1797616800000",
       "telegram_message_id": 2524,
@@ -4323,6 +5835,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797444000000,
+        "open": 1.33,
+        "high": 1.367,
+        "low": 1.327,
+        "stop_price": 1.3576772094298406,
+        "stored_exit_price": 1.3576772094298406,
+        "expected_fill_price": 1.3576772094298406,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000004,
+        "estimated_cost_r": 0.017789551779338806,
+        "expected_net_r": 0.3155437815539947,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "icp_usdt:1h:1797411600000",
       "trace_id": "HTMA-ICPUSDT-1H-SHORT-1797411600000",
       "telegram_message_id": 2226,
@@ -4376,6 +5906,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 1.474,
+        "high": 1.476,
+        "low": 1.439,
+        "stop_price": 1.4567703715859104,
+        "stored_exit_price": 1.4567703715859104,
+        "expected_fill_price": 1.4567703715859104,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000004,
+        "estimated_cost_r": 0.018789921928362256,
+        "expected_net_r": 0.3145434114049713,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "icp_usdt:1h:1797483600000",
       "trace_id": "HTMA-ICPUSDT-1H-LONG-1797483600000",
       "telegram_message_id": 2329,
@@ -4429,6 +5977,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797638400000,
+        "open": 1.48,
+        "high": 1.497,
+        "low": 1.476,
+        "stop_price": 1.4904046781513816,
+        "stored_exit_price": 1.4904046781513816,
+        "expected_fill_price": 1.4904046781513816,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999998,
+        "estimated_cost_r": 0.059716862385757276,
+        "expected_net_r": -1.0597168623857571,
+        "stored_net_r": -0.9999999999999998,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "icp_usdt:1h:1797580800000",
       "trace_id": "HTMA-ICPUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2466,
@@ -4482,6 +6048,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 4.897,
+        "high": 4.897,
+        "low": 4.711,
+        "stop_price": 4.745,
+        "stored_exit_price": 4.745,
+        "expected_fill_price": 4.745,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.02990563165387746,
+        "expected_net_r": -0.02990563165387746,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "inj_usdt:1h:1797332400000",
       "trace_id": "HTMA-INJUSDT-1H-LONG-1797332400000",
       "telegram_message_id": 2169,
@@ -4535,6 +6119,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 4.706,
+        "high": 4.868,
+        "low": 4.682,
+        "stop_price": 4.819,
+        "stored_exit_price": 4.819,
+        "expected_fill_price": 4.819,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.03564112449173777,
+        "expected_net_r": -0.03564112449173777,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "inj_usdt:1h:1797552000000",
       "trace_id": "HTMA-INJUSDT-1H-SHORT-1797552000000",
       "telegram_message_id": 2438,
@@ -4588,6 +6190,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797732000000,
+        "open": 5.111,
+        "high": 5.111,
+        "low": 5.025,
+        "stop_price": 5.02554140134814,
+        "stored_exit_price": 5.02554140134814,
+        "expected_fill_price": 5.02554140134814,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000027,
+        "estimated_cost_r": 0.020265430581451783,
+        "expected_net_r": 0.31306790275188245,
+        "stored_net_r": 1.3333333333333344,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "inj_usdt:1h:1797620400000",
       "trace_id": "HTMA-INJUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2532,
@@ -4641,6 +6261,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 5.065,
+        "high": 5.207,
+        "low": 5.057,
+        "stop_price": 5.151900965627451,
+        "stored_exit_price": 5.151900965627451,
+        "expected_fill_price": 5.151900965627451,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999993,
+        "estimated_cost_r": 0.07703726518606178,
+        "expected_net_r": -1.0770372651860611,
+        "stored_net_r": -0.9999999999999993,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "inj_usdt:1h:1797764400000",
       "trace_id": "HTMA-INJUSDT-1H-SHORT-1797764400000",
       "telegram_message_id": 2674,
@@ -4694,6 +6332,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797606000000,
+        "open": 0.1946,
+        "high": 0.1976,
+        "low": 0.1936,
+        "stop_price": 0.19748490423674583,
+        "stored_exit_price": 0.19748490423674583,
+        "expected_fill_price": 0.19748490423674583,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999997,
+        "estimated_cost_r": 0.0652359813164591,
+        "expected_net_r": -1.0652359813164587,
+        "stored_net_r": -0.9999999999999997,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "jup_usdt:1h:1797577200000",
       "trace_id": "HTMA-JUPUSDT-1H-SHORT-1797577200000",
       "telegram_message_id": 2461,
@@ -4747,6 +6403,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797696000000,
+        "open": 0.2014,
+        "high": 0.2018,
+        "low": 0.2004,
+        "stop_price": 0.2007,
+        "stored_exit_price": 0.2007,
+        "expected_fill_price": 0.2007,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04173181689412241,
+        "expected_net_r": -0.04173181689412241,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "jup_usdt:1h:1797616800000",
       "trace_id": "HTMA-JUPUSDT-1H-LONG-1797616800000",
       "telegram_message_id": 2528,
@@ -4800,6 +6474,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797336000000,
+        "open": 0.1817,
+        "high": 0.1869,
+        "low": 0.1816,
+        "stop_price": 0.1857,
+        "stored_exit_price": 0.1857,
+        "expected_fill_price": 0.1857,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.048883791803213165,
+        "expected_net_r": -0.048883791803213165,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ldo_usdt:1h:1797267600000",
       "trace_id": "HTMA-LDOUSDT-1H-SHORT-1797267600000",
       "telegram_message_id": null,
@@ -4853,6 +6545,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797458400000,
+        "open": 0.1833,
+        "high": 0.1851,
+        "low": 0.1832,
+        "stop_price": 0.18483250898121545,
+        "stored_exit_price": 0.18483250898121545,
+        "expected_fill_price": 0.18483250898121545,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000001,
+        "estimated_cost_r": 0.061689477683778825,
+        "expected_net_r": -1.06168947768378,
+        "stored_net_r": -1.000000000000001,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ldo_usdt:1h:1797433200000",
       "trace_id": "HTMA-LDOUSDT-1H-SHORT-1797433200000",
       "telegram_message_id": 2249,
@@ -4906,6 +6616,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797375600000,
+        "open": 7.045,
+        "high": 7.047,
+        "low": 6.913,
+        "stop_price": 6.968,
+        "stored_exit_price": 6.968,
+        "expected_fill_price": 6.968,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04783077762883426,
+        "expected_net_r": -0.04783077762883426,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "link_usdt:1h:1797343200000",
       "trace_id": "HTMA-LINKUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2172,
@@ -4959,6 +6687,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797462000000,
+        "open": 6.922,
+        "high": 6.964,
+        "low": 6.912,
+        "stop_price": 6.948,
+        "stored_exit_price": 6.948,
+        "expected_fill_price": 6.948,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.045959709813308824,
+        "expected_net_r": -0.045959709813308824,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "link_usdt:1h:1797418800000",
       "trace_id": "HTMA-LINKUSDT-1H-SHORT-1797418800000",
       "telegram_message_id": 2228,
@@ -5012,6 +6758,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 7.955,
+        "high": 8.082,
+        "low": 7.949,
+        "stop_price": 8.018746952703513,
+        "stored_exit_price": 8.018746952703513,
+        "expected_fill_price": 8.018746952703513,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999939,
+        "estimated_cost_r": 0.08722925129024905,
+        "expected_net_r": -1.087229251290243,
+        "stored_net_r": -0.9999999999999939,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "link_usdt:1h:1797710400000",
       "trace_id": "HTMA-LINKUSDT-1H-SHORT-1797710400000",
       "telegram_message_id": 2626,
@@ -5065,6 +6829,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797508800000,
+        "open": 40.9,
+        "high": 41.8,
+        "low": 40.73,
+        "stop_price": 41.72127409374313,
+        "stored_exit_price": 41.72127409374313,
+        "expected_fill_price": 41.72127409374313,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.04934297120610028,
+        "expected_net_r": -1.0493429712061026,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ltc_usdt:1h:1797440400000",
       "trace_id": "HTMA-LTCUSDT-1H-SHORT-1797440400000",
       "telegram_message_id": 2258,
@@ -5118,6 +6900,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797840000000,
+        "open": 42.45,
+        "high": 42.5,
+        "low": 41.65,
+        "stop_price": 42.02564591968063,
+        "stored_exit_price": 42.02564591968063,
+        "expected_fill_price": 42.02564591968063,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000004,
+        "estimated_cost_r": 0.01744261321588176,
+        "expected_net_r": 0.3158907201174518,
+        "stored_net_r": 1.315890720117452,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ltc_usdt:1h:1797512400000",
       "trace_id": "HTMA-LTCUSDT-1H-LONG-1797512400000",
       "telegram_message_id": 2374,
@@ -5171,6 +6971,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797469200000,
+        "open": 0.04703,
+        "high": 0.04775,
+        "low": 0.04698,
+        "stop_price": 0.047734394444690874,
+        "stored_exit_price": 0.047734394444690874,
+        "expected_fill_price": 0.047734394444690874,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999981,
+        "estimated_cost_r": 0.07303550008752185,
+        "expected_net_r": -1.07303550008752,
+        "stored_net_r": -0.9999999999999981,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "mana_usdt:1h:1797436800000",
       "trace_id": "HTMA-MANAUSDT-1H-SHORT-1797436800000",
       "telegram_message_id": 2256,
@@ -5224,6 +7042,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797642000000,
+        "open": 0.05021,
+        "high": 0.05102,
+        "low": 0.05005,
+        "stop_price": 0.050475852446491436,
+        "stored_exit_price": 0.050475852446491436,
+        "expected_fill_price": 0.050475852446491436,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999987,
+        "estimated_cost_r": 0.07030198526564979,
+        "expected_net_r": -1.0703019852656483,
+        "stored_net_r": -0.9999999999999987,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "mana_usdt:1h:1797562800000",
       "trace_id": "HTMA-MANAUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2453,
@@ -5277,6 +7113,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797724800000,
+        "open": 0.05034,
+        "high": 0.05058,
+        "low": 0.05016,
+        "stop_price": 0.05051759226267582,
+        "stored_exit_price": 0.05051759226267582,
+        "expected_fill_price": 0.05051759226267582,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000027,
+        "estimated_cost_r": 0.10589083041423372,
+        "expected_net_r": -1.1058908304142363,
+        "stored_net_r": -1.0000000000000027,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "mana_usdt:1h:1797706800000",
       "trace_id": "HTMA-MANAUSDT-1H-SHORT-1797706800000",
       "telegram_message_id": 2625,
@@ -5330,6 +7184,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797512400000,
+        "open": 0.198,
+        "high": 0.2013,
+        "low": 0.1936,
+        "stop_price": 0.1943257770837049,
+        "stored_exit_price": 0.1943257770837049,
+        "expected_fill_price": 0.1943257770837049,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.031062263712499528,
+        "expected_net_r": -1.0310622637125004,
+        "stored_net_r": -1.0000000000000009,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "mnt_usdt:1h:1797501600000",
       "trace_id": "HTMA-MNTUSDT-1H-LONG-1797501600000",
       "telegram_message_id": 2363,
@@ -5383,6 +7255,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797451200000,
+        "open": 2.193,
+        "high": 2.227,
+        "low": 2.19,
+        "stop_price": 2.2206918472944954,
+        "stored_exit_price": 2.2206918472944954,
+        "expected_fill_price": 2.2206918472944954,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000018,
+        "estimated_cost_r": 0.016875833224592515,
+        "expected_net_r": 0.31645750010874146,
+        "stored_net_r": 1.333333333333334,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797404400000",
       "trace_id": "HTMA-NEARUSDT-1H-SHORT-1797404400000",
       "telegram_message_id": 2215,
@@ -5436,6 +7326,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 2.301,
+        "high": 2.301,
+        "low": 2.225,
+        "stop_price": 2.246,
+        "stored_exit_price": 2.246,
+        "expected_fill_price": 2.246,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.032034566472333215,
+        "expected_net_r": -0.032034566472333215,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797465600000",
       "trace_id": "HTMA-NEARUSDT-1H-LONG-1797465600000",
       "telegram_message_id": 2284,
@@ -5489,6 +7397,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 2.304,
+        "high": 2.34,
+        "low": 2.29,
+        "stop_price": 2.3290208246553816,
+        "stored_exit_price": 2.3290208246553816,
+        "expected_fill_price": 2.3290208246553816,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000001,
+        "estimated_cost_r": 0.05318998545807796,
+        "expected_net_r": -1.053189985458079,
+        "stored_net_r": -1.000000000000001,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797555600000",
       "trace_id": "HTMA-NEARUSDT-1H-SHORT-1797555600000",
       "telegram_message_id": 2440,
@@ -5542,6 +7468,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 2.37,
+        "high": 2.374,
+        "low": 2.331,
+        "stop_price": 2.338,
+        "stored_exit_price": 2.338,
+        "expected_fill_price": 2.338,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.038844606571244104,
+        "expected_net_r": -0.038844606571244104,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797616800000",
       "trace_id": "HTMA-NEARUSDT-1H-LONG-1797616800000",
       "telegram_message_id": 2525,
@@ -5595,6 +7539,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797721200000,
+        "open": 2.433,
+        "high": 2.447,
+        "low": 2.425,
+        "stop_price": 2.4424622143067216,
+        "stored_exit_price": 2.4424622143067216,
+        "expected_fill_price": 2.4424622143067216,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999993,
+        "estimated_cost_r": 0.06966129678989645,
+        "expected_net_r": -1.0696612967898957,
+        "stored_net_r": -0.9999999999999993,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797710400000",
       "trace_id": "HTMA-NEARUSDT-1H-SHORT-1797710400000",
       "telegram_message_id": 2628,
@@ -5648,6 +7610,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797825600000,
+        "open": 2.316,
+        "high": 2.336,
+        "low": 2.308,
+        "stop_price": 2.3317257959802813,
+        "stored_exit_price": 2.3317257959802813,
+        "expected_fill_price": 2.3317257959802813,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000018,
+        "estimated_cost_r": 0.024056356333110675,
+        "expected_net_r": 0.30927697700022333,
+        "stored_net_r": 1.2854872873337793,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "near_usdt:1h:1797750000000",
       "trace_id": "HTMA-NEARUSDT-1H-SHORT-1797750000000",
       "telegram_message_id": 2669,
@@ -5701,6 +7681,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.21,
+        "high": 0.2101,
+        "low": 0.2054,
+        "stop_price": 0.20789286848323538,
+        "stored_exit_price": 0.20789286848323538,
+        "expected_fill_price": 0.20789286848323538,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999998,
+        "estimated_cost_r": 0.022394109298248775,
+        "expected_net_r": 0.31093922403508456,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ondo_usdt:1h:1797472800000",
       "trace_id": "HTMA-ONDOUSDT-1H-LONG-1797472800000",
       "telegram_message_id": 2304,
@@ -5754,6 +7752,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797613200000,
+        "open": 0.21,
+        "high": 0.2158,
+        "low": 0.21,
+        "stop_price": 0.211812116206208,
+        "stored_exit_price": 0.211812116206208,
+        "expected_fill_price": 0.211812116206208,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000027,
+        "estimated_cost_r": 0.0654933650683419,
+        "expected_net_r": -1.0654933650683445,
+        "stored_net_r": -1.0000000000000027,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ondo_usdt:1h:1797570000000",
       "trace_id": "HTMA-ONDOUSDT-1H-SHORT-1797570000000",
       "telegram_message_id": 2457,
@@ -5807,6 +7823,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 0.2225,
+        "high": 0.2225,
+        "low": 0.2028,
+        "stop_price": 0.2151,
+        "stored_exit_price": 0.2151,
+        "expected_fill_price": 0.2151,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04051908907511061,
+        "expected_net_r": -0.04051908907511061,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "ondo_usdt:1h:1797620400000",
       "trace_id": "HTMA-ONDOUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2536,
@@ -5860,6 +7894,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797310800000,
+        "open": 0.05979,
+        "high": 0.06006,
+        "low": 0.059,
+        "stop_price": 0.06004546551403238,
+        "stored_exit_price": 0.06004546551403238,
+        "expected_fill_price": 0.06004546551403238,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000016,
+        "estimated_cost_r": 0.021838579328080646,
+        "expected_net_r": 0.3114947540052532,
+        "stored_net_r": 1.333333333333334,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "op_usdt:1h:1797274800000",
       "trace_id": "HTMA-OPUSDT-1H-SHORT-1797274800000",
       "telegram_message_id": null,
@@ -5913,6 +7965,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.06594,
+        "high": 0.06595,
+        "low": 0.06395,
+        "stop_price": 0.06447412913717183,
+        "stored_exit_price": 0.06447412913717183,
+        "expected_fill_price": 0.06447412913717183,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.0000000000000004,
+        "estimated_cost_r": 0.016473372498463583,
+        "expected_net_r": 0.31685996083486995,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "op_usdt:1h:1797386400000",
       "trace_id": "HTMA-OPUSDT-1H-LONG-1797386400000",
       "telegram_message_id": 2201,
@@ -5966,6 +8036,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797642000000,
+        "open": 0.06477,
+        "high": 0.06608,
+        "low": 0.06458,
+        "stop_price": 0.06607083337136516,
+        "stored_exit_price": 0.06607083337136516,
+        "expected_fill_price": 0.06607083337136516,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000033,
+        "estimated_cost_r": 0.059235966556123634,
+        "expected_net_r": -1.059235966556127,
+        "stored_net_r": -1.0000000000000033,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "op_usdt:1h:1797562800000",
       "trace_id": "HTMA-OPUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2450,
@@ -6019,6 +8107,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797606000000,
+        "open": 0.8728,
+        "high": 0.8896,
+        "low": 0.871,
+        "stop_price": 0.888705890230433,
+        "stored_exit_price": 0.888705890230433,
+        "expected_fill_price": 0.888705890230433,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000002,
+        "estimated_cost_r": 0.05606377934420271,
+        "expected_net_r": -1.0560637793442047,
+        "stored_net_r": -1.000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "pendle_usdt:1h:1797580800000",
       "trace_id": "HTMA-PENDLEUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2467,
@@ -6072,6 +8178,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 0.9508,
+        "high": 0.9508,
+        "low": 0.9176,
+        "stop_price": 0.9246169285200984,
+        "stored_exit_price": 0.9246169285200984,
+        "expected_fill_price": 0.9246169285200984,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999991,
+        "estimated_cost_r": 0.018190882754595822,
+        "expected_net_r": 0.31514245057873724,
+        "stored_net_r": 1.333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "pendle_usdt:1h:1797620400000",
       "trace_id": "HTMA-PENDLEUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2535,
@@ -6125,6 +8249,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 1.03,
+        "high": 1.058,
+        "low": 1.025,
+        "stop_price": 1.0529085329420689,
+        "stored_exit_price": 1.0529085329420689,
+        "expected_fill_price": 1.0529085329420689,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000004,
+        "estimated_cost_r": 0.07273826004342893,
+        "expected_net_r": -1.072738260043433,
+        "stored_net_r": -1.000000000000004,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "render_usdt:1h:1797598800000",
       "trace_id": "HTMA-RENDERUSDT-1H-SHORT-1797598800000",
       "telegram_message_id": 2479,
@@ -6178,6 +8320,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797800400000,
+        "open": 1.06,
+        "high": 1.064,
+        "low": 1.048,
+        "stop_price": 1.055,
+        "stored_exit_price": 1.055,
+        "expected_fill_price": 1.055,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.042331323573582415,
+        "expected_net_r": -0.042331323573582415,
+        "stored_net_r": 0.2910020097597509,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "render_usdt:1h:1797613200000",
       "trace_id": "HTMA-RENDERUSDT-1H-LONG-1797613200000",
       "telegram_message_id": 2517,
@@ -6231,6 +8391,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797386400000,
+        "open": 0.02691,
+        "high": 0.02739,
+        "low": 0.02688,
+        "stop_price": 0.027375200140617905,
+        "stored_exit_price": 0.027375200140617905,
+        "expected_fill_price": 0.027375200140617905,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999996,
+        "estimated_cost_r": 0.0650453261665016,
+        "expected_net_r": -1.0650453261665012,
+        "stored_net_r": -0.9999999999999996,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sand_usdt:1h:1797379200000",
       "trace_id": "HTMA-SANDUSDT-1H-SHORT-1797379200000",
       "telegram_message_id": 2200,
@@ -6284,6 +8462,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797433200000,
+        "open": 0.02657,
+        "high": 0.02661,
+        "low": 0.02618,
+        "stop_price": 0.02625517129807771,
+        "stored_exit_price": 0.02625517129807771,
+        "expected_fill_price": 0.02625517129807771,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999997,
+        "estimated_cost_r": 0.06495154673826359,
+        "expected_net_r": -1.0649515467382633,
+        "stored_net_r": -0.9999999999999997,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sand_usdt:1h:1797382800000",
       "trace_id": "HTMA-SANDUSDT-1H-LONG-1797382800000",
       "telegram_message_id": 2203,
@@ -6337,6 +8533,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797469200000,
+        "open": 0.02671,
+        "high": 0.02719,
+        "low": 0.02668,
+        "stop_price": 0.026961961960112826,
+        "stored_exit_price": 0.026961961960112826,
+        "expected_fill_price": 0.026961961960112826,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000016,
+        "estimated_cost_r": 0.06436860746624763,
+        "expected_net_r": -1.0643686074662493,
+        "stored_net_r": -1.0000000000000016,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sand_usdt:1h:1797436800000",
       "trace_id": "HTMA-SANDUSDT-1H-SHORT-1797436800000",
       "telegram_message_id": 2255,
@@ -6390,6 +8604,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797472800000,
+        "open": 0.02911,
+        "high": 0.02926,
+        "low": 0.02905,
+        "stop_price": 0.02923082576320773,
+        "stored_exit_price": 0.02923082576320773,
+        "expected_fill_price": 0.02923082576320773,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999999,
+        "estimated_cost_r": 0.06408297673075006,
+        "expected_net_r": -1.06408297673075,
+        "stored_net_r": -0.9999999999999999,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sei_usdt:1h:1797418800000",
       "trace_id": "HTMA-SEIUSDT-1H-SHORT-1797418800000",
       "telegram_message_id": 2231,
@@ -6443,6 +8675,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.03052,
+        "high": 0.03052,
+        "low": 0.02976,
+        "stop_price": 0.029784958988894758,
+        "stored_exit_price": 0.029784958988894758,
+        "expected_fill_price": 0.029784958988894758,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999976,
+        "estimated_cost_r": 0.023622493004890128,
+        "expected_net_r": 0.3097108403284424,
+        "stored_net_r": 1.3333333333333326,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sei_usdt:1h:1797472800000",
       "trace_id": "HTMA-SEIUSDT-1H-LONG-1797472800000",
       "telegram_message_id": 2303,
@@ -6496,6 +8746,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797613200000,
+        "open": 0.03036,
+        "high": 0.0307,
+        "low": 0.03032,
+        "stop_price": 0.03065384183488086,
+        "stored_exit_price": 0.03065384183488086,
+        "expected_fill_price": 0.03065384183488086,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999993,
+        "estimated_cost_r": 0.06340982027445417,
+        "expected_net_r": -1.0634098202744535,
+        "stored_net_r": -0.9999999999999993,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sei_usdt:1h:1797559200000",
       "trace_id": "HTMA-SEIUSDT-1H-SHORT-1797559200000",
       "telegram_message_id": 2445,
@@ -6549,6 +8817,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797775200000,
+        "open": 0.03139,
+        "high": 0.03139,
+        "low": 0.03063,
+        "stop_price": 0.03065,
+        "stored_exit_price": 0.03065,
+        "expected_fill_price": 0.03065,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.04497081476602509,
+        "expected_net_r": -0.04497081476602509,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sei_usdt:1h:1797613200000",
       "trace_id": "HTMA-SEIUSDT-1H-LONG-1797613200000",
       "telegram_message_id": 2519,
@@ -6602,6 +8888,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797458400000,
+        "open": 53.98,
+        "high": 54.59,
+        "low": 53.98,
+        "stop_price": 54.439207313138155,
+        "stored_exit_price": 54.439207313138155,
+        "expected_fill_price": 54.439207313138155,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999989,
+        "estimated_cost_r": 0.023295229730914333,
+        "expected_net_r": 0.3100381036024186,
+        "stored_net_r": 1.333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sol_usdt:1h:1797372000000",
       "trace_id": "HTMA-SOLUSDT-1H-SHORT-1797372000000",
       "telegram_message_id": 2185,
@@ -6655,6 +8959,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 57.39,
+        "high": 57.41,
+        "low": 55.73,
+        "stop_price": 56.81367065689101,
+        "stored_exit_price": 56.81367065689101,
+        "expected_fill_price": 56.81367065689101,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999989,
+        "estimated_cost_r": 0.025997869203559808,
+        "expected_net_r": 0.3073354641297732,
+        "stored_net_r": 1.333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sol_usdt:1h:1797483600000",
       "trace_id": "HTMA-SOLUSDT-1H-LONG-1797483600000",
       "telegram_message_id": 2322,
@@ -6708,6 +9030,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 56.29,
+        "high": 57.31,
+        "low": 55.93,
+        "stop_price": 56.834984263058196,
+        "stored_exit_price": 56.834984263058196,
+        "expected_fill_price": 56.834984263058196,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000002,
+        "estimated_cost_r": 0.0612730045461796,
+        "expected_net_r": -1.0612730045461798,
+        "stored_net_r": -1.0000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sol_usdt:1h:1797559200000",
       "trace_id": "HTMA-SOLUSDT-1H-SHORT-1797559200000",
       "telegram_message_id": 2443,
@@ -6761,6 +9101,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797800400000,
+        "open": 59.99,
+        "high": 60.16,
+        "low": 59.25,
+        "stop_price": 59.321703758703066,
+        "stored_exit_price": 59.321703758703066,
+        "expected_fill_price": 59.321703758703066,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999997,
+        "estimated_cost_r": 0.022144722273536796,
+        "expected_net_r": 0.31118861105979645,
+        "stored_net_r": 1.3111886110597966,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sol_usdt:1h:1797616800000",
       "trace_id": "HTMA-SOLUSDT-1H-LONG-1797616800000",
       "telegram_message_id": 2523,
@@ -6814,6 +9172,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797508800000,
+        "open": 0.04085,
+        "high": 0.04221,
+        "low": 0.04033,
+        "stop_price": 0.04138,
+        "stored_exit_price": 0.04138,
+        "expected_fill_price": 0.04138,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.013857188853592883,
+        "expected_net_r": -0.013857188853592883,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "strk_usdt:1h:1797408000000",
       "trace_id": "HTMA-STRKUSDT-1H-SHORT-1797408000000",
       "telegram_message_id": 2218,
@@ -6867,6 +9243,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.04139,
+        "high": 0.04149,
+        "low": 0.04035,
+        "stop_price": 0.04086,
+        "stored_exit_price": 0.04086,
+        "expected_fill_price": 0.04086,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.02101285315186147,
+        "expected_net_r": -0.02101285315186147,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "strk_usdt:1h:1797505200000",
       "trace_id": "HTMA-STRKUSDT-1H-LONG-1797505200000",
       "telegram_message_id": 2373,
@@ -6920,6 +9314,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797613200000,
+        "open": 0.04273,
+        "high": 0.04393,
+        "low": 0.04273,
+        "stop_price": 0.04309077094395521,
+        "stored_exit_price": 0.04309077094395521,
+        "expected_fill_price": 0.04309077094395521,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999984,
+        "estimated_cost_r": 0.03383242906958925,
+        "expected_net_r": -1.0338324290695877,
+        "stored_net_r": -0.9999999999999984,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "strk_usdt:1h:1797598800000",
       "trace_id": "HTMA-STRKUSDT-1H-SHORT-1797598800000",
       "telegram_message_id": 2480,
@@ -6973,6 +9385,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797692400000,
+        "open": 0.04598,
+        "high": 0.0468,
+        "low": 0.04537,
+        "stop_price": 0.0454000231398026,
+        "stored_exit_price": 0.0454000231398026,
+        "expected_fill_price": 0.0454000231398026,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999996,
+        "estimated_cost_r": 0.011374235403710919,
+        "expected_net_r": 0.3219590979296223,
+        "stored_net_r": 1.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "strk_usdt:1h:1797613200000",
       "trace_id": "HTMA-STRKUSDT-1H-LONG-1797613200000",
       "telegram_message_id": 2521,
@@ -7026,6 +9456,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797742800000,
+        "open": 0.04613,
+        "high": 0.04761,
+        "low": 0.04589,
+        "stop_price": 0.04717956364600135,
+        "stored_exit_price": 0.04717956364600135,
+        "expected_fill_price": 0.04717956364600135,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000013,
+        "estimated_cost_r": 0.03231480333791813,
+        "expected_net_r": -1.0323148033379195,
+        "stored_net_r": -1.0000000000000013,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "strk_usdt:1h:1797710400000",
       "trace_id": "HTMA-STRKUSDT-1H-SHORT-1797710400000",
       "telegram_message_id": 2631,
@@ -7079,6 +9527,71 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1798020000000,
+        "open": 0.05451,
+        "high": 0.05454,
+        "low": 0.05219,
+        "stop_price": 0.05306377189852324,
+        "stored_exit_price": 0.05306377189852324,
+        "expected_fill_price": 0.05306377189852324,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999991,
+        "estimated_cost_r": 0.02193974428056483,
+        "expected_net_r": -1.021939744280564,
+        "stored_net_r": -1.021939744280564,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
+      "trade_id": "strk_usdt:1h:1797976800000",
+      "trace_id": "HTMA-STRKUSDT-1H-LONG-1797976800000",
+      "telegram_message_id": 2777,
+      "symbol": "strk_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 0.05708,
+      "entry_ts": 1797976800000,
+      "exit_ts": 1798020000000,
+      "exit_at": "2026-12-23T10:00:00+00:00",
+      "exit_price": 0.05306377189852324,
+      "stop_stage": "SL",
+      "realized_r": -1.021939744280564,
+      "risk_distance": 0.004016228101476765,
+      "tp1": 0.06109622810147676,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-24T11:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-25T11:00:00+00:00"
+        }
+      }
+    },
+    {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 0.559,
+        "high": 0.5789,
+        "low": 0.5577,
+        "stop_price": 0.5737179213874966,
+        "stored_exit_price": 0.5737179213874966,
+        "expected_fill_price": 0.5737179213874966,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000033,
+        "estimated_cost_r": 0.06611601798044141,
+        "expected_net_r": -1.0661160179804448,
+        "stored_net_r": -1.0000000000000033,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sui_usdt:1h:1797580800000",
       "trace_id": "HTMA-SUIUSDT-1H-SHORT-1797580800000",
       "telegram_message_id": 2464,
@@ -7132,6 +9645,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 0.602,
+        "high": 0.6022,
+        "low": 0.5923,
+        "stop_price": 0.5973894454761711,
+        "stored_exit_price": 0.5973894454761711,
+        "expected_fill_price": 0.5973894454761711,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999971,
+        "estimated_cost_r": 0.020708931471776444,
+        "expected_net_r": 0.312624401861556,
+        "stored_net_r": 1.3333333333333326,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sui_usdt:1h:1797613200000",
       "trace_id": "HTMA-SUIUSDT-1H-LONG-1797613200000",
       "telegram_message_id": 2516,
@@ -7185,6 +9716,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797717600000,
+        "open": 0.6075,
+        "high": 0.6119,
+        "low": 0.6069,
+        "stop_price": 0.6103535474866377,
+        "stored_exit_price": 0.6103535474866377,
+        "expected_fill_price": 0.6103535474866377,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000024,
+        "estimated_cost_r": 0.0717879681138794,
+        "expected_net_r": -1.0717879681138818,
+        "stored_net_r": -1.0000000000000024,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "sui_usdt:1h:1797699600000",
       "trace_id": "HTMA-SUIUSDT-1H-SHORT-1797699600000",
       "telegram_message_id": 2618,
@@ -7238,6 +9787,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797325200000,
+        "open": 0.2257,
+        "high": 0.2325,
+        "low": 0.2256,
+        "stop_price": 0.2278484305663041,
+        "stored_exit_price": 0.2278484305663041,
+        "expected_fill_price": 0.2278484305663041,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999993,
+        "estimated_cost_r": 0.01774749083561811,
+        "expected_net_r": 0.31558584249771504,
+        "stored_net_r": 1.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "tia_usdt:1h:1797267600000",
       "trace_id": "HTMA-TIAUSDT-1H-SHORT-1797267600000",
       "telegram_message_id": null,
@@ -7291,6 +9858,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797400800000,
+        "open": 0.2345,
+        "high": 0.2347,
+        "low": 0.2319,
+        "stop_price": 0.2324,
+        "stored_exit_price": 0.2324,
+        "expected_fill_price": 0.2324,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.029664411661658646,
+        "expected_net_r": -0.029664411661658646,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "tia_usdt:1h:1797343200000",
       "trace_id": "HTMA-TIAUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2180,
@@ -7344,6 +9929,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797444000000,
+        "open": 0.2186,
+        "high": 0.2261,
+        "low": 0.2181,
+        "stop_price": 0.2251,
+        "stored_exit_price": 0.2251,
+        "expected_fill_price": 0.2251,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.033952006364853723,
+        "expected_net_r": -0.033952006364853723,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "tia_usdt:1h:1797433200000",
       "trace_id": "HTMA-TIAUSDT-1H-SHORT-1797433200000",
       "telegram_message_id": 2246,
@@ -7397,6 +10000,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 0.2456,
+        "high": 0.2501,
+        "low": 0.2448,
+        "stop_price": 0.2500888233725207,
+        "stored_exit_price": 0.2500888233725207,
+        "expected_fill_price": 0.2500888233725207,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000002,
+        "estimated_cost_r": 0.058141306238088206,
+        "expected_net_r": -1.0581413062380902,
+        "stored_net_r": -1.000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "tia_usdt:1h:1797584400000",
       "trace_id": "HTMA-TIAUSDT-1H-SHORT-1797584400000",
       "telegram_message_id": 2471,
@@ -7450,6 +10071,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797699600000,
+        "open": 0.2561,
+        "high": 0.2564,
+        "low": 0.252,
+        "stop_price": 0.2527,
+        "stored_exit_price": 0.2527,
+        "expected_fill_price": 0.2527,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.038748538559043075,
+        "expected_net_r": -0.038748538559043075,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "tia_usdt:1h:1797620400000",
       "trace_id": "HTMA-TIAUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2534,
@@ -7503,6 +10142,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797429600000,
+        "open": 0.28139,
+        "high": 0.28139,
+        "low": 0.27956,
+        "stop_price": 0.2805145459869707,
+        "stored_exit_price": 0.2805145459869707,
+        "expected_fill_price": 0.2805145459869707,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999866,
+        "estimated_cost_r": 0.08084150787411369,
+        "expected_net_r": 0.25249182545921517,
+        "stored_net_r": 1.333333333333329,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "trx_usdt:1h:1797343200000",
       "trace_id": "HTMA-TRXUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2171,
@@ -7556,6 +10213,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797458400000,
+        "open": 0.28087,
+        "high": 0.28147,
+        "low": 0.28018,
+        "stop_price": 0.28107111933027634,
+        "stored_exit_price": 0.28107111933027634,
+        "expected_fill_price": 0.28107111933027634,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000062,
+        "estimated_cost_r": 0.19986481282502577,
+        "expected_net_r": -1.199864812825032,
+        "stored_net_r": -1.0000000000000062,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "trx_usdt:1h:1797436800000",
       "trace_id": "HTMA-TRXUSDT-1H-SHORT-1797436800000",
       "telegram_message_id": 2251,
@@ -7609,6 +10284,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797548400000,
+        "open": 0.27988,
+        "high": 0.27988,
+        "low": 0.27826,
+        "stop_price": 0.27882916622115195,
+        "stored_exit_price": 0.27882916622115195,
+        "expected_fill_price": 0.27882916622115195,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000122,
+        "estimated_cost_r": 0.21115437590784245,
+        "expected_net_r": -1.2111543759078547,
+        "stored_net_r": -1.0000000000000122,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "trx_usdt:1h:1797530400000",
       "trace_id": "HTMA-TRXUSDT-1H-LONG-1797530400000",
       "telegram_message_id": 2420,
@@ -7662,6 +10355,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797591600000,
+        "open": 0.28118,
+        "high": 0.28166,
+        "low": 0.28105,
+        "stop_price": 0.2815259679370629,
+        "stored_exit_price": 0.2815259679370629,
+        "expected_fill_price": 0.2815259679370629,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999979,
+        "estimated_cost_r": 0.21936060982164335,
+        "expected_net_r": -1.2193606098216412,
+        "stored_net_r": -0.9999999999999979,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "trx_usdt:1h:1797555600000",
       "trace_id": "HTMA-TRXUSDT-1H-SHORT-1797555600000",
       "telegram_message_id": 2439,
@@ -7715,6 +10426,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797739200000,
+        "open": 0.28155,
+        "high": 0.28284,
+        "low": 0.2814,
+        "stop_price": 0.28270300869650333,
+        "stored_exit_price": 0.28270300869650333,
+        "expected_fill_price": 0.28270300869650333,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000129,
+        "estimated_cost_r": 0.39149956832603344,
+        "expected_net_r": -1.3914995683260463,
+        "stored_net_r": -1.0000000000000129,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "trx_usdt:1h:1797735600000",
       "trace_id": "HTMA-TRXUSDT-1H-SHORT-1797735600000",
       "telegram_message_id": 2653,
@@ -7768,6 +10497,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797328800000,
+        "open": 3.777,
+        "high": 3.817,
+        "low": 3.766,
+        "stop_price": 3.814321227158418,
+        "stored_exit_price": 3.814321227158418,
+        "expected_fill_price": 3.814321227158418,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 1.000000000000002,
+        "estimated_cost_r": 0.02175305261601063,
+        "expected_net_r": 0.3115802807173234,
+        "stored_net_r": 1.3333333333333341,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "uni_usdt:1h:1797274800000",
       "trace_id": "HTMA-UNIUSDT-1H-SHORT-1797274800000",
       "telegram_message_id": null,
@@ -7821,6 +10568,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797379200000,
+        "open": 3.792,
+        "high": 3.821,
+        "low": 3.77,
+        "stop_price": 3.7759169691186054,
+        "stored_exit_price": 3.7759169691186054,
+        "expected_fill_price": 3.7759169691186054,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999997,
+        "estimated_cost_r": 0.05568100302306305,
+        "expected_net_r": -1.0556810030230628,
+        "stored_net_r": -0.9999999999999997,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "uni_usdt:1h:1797339600000",
       "trace_id": "HTMA-UNIUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2174,
@@ -7874,6 +10639,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797444000000,
+        "open": 3.688,
+        "high": 3.782,
+        "low": 3.673,
+        "stop_price": 3.782,
+        "stored_exit_price": 3.782,
+        "expected_fill_price": 3.782,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.037819603284796006,
+        "expected_net_r": -0.037819603284796006,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "uni_usdt:1h:1797408000000",
       "trace_id": "HTMA-UNIUSDT-1H-SHORT-1797408000000",
       "telegram_message_id": 2217,
@@ -7927,6 +10710,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797602400000,
+        "open": 3.971,
+        "high": 4.13,
+        "low": 3.957,
+        "stop_price": 4.097966022963561,
+        "stored_exit_price": 4.097966022963561,
+        "expected_fill_price": 4.097966022963561,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000038,
+        "estimated_cost_r": 0.05937238638629878,
+        "expected_net_r": -1.0593723863863025,
+        "stored_net_r": -1.0000000000000038,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "uni_usdt:1h:1797562800000",
       "trace_id": "HTMA-UNIUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2449,
@@ -7980,6 +10781,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797984000000,
+        "open": 4.377,
+        "high": 4.388,
+        "low": 4.296,
+        "stop_price": 4.349558534711002,
+        "stored_exit_price": 4.349558534711002,
+        "expected_fill_price": 4.349558534711002,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000004,
+        "estimated_cost_r": 0.05498260870723437,
+        "expected_net_r": -1.0549826087072347,
+        "stored_net_r": -1.0549826087072347,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "uni_usdt:1h:1797973200000",
       "trace_id": "HTMA-UNIUSDT-1H-LONG-1797973200000",
       "telegram_message_id": 2773,
@@ -8009,6 +10828,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797616800000,
+        "open": 0.1141,
+        "high": 0.1163,
+        "low": 0.114,
+        "stop_price": 0.1158015165430706,
+        "stored_exit_price": 0.1158015165430706,
+        "expected_fill_price": 0.1158015165430706,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999983,
+        "estimated_cost_r": 0.05367053516360548,
+        "expected_net_r": -1.0536705351636038,
+        "stored_net_r": -0.9999999999999983,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "wif_usdt:1h:1797584400000",
       "trace_id": "HTMA-WIFUSDT-1H-SHORT-1797584400000",
       "telegram_message_id": 2470,
@@ -8062,6 +10899,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797768000000,
+        "open": 0.1163,
+        "high": 0.1167,
+        "low": 0.1159,
+        "stop_price": 0.116,
+        "stored_exit_price": 0.116,
+        "expected_fill_price": 0.116,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.036049298390348455,
+        "expected_net_r": -0.036049298390348455,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "wif_usdt:1h:1797620400000",
       "trace_id": "HTMA-WIFUSDT-1H-LONG-1797620400000",
       "telegram_message_id": 2533,
@@ -8115,6 +10970,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797375600000,
+        "open": 0.11858,
+        "high": 0.11868,
+        "low": 0.11659,
+        "stop_price": 0.11737851702212887,
+        "stored_exit_price": 0.11737851702212887,
+        "expected_fill_price": 0.11737851702212887,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000001,
+        "estimated_cost_r": 0.10278607833590774,
+        "expected_net_r": -1.102786078335909,
+        "stored_net_r": -1.000000000000001,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797343200000",
       "trace_id": "HTMA-XLMUSDT-1H-LONG-1797343200000",
       "telegram_message_id": 2175,
@@ -8168,6 +11041,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797469200000,
+        "open": 0.11332,
+        "high": 0.115,
+        "low": 0.11324,
+        "stop_price": 0.11486298804256945,
+        "stored_exit_price": 0.11486298804256945,
+        "expected_fill_price": 0.11486298804256945,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999973,
+        "estimated_cost_r": 0.029761085353189057,
+        "expected_net_r": 0.30357224798014343,
+        "stored_net_r": 1.3333333333333326,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797375600000",
       "trace_id": "HTMA-XLMUSDT-1H-SHORT-1797375600000",
       "telegram_message_id": 2193,
@@ -8221,6 +11112,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797519600000,
+        "open": 0.12185,
+        "high": 0.12213,
+        "low": 0.1186,
+        "stop_price": 0.11893408191617617,
+        "stored_exit_price": 0.11893408191617617,
+        "expected_fill_price": 0.11893408191617617,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999996,
+        "estimated_cost_r": 0.030917677410555938,
+        "expected_net_r": 0.30241565592277725,
+        "stored_net_r": 1.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797483600000",
       "trace_id": "HTMA-XLMUSDT-1H-LONG-1797483600000",
       "telegram_message_id": 2326,
@@ -8274,6 +11183,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797609600000,
+        "open": 0.11691,
+        "high": 0.11807,
+        "low": 0.11594,
+        "stop_price": 0.11786,
+        "stored_exit_price": 0.11786,
+        "expected_fill_price": 0.11786,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.0,
+        "estimated_cost_r": 0.04322494633238835,
+        "expected_net_r": -0.04322494633238835,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797577200000",
       "trace_id": "HTMA-XLMUSDT-1H-SHORT-1797577200000",
       "telegram_message_id": 2460,
@@ -8327,6 +11254,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797688800000,
+        "open": 0.12046,
+        "high": 0.12051,
+        "low": 0.11943,
+        "stop_price": 0.11951,
+        "stored_exit_price": 0.11951,
+        "expected_fill_price": 0.11951,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.044930951194004136,
+        "expected_net_r": -0.044930951194004136,
+        "stored_net_r": 0.3333333333333333,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797638400000",
       "trace_id": "HTMA-XLMUSDT-1H-LONG-1797638400000",
       "telegram_message_id": 2559,
@@ -8380,6 +11325,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797717600000,
+        "open": 0.12059,
+        "high": 0.12116,
+        "low": 0.1202,
+        "stop_price": 0.12108248423068885,
+        "stored_exit_price": 0.12108248423068885,
+        "expected_fill_price": 0.12108248423068885,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.000000000000002,
+        "estimated_cost_r": 0.09047604905984481,
+        "expected_net_r": -1.0904760490598469,
+        "stored_net_r": -1.000000000000002,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797706800000",
       "trace_id": "HTMA-XLMUSDT-1H-SHORT-1797706800000",
       "telegram_message_id": 2622,
@@ -8433,6 +11396,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797732000000,
+        "open": 0.11951,
+        "high": 0.11954,
+        "low": 0.11833,
+        "stop_price": 0.11869479670000793,
+        "stored_exit_price": 0.11869479670000793,
+        "expected_fill_price": 0.11869479670000793,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.9999999999999974,
+        "estimated_cost_r": 0.08691980343068408,
+        "expected_net_r": -1.0869198034306815,
+        "stored_net_r": -0.9999999999999974,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797717600000",
       "trace_id": "HTMA-XLMUSDT-1H-LONG-1797717600000",
       "telegram_message_id": 2635,
@@ -8486,6 +11467,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.11863,
+        "high": 0.12124,
+        "low": 0.11855,
+        "stop_price": 0.12061572916085743,
+        "stored_exit_price": 0.12061572916085743,
+        "expected_fill_price": 0.12061572916085743,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000018,
+        "estimated_cost_r": 0.08749326620763316,
+        "expected_net_r": -1.0874932662076349,
+        "stored_net_r": -1.0000000000000018,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xlm_usdt:1h:1797732000000",
       "trace_id": "HTMA-XLMUSDT-1H-SHORT-1797732000000",
       "telegram_message_id": 2643,
@@ -8539,6 +11538,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797642000000,
+        "open": 0.7798,
+        "high": 0.7943,
+        "low": 0.7781,
+        "stop_price": 0.7849252639242681,
+        "stored_exit_price": 0.7849252639242681,
+        "expected_fill_price": 0.7849252639242681,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0,
+        "estimated_cost_r": 0.0662687701576904,
+        "expected_net_r": -1.0662687701576905,
+        "stored_net_r": -1.0,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xrp_usdt:1h:1797562800000",
       "trace_id": "HTMA-XRPUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2448,
@@ -8592,6 +11609,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797771600000,
+        "open": 0.7839,
+        "high": 0.8011,
+        "low": 0.7837,
+        "stop_price": 0.7940723974222149,
+        "stored_exit_price": 0.7940723974222149,
+        "expected_fill_price": 0.7940723974222149,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.999999999999999,
+        "estimated_cost_r": 0.10532041941725792,
+        "expected_net_r": -1.105320419417257,
+        "stored_net_r": -0.999999999999999,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xrp_usdt:1h:1797735600000",
       "trace_id": "HTMA-XRPUSDT-1H-SHORT-1797735600000",
       "telegram_message_id": 2651,
@@ -8645,6 +11680,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797800400000,
+        "open": 0.7831,
+        "high": 0.7845,
+        "low": 0.7746,
+        "stop_price": 0.7751331836134331,
+        "stored_exit_price": 0.7751331836134331,
+        "expected_fill_price": 0.7751331836134331,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.999999999999999,
+        "estimated_cost_r": 0.09948952132595815,
+        "expected_net_r": -1.0994895213259572,
+        "stored_net_r": -1.0994895213259572,
+        "net_r_matches": true,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "xrp_usdt:1h:1797793200000",
       "trace_id": "HTMA-XRPUSDT-1H-LONG-1797793200000",
       "telegram_message_id": 2720,
@@ -8698,6 +11751,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797379200000,
+        "open": 0.603,
+        "high": 0.6074,
+        "low": 0.5966,
+        "stop_price": 0.5984229321856168,
+        "stored_exit_price": 0.5984229321856168,
+        "expected_fill_price": 0.5984229321856168,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -0.999999999999999,
+        "estimated_cost_r": 0.03252861914173868,
+        "expected_net_r": -1.0325286191417378,
+        "stored_net_r": -0.999999999999999,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "zro_usdt:1h:1797339600000",
       "trace_id": "HTMA-ZROUSDT-1H-LONG-1797339600000",
       "telegram_message_id": 2181,
@@ -8751,6 +11822,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797418800000,
+        "open": 0.6177,
+        "high": 0.627,
+        "low": 0.6158,
+        "stop_price": 0.6255562980448178,
+        "stored_exit_price": 0.6255562980448178,
+        "expected_fill_price": 0.6255562980448178,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000009,
+        "estimated_cost_r": 0.03731999982492794,
+        "expected_net_r": -1.0373199998249287,
+        "stored_net_r": -1.0000000000000009,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "zro_usdt:1h:1797379200000",
       "trace_id": "HTMA-ZROUSDT-1H-SHORT-1797379200000",
       "telegram_message_id": 2198,
@@ -8804,6 +11893,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797544800000,
+        "open": 0.6753,
+        "high": 0.6753,
+        "low": 0.6624,
+        "stop_price": 0.6691470597301332,
+        "stored_exit_price": 0.6691470597301332,
+        "expected_fill_price": 0.6691470597301332,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.9999999999999998,
+        "estimated_cost_r": 0.012412399469467261,
+        "expected_net_r": 0.32092093386386605,
+        "stored_net_r": 1.3333333333333335,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "zro_usdt:1h:1797447600000",
       "trace_id": "HTMA-ZROUSDT-1H-LONG-1797447600000",
       "telegram_message_id": 2266,
@@ -8857,6 +11964,24 @@
       }
     },
     {
+      "execution_validation": {
+        "status": "verified",
+        "exit_candle_timestamp_ms": 1797627600000,
+        "open": 0.6709,
+        "high": 0.6862,
+        "low": 0.6674,
+        "stop_price": 0.6836096475223419,
+        "stored_exit_price": 0.6836096475223419,
+        "expected_fill_price": 0.6836096475223419,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": -1.0000000000000016,
+        "estimated_cost_r": 0.04328669792872999,
+        "expected_net_r": -1.0432866979287316,
+        "stored_net_r": -1.0000000000000016,
+        "net_r_matches": false,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
       "trade_id": "zro_usdt:1h:1797562800000",
       "trace_id": "HTMA-ZROUSDT-1H-SHORT-1797562800000",
       "telegram_message_id": 2451,
