@@ -344,8 +344,33 @@
       ]
     },
     "bnb_usdt": {
-      "last_signal_ts": 1797609600000,
-      "active": null,
+      "last_signal_ts": 1798048800000,
+      "active": {
+        "trade_id": "bnb_usdt:1h:1798048800000",
+        "trace_id": "HTMA-BNBUSDT-1H-LONG-1798048800000",
+        "signal_id": "HTMA-BNBUSDT-1H-LONG-1798048800000",
+        "symbol": "bnb_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "entry": 452.77,
+        "entry_ts": 1798048800000,
+        "risk_distance": 7.35880650262061,
+        "active_stop": 445.4111934973794,
+        "active_stop_stage": "SL",
+        "targets": [
+          460.1288065026206,
+          467.4876130052412,
+          474.8464195078618
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798048800000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2796
+      },
       "history": [
         {
           "trade_id": "bnb_usdt:1h:1797368400000",
@@ -2346,8 +2371,33 @@
       ]
     },
     "etc_usdt": {
-      "last_signal_ts": 1797973200000,
-      "active": null,
+      "last_signal_ts": 1798048800000,
+      "active": {
+        "trade_id": "etc_usdt:1h:1798048800000",
+        "trace_id": "HTMA-ETCUSDT-1H-LONG-1798048800000",
+        "signal_id": "HTMA-ETCUSDT-1H-LONG-1798048800000",
+        "symbol": "etc_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "entry": 4.89,
+        "entry_ts": 1798048800000,
+        "risk_distance": 0.1023194998998277,
+        "active_stop": 4.787680500100172,
+        "active_stop_stage": "SL",
+        "targets": [
+          4.9923194998998275,
+          5.094638999799655,
+          5.196958499699483
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798048800000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2797
+      },
       "history": [
         {
           "trade_id": "etc_usdt:1h:1797393600000",
@@ -4045,32 +4095,7 @@
     },
     "fil_usdt": {
       "last_signal_ts": 1798034400000,
-      "active": {
-        "trade_id": "fil_usdt:1h:1798034400000",
-        "trace_id": "HTMA-FILUSDT-1H-SHORT-1798034400000",
-        "signal_id": "HTMA-FILUSDT-1H-SHORT-1798034400000",
-        "symbol": "fil_usdt",
-        "timeframe": "1h",
-        "direction": "SHORT",
-        "entry": 0.4336,
-        "entry_ts": 1798034400000,
-        "risk_distance": 0.01168953472509299,
-        "active_stop": 0.445289534725093,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.421910465274907,
-          0.410220930549814,
-          0.398531395824721
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798045200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 2793
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "fil_usdt:1h:1797267600000",
@@ -4222,6 +4247,35 @@
           "exit_ts": 1797771600000,
           "exit_price": 0.4607,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "fil_usdt:1h:1798034400000",
+          "trace_id": "HTMA-FILUSDT-1H-SHORT-1798034400000",
+          "signal_id": "HTMA-FILUSDT-1H-SHORT-1798034400000",
+          "symbol": "fil_usdt",
+          "timeframe": "1h",
+          "direction": "SHORT",
+          "entry": 0.4336,
+          "entry_ts": 1798034400000,
+          "risk_distance": 0.01168953472509299,
+          "active_stop": 0.445289534725093,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.421910465274907,
+            0.410220930549814,
+            0.398531395824721
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0601488121054774,
+          "milestones": [],
+          "last_processed_candle_ts": 1798048800000,
+          "execution_cost_r": 0.06014881210547763,
+          "closed": true,
+          "telegram_message_id": 2793,
+          "exit_ts": 1798048800000,
+          "exit_price": 0.445289534725093,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -4248,7 +4302,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798045200000,
+        "last_processed_candle_ts": 1798048800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2791
@@ -4789,7 +4843,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798045200000,
+        "last_processed_candle_ts": 1798048800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2782
@@ -5780,7 +5834,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798045200000,
+        "last_processed_candle_ts": 1798048800000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6870,7 +6924,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T18:56:12.606821+00:00",
+  "updated_at": "2026-12-23T19:01:29.335193+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -7093,7 +7147,9 @@
     "HTMA-LDOUSDT-1H-SHORT-1797987600000",
     "HTMA-UNIUSDT-1H-SHORT-1798005600000",
     "HTMA-ICPUSDT-1H-SHORT-1798030800000",
-    "HTMA-FILUSDT-1H-SHORT-1798034400000"
+    "HTMA-FILUSDT-1H-SHORT-1798034400000",
+    "HTMA-BNBUSDT-1H-LONG-1798048800000",
+    "HTMA-ETCUSDT-1H-LONG-1798048800000"
   ],
   "signal_audit": [
     {
@@ -16160,6 +16216,42 @@
       "direction": "SHORT",
       "candle_timestamp_ms": 1797184800000,
       "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-LONG-1798048800000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798048800000,
+      "status": "sent",
+      "delivered_at_ms": 1798052475811
+    },
+    {
+      "signal_id": "HTMA-AVAXUSDT-1H-LONG-1798048800000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798048800000,
+      "status": "blocked_direction_not_proven",
+      "detail": "Overall symbol history is negative and this direction has not independently passed the strong-history gate."
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-LONG-1798048800000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798048800000,
+      "status": "sent",
+      "delivered_at_ms": 1798052480330
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1798048800000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798048800000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
     }
   ],
   "notification_outbox": [],
