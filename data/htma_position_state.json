@@ -6924,7 +6924,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-23T19:51:12.129041+00:00",
+  "updated_at": "2026-12-23T19:56:10.748125+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -16255,7 +16255,7 @@
     }
   ],
   "notification_outbox": [],
-  "daily_report_date": "2026-12-20",
+  "daily_report_date": "2026-12-23",
   "strong_performer_profiles": {
     "eth_usdt": {
       "trades": 8,
