@@ -121,7 +121,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1797976800000,
+        "last_processed_candle_ts": 1797980400000,
         "execution_cost_r": 0.023016049932320815,
         "closed": false,
         "telegram_message_id": 2771
@@ -1848,8 +1848,33 @@
       ]
     },
     "dot_usdt": {
-      "last_signal_ts": 1797620400000,
-      "active": null,
+      "last_signal_ts": 1797980400000,
+      "active": {
+        "trade_id": "dot_usdt:1h:1797980400000",
+        "trace_id": "HTMA-DOTUSDT-1H-LONG-1797980400000",
+        "signal_id": "HTMA-DOTUSDT-1H-LONG-1797980400000",
+        "symbol": "dot_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "entry": 0.559,
+        "entry_ts": 1797980400000,
+        "risk_distance": 0.016461181576659975,
+        "active_stop": 0.5425388184233401,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.57546118157666,
+          0.59192236315332,
+          0.60838354472998
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1797980400000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2778
+      },
       "history": [
         {
           "trade_id": "dot_usdt:1h:1797343200000",
@@ -1966,7 +1991,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797976800000,
+        "last_processed_candle_ts": 1797980400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2773
@@ -2302,7 +2327,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797976800000,
+        "last_processed_candle_ts": 1797980400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2774
@@ -4959,7 +4984,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797976800000,
+        "last_processed_candle_ts": 1797980400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2777
@@ -5573,7 +5598,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1797976800000,
+        "last_processed_candle_ts": 1797980400000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6634,7 +6659,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-22T23:55:58.149465+00:00",
+  "updated_at": "2026-12-23T00:04:03.004160+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -6849,7 +6874,8 @@
     "HTMA-ETHUSDT-1H-LONG-1797969600000",
     "HTMA-UNIUSDT-1H-LONG-1797973200000",
     "HTMA-ETCUSDT-1H-LONG-1797973200000",
-    "HTMA-STRKUSDT-1H-LONG-1797976800000"
+    "HTMA-STRKUSDT-1H-LONG-1797976800000",
+    "HTMA-DOTUSDT-1H-LONG-1797980400000"
   ],
   "signal_audit": [
     {
@@ -15275,6 +15301,32 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1797976800000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-SHORT-1797102000000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797102000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-LONG-1797980400000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797980400000,
+      "status": "sent",
+      "delivered_at_ms": 1797984236784
+    },
+    {
+      "signal_id": "HTMA-ICPUSDT-1H-LONG-1797980400000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797980400000,
       "status": "blocked_direction_not_proven",
       "detail": "No qualifying direction-specific closed-trade record."
     }
