@@ -1,0 +1,9 @@
+# HTMA 90-day OOS research
+
+A separate branch runs a read-only 90-day XT USDT-M 1h replay. It uses the production HTMA signal calculation but no production lifecycle state or Telegram delivery.
+
+It uses a chronological 70/30 train/OOS split, strict continuous-candle validation, entry at signal close and exits from the next closed candle. TP1/TP2/TP3 are each one-third, stop moves to breakeven after TP1 and to TP1 after TP2. Same-candle stop-first handling is conservative. Costs are 0.05% fee plus 0.03% slippage per side, stress-tested at 1x/1.5x/2x.
+
+Variants: no trend filter, current 6-bar trend alignment, 12-bar SHORT-only alignment (LONG remains 6), 12-bar all-direction, 20-bar all-direction. All 45 symbols are reported for data availability; incomplete/gapped histories are excluded from performance stats. Historical live blacklist is excluded to prevent OOS leakage. Funding and global portfolio cap are not modeled.
+
+No production strategy, live state, or Telegram channel is changed. A candidate only qualifies for a shadow trial with >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at both 1.5x and 2x costs.
