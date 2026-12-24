@@ -190,6 +190,12 @@ def portfolio_simulate(history,start,end,filters,rate,profiles,max_open=MAX_OPEN
         mode=priority if isinstance(priority,str) else ("current" if priority else "unranked_asc")
         if mode in ("current","shrunk","min10"):
             candidates.sort(key=lambda x:priority_key(x[0],x[2]["direction"],profiles,mode),reverse=True)
+        elif mode=="short_first":
+            candidates.sort(key=lambda x:(x[2]["direction"]=="SHORT",
+                priority_key(x[0],x[2]["direction"],profiles)),reverse=True)
+        elif mode=="long_first":
+            candidates.sort(key=lambda x:(x[2]["direction"]=="LONG",
+                priority_key(x[0],x[2]["direction"],profiles)),reverse=True)
         elif mode=="unranked_desc":
             candidates.sort(key=lambda x:(x[0],x[2]["direction"]),reverse=True)
         else:
@@ -231,7 +237,9 @@ def replay(history,splits,mult):
         ("portfolio_cap8_unranked","unranked_asc","unranked alphabetical ascending"),
         ("portfolio_cap8_unranked_desc","unranked_desc","unranked alphabetical descending; tie-break control"),
         ("portfolio_cap8_plan_b_shrunk","shrunk","training-only expectancy shrunk toward 0R with 10 pseudo-trades; proven after >=8"),
-        ("portfolio_cap8_plan_b_min10","min10","training-only raw expectancy/PF/WR; proven after >=10 trades"))
+        ("portfolio_cap8_plan_b_min10","min10","training-only raw expectancy/PF/WR; proven after >=10 trades"),
+        ("portfolio_cap8_short_first","short_first","training aggregate direction priority: SHORT before LONG, then per-pair training rank"),
+        ("portfolio_cap8_long_first","long_first","negative-control direction priority: LONG before SHORT, then per-pair training rank"))
     for name,mode,description in portfolio_modes:
         result[name]={"fee_slippage_per_side":rate,
           "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,mode),
