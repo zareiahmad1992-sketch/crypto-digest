@@ -336,14 +336,14 @@ def direction_performance_label(symbol, direction):
     normalized = str(symbol or "").strip().lower().replace("/", "_")
     available = {d for sym, d in STRONG_PERFORMER_DIRECTIONS if sym == normalized}
     if not available:
-        return ""
+        return "🧪 سابقه کافی برای این جهت وجود ندارد؛ سیگنال در دوره ارزیابی است."
     if available == {"LONG", "SHORT"}:
         return "🏆 سابقه موفق در هر دو جهت صعودی (LONG) و نزولی (SHORT)"
     if direction == "LONG" and "LONG" in available:
         return "🏆 سابقه موفق این ارز در جهت صعودی (LONG)؛ برای جهت نزولی تأیید نشده"
     if direction == "SHORT" and "SHORT" in available:
         return "🏆 سابقه موفق این ارز در جهت نزولی (SHORT)؛ برای جهت صعودی تأیید نشده"
-    return ""
+    return f"🧪 سابقه موفق فقط در جهت دیگر ثبت شده؛ جهت {direction} هنوز تأیید نشده و در حال ارزیابی است."
 
 
 def header(p):
@@ -481,7 +481,10 @@ def entry_message(p,sig,now):
     highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
                        "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
                        direction_performance_label(p.get("symbol"), p.get("direction"))]
-                      if is_backtest_highlight(p.get("symbol"), p.get("direction")) else [])
+                      if is_backtest_highlight(p.get("symbol"), p.get("direction")) else
+                      ["🧪 <b>سیگنال در دوره ارزیابی</b>",
+                       "📊 تا زمان تکمیل سابقه کافی، عملکرد این جهت قطعی تلقی نمی‌شود.",
+                       direction_performance_label(p.get("symbol"), p.get("direction"))])
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
         *highlight_line,
@@ -605,10 +608,10 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                                  f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
                     suppressed+=1
             elif fresh:
-                # Hide the eight weak coins from new channel entries; keep managing
-                # any already-open position above so its lifecycle is never abandoned.
+                # Keep known weak symbols gated unless that direction has independently
+                # proven results. For other symbols, missing directional evidence is
+                # not a reason to hide the signal: publish it as an evaluation candidate.
                 eligible = []
-                directional_only = os.getenv("HTMA_DIRECTIONAL_STRONG_ONLY", "0").strip().lower() in {"1", "true", "yes", "on"}
                 for item in fresh:
                     stamp, signal_id, signal = item
                     direction = str(signal.get("direction", "")).upper()
@@ -617,11 +620,6 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
                                      "blocked_direction_not_proven",
                                      "Overall symbol history is negative and this direction has not independently passed the strong-history gate.")
-                        suppressed += 1
-                    elif directional_only and not direction_is_proven:
-                        audit_signal(state, signal_id, sym, timeframe, direction, stamp,
-                                     "blocked_direction_not_proven",
-                                     "No qualifying direction-specific closed-trade record.")
                         suppressed += 1
                     else:
                         eligible.append(item)
@@ -669,8 +667,11 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
                     p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
                     recovered=stamp!=int(candles[-1]["timestamp_ms"])
+                    delivery_detail = ("Recovered from recent closed-candle history. " if recovered else "")
+                    if not is_backtest_highlight(sym, sig["direction"]):
+                        delivery_detail += "Evaluation entry: direction-specific performance is not yet proven."
                     audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
-                                 "Recovered from recent closed-candle history." if recovered else None)
+                                 delivery_detail or None)
                     sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
                     slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1
                     enqueue_notification(state,f"entry:{signal_id}","entry",entry_message(p,sig,now_ms),
