@@ -29,9 +29,10 @@ jobs:
           HTMA_OOS_OUTPUT_DIR: artifacts/htma_oos
         run: python research/htma_oos_replay.py
       - name: Upload report and raw OHLCV
+        if: always()
         uses: actions/upload-artifact@v4
         with:
           name: htma-90d-oos-replay
           path: artifacts/htma_oos/
-          if-no-files-found: error
+          if-no-files-found: warn
           retention-days: 30
