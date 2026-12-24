@@ -283,7 +283,7 @@ class LifecycleTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as d:
             path=Path(d)/"state.json"; save_state(state,path); calls=[]
             with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
-                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"5m"}), \\
+                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"5m"}), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
                 report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["5m"],
                                  fetcher=lambda symbol,tf,limit: candles if tf=="5m" else [
