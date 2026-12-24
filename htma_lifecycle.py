@@ -540,9 +540,24 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             calc=calculate(candles); slot=state["symbols"].setdefault(sym,{"last_signal_ts":0,"active":None,"history":[]})
             if slot.get("active"):
                 active=slot["active"]
+                # Position monitoring is deliberately independent from signal timeframe.
+                # The production workflow sets this to 5m while signal calculation stays 1h.
+                monitor_tf=os.getenv("HTMA_POSITION_MONITOR_TIMEFRAME",timeframe).strip().lower()
+                if monitor_tf not in INTERVAL_MS:
+                    raise RuntimeError(f"Unsupported position monitor timeframe: {monitor_tf}")
+                monitor_candles = candles if monitor_tf == timeframe else closed_candles(
+                    fetch_with_retry(fetcher,sym,monitor_tf,300),monitor_tf,now_ms)
+                if monitor_tf != timeframe:
+                    monitor_ok,monitor_why=validate_candles(monitor_candles,monitor_tf,now_ms)
+                    if not monitor_ok:
+                        raise RuntimeError(f"position_monitor_{monitor_why}; timeframe={monitor_tf}")
+                # New positions become active only after the signal candle closes.
+                # This prevents the 5m watcher from counting price movement before entry.
+                if int(active.get("last_processed_candle_ts",0)) == int(active.get("entry_ts",0)):
+                    active["last_processed_candle_ts"] = int(active["entry_ts"]) + INTERVAL_MS[str(active.get("timeframe",timeframe))]
                 # Do not advance a position while any earlier entry/TP/SL alert is pending.
                 if not has_pending_position_notification(state,active.get("trade_id")):
-                    msgs,done=advance(active,candles,timeframe)
+                    msgs,done=advance(active,monitor_candles,monitor_tf)
                     for index,msg in enumerate(msgs):
                         notification_id=f"lifecycle:{active.get('trade_id')}:{active.get('last_processed_candle_ts')}:{index}"
                         enqueue_notification(state,notification_id,"lifecycle",msg,symbol=sym,
