@@ -221,7 +221,8 @@ def monitor_positions(state, token, chat):
             # Missing 1m bars could contain the SL/TP touch, so freeze this position and
             # surface a tracking error instead of pretending the remaining bars are complete.
             if bars and int(bars[0]["t"]) > start_ms + 60_000:
-                gap_error=f"monitor_history_gap: expected_from={start_ms}; oldest_available={int(bars[0][\"t\"])}"
+                oldest_available=int(bars[0]["t"])
+                gap_error=f"monitor_history_gap: expected_from={start_ms}; oldest_available={oldest_available}"
                 if not pos.get("monitor_gap_alerted"):
                     warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\\n'
                              f'به‌دلیل نبود بخشی از کندل‌های ۱ دقیقه‌ای، نتیجه SL/TP در این بازه قابل تأیید نیست.\\n'
