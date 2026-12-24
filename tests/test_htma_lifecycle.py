@@ -287,7 +287,7 @@ class LifecycleTests(unittest.TestCase):
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
                 report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["5m"],
                                  fetcher=lambda symbol,tf,limit: candles if tf=="5m" else [
-                                     {"timestamp_ms":BASE+600000-(105-i)*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                                     {"timestamp_ms":BASE+36000000-(105-i)*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
                                       "low":99.0,"close":100.0,"volume":1.0} for i in range(105)],
                                  sender=lambda *args: calls.append(args) or {"ok":True})
             final=load_state(path)
