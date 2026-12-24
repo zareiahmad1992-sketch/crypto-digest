@@ -297,7 +297,8 @@ def build_report(history,quality,start,end):
         primary=a["trades"]>=30 and a["expectancy_r"] is not None and a["expectancy_r"]>0 and a["profit_factor"] is not None and a["profit_factor"]>=1.2
         stress=x["expectancy_r"] is not None and x["expectancy_r"]>0 and y["expectancy_r"] is not None and y["expectancy_r"]>0
         gates[name]={"primary_oos_gate_pass":primary,"stress_positive_expectancy_1_5x_and_2x":stress,"eligible_for_shadow_trial":bool(primary and stress)}
-    walk_forward_results={f"cost_{mult:g}x":walk_forward(history,mult=mult) for mult in (1.,1.5,2.)}\n    return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
+    walk_forward_results={f"cost_{mult:g}x":walk_forward(history,mult=mult) for mult in (1.,1.5,2.)}
+    return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
       "timeframe":TF,"requested_symbols":len(UNIVERSE),"valid_symbols":len(history),"history_start_utc":iso(start),
       "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,
       "split":{"method":"chronological 70% train / final 30% untouched OOS","boundary_utc":iso(boundary),
