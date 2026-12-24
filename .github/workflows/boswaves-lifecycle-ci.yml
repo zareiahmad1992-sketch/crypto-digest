@@ -1,0 +1,29 @@
+name: BOSWaves lifecycle tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - "boswaves_signal_tracker.py"
+      - "supertrend_extensions.py"
+      - "tests/test_boswaves_*.py"
+      - ".github/workflows/boswaves-lifecycle-ci.yml"
+  pull_request:
+    paths:
+      - "boswaves_signal_tracker.py"
+      - "supertrend_extensions.py"
+      - "tests/test_boswaves_*.py"
+      - ".github/workflows/boswaves-lifecycle-ci.yml"
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile BOSWaves modules
+        run: python -m py_compile boswaves_signal_tracker.py supertrend_extensions.py
+      - name: Run BOSWaves regression tests
+        run: python -m unittest discover -s tests -p "test_boswaves_*.py" -v
