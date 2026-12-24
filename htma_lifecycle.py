@@ -320,6 +320,18 @@ def is_backtest_highlight(symbol, direction=None):
     return any(sym == normalized for sym, _ in STRONG_PERFORMER_DIRECTIONS)
 
 
+def entry_trend_alignment(candles, signal, lookback=6):
+    """Return prior closed-candle trend alignment at entry; never inspect the entry candle."""
+    stamp = int(signal.get("timestamp_ms") or 0)
+    index = next((i for i, candle in enumerate(candles)
+                  if int(candle.get("timestamp_ms") or 0) == stamp), None)
+    if index is None or index < lookback:
+        return None
+    prior = candles[index-lookback:index]
+    sign = 1 if str(signal.get("direction", "")).upper() == "LONG" else -1
+    return (float(prior[-1]["close"]) - float(prior[0]["close"])) * sign > 0
+
+
 def direction_performance_label(symbol, direction):
     normalized = str(symbol or "").strip().lower().replace("/", "_")
     available = {d for sym, d in STRONG_PERFORMER_DIRECTIONS if sym == normalized}
@@ -527,7 +539,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             if not symbols:
                 raise RuntimeError("No requested symbols are currently listed on XT USDT-M futures")
     migrated_positions=migrate_state(state)
-    sent=opened=closed=detected=suppressed=0; errors=[]
+    sent=opened=closed=detected=suppressed=0; trend_alignment_suppressed=0; errors=[]
     sent_ids=state["sent_signal_ids"]
     sent_id_set=set(str(x) for x in sent_ids)
     # Retry persisted notifications before advancing any open position.
@@ -614,6 +626,23 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     else:
                         eligible.append(item)
                 fresh = eligible
+                # Optional confirmation: prior six CLOSED candles must already align with entry direction.
+                # The entry candle and all future candles are excluded to avoid look-ahead.
+                require_trend = os.getenv("HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT", "0").strip().lower() in {"1", "true", "yes", "on"}
+                if require_trend:
+                    trend_eligible = []
+                    for item in fresh:
+                        stamp, signal_id, signal = item
+                        aligned = entry_trend_alignment(candles, signal)
+                        if aligned is False:
+                            audit_signal(state, signal_id, sym, timeframe, signal["direction"], stamp,
+                                         "blocked_entry_trend_not_aligned",
+                                         "Prior six closed candles did not align with the signal direction.")
+                            suppressed += 1
+                            trend_alignment_suppressed += 1
+                        else:
+                            trend_eligible.append(item)
+                    fresh = trend_eligible
                 # Risk gates are applied before opening a new simulated position.
                 daily_r = daily_realized_r(state, now_ms)
                 fresh = [item for item in fresh if ALLOW_SHORTS or item[2]["direction"] != "SHORT"]
@@ -660,7 +689,9 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
     return {"timeframe":timeframe,"universe_requested":len(requested_symbols),"symbols_selected":len(symbols),
             "symbols_skipped_unavailable":skipped_unavailable,"symbol_preflight_error":symbol_preflight_error,
             "symbols_processed":len(symbols)-len(errors),
-            "signals_detected":detected,"signals_suppressed":suppressed,"legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
+            "signals_detected":detected,"signals_suppressed":suppressed,
+            "signals_blocked_entry_trend":trend_alignment_suppressed,
+            "legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
             "notifications_pending":len(state.get("notification_outbox",[])),
             "active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}

@@ -54,6 +54,37 @@ class LifecycleTests(unittest.TestCase):
                                              "mnt_usdt","ena_usdt","xlm_usdt","ada_usdt",
                                              "bch_usdt","sei_usdt","dot_usdt","bnb_usdt"})
 
+    def test_entry_trend_alignment_uses_only_six_prior_closed_candles(self):
+        from htma_lifecycle import entry_trend_alignment
+        from htma_markittick import INTERVAL_MS
+        rising=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"close":100.0+i} for i in range(8)]
+        stamp=rising[-1]["timestamp_ms"]
+        self.assertTrue(entry_trend_alignment(rising,{"direction":"LONG","timestamp_ms":stamp}))
+        self.assertFalse(entry_trend_alignment(rising,{"direction":"SHORT","timestamp_ms":stamp}))
+        falling=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"close":108.0-i} for i in range(8)]
+        stamp=falling[-1]["timestamp_ms"]
+        self.assertTrue(entry_trend_alignment(falling,{"direction":"SHORT","timestamp_ms":stamp}))
+        self.assertIsNone(entry_trend_alignment(rising[:5],{"direction":"LONG","timestamp_ms":rising[4]["timestamp_ms"]}))
+
+    def test_live_entry_trend_filter_blocks_countertrend_signal_with_audit_reason(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token",
+                                        "CHANNEL_ID":"channel","HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT":"1"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
+            self.assertEqual(report["signals_opened"],0)
+            self.assertEqual(report["signals_blocked_entry_trend"],1)
+            self.assertEqual(report["errors"],[])
+            self.assertEqual(calls,[])
+            self.assertEqual(load_state(path)["signal_audit"][-1]["status"],"blocked_entry_trend_not_aligned")
+
     def test_directional_strong_only_blocks_unproven_direction(self):
         from htma_markittick import INTERVAL_MS
         candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
