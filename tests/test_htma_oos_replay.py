@@ -88,4 +88,46 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(result["max_concurrent_positions"],8)
   self.assertEqual(result["capacity_skips_by_direction"]["LONG"],2)
 
+
+ def test_plan_b_shrinkage_penalizes_small_samples(self):
+  profiles={("small_usdt","LONG"):{"trades":5,"expectancy_r":.8,"profit_factor":2.0,"win_rate":.8},
+            ("large_usdt","LONG"):{"trades":20,"expectancy_r":.3,"profit_factor":1.5,"win_rate":.6}}
+  self.assertGreater(priority_key("large_usdt","LONG",profiles,"shrunk"),
+                     priority_key("small_usdt","LONG",profiles,"shrunk"))
+ def test_plan_b_min10_does_not_mark_five_trade_profile_proven(self):
+  profiles={("small_usdt","LONG"):{"trades":5,"expectancy_r":.8,"profit_factor":2.0,"win_rate":.8}}
+  self.assertEqual(priority_key("small_usdt","LONG",profiles,"min10")[0],0)
+ def test_unranked_desc_mode_is_supported(self):
+  rows_by_symbol={f"coin{n}_usdt":[bar(i) for i in range(110)] for n in range(10)}
+  import htma_oos_replay as replay_module
+  original=replay_module.calculate
+  signal={"direction":"LONG","timestamp_ms":rows_by_symbol["coin0_usdt"][101]["timestamp_ms"],
+          "entry":100,"risk_distance":2,"sl":98}
+  replay_module.calculate=lambda rows:{"signals":[signal]}
+  try:
+   stamp=signal["timestamp_ms"]
+   result=portfolio_simulate(rows_by_symbol,stamp,stamp+STEP,STRATEGIES["no_trend_filter"],.0008,{},8,"unranked_desc")
+  finally:
+   replay_module.calculate=original
+  self.assertEqual(result["opened_positions"],8)
+  self.assertEqual(result["capacity_skips_by_direction"]["LONG"],2)
+ def test_short_first_portfolio_priority_selects_short_when_capacity_is_one(self):
+  rows={"a_long_usdt":[bar(i) for i in range(110)],"z_short_usdt":[bar(i) for i in range(110)]}
+  import htma_oos_replay as replay_module
+  original=replay_module.calculate
+  stamp=rows["a_long_usdt"][101]["timestamp_ms"]
+  def fake_calculate(candles):
+   symbol="a_long_usdt" if candles is rows["a_long_usdt"] else "z_short_usdt"
+   direction="LONG" if symbol.startswith("a_") else "SHORT"
+   return {"signals":[{"direction":direction,"timestamp_ms":stamp,"entry":100,"risk_distance":2,
+                       "sl":98 if direction=="LONG" else 102}]}
+  replay_module.calculate=fake_calculate
+  try:
+   result=portfolio_simulate(rows,stamp,stamp+STEP,STRATEGIES["no_trend_filter"],.0008,{},1,"short_first")
+  finally:
+   replay_module.calculate=original
+  self.assertEqual(result["opened_positions"],1)
+  self.assertEqual(result["selected_by_direction"],{"SHORT":1})
+  self.assertEqual(result["capacity_skips_by_direction"]["LONG"],1)
+
 if __name__=="__main__":unittest.main()
