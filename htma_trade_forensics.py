@@ -85,6 +85,98 @@ def entry_features(rows, index, position):
             'entry_range_vs_prior20_median':round(current_range/base_range,3) if base_range>0 else None,
             'entry_trend_aligned':trend_aligned,'entry_location_in_prior20_range':round(location,3),
             'entry_chased_recent_extreme':chased}
+
+def _trade_metrics(positions):
+    """Summarize realized, fee-adjusted R without treating zero trades as evidence."""
+    values = [float(p.get("realized_r", 0.0)) for p in positions]
+    wins = [value for value in values if value > 0]
+    losses = [-value for value in values if value < 0]
+    gross_profit = sum(wins)
+    gross_loss = sum(losses)
+    return {
+        "trades": len(values),
+        "wins": len(wins),
+        "losses": len(losses),
+        "win_rate": round(len(wins) / len(values), 4) if values else 0.0,
+        "net_r": round(sum(values), 4),
+        "gross_profit_r": round(gross_profit, 4),
+        "gross_loss_r": round(gross_loss, 4),
+        "profit_factor": round(gross_profit / gross_loss, 4) if gross_loss > 0 else None,
+        "avg_r": round(sum(values) / len(values), 4) if values else 0.0,
+    }
+
+
+def directional_performance(trades):
+    """Return coin × direction results and a chronological 70/30 trade-cohort view.
+
+    The 70/30 view is a diagnostic split of already-executed trades, not an
+    independent OHLCV backtest. The separate replay research must validate OOS.
+    """
+    by_direction = {}
+    by_coin_direction = {}
+    for symbol, position in trades:
+        direction = str(position.get("direction") or "UNKNOWN").upper()
+        by_direction.setdefault(direction, []).append(position)
+        by_coin_direction.setdefault((symbol, direction), []).append(position)
+
+    coin_rows = []
+    for (symbol, direction), positions in by_coin_direction.items():
+        coin_rows.append({
+            "symbol": symbol,
+            "direction": direction,
+            **_trade_metrics(positions),
+            "sample_warning": "Exploratory only; fewer than 5 closed trades." if len(positions) < 5 else None,
+        })
+    coin_rows.sort(key=lambda item: (item["direction"], -item["net_r"], item["symbol"]))
+
+    chronological = sorted(
+        trades,
+        key=lambda item: int(item[1].get("entry_ts") or item[1].get("timestamp_ms") or 0),
+    )
+    split_at = int(len(chronological) * 0.70)
+    cohorts = {}
+    for name, subset in (("first_70_percent", chronological[:split_at]),
+                         ("last_30_percent", chronological[split_at:])):
+        cohorts[name] = {
+            direction: _trade_metrics([p for _, p in subset
+                                       if str(p.get("direction") or "").upper() == direction])
+            for direction in ("LONG", "SHORT")
+        }
+        cohorts[name]["all_directions"] = _trade_metrics([p for _, p in subset])
+
+    return {
+        "by_direction": {direction: _trade_metrics(positions)
+                         for direction, positions in sorted(by_direction.items())},
+        "by_symbol_and_direction": coin_rows,
+        "chronological_trade_cohorts": cohorts,
+        "chronological_split_note": (
+            "This split uses realized historical trades, not a fresh signal replay; "
+            "do not treat it as independent out-of-sample backtest evidence."
+        ),
+    }
+
+
+def stop_diagnostics_by_direction(reviews):
+    stop_rows = [item for item in reviews if item.get("exit_reason") == "SL"]
+    result = {}
+    for direction in ("LONG", "SHORT"):
+        subset = [item for item in stop_rows if item.get("direction") == direction]
+        stages = {}
+        tags = {}
+        for item in subset:
+            stage = str(item.get("stop_stage") or "unknown")
+            stages[stage] = stages.get(stage, 0) + 1
+            for tag in (item.get("stop_forensics") or {}).get("tags", []):
+                tags[tag] = tags.get(tag, 0) + 1
+        result[direction] = {
+            "stop_events": len(subset),
+            "stop_stages": stages,
+            "diagnostic_tags": dict(sorted(tags.items(), key=lambda pair: (-pair[1], pair[0]))),
+            "reviewed": sum(item.get("status") == "reviewed" for item in subset),
+            "pending_or_missing": sum(item.get("status") != "reviewed" for item in subset),
+        }
+    return result
+
 def build_report(state, fetcher=fetch_candles, now_ms=None):
     now_ms=int(datetime.now(timezone.utc).timestamp()*1000) if now_ms is None else int(now_ms)
     trades=[]
@@ -172,7 +264,7 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
         "stop_loss_tag_counts":tag_counts,
         "winner_vs_loser_entry_context":feature_groups,
         "strong_performer_criteria":{"min_closed_trades":5,"min_win_rate":0.60,"min_profit_factor":1.5,"min_average_r":0.20,"note":"Exploratory badge only; small samples are not proof of durable edge."},
-        "symbol_performance":ranked,"reviews":reviews,
+        "symbol_performance":ranked,\n        "directional_performance":directional_performance(trades),\n        "stop_loss_diagnostics_by_direction":stop_diagnostics_by_direction(reviews),\n        "reviews":reviews,
         "limitations":["OHLCV spike is only a pump/dump-like anomaly, not proof of manipulation.",
                        "News causality is not confirmed without a timestamped news/calendar source.",
                        "Historical candle API retention can leave older trades unreviewed.",

@@ -66,5 +66,45 @@ class HTMATradeForensicsTests(unittest.TestCase):
         self.assertNotIn("mean_entry_volume_ratio", report["winner_vs_loser_entry_context"]["winners"])
 
 
+    def test_directional_performance_separates_coin_and_direction(self):
+        from htma_trade_forensics import directional_performance
+
+        trades = [
+            ("btc_usdt", {"direction": "LONG", "realized_r": 1.0, "entry_ts": 1}),
+            ("btc_usdt", {"direction": "LONG", "realized_r": -1.0, "entry_ts": 2}),
+            ("btc_usdt", {"direction": "SHORT", "realized_r": -1.0, "entry_ts": 3}),
+            ("eth_usdt", {"direction": "SHORT", "realized_r": 2.0, "entry_ts": 4}),
+            ("eth_usdt", {"direction": "SHORT", "realized_r": 1.0, "entry_ts": 5}),
+        ]
+        result = directional_performance(trades)
+
+        self.assertEqual(result["by_direction"]["LONG"]["trades"], 2)
+        self.assertEqual(result["by_direction"]["LONG"]["net_r"], 0.0)
+        self.assertEqual(result["by_direction"]["SHORT"]["trades"], 3)
+        self.assertEqual(result["by_direction"]["SHORT"]["net_r"], 2.0)
+        btc_short = next(x for x in result["by_symbol_and_direction"]
+                         if x["symbol"] == "btc_usdt" and x["direction"] == "SHORT")
+        self.assertEqual(btc_short["net_r"], -1.0)
+        self.assertIsNotNone(btc_short["sample_warning"])
+        self.assertEqual(result["chronological_trade_cohorts"]["first_70_percent"]["all_directions"]["trades"], 3)
+        self.assertIn("not a fresh signal replay", result["chronological_split_note"])
+
+    def test_stop_diagnostics_are_split_by_direction(self):
+        from htma_trade_forensics import stop_diagnostics_by_direction
+
+        reviews = [
+            {"direction": "LONG", "exit_reason": "SL", "stop_stage": "SL",
+             "status": "reviewed", "stop_forensics": {"tags": ["volume_spike"]}},
+            {"direction": "SHORT", "exit_reason": "SL", "stop_stage": "BE",
+             "status": "reviewed", "stop_forensics": {"tags": ["trend_misaligned"]}},
+            {"direction": "SHORT", "exit_reason": "TP3", "stop_stage": None,
+             "status": "reviewed", "stop_forensics": None},
+        ]
+        result = stop_diagnostics_by_direction(reviews)
+        self.assertEqual(result["LONG"]["stop_stages"], {"SL": 1})
+        self.assertEqual(result["SHORT"]["stop_stages"], {"BE": 1})
+        self.assertEqual(result["SHORT"]["diagnostic_tags"], {"trend_misaligned": 1})
+
+
 if __name__ == "__main__":
     unittest.main()
