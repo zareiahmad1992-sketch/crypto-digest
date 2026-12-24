@@ -85,7 +85,7 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(calls,[])
             self.assertEqual(load_state(path)["signal_audit"][-1]["status"],"blocked_entry_trend_not_aligned")
 
-    def test_directional_strong_only_blocks_unproven_direction(self):
+    def test_unproven_direction_is_sent_as_evaluation_candidate(self):
         from htma_markittick import INTERVAL_MS
         candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
                   "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
@@ -101,6 +101,30 @@ class LifecycleTests(unittest.TestCase):
             save_state(state,path)
             with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token",
                                         "CHANNEL_ID":"channel","HTMA_DIRECTIONAL_STRONG_ONLY":"1"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,
+                    sender=lambda *args:(calls.append(args) or {"result":{"message_id":123}}))
+            self.assertEqual(report["signals_opened"],1)
+            self.assertEqual(report["telegram_messages_sent"],1)
+            self.assertEqual(report["errors"],[])
+            self.assertEqual(len(calls),1)
+            self.assertIn("دوره ارزیابی",calls[0][2])
+            audit=load_state(path)["signal_audit"][-1]
+            self.assertEqual(audit["status"],"sent")
+            self.assertIn("not yet proven",audit.get("detail",""))
+
+    def test_known_weak_symbol_still_requires_proven_direction(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"LONG","timestamp_ms":stamp,"entry":100.0,"risk_distance":2.0,"sl":98.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            save_state({"version":1,"symbols":{"trx_usdt":{"last_signal_ts":0,"active":None,"history":[]}},
+                        "sent_signal_ids":[],"signal_audit":[]},path)
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
                 report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
