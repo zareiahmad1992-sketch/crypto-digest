@@ -270,6 +270,32 @@ class LifecycleTests(unittest.TestCase):
         # ETH remains selected because it already has an open simulated position.
         self.assertEqual(report["symbols_processed"],2)
 
+    def test_open_position_stop_is_detected_by_five_minute_monitor(self):
+        from htma_markittick import INTERVAL_MS
+        position=create_position("btc_usdt","1h",sig())
+        position["telegram_message_id"]=12345
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["5m"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(120)]
+        # Entry signal candle closes at BASE+1h; the next 5m candle crosses the SL.
+        candles[13].update({"open":99.0,"high":100.0,"low":97.5,"close":98.0})
+        state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":BASE,"active":position,"history":[]}},
+               "sent_signal_ids":[],"signal_audit":[]}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; save_state(state,path); calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
+                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"5m"}), \\
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
+                report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["5m"],
+                                 fetcher=lambda symbol,tf,limit: candles if tf=="5m" else [
+                                     {"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                                      "low":99.0,"close":100.0,"volume":1.0} for i in range(105)],
+                                 sender=lambda *args: calls.append(args) or {"ok":True})
+            final=load_state(path)
+            self.assertEqual(report["positions_closed"],1)
+            self.assertIsNone(final["symbols"]["btc_usdt"]["active"])
+            self.assertEqual(final["symbols"]["btc_usdt"]["history"][-1]["exit_reason"],"SL")
+            self.assertTrue(any(len(call)>3 and call[3]==12345 for call in calls))
+
     def test_lifecycle_alert_is_persisted_and_retried_after_send_failure(self):
         from htma_markittick import INTERVAL_MS
         candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
