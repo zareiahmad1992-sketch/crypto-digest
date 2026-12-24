@@ -91,6 +91,8 @@ jobs:
           HTMA_FEE_RATE: "0.0005"
           HTMA_SLIPPAGE_RATE: "0.0003"
           HTMA_DAILY_LOSS_LIMIT_R: "0"
+          # Keep 1h signal generation; independently monitor open positions on closed 5m candles.
+          HTMA_POSITION_MONITOR_TIMEFRAME: "5m"
         run: |
           if [ "${{ github.event_name }}" = "workflow_dispatch" ]; then
             python htma_lifecycle.py --timeframe "${{ inputs.timeframe }}" --limit "${{ inputs.limit }}"
