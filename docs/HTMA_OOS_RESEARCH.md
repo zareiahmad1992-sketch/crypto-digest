@@ -16,3 +16,8 @@ Strong OOS coin-direction label: at least 5 closed OOS trades, win rate >=60%, P
 ## Portfolio-level Plan B replay (follow-up)
 
 The follow-up synchronizes all valid symbols on closed 1h candles and enforces a global maximum of eight concurrent positions. Each entry risks a fixed $2 (1% of initial $200 equity). It compares Plan B ranking with unranked deterministic selection under the same cap. Plan B ranks coin/direction pairs using training-period expectancy, profit factor, win rate and sample count; only training data determines priority, never OOS outcomes. Unproven candidates remain eligible as fallback. Reports include capacity-skipped signals, direction mix, max concurrency, net USD and drawdown USD. This is a research simulation with fixed risk, no compounding, no funding and no actual exchange execution.
+
+
+## Plan B ranking robustness audit (follow-up)
+
+The portfolio comparison includes matched alphabetical tie-break controls (ascending and descending) so the ranking effect is not confused with symbol ordering. It also compares the original minimum-five-trade raw expectancy rule against a shrunk expectancy score (10 zero-R pseudo-trades; minimum eight observed trades) and a minimum-ten-trade raw score. All ranking inputs are computed from training trades only. These are research diagnostics, not live settings.

@@ -145,14 +145,23 @@ def training_priority_profiles(history,splits,filters,rate):
         for direction in ("LONG","SHORT"):
             profiles[(sym,direction)]=metrics([t for t in result["trades"] if t["direction"]==direction])
     return profiles
-def priority_key(sym,direction,profiles):
+def priority_key(sym,direction,profiles,mode="current"):
+    """Training-only priority; optional shrinkage reduces noisy small-sample rankings."""
     m=profiles.get((sym,direction),{})
     n=int(m.get("trades",0) or 0); exp=float(m.get("expectancy_r") or 0.)
     pf=float(m.get("profit_factor") or 0.); wr=float(m.get("win_rate") or 0.)
+    if mode=="shrunk":
+        # Empirical-Bayes-style shrinkage toward zero; 10 pseudo-trades at 0R.
+        score=(exp*n)/(n+10) if n>=0 else 0.
+        proven=int(n>=8 and score>0 and pf>=1.0)
+        return (proven,score,pf,wr,n,sym)
+    if mode=="min10":
+        proven=int(n>=10 and exp>0 and pf>=1.0)
+        return (proven,exp,pf,wr,n,sym)
     proven=int(n>=5 and exp>0 and pf>=1.0)
     return (proven,exp,pf,wr,n,sym)
 def portfolio_simulate(history,start,end,filters,rate,profiles,max_open=MAX_OPEN_POSITIONS,priority=True):
-    """Synchronized all-symbol replay with a hard global open-position cap."""
+    """Synchronized replay; priority may be True/False or current/shrunk/min10/unranked_asc/unranked_desc."""
     indices={s:{int(c["timestamp_ms"]):i for i,c in enumerate(rows)} for s,rows in history.items()}
     candles={s:{int(c["timestamp_ms"]):c for c in rows} for s,rows in history.items()}
     signals={}
@@ -178,9 +187,13 @@ def portfolio_simulate(history,start,end,filters,rate,profiles,max_open=MAX_OPEN
             d=sig["direction"]; n=filters["long" if d=="LONG" else "short"]
             if not aligned(history[sym],i,d,n): rejected[d]+=1; continue
             candidates.append((sym,i,sig))
-        if priority:
-            candidates.sort(key=lambda x:priority_key(x[0],x[2]["direction"],profiles),reverse=True)
-        else: candidates.sort(key=lambda x:(x[0],x[2]["direction"]))
+        mode=priority if isinstance(priority,str) else ("current" if priority else "unranked_asc")
+        if mode in ("current","shrunk","min10"):
+            candidates.sort(key=lambda x:priority_key(x[0],x[2]["direction"],profiles,mode),reverse=True)
+        elif mode=="unranked_desc":
+            candidates.sort(key=lambda x:(x[0],x[2]["direction"]),reverse=True)
+        else:
+            candidates.sort(key=lambda x:(x[0],x[2]["direction"]))
         free=max(0,max_open-len(active))
         for sym,i,sig in candidates[:free]:
             active[sym]=new_position(sym,sig,i); opened+=1; selected[sig["direction"]]+=1
@@ -213,10 +226,16 @@ def replay(history,splits,mult):
     reference_rows=next(iter(history.values()))
     oos_start=int(reference_rows[oos_index]["timestamp_ms"])
     oos_end=int(reference_rows[-1]["timestamp_ms"])+1
-    for name,ranked in (("portfolio_cap8_plan_b",True),("portfolio_cap8_unranked",False)):
+    portfolio_modes=(
+        ("portfolio_cap8_plan_b","current","training-only raw expectancy/PF/WR; proven after >=5 trades"),
+        ("portfolio_cap8_unranked","unranked_asc","unranked alphabetical ascending"),
+        ("portfolio_cap8_unranked_desc","unranked_desc","unranked alphabetical descending; tie-break control"),
+        ("portfolio_cap8_plan_b_shrunk","shrunk","training-only expectancy shrunk toward 0R with 10 pseudo-trades; proven after >=8"),
+        ("portfolio_cap8_plan_b_min10","min10","training-only raw expectancy/PF/WR; proven after >=10 trades"))
+    for name,mode,description in portfolio_modes:
         result[name]={"fee_slippage_per_side":rate,
-          "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,ranked),
-          "ranking_method":"training-only expectancy, PF, WR, sample size; positive proven profiles first" if ranked else "unranked alphabetical tie-break"}
+          "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,mode),
+          "ranking_method":description}
     return result
 def build_report(history,quality,start,end):
     boundary=start+int(EXPECTED*.70)*STEP
