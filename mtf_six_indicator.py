@@ -224,8 +224,8 @@ def monitor_positions(state, token, chat):
                 oldest_available=int(bars[0]["t"])
                 gap_error=f"monitor_history_gap: expected_from={start_ms}; oldest_available={oldest_available}"
                 if not pos.get("monitor_gap_alerted"):
-                    warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\\n'
-                             f'به‌دلیل نبود بخشی از کندل‌های ۱ دقیقه‌ای، نتیجه SL/TP در این بازه قابل تأیید نیست.\\n'
+                    warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\n'
+                             f'به‌دلیل نبود بخشی از کندل‌های ۱ دقیقه‌ای، نتیجه SL/TP در این بازه قابل تأیید نیست.\n'
                              f'پیگیری خودکار متوقف شده تا نتیجه اشتباه ثبت نشود. لطفاً این موقعیت را دستی بررسی کنید.')
                     telegram_call(token,"sendMessage",{"chat_id":chat,"text":warning,"parse_mode":"HTML",
                         "reply_parameters":{"message_id":int(pos["message_id"])}, "disable_web_page_preview":True})
