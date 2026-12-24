@@ -1,0 +1,32 @@
+import unittest
+from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES
+BASE=1700000000000;STEP=3600000
+def bar(i,o=100,h=101,l=99,c=100):return {"timestamp_ms":BASE+i*STEP,"open":o,"high":h,"low":l,"close":c,"volume":10}
+class ReplayTests(unittest.TestCase):
+ def test_alignment_only_uses_prior_bars(self):
+  rows=[bar(i,c=100+i) for i in range(25)]
+  self.assertTrue(aligned(rows,20,"LONG",6));self.assertFalse(aligned(rows,20,"SHORT",6))
+  self.assertFalse(aligned(rows,5,"LONG",6));self.assertTrue(aligned(rows,20,"LONG",None))
+ def test_stop_precedes_target_same_candle(self):
+  p=new_position("btc_usdt",{"direction":"LONG","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":98},0)
+  done,t=advance(p,bar(1,h=103,l=97),.0008)
+  self.assertTrue(done);self.assertEqual(t["exit_reason"],"SL");self.assertEqual(t["milestones"],[])
+ def test_tp1_moves_stop_and_be_is_effective_next_bar(self):
+  p=new_position("btc_usdt",{"direction":"LONG","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":98},0)
+  done,_=advance(p,bar(1,h=103,l=99),.0008);self.assertFalse(done);self.assertEqual(p["stage"],"BE")
+  done,t=advance(p,bar(2,o=100,h=101,l=100),.0008);self.assertTrue(done);self.assertEqual(t["stop_stage"],"BE")
+  self.assertAlmostEqual(t["realized_r"],1/3-(100+100)/2*.0008)
+ def test_tp3_closes_three_tranches(self):
+  p=new_position("btc_usdt",{"direction":"SHORT","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":102},0)
+  done,t=advance(p,bar(1,h=99,l=93,c=94),.0008);self.assertTrue(done)
+  self.assertEqual(t["milestones"],["TP1","TP2","TP3"])
+  self.assertAlmostEqual(t["realized_r"],2-((100+98)*.0008/2+(100+96)*.0008/2+(100+94)*.0008/2))
+ def test_one_open_position_per_symbol(self):
+  rows=[bar(i) for i in range(110)]
+  signals=[{"direction":"LONG","timestamp_ms":rows[101]["timestamp_ms"],"entry":100,"risk_distance":2,"sl":98},
+    {"direction":"SHORT","timestamp_ms":rows[102]["timestamp_ms"],"entry":100,"risk_distance":2,"sl":102}]
+  result=simulate(rows,signals,101,106,"btc_usdt",STRATEGIES["no_trend_filter"],.0008)
+  self.assertEqual(result["open"],1);self.assertEqual(len(result["trades"]),0)
+ def test_pf_null_when_no_losses(self):
+  self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
+if __name__=="__main__":unittest.main()
