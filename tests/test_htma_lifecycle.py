@@ -100,7 +100,9 @@ class LifecycleTests(unittest.TestCase):
                 "sent_signal_ids":[],"signal_audit":[]}
             save_state(state,path)
             with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token",
-                                        "CHANNEL_ID":"channel","HTMA_DIRECTIONAL_STRONG_ONLY":"1"}), \
+                                        "CHANNEL_ID":"channel","HTMA_DIRECTIONAL_STRONG_ONLY":"1",
+                                        "HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT":"0","HTMA_VALIDATE_SYMBOLS":"0",
+                                        "HTMA_DAILY_LOSS_LIMIT_R":"0","HTMA_ALLOW_SHORTS":"1"}), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
                 report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,
@@ -124,7 +126,10 @@ class LifecycleTests(unittest.TestCase):
             path=Path(d)/"state.json"; calls=[]
             save_state({"version":1,"symbols":{"trx_usdt":{"last_signal_ts":0,"active":None,"history":[]}},
                         "sent_signal_ids":[],"signal_audit":[]},path)
-            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel"}), \
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
+                                        "HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT":"0","HTMA_VALIDATE_SYMBOLS":"0",
+                                        "HTMA_DAILY_LOSS_LIMIT_R":"0","HTMA_ALLOW_SHORTS":"1"}), \
+                 patch("htma_lifecycle.UNIVERSE",["trx_usdt"]), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}):
                 report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
