@@ -1,7 +1,7 @@
 import unittest,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'research'))
-from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES
+from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES,fetch_range,validate_history
 BASE=1700000000000;STEP=3600000
 def bar(i,o=100,h=101,l=99,c=100):return {"timestamp_ms":BASE+i*STEP,"open":o,"high":h,"low":l,"close":c,"volume":10}
 class ReplayTests(unittest.TestCase):
@@ -29,6 +29,16 @@ class ReplayTests(unittest.TestCase):
     {"direction":"SHORT","timestamp_ms":rows[102]["timestamp_ms"],"entry":100,"risk_distance":2,"sl":102}]
   result=simulate(rows,signals,101,106,"btc_usdt",STRATEGIES["no_trend_filter"],.0008)
   self.assertEqual(result["open"],1);self.assertEqual(len(result["trades"]),0)
+ def test_xt_end_time_is_exclusive_and_last_candle_is_requested(self):
+  calls=[]
+  def fake(url,params):
+   calls.append(params)
+   rows=[{"t":BASE+i*STEP,"o":"100","h":"101","l":"99","c":"100","s":"btc_usdt","a":"10"} for i in range(3)]
+   return {"returnCode":0,"result":rows}
+  rows=fetch_range("btc_usdt",BASE,BASE+2*STEP,fetch_json=fake)
+  self.assertEqual(len(rows),3)
+  self.assertEqual(calls[0]["endTime"],BASE+3*STEP)
+  self.assertTrue(validate_history("btc_usdt",rows,BASE,BASE+2*STEP)["valid"])
  def test_pf_null_when_no_losses(self):
   self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
 if __name__=="__main__":unittest.main()
