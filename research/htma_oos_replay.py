@@ -115,7 +115,7 @@ def grouped(trades):
     rows=[]
     for (sym,d),items in sorted(coins.items()):
         m=metrics(items);n=m["trades"]
-        label="STRONG_CANDIDATE" if n>=5 and m["expectancy_r"]>0 and m["win_rate"]>=.6 and m["profit_factor"] is not None and m["profit_factor"]>=1.5 else "WEAK_CANDIDATE" if n>=5 and m["expectancy_r"]<0 and m["profit_factor"] is not None and m["profit_factor"]<1 else "INSUFFICIENT_OR_MIXED_SAMPLE"
+        label="STRONG_CANDIDATE" if n>=5 and m["expectancy_r"]>=.20 and m["win_rate"]>=.6 and m["profit_factor"] is not None and m["profit_factor"]>=1.5 else "WEAK_CANDIDATE" if n>=5 and m["expectancy_r"]<0 and m["profit_factor"] is not None and m["profit_factor"]<1 else "INSUFFICIENT_OR_MIXED_SAMPLE"
         rows.append({"symbol":sym,"direction":d,**m,"label":label})
     stop_report={}
     for d in ("LONG","SHORT"):
