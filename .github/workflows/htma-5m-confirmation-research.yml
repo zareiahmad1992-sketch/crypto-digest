@@ -1,0 +1,37 @@
+name: HTMA 5m indicator confirmation OOS research
+on:
+  push:
+    branches: ["research/htma-5m-confirmation-20261224"]
+    paths:
+      - "research/htma_5m_confirmation.py"
+      - "tests/test_htma_5m_confirmation.py"
+      - ".github/workflows/htma-5m-confirmation-research.yml"
+      - "htma_markittick.py"
+      - "htma_lifecycle.py"
+      - "research/htma_oos_replay.py"
+permissions:
+  contents: read
+concurrency:
+  group: htma-5m-confirmation-research
+  cancel-in-progress: true
+jobs:
+  replay:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p "test_htma_5m_confirmation.py" -v
+      - name: Fetch XT 1h and 5m candles and run OOS replay
+        run: python research/htma_5m_confirmation.py
+      - name: Upload research report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-5m-confirmation-oos
+          path: artifacts/htma_5m_confirmation/
+          if-no-files-found: warn
+          retention-days: 30
