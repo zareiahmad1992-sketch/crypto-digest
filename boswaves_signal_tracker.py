@@ -42,10 +42,13 @@ def save(s):
         backup.replace(STATE.with_suffix(".bak"))
     tmp.replace(STATE)
 
-def send(text):
+def send(text, reply_to_message_id=None):
     token=os.getenv("BOT_TOKEN","").strip(); chat=os.getenv("CHANNEL_ID","").strip()
     if not token or not chat: raise RuntimeError("BOT_TOKEN/CHANNEL_ID missing")
-    return _telegram_request(token,{"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True})
+    payload={"chat_id":chat,"text":text,"parse_mode":"HTML","disable_web_page_preview":True}
+    if reply_to_message_id is not None:
+        payload["reply_parameters"]={"message_id":int(reply_to_message_id),"allow_sending_without_reply":True}
+    return _telegram_request(token,payload)
 
 def stop_after_target(trade, target_index):
     """Return the stop level activated from the next candle after a target fill."""
@@ -63,6 +66,9 @@ def track():
     symbols={x["symbol"] for x in universe}
     symbols.update(k for k,v in book.items() if isinstance(v,dict) and v.get("status")=="open")
     now=int(time.time()*1000); interval="15m"; step=INTERVAL_MS[interval]
+    monitor_interval="5m"; monitor_step=INTERVAL_MS[monitor_interval]
+    radar_path=Path("data/boswaves_telegram_state.json")
+    radar_state=json.loads(radar_path.read_text(encoding="utf-8")) if radar_path.exists() else {}
     sent=0; errors=[]
     for sym in sorted(symbols):
         try:
@@ -73,6 +79,10 @@ def track():
             if now-(int(last["timestamp_ms"])+step)>2*step:
                 raise RuntimeError("stale closed-candle feed; skipping state advancement")
             calc=calculate(closed); item=book.setdefault(sym,{})
+            monitor_raw=fetch_candles(sym,monitor_interval,500)
+            monitor_closed=[c for c in monitor_raw if c["timestamp_ms"]+monitor_step<=now]
+            if monitor_closed and now-(monitor_closed[-1]["timestamp_ms"]+monitor_step)>2*monitor_step:
+                raise RuntimeError("stale 5m position-monitor feed; skipping lifecycle advancement")
             latest=next((f for f in reversed(calc["flips"]) if f["timestamp_ms"]==last["timestamp_ms"]),None)
             # On first observation, establish a watermark; never replay historical flips.
             if "watermark_ms" not in item:
@@ -87,8 +97,12 @@ def track():
                 if valid and latest.get("targets"):
                     trade={"id":f"{sym}:{latest['timestamp_ms']}","symbol":sym,"direction":direction,
                            "entry":entry,"stop":float(stop),"initial_stop":float(stop),"initial_risk":abs(entry-float(stop)),"stop_stage":0,"targets":[{"index":int(t["index"]),"price":float(t["price"]),"hit":False} for t in latest["targets"]],
-                           "status":"open","opened_at_ms":latest["timestamp_ms"],"last_checked_ms":latest["timestamp_ms"],
+                           "status":"open","opened_at_ms":latest["timestamp_ms"],"last_checked_ms":latest["timestamp_ms"]+step,
                            "tp_hits":[],"timeframe":interval}
+                    delivery=radar_state.get(sym,{}) if isinstance(radar_state,dict) else {}
+                    delivery=delivery.get("last_signal_delivery",{}) if isinstance(delivery,dict) else {}
+                    if delivery.get("trade_id")==trade["id"] and delivery.get("telegram_message_id"):
+                        trade["telegram_message_id"]=int(delivery["telegram_message_id"])
                     item.update(trade)
                     side="LONG 🟢" if direction=="bullish" else "SHORT 🔴"
                     tps="\n".join(f"TP{x['index']}: <code>{_format_price(x['price'])}</code>" for x in trade["targets"])
@@ -98,7 +112,7 @@ def track():
             # Evaluate every closed candle after entry, oldest to newest.
             if item.get("status")=="open":
                 entry_ts=int(item["opened_at_ms"])
-                for c in closed:
+                for c in monitor_closed:
                     ts=int(c["timestamp_ms"])
                     if ts<=max(entry_ts,int(item.get("last_checked_ms",entry_ts))): continue
                     long=item["direction"]=="bullish"
@@ -113,8 +127,8 @@ def track():
                         item["post_sl_watch_until_ms"]=ts + 24 * 60 * 60 * 1000
                         item["post_sl_checked_through_ms"]=ts
                         history.append(copy.deepcopy(item))
-                        send(f"━━━━━━━━━━━━━━━━━━\n🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
-                        sent+=1; item["last_checked_ms"]=ts; break
+                        send(f"━━━━━━━━━━━━━━━━━━\n🛑 <b>{sym.replace('_','/')} | حد ضرر فعال شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت خروج: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━", item.get("telegram_message_id"))
+                        sent+=1; item["last_checked_ms"]=ts+monitor_step; break
                     # Target fills are confirmed on candle close. The stop update applies
                     # from the NEXT candle; OHLC cannot establish intrabar ordering.
                     for t in touched:
@@ -126,12 +140,12 @@ def track():
                             item["stop"]=new_stop; item["stop_stage"]=max(int(item.get("stop_stage",0)),idx)
                         management=("\n🔒 حد ضرر از کندل بعدی به نقطه ورود منتقل شد." if idx==1 and moved else
                                     f"\n🔒 حد ضرر از کندل بعدی به TP{idx-1} منتقل شد." if moved else "")
-                        send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{idx} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>{management}\nحد ضرر جدید: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━")
+                        send(f"━━━━━━━━━━━━━━━━━━\n🎯 <b>{sym.replace('_','/')} | TP{idx} لمس شد</b>\nشناسه سیگنال: <code>{item['id']}</code>\nقیمت هدف: <code>{_format_price(t['price'])}</code>{management}\nحد ضرر جدید: <code>{_format_price(item['stop'])}</code>\n━━━━━━━━━━━━━━━━━━", item.get("telegram_message_id"))
                         sent+=1
                     item["last_checked_ms"]=ts
                     if all(t["hit"] for t in item["targets"]):
                         item["status"]="closed"; item["exit_reason"]="TP4"; item["exit_price"]=item["targets"][-1]["price"]; item["closed_at_ms"]=ts; history.append(copy.deepcopy(item))
-                        send(f"🏁 <b>{sym.replace('_','/')} | همه اهداف لمس شدند</b>")
+                        send(f"🏁 <b>{sym.replace('_','/')} | همه اهداف لمس شدند</b>", item.get("telegram_message_id"))
                         sent+=1; break
             # Shadow-monitor an SL exit for 24h. This does not reopen the trade or
             # change its recorded result; it only measures whether price later reached
