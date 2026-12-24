@@ -1,6 +1,6 @@
 import unittest
 
-from boswaves_signal_tracker import stop_after_target
+from boswaves_signal_tracker import stop_after_target, closed_monitor_candles
 
 
 class StagedBreakEvenStopTests(unittest.TestCase):
@@ -43,6 +43,16 @@ class StagedBreakEvenStopTests(unittest.TestCase):
         short_trade = self.trade("bearish")
         self.assertEqual(stop_after_target(long_trade, 3), 110.0)
         self.assertEqual(stop_after_target(short_trade, 3), 90.0)
+
+    def test_five_minute_monitor_uses_only_closed_bars_after_entry(self):
+        bars = [
+            {"timestamp_ms": 1000, "high": 101, "low": 99},
+            {"timestamp_ms": 301000, "high": 102, "low": 98},
+            {"timestamp_ms": 601000, "high": 103, "low": 97},
+        ]
+        # At 606000, the third bar is still open; first bar is at/before entry.
+        result = closed_monitor_candles(bars, 606000, after_ms=1000)
+        self.assertEqual([x["timestamp_ms"] for x in result], [301000])
 
 
 if __name__ == "__main__":
