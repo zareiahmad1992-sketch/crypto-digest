@@ -2,6 +2,7 @@
 """Research-only chronological HTMA 1h OOS replay. Never sends Telegram or writes live state."""
 from __future__ import annotations
 import gzip,json,os,time,sys
+from concurrent.futures import ThreadPoolExecutor,as_completed,sys
 from collections import defaultdict
 from datetime import datetime,timezone
 from pathlib import Path
@@ -177,13 +178,29 @@ def main():
     out=Path(os.getenv("HTMA_OOS_OUTPUT_DIR","artifacts/htma_oos"));out.mkdir(parents=True,exist_ok=True)
     now=int(time.time()*1000);end=(now//STEP)*STEP-STEP;start=end-(EXPECTED-1)*STEP
     available=fetch_contract_symbols();history={};quality=[];raw={}
-    for sym in UNIVERSE:
+    def fetch_one(sym):
         if normalize_contract_symbol(sym) not in available:
-            quality.append({"symbol":sym,"valid":False,"reason":"inactive_or_missing_xt_usdtm_contract"});continue
+            return sym,None,{"symbol":sym,"valid":False,"reason":"inactive_or_missing_xt_usdtm_contract"}
+        def bounded(url,params):
+            return _get_json(url,params,timeout=8)
         try:
-            rows=fetch_range(sym,start,end);q=validate_history(sym,rows,start,end);quality.append(q)
-            if q["valid"]:history[sym]=rows;raw[sym]=rows
-        except Exception as e:quality.append({"symbol":sym,"valid":False,"reason":f"{type(e).__name__}: {str(e)[:180]}"})
+            rows=fetch_range(sym,start,end,fetch_json=bounded)
+            return sym,rows,validate_history(sym,rows,start,end)
+        except Exception as e:
+            return sym,None,{"symbol":sym,"valid":False,"reason":f"{type(e).__name__}: {str(e)[:180]}"}
+    completed={}
+    with ThreadPoolExecutor(max_workers=5) as pool:
+        futures=[pool.submit(fetch_one,sym) for sym in UNIVERSE]
+        for future in as_completed(futures):
+            sym,rows,q=future.result()
+            completed[sym]=(rows,q)
+            print(f"[DATA] {sym}: {q.get('bars',0)}/{q.get('expected_bars','?')} valid={q['valid']} reason={q['reason']}",flush=True)
+    for sym in UNIVERSE:
+        rows,q=completed[sym]
+        quality.append(q)
+        if q["valid"]:
+            history[sym]=rows
+            raw[sym]=rows
     if not history:
         (out/"data_quality.json").write_text(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality,"start_ms":start,"end_ms":end},ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality},ensure_ascii=False,indent=2))
