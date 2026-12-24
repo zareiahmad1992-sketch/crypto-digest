@@ -21,3 +21,8 @@ The follow-up synchronizes all valid symbols on closed 1h candles and enforces a
 ## Plan B ranking robustness audit (follow-up)
 
 The portfolio comparison includes matched alphabetical tie-break controls (ascending and descending) so the ranking effect is not confused with symbol ordering. It also compares the original minimum-five-trade raw expectancy rule against a shrunk expectancy score (10 zero-R pseudo-trades; minimum eight observed trades) and a minimum-ten-trade raw score. All ranking inputs are computed from training trades only. These are research diagnostics, not live settings.
+
+
+## Multi-window chronological walk-forward (follow-up)
+
+The research workflow now adds three expanding-window folds over the same strictly validated 90-day, 1h dataset: 45 days initial training followed by a 15-day test, then 60/15, then 75/15. The three test windows are disjoint; positions start flat at each fold boundary and training results are reported separately from test results. All predeclared trend-filter variants are evaluated at 1x, 1.5x and 2x fee/slippage. This checks temporal stability and does not tune or select a live strategy from the test windows. A variant is not promoted unless sample size and the existing OOS acceptance gates are met; portfolio priority remains research-only.

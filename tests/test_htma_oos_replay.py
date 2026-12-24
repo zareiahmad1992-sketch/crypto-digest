@@ -130,4 +130,22 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(result["selected_by_direction"],{"SHORT":1})
   self.assertEqual(result["capacity_skips_by_direction"]["LONG"],1)
 
+
+ def test_walk_forward_uses_disjoint_15_day_test_windows(self):
+  rows=[bar(i) for i in range(90*24)]
+  import htma_oos_replay as replay_module
+  original=replay_module.calculate
+  replay_module.calculate=lambda candles:{"signals":[]}
+  try:
+   result=replay_module.walk_forward({"btc_usdt":rows})
+  finally:
+   replay_module.calculate=original
+  self.assertEqual(result["fold_count"],3)
+  folds=result["folds"]
+  self.assertEqual(folds[0]["test_start_index"],45*24)
+  self.assertEqual(folds[0]["test_end_index_exclusive"],60*24)
+  self.assertEqual(folds[1]["test_start_index"],60*24)
+  self.assertEqual(folds[2]["test_end_index_exclusive"],90*24)
+  self.assertEqual(result["aggregate_test"]["current_6_bars"]["all"]["trades"],0)
+
 if __name__=="__main__":unittest.main()

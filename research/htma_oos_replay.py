@@ -245,6 +245,46 @@ def replay(history,splits,mult):
           "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,mode),
           "ranking_method":description}
     return result
+def walk_forward(history,train_days=45,test_days=15,mult=1.):
+    """Expanding-window walk-forward: 45d initial train, disjoint 15d tests."""
+    if not history:
+        return {"folds":[],"aggregate_test":{},"note":"no_valid_history"}
+    lengths={len(rows) for rows in history.values()}
+    if len(lengths)!=1:
+        raise ValueError("walk-forward requires equally sized, strictly validated symbol histories")
+    total=next(iter(lengths)); train_bars=train_days*24; test_bars=test_days*24
+    if total<101+train_bars+test_bars:
+        raise ValueError("insufficient history for one walk-forward fold")
+    rate=(FEE+SLIP)*mult
+    signals={sym:calculate(rows)["signals"] for sym,rows in history.items()}
+    folds=[]; aggregate={name:[] for name in STRATEGIES}
+    train_end=train_bars
+    fold_no=1
+    while train_end+test_bars<=total:
+        test_end=train_end+test_bars
+        fold_result={"fold":fold_no,"train_start_index":101,"train_end_index_exclusive":train_end,
+          "test_start_index":train_end,"test_end_index_exclusive":test_end,
+          "train_start_utc":iso(int(next(iter(history.values()))[101]["timestamp_ms"])),
+          "train_end_utc":iso(int(next(iter(history.values()))[train_end-1]["timestamp_ms"])),
+          "test_start_utc":iso(int(next(iter(history.values()))[train_end]["timestamp_ms"])),
+          "test_end_utc":iso(int(next(iter(history.values()))[test_end-1]["timestamp_ms"])),"variants":{}}
+        for name,filters in STRATEGIES.items():
+            train_trades=[];test_trades=[];train_open=test_open=0
+            for sym,rows in history.items():
+                a=simulate(rows,signals[sym],101,train_end,sym,filters,rate)
+                b=simulate(rows,signals[sym],train_end,test_end,sym,filters,rate)
+                train_trades.extend(a["trades"]);test_trades.extend(b["trades"])
+                train_open+=a["open"];test_open+=b["open"]
+            train_m=grouped(train_trades);test_m=grouped(test_trades)
+            fold_result["variants"][name]={"train":train_m,"test":test_m,
+                "open_at_train_end_not_counted":train_open,"open_at_test_end_not_counted":test_open}
+            aggregate[name].extend(test_trades)
+        folds.append(fold_result);fold_no+=1;train_end+=test_bars
+    return {"method":"expanding chronological walk-forward; 45d initial train, 15d disjoint test windows",
+      "cost_multiplier":mult,"fold_count":len(folds),"folds":folds,
+      "aggregate_test":{name:grouped(items) for name,items in aggregate.items()},
+      "note":"Each test window is evaluated only after its training window; test windows are disjoint and positions reset flat at each fold. Variants are predeclared, not selected using test results."}
+
 def build_report(history,quality,start,end):
     boundary=start+int(EXPECTED*.70)*STEP
     splits={s:next((i for i,c in enumerate(rows) if int(c["timestamp_ms"])>=boundary),len(rows)) for s,rows in history.items()}
@@ -257,7 +297,7 @@ def build_report(history,quality,start,end):
         primary=a["trades"]>=30 and a["expectancy_r"] is not None and a["expectancy_r"]>0 and a["profit_factor"] is not None and a["profit_factor"]>=1.2
         stress=x["expectancy_r"] is not None and x["expectancy_r"]>0 and y["expectancy_r"] is not None and y["expectancy_r"]>0
         gates[name]={"primary_oos_gate_pass":primary,"stress_positive_expectancy_1_5x_and_2x":stress,"eligible_for_shadow_trial":bool(primary and stress)}
-    return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
+    walk_forward_results={f"cost_{mult:g}x":walk_forward(history,mult=mult) for mult in (1.,1.5,2.)}\n    return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
       "timeframe":TF,"requested_symbols":len(UNIVERSE),"valid_symbols":len(history),"history_start_utc":iso(start),
       "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,
       "split":{"method":"chronological 70% train / final 30% untouched OOS","boundary_utc":iso(boundary),
@@ -268,7 +308,7 @@ def build_report(history,quality,start,end):
         "same_candle":"stop first; if no stop, all touched targets fill sequentially","equity_usd":EQUITY,
         "risk_fraction":RISK,"risk_usd_per_trade":EQUITY*RISK,"fee_per_side":FEE,"slippage_per_side":SLIP,
         "cost_stress":[1,1.5,2],"funding":"not included","portfolio_cap":{"max_open_positions":8,"risk_usd_per_trade":RISK_USD,"selection":"Plan B ranking from training-only coin/direction statistics","comparison":"same cap with unranked deterministic selection"}},
-      "filter_variants":STRATEGIES,"data_quality":quality,"strategy_results":strategies,"candidate_gates":gates,
+      "filter_variants":STRATEGIES,"data_quality":quality,"strategy_results":strategies,"candidate_gates":gates,"walk_forward":walk_forward_results,
       "limitations":["Live blacklist excluded to avoid OOS leakage.","Symbols with missing 1h bars in 90d are excluded.",
         "Funding is not modeled. Portfolio replay enforces eight global open positions at fixed $2 risk per entry; risk does not compound.","OHLC cannot resolve intrabar order; conservative stop-first used."],
       "decision":"Research only; require >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at 1.5x and 2x costs before shadow trial."}
