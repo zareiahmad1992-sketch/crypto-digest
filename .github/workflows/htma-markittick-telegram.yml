@@ -43,31 +43,32 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Reject shared Telegram bot tokens or channel destinations
+      - name: Verify Bit-Mahdi routing and isolate Six Indicator
         env:
-          BOS_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
+          BITMAHDI_TOKEN: ${{ secrets.BOT_TOKEN }}
           SIX_TOKEN: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
-          LEGACY_TOKEN: ${{ secrets.BOT_TOKEN }}
-          BOS_CHAT: ${{ secrets.BOSWAVES_CHANNEL_ID }}
+          BITMAHDI_CHAT: ${{ secrets.CHANNEL_ID }}
           SIX_CHAT: ${{ secrets.INDICATOR_CHAT_ID }}
-          LEGACY_CHAT: ${{ secrets.CHANNEL_ID }}
         run: |
           python - <<'PY'
           import os, sys
-          groups = {
-              "bot token": {k: os.getenv(k, "").strip() for k in ("BOS_TOKEN", "SIX_TOKEN")},
-              "channel destination": {k: os.getenv(k, "").strip().lower() for k in ("BOS_CHAT", "SIX_CHAT")},
+          values = {
+              "Bit-Mahdi bot token": os.getenv("BITMAHDI_TOKEN", "").strip(),
+              "Six Indicator bot token": os.getenv("SIX_TOKEN", "").strip(),
+              "Bit-Mahdi channel": os.getenv("BITMAHDI_CHAT", "").strip().lower(),
+              "Six Indicator channel": os.getenv("SIX_CHAT", "").strip().lower(),
           }
-          for label, values in groups.items():
-              seen = {}
-              for name, value in values.items():
-                  if not value:
-                      continue
-                  if value in seen:
-                      print(f"ERROR: {label} is shared by {seen[value]} and {name}; refusing cross-channel delivery.")
-                      sys.exit(1)
-                  seen[value] = name
-          print("Telegram isolation check passed: configured bot tokens and destinations are distinct.")
+          missing = [name for name, value in values.items() if not value]
+          if missing:
+              print("ERROR: Missing Telegram routing configuration: " + ", ".join(missing))
+              sys.exit(1)
+          if values["Bit-Mahdi bot token"] == values["Six Indicator bot token"]:
+              print("ERROR: HTMA/BOSWaves and Six Indicator share a bot token.")
+              sys.exit(1)
+          if values["Bit-Mahdi channel"] == values["Six Indicator channel"]:
+              print("ERROR: Bit-Mahdi and Six Indicator share a channel destination.")
+              sys.exit(1)
+          print("Telegram routing passed: HTMA and BOSWaves use Bit-Mahdi; Six Indicator is isolated.")
           PY
       - name: Verify Bit-Mahdi Telegram secrets exist
         env:
