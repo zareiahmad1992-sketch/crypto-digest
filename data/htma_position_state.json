@@ -366,7 +366,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2796
@@ -2393,7 +2393,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2797
@@ -4302,7 +4302,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2791
@@ -4843,7 +4843,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2782
@@ -5834,7 +5834,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6115,7 +6115,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798066800000,
+        "last_processed_candle_ts": 1798070400000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2800
@@ -6949,7 +6949,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-24T00:55:56.113227+00:00",
+  "updated_at": "2026-12-24T01:01:32.476231+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -16439,6 +16439,23 @@
       "candle_timestamp_ms": 1798066800000,
       "status": "blocked_direction_not_proven",
       "detail": "Overall symbol history is negative and this direction has not independently passed the strong-history gate."
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-SHORT-1797274800000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797274800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1798070400000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798070400000,
+      "status": "blocked_direction_not_proven",
+      "detail": "No qualifying direction-specific closed-trade record."
     }
   ],
   "notification_outbox": [],
