@@ -209,7 +209,10 @@ def replay(history,splits,mult):
           "rejected_train":dict(rt),"rejected_oos":dict(ro)}
     baseline=STRATEGIES["current_6_bars"]
     profiles=training_priority_profiles(history,splits,baseline,rate)
-    oos_start=min(splits.values()); oos_end=min(len(rows) for rows in history.values())
+    oos_index=min(splits.values())
+    reference_rows=next(iter(history.values()))
+    oos_start=int(reference_rows[oos_index]["timestamp_ms"])
+    oos_end=int(reference_rows[-1]["timestamp_ms"])+1
     for name,ranked in (("portfolio_cap8_plan_b",True),("portfolio_cap8_unranked",False)):
         result[name]={"fee_slippage_per_side":rate,
           "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,ranked),
