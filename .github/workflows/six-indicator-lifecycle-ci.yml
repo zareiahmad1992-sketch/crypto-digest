@@ -1,0 +1,27 @@
+name: Six Indicator lifecycle tests
+on:
+  push:
+    branches: [main]
+    paths:
+      - "mtf_six_indicator.py"
+      - "tests/test_six_indicator_lifecycle.py"
+      - ".github/workflows/six-indicator-lifecycle-ci.yml"
+  pull_request:
+    paths:
+      - "mtf_six_indicator.py"
+      - "tests/test_six_indicator_lifecycle.py"
+      - ".github/workflows/six-indicator-lifecycle-ci.yml"
+permissions:
+  contents: read
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile six-indicator module
+        run: python -m py_compile mtf_six_indicator.py
+      - name: Run lifecycle regression tests
+        run: python -m unittest discover -s tests -p "test_six_indicator_lifecycle.py" -v
