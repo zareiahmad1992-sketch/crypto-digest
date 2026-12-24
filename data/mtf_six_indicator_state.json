@@ -146,7 +146,7 @@
     "initial_stop_loss": 0.12594650809828797,
     "tp1": 0.12845349190171204,
     "tp2": 0.12970698380342408,
-    "last_checked_ms": 1798099200000,
+    "last_checked_ms": 1798099440000,
     "status": "active",
     "tp1_hit": false,
     "active_stop_stage": "SL"
