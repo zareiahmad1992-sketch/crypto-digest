@@ -119,7 +119,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798143000000,
+        "last_processed_candle_ts": 1798143300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2817
@@ -4186,7 +4186,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798143000000,
+        "last_processed_candle_ts": 1798143300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2818
@@ -4397,7 +4397,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798143000000,
+        "last_processed_candle_ts": 1798143300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2819
@@ -5995,7 +5995,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798143000000,
+        "last_processed_candle_ts": 1798143300000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6982,7 +6982,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798143000000,
+        "last_processed_candle_ts": 1798143300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2820
@@ -7141,7 +7141,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-24T20:16:22.871807+00:00",
+  "updated_at": "2026-12-24T20:21:03.049457+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -17046,13 +17046,13 @@
       "net_r": 2.5505328002990026
     },
     "tia_usdt": {
-      "trades": 7,
-      "wins": 6,
+      "trades": 8,
+      "wins": 7,
       "losses": 1,
-      "win_rate": 0.8571428571428571,
-      "profit_factor": 6.262506573316889,
-      "avg_r": 0.7517866533309856,
-      "net_r": 5.262506573316899
+      "win_rate": 0.875,
+      "profit_factor": 6.550609414173608,
+      "avg_r": 0.6938261767717023,
+      "net_r": 5.550609414173619
     },
     "ldo_usdt": {
       "trades": 5,
@@ -17120,13 +17120,13 @@
       "net_r": 2.3333333333333304
     },
     "tia_usdt:LONG": {
-      "trades": 3,
-      "wins": 3,
+      "trades": 4,
+      "wins": 4,
       "losses": 0,
       "win_rate": 1.0,
       "profit_factor": 999.0,
-      "avg_r": 0.8888888888888888,
-      "net_r": 2.6666666666666665
+      "avg_r": 0.7386923768808465,
+      "net_r": 2.954769507523386
     },
     "tia_usdt:SHORT": {
       "trades": 4,
