@@ -7,3 +7,5 @@ It uses a chronological 70/30 train/OOS split, strict continuous-candle validati
 Variants: no trend filter, current 6-bar trend alignment, 12-bar SHORT-only alignment (LONG remains 6), 12-bar all-direction, 20-bar all-direction. All 45 symbols are reported for data availability; incomplete/gapped histories are excluded from performance stats. Historical live blacklist is excluded to prevent OOS leakage. Funding and global portfolio cap are not modeled.
 
 No production strategy, live state, or Telegram channel is changed. A candidate only qualifies for a shadow trial with >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at both 1.5x and 2x costs.
+
+Stop exits use the same production OHLCV diagnostic function: prior-six-bar trend alignment, exit-candle range vs prior-20 median, exit volume vs prior-20 median, and same-candle stop/target collisions. This does not establish news causality or market manipulation.
