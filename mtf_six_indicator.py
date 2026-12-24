@@ -215,8 +215,23 @@ def monitor_positions(state, token, chat):
             errors.append({"signal":key,"error":"legacy position lacks stored entry/SL/TP prices"})
             continue
         try:
-            bars=candles(pos["symbol"],"1m",500)
+            bars=candles(pos["symbol"],"1m",1500)
             start_ms=int(pos.get("last_checked_ms",pos["closed_at_ms"]))
+            # Never silently skip a period that has fallen out of the exchange API window.
+            # Missing 1m bars could contain the SL/TP touch, so freeze this position and
+            # surface a tracking error instead of pretending the remaining bars are complete.
+            if bars and int(bars[0]["t"]) > start_ms + 60_000:
+                gap_error=f"monitor_history_gap: expected_from={start_ms}; oldest_available={int(bars[0][\"t\"])}"
+                if not pos.get("monitor_gap_alerted"):
+                    warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\\n'
+                             f'به‌دلیل نبود بخشی از کندل‌های ۱ دقیقه‌ای، نتیجه SL/TP در این بازه قابل تأیید نیست.\\n'
+                             f'پیگیری خودکار متوقف شده تا نتیجه اشتباه ثبت نشود. لطفاً این موقعیت را دستی بررسی کنید.')
+                    telegram_call(token,"sendMessage",{"chat_id":chat,"text":warning,"parse_mode":"HTML",
+                        "reply_parameters":{"message_id":int(pos["message_id"])}, "disable_web_page_preview":True})
+                    pos["monitor_gap_alerted"]=True
+                    pos["monitor_gap_detected_at_ms"]=int(time.time()*1000)
+                errors.append({"signal":key,"error":gap_error})
+                continue
             fresh=[b for b in bars if b["t"]>=start_ms and b["t"]+60000<=int(time.time()*1000)]
             if not fresh: continue
             side=pos["side"]; entry=float(pos["entry_reference"])
