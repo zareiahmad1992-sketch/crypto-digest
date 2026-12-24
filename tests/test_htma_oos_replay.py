@@ -1,7 +1,7 @@
 import unittest,sys
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'research'))
-from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES,fetch_range,validate_history
+from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES,fetch_range,validate_history,grouped
 BASE=1700000000000;STEP=3600000
 def bar(i,o=100,h=101,l=99,c=100):return {"timestamp_ms":BASE+i*STEP,"open":o,"high":h,"low":l,"close":c,"volume":10}
 class ReplayTests(unittest.TestCase):
@@ -39,6 +39,18 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(len(rows),3)
   self.assertEqual(calls[0]["endTime"],BASE+3*STEP)
   self.assertTrue(validate_history("btc_usdt",rows,BASE,BASE+2*STEP)["valid"])
+ def test_stop_loss_diagnostics_capture_range_volume_and_trend_by_direction(self):
+  p=new_position("btc_usdt",{"direction":"LONG","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":98},0)
+  prior=[bar(i,o=100-i,h=100.5-i,l=99.5-i,c=100-i) for i in range(20)]
+  c=bar(21,o=97,h=110,l=90,c=100);c["volume"]=100
+  done,trade=advance(p,c,.0008,prior)
+  self.assertTrue(done);self.assertEqual(trade["exit_reason"],"SL")
+  self.assertIn("کندل خروج با دامنه غیرعادی",trade["stop_diagnostic"]["tags"])
+  self.assertIn("جهش حجم معاملات",trade["stop_diagnostic"]["tags"])
+  summary=grouped([trade])["stop_loss_diagnostics_by_direction"]
+  self.assertEqual(summary["LONG"]["stop_events"],1)
+  self.assertEqual(summary["SHORT"]["stop_events"],0)
+  self.assertEqual(summary["LONG"]["same_candle_stop_target_events"],0)
  def test_pf_null_when_no_losses(self):
   self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
 if __name__=="__main__":unittest.main()
