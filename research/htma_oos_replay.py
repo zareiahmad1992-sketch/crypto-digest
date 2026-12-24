@@ -7,12 +7,12 @@ from collections import defaultdict
 from datetime import datetime,timezone
 from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
-from htma_lifecycle import UNIVERSE
+from htma_lifecycle import UNIVERSE,stop_diagnostic
 from htma_markittick import KLINE,INTERVAL_MS,_get_json,calculate,parse_candles,fetch_contract_symbols,normalize_contract_symbol
 TF="1h"; STEP=INTERVAL_MS[TF]; DAYS=90; EXPECTED=DAYS*24; LIMIT=1500
 EQUITY=200.; RISK=.01; FEE=.0005; SLIP=.0003; ALLOC=(1/3,1/3,1/3); TARGET=(1.,2.,3.)
 STRATEGIES={"no_trend_filter":{"long":None,"short":None},"current_6_bars":{"long":6,"short":6},
-"short_12_long_6":{"long":6,"short":12},"all_12_bars":{"long":12,"short":12},"all_20_bars":{"long":20,"short":20}}
+"short_12_long_6":{"long":6,"short":12},"all_12_bars":{"long":12,"short":12},"all_20_bars":{"long":20,"short":20},"long_12_short_6":{"long":12,"short":6},"long_20_short_6":{"long":20,"short":6},"short_20_long_6":{"long":6,"short":20}}
 def iso(ts): return datetime.fromtimestamp(ts/1000,timezone.utc).isoformat()
 def parse_page(payload,symbol):
     rows=payload.get("result")
@@ -62,9 +62,14 @@ def finish(p,c,x,reason,rate):
     return {"symbol":p["symbol"],"direction":p["direction"],"entry_ts":p["entry_ts"],
       "exit_ts":int(c["timestamp_ms"]),"exit_reason":reason,"stop_stage":p["stage"],
       "milestones":list(p["milestones"]),"realized_r":p["realized"]}
-def advance(p,c,rate):
+def advance(p,c,rate,prior_candles=None):
     d=p["direction"]; i=p["next"]
-    if touch(c,d,p["stop"],True): return True,finish(p,c,fill(c,d,p["stop"]),"SL",rate)
+    if touch(c,d,p["stop"],True):
+        hit_target=i<3 and touch(c,d,p["targets"][i])
+        trade=finish(p,c,fill(c,d,p["stop"]),"SL",rate)
+        trade["stop_diagnostic"]=stop_diagnostic(p,c,prior_candles or [])
+        trade["same_candle_stop_and_target"]=hit_target
+        return True,trade
     while i<3 and touch(c,d,p["targets"][i]):
         level=p["targets"][i]; frac=ALLOC[i]; p["realized"]+=frac*TARGET[i]-cost(p,level,frac,rate)
         p["remaining"]=max(0.,p["remaining"]-frac); p["milestones"].append(f"TP{i+1}"); i+=1; p["next"]=i
@@ -85,7 +90,7 @@ def simulate(rows,signals,start,end,sym,filters,rate):
     for i in range(start,end):
         c=rows[i]
         if active is not None and i>active["entry_i"]:
-            done,t=advance(active,c,rate)
+            done,t=advance(active,c,rate,rows[max(0,i-20):i])
             if done:closed.append(t);active=None
         sig=smap.get(int(c["timestamp_ms"]))
         if sig is None or active is not None:continue
@@ -103,14 +108,31 @@ def metrics(trades):
       "profit_factor":round(gp/gl,4) if gl else None,"expectancy_r":round(sum(v)/len(v),4) if v else None,
       "max_drawdown_r":round(dd,4)}
 def grouped(trades):
-    dirs=defaultdict(list); coins=defaultdict(list)
-    for t in trades:dirs[t["direction"]].append(t);coins[(t["symbol"],t["direction"])].append(t)
+    dirs=defaultdict(list); coins=defaultdict(list); stops=defaultdict(list)
+    for t in trades:
+        dirs[t["direction"]].append(t);coins[(t["symbol"],t["direction"])].append(t)
+        if t.get("exit_reason")=="SL":stops[t["direction"]].append(t)
     rows=[]
     for (sym,d),items in sorted(coins.items()):
         m=metrics(items);n=m["trades"]
         label="STRONG_CANDIDATE" if n>=5 and m["expectancy_r"]>0 and m["win_rate"]>=.6 and m["profit_factor"] is not None and m["profit_factor"]>=1.5 else "WEAK_CANDIDATE" if n>=5 and m["expectancy_r"]<0 and m["profit_factor"] is not None and m["profit_factor"]<1 else "INSUFFICIENT_OR_MIXED_SAMPLE"
         rows.append({"symbol":sym,"direction":d,**m,"label":label})
-    return {"all":metrics(trades),"by_direction":{d:metrics(x) for d,x in sorted(dirs.items())},"by_coin_and_direction":rows}
+    stop_report={}
+    for d in ("LONG","SHORT"):
+        items=stops[d]; stages=defaultdict(int); tags=defaultdict(int); ranges=[]; volumes=[]; simultaneous=0
+        for t in items:
+            stages[str(t.get("stop_stage") or "unknown")]+=1
+            diag=t.get("stop_diagnostic") or {}
+            for tag in diag.get("tags",[]):tags[tag]+=1
+            if diag.get("range_ratio") is not None:ranges.append(float(diag["range_ratio"]))
+            if diag.get("volume_ratio") is not None:volumes.append(float(diag["volume_ratio"]))
+            simultaneous+=int(bool(t.get("same_candle_stop_and_target")))
+        stop_report[d]={"stop_events":len(items),"stop_stages":dict(stages),"diagnostic_tags":dict(tags),
+          "avg_range_ratio":round(sum(ranges)/len(ranges),3) if ranges else None,
+          "avg_volume_ratio":round(sum(volumes)/len(volumes),3) if volumes else None,
+          "same_candle_stop_target_events":simultaneous}
+    return {"all":metrics(trades),"by_direction":{d:metrics(x) for d,x in sorted(dirs.items())},
+      "by_coin_and_direction":rows,"stop_loss_diagnostics_by_direction":stop_report}
 def replay(history,splits,mult):
     rate=(FEE+SLIP)*mult; result={}
     for name,filters in STRATEGIES.items():
@@ -126,7 +148,7 @@ def replay(history,splits,mult):
           "rejected_train":dict(rt),"rejected_oos":dict(ro)}
     return result
 def build_report(history,quality,start,end):
-    boundary=start+int((end-start)*.70)
+    boundary=start+int(EXPECTED*.70)*STEP
     splits={s:next((i for i,c in enumerate(rows) if int(c["timestamp_ms"])>=boundary),len(rows)) for s,rows in history.items()}
     strategies={}
     for mult in (1.,1.5,2.):
