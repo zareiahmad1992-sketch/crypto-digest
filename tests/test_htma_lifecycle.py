@@ -291,7 +291,7 @@ class LifecycleTests(unittest.TestCase):
                                       "low":99.0,"close":100.0,"volume":1.0} for i in range(105)],
                                  sender=lambda *args: calls.append(args) or {"ok":True})
             final=load_state(path)
-            self.assertEqual(report["positions_closed"],1)
+            self.assertEqual(report["positions_closed"],1,report)
             self.assertIsNone(final["symbols"]["btc_usdt"]["active"])
             self.assertEqual(final["symbols"]["btc_usdt"]["history"][-1]["exit_reason"],"SL")
             self.assertTrue(any(len(call)>3 and call[3]==12345 for call in calls))
