@@ -13,12 +13,24 @@ EQUITY=200.; RISK=.01; FEE=.0005; SLIP=.0003; ALLOC=(1/3,1/3,1/3); TARGET=(1.,2.
 STRATEGIES={"no_trend_filter":{"long":None,"short":None},"current_6_bars":{"long":6,"short":6},
 "short_12_long_6":{"long":6,"short":12},"all_12_bars":{"long":12,"short":12},"all_20_bars":{"long":20,"short":20}}
 def iso(ts): return datetime.fromtimestamp(ts/1000,timezone.utc).isoformat()
+def parse_page(payload,symbol):
+    rows=payload.get("result")
+    if not isinstance(rows,list): raise ValueError(f"{symbol}: XT kline result is not a list")
+    normalized=[]
+    for row in rows:
+        if not isinstance(row,dict): continue
+        actual=normalize_contract_symbol(row.get("s") or symbol)
+        if actual!=normalize_contract_symbol(symbol): raise ValueError(f"{symbol}: XT returned mismatched symbol {row.get('s')!r}")
+        copy=dict(row);copy["s"]=symbol;normalized.append(copy)
+    copy=dict(payload);copy["result"]=normalized
+    return parse_candles(copy,symbol)
+
 def fetch_range(symbol,start,end,fetch_json=_get_json):
     merged={}; cursor=start
     while cursor<=end:
         page_end=min(end,cursor+(LIMIT-1)*STEP)
         data=fetch_json(KLINE,{"symbol":symbol,"interval":TF,"startTime":cursor,"endTime":page_end,"limit":LIMIT})
-        rows=[x for x in parse_candles(data,symbol) if cursor<=int(x["timestamp_ms"])<=page_end]
+        rows=[x for x in parse_page(data,symbol) if cursor<=int(x["timestamp_ms"])<=page_end]
         if not rows: break
         for x in rows: merged[int(x["timestamp_ms"])]=x
         last=max(int(x["timestamp_ms"]) for x in rows)
@@ -172,7 +184,10 @@ def main():
             rows=fetch_range(sym,start,end);q=validate_history(sym,rows,start,end);quality.append(q)
             if q["valid"]:history[sym]=rows;raw[sym]=rows
         except Exception as e:quality.append({"symbol":sym,"valid":False,"reason":f"{type(e).__name__}: {str(e)[:180]}"})
-    if not history:raise RuntimeError("No symbols passed strict 90-day validation; refusing performance conclusions.")
+    if not history:
+        (out/"data_quality.json").write_text(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality,"start_ms":start,"end_ms":end},ensure_ascii=False,indent=2),encoding="utf-8")
+        print(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality},ensure_ascii=False,indent=2))
+        raise RuntimeError("No symbols passed strict 90-day validation; refusing performance conclusions.")
     report=build_report(history,quality,start,end)
     (out/"htma_oos_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     write_md(report,out/"htma_oos_report.md")
