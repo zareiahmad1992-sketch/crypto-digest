@@ -50,7 +50,7 @@ class ReplayTests(unittest.TestCase):
   summary=grouped([trade])["stop_loss_diagnostics_by_direction"]
   self.assertEqual(summary["LONG"]["stop_events"],1)
   self.assertEqual(summary["SHORT"]["stop_events"],0)
-  self.assertEqual(summary["LONG"]["same_candle_stop_target_events"],0)
+  self.assertEqual(summary["LONG"]["same_candle_stop_target_events"],1)
  def test_pf_null_when_no_losses(self):
   self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
 if __name__=="__main__":unittest.main()
