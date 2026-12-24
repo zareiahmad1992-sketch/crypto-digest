@@ -12,7 +12,7 @@ permissions:
   contents: read
 concurrency:
   group: htma-oos-research
-  cancel-in-progress: false
+  cancel-in-progress: true
 jobs:
   replay:
     runs-on: ubuntu-latest
