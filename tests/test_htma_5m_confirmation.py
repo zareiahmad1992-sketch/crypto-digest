@@ -15,12 +15,12 @@ class ConfirmationTests(unittest.TestCase):
   rows=[bar(i,100+i*.1) for i in range(50)]
   features=build_features(rows)
   # Signal candle opens at BASE; its 1h close is BASE+1h.
-  f=feature_at_signal(rows,features,BASE)
-  self.assertEqual(f["close"],rows[11]["close"])
+  f=feature_at_signal(rows,features,BASE+20*STEP)
+  self.assertEqual(f["close"],rows[31]["close"])
  def test_latest_closed_candle_included_exactly(self):
   rows=[bar(i,100+i*.1) for i in range(100)]
-  f=feature_at_signal(rows,build_features(rows),BASE+STEP)
-  self.assertEqual(f["close"],rows[12]["close"])
+  f=feature_at_signal(rows,build_features(rows),BASE+21*STEP)
+  self.assertEqual(f["close"],rows[32]["close"])
  def test_overbought_long_rejected(self):
   rows=[bar(i,100+i*.2) for i in range(80)]
   f=build_features(rows)[-1].copy();f.update({"ma_up":True,"ema_up":True,"macd_up":True,"j":99,"bb_upper":f["close"]+1})
