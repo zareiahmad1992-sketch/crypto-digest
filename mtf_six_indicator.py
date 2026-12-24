@@ -52,6 +52,41 @@ def candles(symbol, tf, limit=240):
     now=int(time.time()*1000); step=INTERVAL_MS[tf]
     return [out[t] for t in sorted(out) if t+step<=now]
 
+def candles_range(symbol, tf, start_ms, end_ms, max_pages=32):
+    """Fetch historical candles in bounded XT time windows.
+
+    Each request spans at most 1500 intervals, avoiding assumptions about
+    response ordering or server-side truncation. Caller verifies continuity.
+    """
+    step=INTERVAL_MS[tf]
+    cursor=int(start_ms); end_ms=int(end_ms)
+    out={}; pages=0
+    while cursor<=end_ms and pages<max_pages:
+        page_end=min(end_ms,cursor+1499*step)
+        rows=get_json(BASE+"/future/market/v1/public/q/kline",{
+            "symbol":symbol,"interval":tf,"startTime":cursor,
+            "endTime":page_end,"limit":1500})
+        if not isinstance(rows,list):
+            raise RuntimeError(f"Invalid {tf} history page for {symbol}")
+        for x in rows:
+            try:
+                t=int(x["t"]); t=t*1000 if t<10**11 else t
+                bar={"t":t,"o":float(x["o"]),"h":float(x["h"]),
+                     "l":float(x["l"]),"c":float(x["c"]),
+                     "v":float(x.get("a") or x.get("v") or 0)}
+                if (cursor<=t<=page_end and bar["l"]>0 and bar["h"]>=bar["l"]
+                    and bar["l"]<=min(bar["o"],bar["c"])<=max(bar["o"],bar["c"])<=bar["h"]):
+                    out[t]=bar
+            except (KeyError,TypeError,ValueError):
+                continue
+        pages+=1
+        cursor=page_end+step
+    if cursor<=end_ms:
+        raise RuntimeError(f"XT history recovery exceeded {max_pages} pages for {symbol}")
+    now=int(time.time()*1000)
+    return [out[t] for t in sorted(out) if t+step<=now]
+
+
 def ema(a,n):
     if len(a)<n:return []
     v=sum(a[:n])/n; z=[None]*(n-1)+[v]; k=2/(n+1)
@@ -222,18 +257,39 @@ def monitor_positions(state, token, chat):
             # surface a tracking error instead of pretending the remaining bars are complete.
             if bars and int(bars[0]["t"]) > start_ms + 60_000:
                 oldest_available=int(bars[0]["t"])
-                gap_error=f"monitor_history_gap: expected_from={start_ms}; oldest_available={oldest_available}"
-                if not pos.get("monitor_gap_alerted"):
-                    warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\n'
-                             f'به‌دلیل نبود بخشی از کندل‌های ۱ دقیقه‌ای، نتیجه SL/TP در این بازه قابل تأیید نیست.\n'
-                             f'پیگیری خودکار متوقف شده تا نتیجه اشتباه ثبت نشود. لطفاً این موقعیت را دستی بررسی کنید.')
-                    telegram_call(token,"sendMessage",{"chat_id":chat,"text":warning,"parse_mode":"HTML",
-                        "reply_parameters":{"message_id":int(pos["message_id"])}, "disable_web_page_preview":True})
-                    pos["monitor_gap_alerted"]=True
-                    pos["monitor_gap_detected_at_ms"]=int(time.time()*1000)
-                errors.append({"signal":key,"error":gap_error})
-                continue
-            fresh=[b for b in bars if b["t"]>=start_ms and b["t"]+60000<=int(time.time()*1000)]
+                expected_from=start_ms+60_000
+                gap_error=f"monitor_history_gap: expected_from={expected_from}; oldest_available={oldest_available}"
+                try:
+                    recovered=candles_range(pos["symbol"],"1m",expected_from,oldest_available-60_000,max_pages=32)
+                except Exception as recovery_error:
+                    recovered=[]
+                    gap_error += f"; recovery_error={type(recovery_error).__name__}: {str(recovery_error)[:120]}"
+                recovered_by_time={int(bar["t"]):bar for bar in recovered}
+                complete=all(t in recovered_by_time for t in range(expected_from,oldest_available,60_000))
+                if complete:
+                    merged={int(bar["t"]):bar for bar in recovered+bars}
+                    bars=[merged[t] for t in sorted(merged)]
+                    pos["monitor_gap_recovered_at_ms"]=int(time.time()*1000)
+                    if pos.get("monitor_gap_alerted") and not pos.get("monitor_gap_recovery_alerted"):
+                        recovery_msg=(f'✅ <b>بازیابی تاریخچه انجام شد | {html.escape(pos["symbol"].upper())}</b>\\n'
+                                      f'کندل‌های گمشده ۱ دقیقه‌ای دریافت و به‌ترتیب بررسی شدند؛ پایش SL/TP از سر گرفته شد.')
+                        telegram_call(token,"sendMessage",{"chat_id":chat,"text":recovery_msg,"parse_mode":"HTML",
+                            "reply_parameters":{"message_id":int(pos["message_id"])}, "disable_web_page_preview":True})
+                        pos["monitor_gap_recovery_alerted"]=True
+                    pos["monitor_gap_alerted"]=False
+                else:
+                    gap_error += f"; recovered={len(recovered)}; continuity=failed"
+                    if not pos.get("monitor_gap_alerted"):
+                        warning=(f'⚠️ <b>وقفه در پایش موقعیت | {html.escape(pos["symbol"].upper())}</b>\\n'
+                                 f'بخشی از کندل‌های ۱ دقیقه‌ای در دسترس نبود و بازیابی کامل نشد. نتیجه SL/TP قابل تأیید نیست.\\n'
+                                 f'موقعیت باز نگه داشته شد تا نتیجه اشتباه ثبت نشود.')
+                        telegram_call(token,"sendMessage",{"chat_id":chat,"text":warning,"parse_mode":"HTML",
+                            "reply_parameters":{"message_id":int(pos["message_id"])}, "disable_web_page_preview":True})
+                        pos["monitor_gap_alerted"]=True
+                        pos["monitor_gap_detected_at_ms"]=int(time.time()*1000)
+                    errors.append({"signal":key,"error":gap_error})
+                    continue
+            fresh=[bar for bar in bars if bar["t"]>=start_ms+60_000 and bar["t"]+60000<=int(time.time()*1000)]
             if not fresh: continue
             side=pos["side"]; entry=float(pos["entry_reference"])
             original_sl=float(pos.get("initial_stop_loss",pos["stop_loss"]))

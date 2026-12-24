@@ -1,4 +1,4 @@
-name: Six Indicator lifecycle tests
+name: Six Indicator lifecycle and gap recovery tests
 on:
   push:
     branches: [main]
