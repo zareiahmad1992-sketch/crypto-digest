@@ -21,7 +21,7 @@ from pathlib import Path
 BASE = "https://fapi.xt.com"
 KLINE = f"{BASE}/future/market/v1/public/q/kline"
 DEFAULT_TIMEFRAME = "1h"
-INTERVAL_MS = {"15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
+INTERVAL_MS = {"5m": 300_000, "15m": 900_000, "1h": 3_600_000, "4h": 14_400_000}
 CORE_SYMBOLS = [
     "btc_usdt", "eth_usdt", "bnb_usdt", "xrp_usdt", "sol_usdt",
     "ada_usdt", "doge_usdt", "trx_usdt", "link_usdt",
