@@ -369,7 +369,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798136400000,
+        "last_processed_candle_ts": 1798136700000,
         "execution_cost_r": 0.06642948305471508,
         "closed": false,
         "telegram_message_id": 2796
@@ -4890,7 +4890,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798136400000,
+        "last_processed_candle_ts": 1798136700000,
         "execution_cost_r": 0.015254608603315676,
         "closed": false,
         "telegram_message_id": 2782
@@ -5456,34 +5456,7 @@
     },
     "zro_usdt": {
       "last_signal_ts": 1798106400000,
-      "active": {
-        "trade_id": "zro_usdt:1h:1798106400000",
-        "trace_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
-        "signal_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
-        "symbol": "zro_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "entry": 0.6269,
-        "entry_ts": 1798106400000,
-        "risk_distance": 0.018192370130037692,
-        "active_stop": 0.6269,
-        "active_stop_stage": "BE",
-        "targets": [
-          0.6450923701300377,
-          0.6632847402600754,
-          0.681477110390113
-        ],
-        "next_target_index": 1,
-        "remaining_fraction": 0.6666666666666667,
-        "realized_r": 0.3146882660362495,
-        "milestones": [
-          "TP1"
-        ],
-        "last_processed_candle_ts": 1798136400000,
-        "execution_cost_r": 0.018645067297083807,
-        "closed": false,
-        "telegram_message_id": 2806
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "zro_usdt:1h:1797339600000",
@@ -5632,6 +5605,37 @@
           "exit_ts": 1797865200000,
           "exit_price": 0.6503522378028799,
           "exit_reason": "TP3"
+        },
+        {
+          "trade_id": "zro_usdt:1h:1798106400000",
+          "trace_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
+          "signal_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
+          "symbol": "zro_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "entry": 0.6269,
+          "entry_ts": 1798106400000,
+          "risk_distance": 0.018192370130037692,
+          "active_stop": 0.6269,
+          "active_stop_stage": "BE",
+          "targets": [
+            0.6450923701300377,
+            0.6632847402600754,
+            0.681477110390113
+          ],
+          "next_target_index": 1,
+          "remaining_fraction": 0,
+          "realized_r": 0.2779314647754152,
+          "milestones": [
+            "TP1"
+          ],
+          "last_processed_candle_ts": 1798136700000,
+          "execution_cost_r": 0.055401868557918094,
+          "closed": true,
+          "telegram_message_id": 2806,
+          "exit_ts": 1798136700000,
+          "exit_price": 0.6269,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -5908,7 +5912,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798136400000,
+        "last_processed_candle_ts": 1798136700000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6191,7 +6195,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798136400000,
+        "last_processed_candle_ts": 1798136700000,
         "execution_cost_r": 0.021833736271587363,
         "closed": false,
         "telegram_message_id": 2800
@@ -7025,7 +7029,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-24T18:26:06.957130+00:00",
+  "updated_at": "2026-12-24T18:31:26.334019+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -16907,13 +16911,13 @@
       "net_r": 0.6143802494589893
     },
     "etc_usdt:LONG": {
-      "trades": 5,
-      "wins": 3,
+      "trades": 6,
+      "wins": 4,
       "losses": 2,
-      "win_rate": 0.6,
-      "profit_factor": 2.0984404396646723,
-      "avg_r": 0.45366153662582615,
-      "net_r": 2.2683076831291307
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.7065686262326407,
+      "avg_r": 0.5873513311673587,
+      "net_r": 3.524107987004152
     },
     "atom_usdt:LONG": {
       "trades": 3,
