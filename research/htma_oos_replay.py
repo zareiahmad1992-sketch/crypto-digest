@@ -1,0 +1,183 @@
+#!/usr/bin/env python3
+"""Research-only chronological HTMA 1h OOS replay. Never sends Telegram or writes live state."""
+from __future__ import annotations
+import gzip,json,os,time
+from collections import defaultdict
+from datetime import datetime,timezone
+from pathlib import Path
+from htma_lifecycle import UNIVERSE
+from htma_markittick import KLINE,INTERVAL_MS,_get_json,calculate,parse_candles,fetch_contract_symbols,normalize_contract_symbol
+TF="1h"; STEP=INTERVAL_MS[TF]; DAYS=90; EXPECTED=DAYS*24; LIMIT=1500
+EQUITY=200.; RISK=.01; FEE=.0005; SLIP=.0003; ALLOC=(1/3,1/3,1/3); TARGET=(1.,2.,3.)
+STRATEGIES={"no_trend_filter":{"long":None,"short":None},"current_6_bars":{"long":6,"short":6},
+"short_12_long_6":{"long":6,"short":12},"all_12_bars":{"long":12,"short":12},"all_20_bars":{"long":20,"short":20}}
+def iso(ts): return datetime.fromtimestamp(ts/1000,timezone.utc).isoformat()
+def fetch_range(symbol,start,end,fetch_json=_get_json):
+    merged={}; cursor=start
+    while cursor<=end:
+        page_end=min(end,cursor+(LIMIT-1)*STEP)
+        data=fetch_json(KLINE,{"symbol":symbol,"interval":TF,"startTime":cursor,"endTime":page_end,"limit":LIMIT})
+        rows=[x for x in parse_candles(data,symbol) if cursor<=int(x["timestamp_ms"])<=page_end]
+        if not rows: break
+        for x in rows: merged[int(x["timestamp_ms"])]=x
+        last=max(int(x["timestamp_ms"]) for x in rows)
+        if last<cursor: raise RuntimeError(f"{symbol}: pagination did not advance")
+        cursor=last+STEP; time.sleep(.04)
+    return [merged[k] for k in sorted(merged)]
+def validate_history(symbol,rows,start,end):
+    ts=[int(x["timestamp_ms"]) for x in rows]; expected=(end-start)//STEP+1
+    gaps=[{"from":a,"to":b,"missing":max(0,(b-a)//STEP-1)} for a,b in zip(ts,ts[1:]) if b-a!=STEP]
+    ok=bool(rows) and len(rows)==expected and ts[0]==start and ts[-1]==end and not gaps
+    return {"symbol":symbol,"bars":len(rows),"expected_bars":expected,"first_utc":iso(ts[0]) if ts else None,
+      "last_utc":iso(ts[-1]) if ts else None,"gap_count":len(gaps),"gap_examples":gaps[:5],
+      "valid":ok,"reason":"ok" if ok else "incomplete_or_gapped_90d_history"}
+def touch(c,d,p,stop=False):
+    return float(c["low"])<=p if d=="LONG" and stop else float(c["high"])>=p if d=="SHORT" and stop else float(c["high"])>=p if d=="LONG" else float(c["low"])<=p
+def fill(c,d,s): return min(s,float(c["open"])) if d=="LONG" else max(s,float(c["open"]))
+def r_at(p,x): return (x-p["entry"])*(1 if p["direction"]=="LONG" else -1)/p["risk"]
+def cost(p,x,f,rate):
+    q=EQUITY*RISK/max(p["risk"],1e-12)
+    return (q*p["entry"]*f+q*x*f)*rate/(EQUITY*RISK)
+def new_position(sym,sig,i):
+    d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
+    return {"symbol":sym,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"entry_i":i,"risk":risk,
+      "stop":float(sig["sl"]),"stage":"SL","targets":[e+sign*risk*x for x in TARGET],"next":0,"remaining":1.,
+      "realized":0.,"milestones":[]}
+def finish(p,c,x,reason,rate):
+    rem=p["remaining"]; p["realized"]+=rem*r_at(p,x)-cost(p,x,rem,rate); p["remaining"]=0.
+    return {"symbol":p["symbol"],"direction":p["direction"],"entry_ts":p["entry_ts"],
+      "exit_ts":int(c["timestamp_ms"]),"exit_reason":reason,"stop_stage":p["stage"],
+      "milestones":list(p["milestones"]),"realized_r":p["realized"]}
+def advance(p,c,rate):
+    d=p["direction"]; i=p["next"]
+    if touch(c,d,p["stop"],True): return True,finish(p,c,fill(c,d,p["stop"]),"SL",rate)
+    while i<3 and touch(c,d,p["targets"][i]):
+        level=p["targets"][i]; frac=ALLOC[i]; p["realized"]+=frac*TARGET[i]-cost(p,level,frac,rate)
+        p["remaining"]=max(0.,p["remaining"]-frac); p["milestones"].append(f"TP{i+1}"); i+=1; p["next"]=i
+        if i==1: p["stop"]=p["entry"]; p["stage"]="BE"
+        elif i==2: p["stop"]=p["targets"][0]; p["stage"]="TP1"
+        else:
+            p["remaining"]=0.
+            return True,{"symbol":p["symbol"],"direction":d,"entry_ts":p["entry_ts"],
+              "exit_ts":int(c["timestamp_ms"]),"exit_reason":"TP3","stop_stage":p["stage"],
+              "milestones":list(p["milestones"]),"realized_r":p["realized"]}
+    return False,None
+def aligned(rows,i,d,n):
+    if n is None:return True
+    if i<n:return False
+    prior=rows[i-n:i]; return (float(prior[-1]["close"])-float(prior[0]["close"]))*(1 if d=="LONG" else -1)>0
+def simulate(rows,signals,start,end,sym,filters,rate):
+    smap={int(s["timestamp_ms"]):s for s in signals}; active=None; closed=[]; rejected={"LONG":0,"SHORT":0}
+    for i in range(start,end):
+        c=rows[i]
+        if active is not None and i>active["entry_i"]:
+            done,t=advance(active,c,rate)
+            if done:closed.append(t);active=None
+        sig=smap.get(int(c["timestamp_ms"]))
+        if sig is None or active is not None:continue
+        d=sig["direction"]; n=filters["long" if d=="LONG" else "short"]
+        if not aligned(rows,i,d,n):rejected[d]+=1;continue
+        active=new_position(sym,sig,i)
+    return {"trades":closed,"open":int(active is not None),"rejected":rejected}
+def metrics(trades):
+    ts=sorted(trades,key=lambda x:(x["exit_ts"],x["symbol"])); v=[float(x["realized_r"]) for x in ts]
+    w=[x for x in v if x>0]; l=[-x for x in v if x<0]; gp,gl=sum(w),sum(l)
+    eq=peak=dd=0.
+    for x in v:eq+=x;peak=max(peak,eq);dd=max(dd,peak-eq)
+    return {"trades":len(v),"wins":len(w),"losses":len(l),"win_rate":round(len(w)/len(v),4) if v else None,
+      "net_r":round(sum(v),4),"gross_profit_r":round(gp,4),"gross_loss_r":round(gl,4),
+      "profit_factor":round(gp/gl,4) if gl else None,"expectancy_r":round(sum(v)/len(v),4) if v else None,
+      "max_drawdown_r":round(dd,4)}
+def grouped(trades):
+    dirs=defaultdict(list); coins=defaultdict(list)
+    for t in trades:dirs[t["direction"]].append(t);coins[(t["symbol"],t["direction"])].append(t)
+    rows=[]
+    for (sym,d),items in sorted(coins.items()):
+        m=metrics(items);n=m["trades"]
+        label="STRONG_CANDIDATE" if n>=5 and m["expectancy_r"]>0 and m["win_rate"]>=.6 and m["profit_factor"] is not None and m["profit_factor"]>=1.5 else "WEAK_CANDIDATE" if n>=5 and m["expectancy_r"]<0 and m["profit_factor"] is not None and m["profit_factor"]<1 else "INSUFFICIENT_OR_MIXED_SAMPLE"
+        rows.append({"symbol":sym,"direction":d,**m,"label":label})
+    return {"all":metrics(trades),"by_direction":{d:metrics(x) for d,x in sorted(dirs.items())},"by_coin_and_direction":rows}
+def replay(history,splits,mult):
+    rate=(FEE+SLIP)*mult; result={}
+    for name,filters in STRATEGIES.items():
+        train=[];oos=[];open_train=open_oos=0;rt=defaultdict(int);ro=defaultdict(int)
+        for sym,rows in history.items():
+            sigs=calculate(rows)["signals"];k=splits[sym]
+            a=simulate(rows,sigs,101,k,sym,filters,rate);b=simulate(rows,sigs,k,len(rows),sym,filters,rate)
+            train+=a["trades"];oos+=b["trades"];open_train+=a["open"];open_oos+=b["open"]
+            for d,n in a["rejected"].items():rt[d]+=n
+            for d,n in b["rejected"].items():ro[d]+=n
+        result[name]={"fee_slippage_per_side":rate,"train":grouped(train),"out_of_sample":grouped(oos),
+          "open_at_train_end_not_counted":open_train,"open_at_oos_end_not_counted":open_oos,
+          "rejected_train":dict(rt),"rejected_oos":dict(ro)}
+    return result
+def build_report(history,quality,start,end):
+    boundary=start+int((end-start)*.70)
+    splits={s:next((i for i,c in enumerate(rows) if int(c["timestamp_ms"])>=boundary),len(rows)) for s,rows in history.items()}
+    strategies={}
+    for mult in (1.,1.5,2.):
+        for name,data in replay(history,splits,mult).items():strategies.setdefault(name,{})[f"cost_{mult:g}x"]=data
+    gates={}
+    for name,b in strategies.items():
+        a=b["cost_1x"]["out_of_sample"]["all"];x=b["cost_1.5x"]["out_of_sample"]["all"];y=b["cost_2x"]["out_of_sample"]["all"]
+        primary=a["trades"]>=30 and a["expectancy_r"] is not None and a["expectancy_r"]>0 and a["profit_factor"] is not None and a["profit_factor"]>=1.2
+        stress=x["expectancy_r"] is not None and x["expectancy_r"]>0 and y["expectancy_r"] is not None and y["expectancy_r"]>0
+        gates[name]={"primary_oos_gate_pass":primary,"stress_positive_expectancy_1_5x_and_2x":stress,"eligible_for_shadow_trial":bool(primary and stress)}
+    return {"schema_version":1,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
+      "timeframe":TF,"requested_symbols":len(UNIVERSE),"valid_symbols":len(history),"history_start_utc":iso(start),
+      "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,
+      "split":{"method":"chronological 70% train / final 30% untouched OOS","boundary_utc":iso(boundary),
+        "note":"OOS simulations start flat; training positions are not carried forward."},
+      "execution":{"entry":"signal candle close; exits start next fully closed 1h candle","one_active_position_per_symbol":True,
+        "target_allocations":{"TP1":1/3,"TP2":1/3,"TP3":1/3},"targets_r":[1,2,3],
+        "stop_management":"BE after TP1; stop at TP1 after TP2, effective from next candle",
+        "same_candle":"stop first; if no stop, all touched targets fill sequentially","equity_usd":EQUITY,
+        "risk_fraction":RISK,"risk_usd_per_trade":EQUITY*RISK,"fee_per_side":FEE,"slippage_per_side":SLIP,
+        "cost_stress":[1,1.5,2],"funding":"not included","portfolio_cap":"per-symbol replay; no global max-open cap"},
+      "filter_variants":STRATEGIES,"data_quality":quality,"strategy_results":strategies,"candidate_gates":gates,
+      "limitations":["Live blacklist excluded to avoid OOS leakage.","Symbols with missing 1h bars in 90d are excluded.",
+        "Funding and global portfolio cap not modeled.","OHLC cannot resolve intrabar order; conservative stop-first used."],
+      "decision":"Research only; require >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at 1.5x and 2x costs before shadow trial."}
+def write_md(r,path):
+    f=lambda x:"n/a" if x is None else f"{x:.3f}"
+    lines=["# HTMA 1h — 90-day chronological OOS replay","",f"- Period: {r['history_start_utc']} → {r['history_end_utc']}",
+      f"- Valid symbols: {r['valid_symbols']}/{r['requested_symbols']}",f"- OOS boundary: {r['split']['boundary_utc']}",
+      "- Research only; no live or Telegram changes.","","| Variant | Trades | WR | Net R | Exp R | PF | Max DD R | Primary | Stress |",
+      "|---|---:|---:|---:|---:|---:|---:|---|---|"]
+    for name,b in r["strategy_results"].items():
+        m=b["cost_1x"]["out_of_sample"]["all"];g=r["candidate_gates"][name]
+        lines.append(f"| {name} | {m['trades']} | {f(m['win_rate'])} | {f(m['net_r'])} | {f(m['expectancy_r'])} | {f(m['profit_factor'])} | {f(m['max_drawdown_r'])} | {'PASS' if g['primary_oos_gate_pass'] else 'FAIL'} | {'PASS' if g['stress_positive_expectancy_1_5x_and_2x'] else 'FAIL'} |")
+    lines+=["","## Current six-bar filter — OOS LONG/SHORT","","| Direction | Trades | WR | Net R | Exp R | PF |","|---|---:|---:|---:|---:|---:|"]
+    dirs=r["strategy_results"]["current_6_bars"]["cost_1x"]["out_of_sample"]["by_direction"]
+    for d in ("LONG","SHORT"):
+        m=dirs.get(d,metrics([]));lines.append(f"| {d} | {m['trades']} | {f(m['win_rate'])} | {f(m['net_r'])} | {f(m['expectancy_r'])} | {f(m['profit_factor'])} |")
+    rows=r["strategy_results"]["current_6_bars"]["cost_1x"]["out_of_sample"]["by_coin_and_direction"]
+    for label in ("STRONG_CANDIDATE","WEAK_CANDIDATE"):
+        lines+=["",f"## {label}",""]
+        selected=[x for x in rows if x["label"]==label]
+        lines += [f"- {x['symbol']} {x['direction']}: n={x['trades']}, WR={x['win_rate']:.1%}, net={x['net_r']:+.2f}R, PF={x['profit_factor']:.2f}, avg={x['expectancy_r']:+.3f}R" for x in selected] or ["- None met the sample rule."]
+    lines+=["","## Caveats","- Five OOS trades minimum for exploratory coin labels.",
+      "- Per-symbol results; no cross-symbol portfolio cap or funding model.",
+      "- Passing a gate means shadow-trial eligibility, not automatic live activation."]
+    path.parent.mkdir(parents=True,exist_ok=True);path.write_text("\n".join(lines)+"\n",encoding="utf-8")
+def main():
+    out=Path(os.getenv("HTMA_OOS_OUTPUT_DIR","artifacts/htma_oos"));out.mkdir(parents=True,exist_ok=True)
+    now=int(time.time()*1000);end=(now//STEP)*STEP-STEP;start=end-(EXPECTED-1)*STEP
+    available=fetch_contract_symbols();history={};quality=[];raw={}
+    for sym in UNIVERSE:
+        if normalize_contract_symbol(sym) not in available:
+            quality.append({"symbol":sym,"valid":False,"reason":"inactive_or_missing_xt_usdtm_contract"});continue
+        try:
+            rows=fetch_range(sym,start,end);q=validate_history(sym,rows,start,end);quality.append(q)
+            if q["valid"]:history[sym]=rows;raw[sym]=rows
+        except Exception as e:quality.append({"symbol":sym,"valid":False,"reason":f"{type(e).__name__}: {str(e)[:180]}"})
+    if not history:raise RuntimeError("No symbols passed strict 90-day validation; refusing performance conclusions.")
+    report=build_report(history,quality,start,end)
+    (out/"htma_oos_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
+    write_md(report,out/"htma_oos_report.md")
+    with gzip.open(out/"xt_1h_90d_ohlcv.json.gz","wt",encoding="utf-8") as f:json.dump(raw,f,separators=(",",":"))
+    print(json.dumps({"symbols_requested":len(UNIVERSE),"symbols_valid":len(history),"period_start":iso(start),
+      "period_end":iso(end),"oos_boundary":report["split"]["boundary_utc"],
+      "oos_results":{n:b["cost_1x"]["out_of_sample"]["all"] for n,b in report["strategy_results"].items()},
+      "candidate_gates":report["candidate_gates"]},ensure_ascii=False,indent=2))
+if __name__=="__main__":main()
