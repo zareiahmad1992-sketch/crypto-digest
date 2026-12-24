@@ -60,16 +60,18 @@ def _rows(payload: dict) -> list:
 
 def select_top_performers(limit: int = 40, min_turnover_usdt: float = 250_000,
                           fetch_json=_get_json) -> list[dict]:
-    """Select top 24h percentage gainers among active XT USDT perpetuals.
+    """Select a balanced, liquid universe of 24h gainers and losers.
 
-    Turnover is a hard liquidity floor. Ranking is by (close/open - 1), descending.
-    If XT metadata or required ticker fields are unavailable, fail closed.
+    Priority symbols are retained when listed and liquid. Remaining slots are
+    split between gainers (LONG_WATCH) and losers (SHORT_WATCH), then any
+    unfilled slots are backfilled from the opposite side. This changes only
+    scan coverage; it does not alter BOSWaves entry/exit rules.
     """
     configs = _rows(fetch_json(SYMBOL_LIST))
     tickers = _rows(fetch_json(TICKERS))
     config_by_symbol = {str(x.get("symbol") or x.get("pair") or "").lower(): x
                         for x in configs if isinstance(x, dict)}
-    ranked = []
+    gainers, losers, priority = [], [], []
     for row in tickers:
         if not isinstance(row, dict):
             continue
@@ -93,16 +95,46 @@ def select_top_performers(limit: int = 40, min_turnover_usdt: float = 250_000,
             continue
         change_pct = (close_price / open_price - 1.0) * 100.0
         is_priority = symbol in PRIORITY_SYMBOLS
-        if change_pct <= 0 and not is_priority:
+        if change_pct == 0 and not is_priority:
             continue
-        ranked.append({"symbol": symbol, "change_24h_pct": change_pct,
-                       "turnover_24h_usdt": turnover, "last_price": close_price,
-                       "priority_watchlist": is_priority})
-    ranked.sort(key=lambda x: (not x["priority_watchlist"], -x["change_24h_pct"], -x["turnover_24h_usdt"]))
+        item = {"symbol": symbol, "change_24h_pct": change_pct,
+                "turnover_24h_usdt": turnover, "last_price": close_price,
+                "priority_watchlist": is_priority,
+                "universe_side": ("LONG_WATCH" if change_pct > 0 else
+                                  "SHORT_WATCH" if change_pct < 0 else "PRIORITY")}
+        if is_priority:
+            priority.append(item)
+        elif change_pct > 0:
+            gainers.append(item)
+        else:
+            losers.append(item)
+
+    key = lambda x: (abs(x["change_24h_pct"]), x["turnover_24h_usdt"])
+    gainers.sort(key=key, reverse=True)
+    losers.sort(key=key, reverse=True)
+    priority.sort(key=lambda x: (abs(x["change_24h_pct"]), x["turnover_24h_usdt"]), reverse=True)
     cap = max(1, min(int(limit), 40))
-    priority = [x for x in ranked if x["priority_watchlist"]]
-    regular = [x for x in ranked if not x["priority_watchlist"]]
-    return priority + regular[:max(0, cap - len(priority))]
+    chosen = priority[:cap]
+    remaining = cap - len(chosen)
+    if remaining <= 0:
+        return chosen
+
+    long_quota = (remaining + 1) // 2
+    short_quota = remaining // 2
+    selected_symbols = {x["symbol"] for x in chosen}
+    long_rows = [x for x in gainers if x["symbol"] not in selected_symbols]
+    short_rows = [x for x in losers if x["symbol"] not in selected_symbols]
+    chosen.extend(long_rows[:long_quota])
+    chosen.extend(short_rows[:short_quota])
+    selected_symbols = {x["symbol"] for x in chosen}
+
+    # If one direction has too few liquid candidates, use the best remaining
+    # candidates from the other direction rather than silently shrinking scan.
+    backfill = [x for x in long_rows[long_quota:] + short_rows[short_quota:]
+                if x["symbol"] not in selected_symbols]
+    backfill.sort(key=key, reverse=True)
+    chosen.extend(backfill[:cap - len(chosen)])
+    return chosen
 
 
 def _timestamp_ms(value) -> int:

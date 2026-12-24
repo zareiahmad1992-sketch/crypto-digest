@@ -31,17 +31,41 @@ class SupertrendExtensionsTests(unittest.TestCase):
         self.assertEqual(parsed[0]["timestamp_ms"],1700000000000)
         self.assertEqual(len(parsed),2)
 
-    def test_top_gainers_respects_usdt_perpetual_and_turnover_floor(self):
+    def test_balanced_gainers_and_losers_respects_perpetual_and_turnover_floor(self):
+        symbols = ["a_usdt", "b_usdt", "c_usdt", "d_usdt", "illiquid_usdt", "spot_usdt"]
         def fake(url, params=None):
             if url.endswith("/symbol/list"):
                 return {"returnCode":0,"result":[
+                    {"symbol":s,"contractType":"PERPETUAL","quoteCoin":"usdt"}
+                    for s in symbols if s != "spot_usdt"] + [
+                    {"symbol":"spot_usdt","contractType":"SPOT","quoteCoin":"usdt"}]}
+            return {"returnCode":0,"result":[
+                {"s":"a_usdt","o":"100","c":"110","v":"500000"},
+                {"s":"b_usdt","o":"100","c":"105","v":"500000"},
+                {"s":"c_usdt","o":"100","c":"90","v":"500000"},
+                {"s":"d_usdt","o":"100","c":"95","v":"500000"},
+                {"s":"illiquid_usdt","o":"100","c":"80","v":"1000"},
+                {"s":"spot_usdt","o":"100","c":"80","v":"500000"}]}
+        result=select_top_performers(4,250000,fetch_json=fake)
+        self.assertEqual({x["symbol"] for x in result},{"a_usdt","b_usdt","c_usdt","d_usdt"})
+        self.assertEqual(sum(x["universe_side"]=="LONG_WATCH" for x in result),2)
+        self.assertEqual(sum(x["universe_side"]=="SHORT_WATCH" for x in result),2)
+
+    def test_priority_symbols_are_kept_and_unfilled_side_is_backfilled(self):
+        def fake(url, params=None):
+            if url.endswith("/symbol/list"):
+                return {"returnCode":0,"result":[
+                    {"symbol":"skyai_usdt","contractType":"PERPETUAL","quoteCoin":"usdt"},
                     {"symbol":"a_usdt","contractType":"PERPETUAL","quoteCoin":"usdt"},
                     {"symbol":"b_usdt","contractType":"PERPETUAL","quoteCoin":"usdt"}]}
             return {"returnCode":0,"result":[
+                {"s":"skyai_usdt","o":"100","c":"90","v":"500000"},
                 {"s":"a_usdt","o":"100","c":"110","v":"500000"},
-                {"s":"b_usdt","o":"100","c":"130","v":"1000"}]}
-        result=select_top_performers(40,250000,fetch_json=fake)
-        self.assertEqual([x["symbol"] for x in result],["a_usdt"])
+                {"s":"b_usdt","o":"100","c":"105","v":"500000"}]}
+        result=select_top_performers(3,250000,fetch_json=fake)
+        self.assertEqual([x["symbol"] for x in result][0],"skyai_usdt")
+        self.assertEqual(len(result),3)
+        self.assertEqual(sum(x["universe_side"]=="LONG_WATCH" for x in result),2)
 
 
 if __name__ == "__main__":
