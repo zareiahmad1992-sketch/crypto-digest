@@ -65,4 +65,27 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(labels["aave_usdt"],"STRONG_CANDIDATE")
  def test_pf_null_when_no_losses(self):
   self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
+
+ def test_plan_b_prefers_proven_training_direction(self):
+  profiles={("a_usdt","LONG"):{"trades":8,"expectancy_r":.3,"profit_factor":1.8,"win_rate":.65},
+            ("b_usdt","LONG"):{"trades":8,"expectancy_r":-.1,"profit_factor":.8,"win_rate":.4}}
+  self.assertGreater(priority_key("a_usdt","LONG",profiles),priority_key("b_usdt","LONG",profiles))
+ def test_portfolio_cap_never_exceeds_eight(self):
+  rows_by_symbol={}
+  for n in range(10):
+   rows_by_symbol[f"coin{n}_usdt"]=[bar(i) for i in range(110)]
+  import htma_oos_replay as replay_module
+  original=replay_module.calculate
+  signal={"direction":"LONG","timestamp_ms":rows_by_symbol["coin0_usdt"][101]["timestamp_ms"],
+          "entry":100,"risk_distance":2,"sl":98}
+  replay_module.calculate=lambda rows:{"signals":[signal]}
+  try:
+   stamp=signal["timestamp_ms"]
+   result=portfolio_simulate(rows_by_symbol,stamp,stamp+STEP,STRATEGIES["no_trend_filter"],.0008,{},8,True)
+  finally:
+   replay_module.calculate=original
+  self.assertEqual(result["opened_positions"],8)
+  self.assertEqual(result["max_concurrent_positions"],8)
+  self.assertEqual(result["capacity_skips_by_direction"]["LONG"],2)
+
 if __name__=="__main__":unittest.main()
