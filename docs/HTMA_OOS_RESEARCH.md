@@ -9,3 +9,5 @@ Variants: no trend filter, current 6-bar trend alignment, 12-bar SHORT-only alig
 No production strategy, live state, or Telegram channel is changed. A candidate only qualifies for a shadow trial with >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at both 1.5x and 2x costs.
 
 Stop exits use the same production OHLCV diagnostic function: prior-six-bar trend alignment, exit-candle range vs prior-20 median, exit volume vs prior-20 median, and same-candle stop/target collisions. This does not establish news causality or market manipulation.
+
+Strong OOS coin-direction label: at least 5 closed OOS trades, win rate >=60%, PF >=1.5, and average realized R >=0.20. Weak label: at least 5 closed OOS trades, negative expectancy and PF <1.0. Labels are exploratory only.
