@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """Research-only chronological HTMA 1h OOS replay. Never sends Telegram or writes live state."""
 from __future__ import annotations
-import gzip,json,os,time
+import gzip,json,os,time,sys
 from collections import defaultdict
 from datetime import datetime,timezone
 from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from htma_lifecycle import UNIVERSE
 from htma_markittick import KLINE,INTERVAL_MS,_get_json,calculate,parse_candles,fetch_contract_symbols,normalize_contract_symbol
 TF="1h"; STEP=INTERVAL_MS[TF]; DAYS=90; EXPECTED=DAYS*24; LIMIT=1500
