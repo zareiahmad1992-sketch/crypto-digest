@@ -1,4 +1,6 @@
-import unittest
+import unittest,sys
+from pathlib import Path
+sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'research'))
 from htma_oos_replay import aligned,advance,new_position,metrics,simulate,STRATEGIES
 BASE=1700000000000;STEP=3600000
 def bar(i,o=100,h=101,l=99,c=100):return {"timestamp_ms":BASE+i*STEP,"open":o,"high":h,"low":l,"close":c,"volume":10}
