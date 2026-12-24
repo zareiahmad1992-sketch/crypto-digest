@@ -30,7 +30,7 @@ def fetch_range(symbol,start,end,fetch_json=_get_json):
     merged={}; cursor=start
     while cursor<=end:
         page_end=min(end,cursor+(LIMIT-1)*STEP)
-        data=fetch_json(KLINE,{"symbol":symbol,"interval":TF,"startTime":cursor,"endTime":page_end,"limit":LIMIT})
+        data=fetch_json(KLINE,{"symbol":symbol,"interval":TF,"startTime":cursor,"endTime":page_end+STEP,"limit":LIMIT})
         rows=[x for x in parse_page(data,symbol) if cursor<=int(x["timestamp_ms"])<=page_end]
         if not rows: break
         for x in rows: merged[int(x["timestamp_ms"])]=x
