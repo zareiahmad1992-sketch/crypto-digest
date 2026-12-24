@@ -148,4 +148,20 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(folds[2]["test_end_index_exclusive"],90*24)
   self.assertEqual(result["aggregate_test"]["current_6_bars"]["all"]["trades"],0)
 
+ def test_180_day_walk_forward_uses_four_disjoint_30_day_test_windows(self):
+  rows=[bar(i) for i in range(180*24)]
+  import htma_oos_replay as replay_module
+  original=replay_module.calculate
+  replay_module.calculate=lambda candles:{"signals":[]}
+  try:
+   result=replay_module.walk_forward({"btc_usdt":rows},train_days=60,test_days=30)
+  finally:
+   replay_module.calculate=original
+  self.assertEqual(result["fold_count"],4)
+  folds=result["folds"]
+  self.assertEqual(folds[0]["test_start_index"],60*24)
+  self.assertEqual(folds[0]["test_end_index_exclusive"],90*24)
+  self.assertEqual(folds[1]["test_start_index"],90*24)
+  self.assertEqual(folds[3]["test_end_index_exclusive"],180*24)
+
 if __name__=="__main__":unittest.main()

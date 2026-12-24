@@ -9,7 +9,7 @@ from pathlib import Path
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]))
 from htma_lifecycle import UNIVERSE,stop_diagnostic
 from htma_markittick import KLINE,INTERVAL_MS,_get_json,calculate,parse_candles,fetch_contract_symbols,normalize_contract_symbol
-TF="1h"; STEP=INTERVAL_MS[TF]; DAYS=90; EXPECTED=DAYS*24; LIMIT=1500
+TF="1h"; STEP=INTERVAL_MS[TF]; DAYS=180; EXPECTED=DAYS*24; LIMIT=1500
 EQUITY=200.; RISK=.01; FEE=.0005; SLIP=.0003; ALLOC=(1/3,1/3,1/3); TARGET=(1.,2.,3.)
 STRATEGIES={"no_trend_filter":{"long":None,"short":None},"current_6_bars":{"long":6,"short":6},
 "short_12_long_6":{"long":6,"short":12},"all_12_bars":{"long":12,"short":12},"all_20_bars":{"long":20,"short":20},"long_12_short_6":{"long":12,"short":6},"long_20_short_6":{"long":20,"short":6},"short_20_long_6":{"long":6,"short":20}}
@@ -44,7 +44,7 @@ def validate_history(symbol,rows,start,end):
     ok=bool(rows) and len(rows)==expected and ts[0]==start and ts[-1]==end and not gaps
     return {"symbol":symbol,"bars":len(rows),"expected_bars":expected,"first_utc":iso(ts[0]) if ts else None,
       "last_utc":iso(ts[-1]) if ts else None,"gap_count":len(gaps),"gap_examples":gaps[:5],
-      "valid":ok,"reason":"ok" if ok else "incomplete_or_gapped_90d_history"}
+      "valid":ok,"reason":"ok" if ok else "incomplete_or_gapped_180d_history"}
 def touch(c,d,p,stop=False):
     return float(c["low"])<=p if d=="LONG" and stop else float(c["high"])>=p if d=="SHORT" and stop else float(c["high"])>=p if d=="LONG" else float(c["low"])<=p
 def fill(c,d,s): return min(s,float(c["open"])) if d=="LONG" else max(s,float(c["open"]))
@@ -297,10 +297,10 @@ def build_report(history,quality,start,end):
         primary=a["trades"]>=30 and a["expectancy_r"] is not None and a["expectancy_r"]>0 and a["profit_factor"] is not None and a["profit_factor"]>=1.2
         stress=x["expectancy_r"] is not None and x["expectancy_r"]>0 and y["expectancy_r"] is not None and y["expectancy_r"]>0
         gates[name]={"primary_oos_gate_pass":primary,"stress_positive_expectancy_1_5x_and_2x":stress,"eligible_for_shadow_trial":bool(primary and stress)}
-    walk_forward_results={f"cost_{mult:g}x":walk_forward(history,mult=mult) for mult in (1.,1.5,2.)}
+    walk_forward_results={f"cost_{mult:g}x":walk_forward(history,train_days=60,test_days=30,mult=mult) for mult in (1.,1.5,2.)}
     return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
       "timeframe":TF,"requested_symbols":len(UNIVERSE),"valid_symbols":len(history),"history_start_utc":iso(start),
-      "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,
+      "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,"walk_forward_schedule":{"initial_train_days":60,"test_window_days":30,"disjoint_test_folds":4},
       "split":{"method":"chronological 70% train / final 30% untouched OOS","boundary_utc":iso(boundary),
         "note":"OOS simulations start flat; training positions are not carried forward."},
       "execution":{"entry":"signal candle close; exits start next fully closed 1h candle","one_active_position_per_symbol":True,
@@ -310,12 +310,12 @@ def build_report(history,quality,start,end):
         "risk_fraction":RISK,"risk_usd_per_trade":EQUITY*RISK,"fee_per_side":FEE,"slippage_per_side":SLIP,
         "cost_stress":[1,1.5,2],"funding":"not included","portfolio_cap":{"max_open_positions":8,"risk_usd_per_trade":RISK_USD,"selection":"Plan B ranking from training-only coin/direction statistics","comparison":"same cap with unranked deterministic selection"}},
       "filter_variants":STRATEGIES,"data_quality":quality,"strategy_results":strategies,"candidate_gates":gates,"walk_forward":walk_forward_results,
-      "limitations":["Live blacklist excluded to avoid OOS leakage.","Symbols with missing 1h bars in 90d are excluded.",
+      "limitations":["Live blacklist excluded to avoid OOS leakage.","Symbols with missing 1h bars in 180d are excluded.",
         "Funding is not modeled. Portfolio replay enforces eight global open positions at fixed $2 risk per entry; risk does not compound.","OHLC cannot resolve intrabar order; conservative stop-first used."],
       "decision":"Research only; require >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at 1.5x and 2x costs before shadow trial."}
 def write_md(r,path):
     f=lambda x:"n/a" if x is None else f"{x:.3f}"
-    lines=["# HTMA 1h — 90-day chronological OOS replay","",f"- Period: {r['history_start_utc']} → {r['history_end_utc']}",
+    lines=["# HTMA 1h — 180-day chronological OOS replay","",f"- Period: {r['history_start_utc']} → {r['history_end_utc']}",
       f"- Valid symbols: {r['valid_symbols']}/{r['requested_symbols']}",f"- OOS boundary: {r['split']['boundary_utc']}",
       "- Research only; no live or Telegram changes.","","| Variant | Trades | WR | Net R | Exp R | PF | Max DD R | Primary | Stress |",
       "|---|---:|---:|---:|---:|---:|---:|---|---|"]
@@ -365,11 +365,11 @@ def main():
     if not history:
         (out/"data_quality.json").write_text(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality,"start_ms":start,"end_ms":end},ensure_ascii=False,indent=2),encoding="utf-8")
         print(json.dumps({"available_contracts_count":len(available),"universe":UNIVERSE,"quality":quality},ensure_ascii=False,indent=2))
-        raise RuntimeError("No symbols passed strict 90-day validation; refusing performance conclusions.")
+        raise RuntimeError("No symbols passed strict 180-day validation; refusing performance conclusions.")
     report=build_report(history,quality,start,end)
     (out/"htma_oos_report.json").write_text(json.dumps(report,ensure_ascii=False,indent=2),encoding="utf-8")
     write_md(report,out/"htma_oos_report.md")
-    with gzip.open(out/"xt_1h_90d_ohlcv.json.gz","wt",encoding="utf-8") as f:json.dump(raw,f,separators=(",",":"))
+    with gzip.open(out/"xt_1h_180d_ohlcv.json.gz","wt",encoding="utf-8") as f:json.dump(raw,f,separators=(",",":"))
     print(json.dumps({"symbols_requested":len(UNIVERSE),"symbols_valid":len(history),"period_start":iso(start),
       "period_end":iso(end),"oos_boundary":report["split"]["boundary_utc"],
       "oos_results":{n:b["cost_1x"]["out_of_sample"]["all"] for n,b in report["strategy_results"].items()},

@@ -1,4 +1,4 @@
-name: HTMA 90-day OOS research replay
+name: HTMA 180-day OOS research replay
 on:
   push:
     branches: ["research/htma-oos-replay-20261224"]
@@ -24,7 +24,7 @@ jobs:
           python-version: "3.12"
       - name: Run OOS replay unit tests
         run: python -m unittest discover -s tests -p "test_htma_oos_replay.py" -v
-      - name: Fetch XT candles and run 90-day replay
+      - name: Fetch XT candles and run 180-day replay
         env:
           HTMA_OOS_OUTPUT_DIR: artifacts/htma_oos
         run: python research/htma_oos_replay.py
@@ -32,7 +32,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: htma-90d-oos-replay
+          name: htma-180d-oos-replay
           path: artifacts/htma_oos/
           if-no-files-found: warn
           retention-days: 30
