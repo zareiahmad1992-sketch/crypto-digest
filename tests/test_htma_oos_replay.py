@@ -17,12 +17,12 @@ class ReplayTests(unittest.TestCase):
   p=new_position("btc_usdt",{"direction":"LONG","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":98},0)
   done,_=advance(p,bar(1,h=103,l=99),.0008);self.assertFalse(done);self.assertEqual(p["stage"],"BE")
   done,t=advance(p,bar(2,o=100,h=101,l=100),.0008);self.assertTrue(done);self.assertEqual(t["stop_stage"],"BE")
-  self.assertAlmostEqual(t["realized_r"],1/3-(100+100)/2*.0008)
+  self.assertAlmostEqual(t["realized_r"],1/3-((100+102)/2*.0008)/3-((100+100)/2*.0008)*(2/3))
  def test_tp3_closes_three_tranches(self):
   p=new_position("btc_usdt",{"direction":"SHORT","timestamp_ms":BASE,"entry":100,"risk_distance":2,"sl":102},0)
   done,t=advance(p,bar(1,h=99,l=93,c=94),.0008);self.assertTrue(done)
   self.assertEqual(t["milestones"],["TP1","TP2","TP3"])
-  self.assertAlmostEqual(t["realized_r"],2-((100+98)*.0008/2+(100+96)*.0008/2+(100+94)*.0008/2))
+  self.assertAlmostEqual(t["realized_r"],2-(((100+98)*.0008/2+(100+96)*.0008/2+(100+94)*.0008/2)/3))
  def test_one_open_position_per_symbol(self):
   rows=[bar(i) for i in range(110)]
   signals=[{"direction":"LONG","timestamp_ms":rows[101]["timestamp_ms"],"entry":100,"risk_distance":2,"sl":98},
