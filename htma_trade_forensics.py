@@ -45,7 +45,7 @@ def candle_features(rows, index, position):
     if range_ratio is not None and range_ratio>=2.5 and volume_ratio is not None and volume_ratio>=2.0:
         tags.append("pump_dump_like_volatility_possible")
     if not aligned:
-        tags.append("pre_entry_six_candle_trend_not_aligned")
+        tags.append("pre_exit_six_candle_trend_not_aligned")
     if stop_atr is not None and stop_atr<0.8:
         tags.append("stop_distance_below_0_8_median_range")
     elif stop_atr is not None and stop_atr>3.5:
@@ -146,7 +146,10 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
     ranked.sort(key=lambda x:(x["strong_performer_candidate"],x["net_r"]),reverse=True)
     sl_reviews=[x for x in reviews if x["exit_reason"]=="SL"]
     tag_counts={}
+    stop_stage_counts={}
     for item in sl_reviews:
+        stage=str(item.get("stop_stage") or "unknown")
+        stop_stage_counts[stage]=stop_stage_counts.get(stage,0)+1
         for tag in (item.get("stop_forensics") or {}).get("tags",[]):
             tag_counts[tag]=tag_counts.get(tag,0)+1
     feature_groups={}
@@ -155,10 +158,15 @@ def build_report(state, fetcher=fetch_candles, now_ms=None):
         feature_groups[label]={"trades_with_entry_context":len(contexts),
             "trend_aligned_rate":round(sum(bool(x.get("entry_trend_aligned")) for x in contexts)/len(contexts),3) if contexts else None,
             "recent_extreme_chase_rate":round(sum(bool(x.get("entry_chased_recent_extreme")) for x in contexts)/len(contexts),3) if contexts else None,
-            "mean_entry_volume_ratio":round(med([x["entry_volume_vs_prior20_median"] for x in contexts if x.get("entry_volume_vs_prior20_median") is not None]),3) if contexts else None}
+            "median_entry_volume_ratio":round(med([x["entry_volume_vs_prior20_median"] for x in contexts if x.get("entry_volume_vs_prior20_median") is not None]),3) if contexts else None}
     return {
         "schema_version":1,"generated_at":datetime.fromtimestamp(now_ms/1000,timezone.utc).isoformat(),
         "trade_count":len(trades),"stop_loss_count":len(sl_reviews),
+        "stop_exit_stage_counts":stop_stage_counts,
+        "initial_stop_loss_count":stop_stage_counts.get("SL",0),
+        "breakeven_stop_exit_count":stop_stage_counts.get("BE",0),
+        "profit_protecting_stop_exit_count":stop_stage_counts.get("TP1",0),
+        "stop_exit_tag_counts":tag_counts,
         "stop_loss_reviewed":sum(x["status"]=="reviewed" for x in sl_reviews),
         "stop_loss_pending_or_missing":sum(x["status"]!="reviewed" for x in sl_reviews),
         "stop_loss_tag_counts":tag_counts,
