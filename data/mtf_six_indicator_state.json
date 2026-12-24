@@ -108,7 +108,7 @@
     "initial_stop_loss": 0.021586998443190383,
     "tp1": 0.02216900155680962,
     "tp2": 0.022460003113619238,
-    "last_checked_ms": 1798068600000,
+    "last_checked_ms": 1798076940000,
     "status": "active",
     "tp1_hit": false,
     "active_stop_stage": "SL"
@@ -117,16 +117,18 @@
     "message_id": 138,
     "symbol": "openai_usdt",
     "side": "LONG",
-    "closed_at_ms": 1798068600000,
+    "closed_at_ms": 1798072620000,
     "signal_created_at_ms": 1798069285117,
     "entry_reference": 1484.99,
     "stop_loss": 1476.2965989822576,
     "initial_stop_loss": 1476.2965989822576,
     "tp1": 1493.6834010177424,
     "tp2": 1502.376802035485,
-    "last_checked_ms": 1798068600000,
-    "status": "active",
+    "last_checked_ms": 1798076940000,
+    "status": "closed",
     "tp1_hit": false,
-    "active_stop_stage": "SL"
+    "active_stop_stage": "SL",
+    "outcome": "SL",
+    "final_message_id": 139
   }
 }
