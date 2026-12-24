@@ -5418,8 +5418,33 @@
       ]
     },
     "zro_usdt": {
-      "last_signal_ts": 1797735600000,
-      "active": null,
+      "last_signal_ts": 1798106400000,
+      "active": {
+        "trade_id": "zro_usdt:1h:1798106400000",
+        "trace_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
+        "signal_id": "HTMA-ZROUSDT-1H-LONG-1798106400000",
+        "symbol": "zro_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "entry": 0.6269,
+        "entry_ts": 1798106400000,
+        "risk_distance": 0.018192370130037692,
+        "active_stop": 0.6087076298699623,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.6450923701300377,
+          0.6632847402600754,
+          0.681477110390113
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798106400000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2806
+      },
       "history": [
         {
           "trade_id": "zro_usdt:1h:1797339600000",
@@ -6961,7 +6986,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-24T11:51:02.750456+00:00",
+  "updated_at": "2026-12-24T11:55:27.211787+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -7187,7 +7212,8 @@
     "HTMA-FILUSDT-1H-SHORT-1798034400000",
     "HTMA-BNBUSDT-1H-LONG-1798048800000",
     "HTMA-ETCUSDT-1H-LONG-1798048800000",
-    "HTMA-GRTUSDT-1H-LONG-1798059600000"
+    "HTMA-GRTUSDT-1H-LONG-1798059600000",
+    "HTMA-ZROUSDT-1H-LONG-1798106400000"
   ],
   "signal_audit": [
     {
@@ -16617,8 +16643,9 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1798106400000,
-      "status": "blocked_direction_not_proven",
-      "detail": "No qualifying direction-specific closed-trade record."
+      "status": "sent",
+      "detail": "Evaluation entry: direction-specific performance is not yet proven.",
+      "delivered_at_ms": 1798113321624
     }
   ],
   "notification_outbox": [],
