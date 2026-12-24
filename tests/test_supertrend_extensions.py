@@ -11,6 +11,19 @@ def candles_from_closes(closes, width=2.0):
 
 
 class SupertrendExtensionsTests(unittest.TestCase):
+    def test_universe_metadata_reports_balanced_watchlist_sides(self):
+        from supertrend_extensions import universe_metadata
+        meta=universe_metadata([
+            {"universe_side":"LONG_WATCH","change_24h_pct":12.345},
+            {"universe_side":"SHORT_WATCH","change_24h_pct":-8.765},
+            {"universe_side":"PRIORITY","change_24h_pct":0.0},
+        ])
+        self.assertEqual(meta["selected_side_counts"], {
+            "LONG_WATCH":1,"SHORT_WATCH":1,"PRIORITY":1})
+        self.assertIn("balanced top 24h gainers and losers",meta["universe_rule"])
+        self.assertEqual(meta["selected_change_min_pct"],-8.765)
+        self.assertEqual(meta["selected_change_max_pct"],12.345)
+
     def test_requires_sufficient_history(self):
         with self.assertRaises(ValueError):
             calculate(candles_from_closes([100.0] * 101))

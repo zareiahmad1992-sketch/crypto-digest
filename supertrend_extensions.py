@@ -264,6 +264,22 @@ def calculate(candles: list[dict], atr_length: int = 14, atr_multiplier: float =
                            "deviation_multiplier": deviation_multiplier, "deviation_count": deviation_count}}
 
 
+def universe_metadata(universe: list[dict]) -> dict:
+    """Summarize the balanced market universe without confusing watchlist side with signal side."""
+    sides = {"LONG_WATCH": 0, "SHORT_WATCH": 0, "PRIORITY": 0}
+    for item in universe:
+        side = item.get("universe_side")
+        if side in sides:
+            sides[side] += 1
+    changes = [float(x["change_24h_pct"]) for x in universe if x.get("change_24h_pct") is not None]
+    return {
+        "universe_rule": "balanced top 24h gainers and losers among active XT USDT perpetuals; 250k USDT turnover floor; priority symbols retained when liquid",
+        "selected_side_counts": sides,
+        "selected_change_min_pct": round(min(changes), 3) if changes else None,
+        "selected_change_max_pct": round(max(changes), 3) if changes else None,
+    }
+
+
 def scan(limit: int = 40, interval: str = DEFAULT_INTERVAL, min_turnover_usdt: float = 250_000,
          output: str = "artifacts/boswaves_supertrend_radar.json") -> dict:
     universe = select_top_performers(limit=limit, min_turnover_usdt=min_turnover_usdt)
@@ -282,7 +298,7 @@ def scan(limit: int = 40, interval: str = DEFAULT_INTERVAL, min_turnover_usdt: f
         except Exception as exc:
             errors.append({"symbol": item["symbol"], "error": f"{type(exc).__name__}: {str(exc)[:180]}"})
     report = {"generated_at": datetime.now(timezone.utc).isoformat(), "mode": "read_only_no_telegram_no_orders",
-              "universe_rule": "top positive 24h percentage gainers among active XT USDT perpetuals; turnover floor enforced",
+              **universe_metadata(universe),
               "requested_limit": limit, "selected_symbols": [x["symbol"] for x in universe],
               "timeframe": interval, "results": results, "errors": errors}
     path = Path(output)
