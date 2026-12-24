@@ -66,7 +66,7 @@ class SixIndicatorLifecycleTests(unittest.TestCase):
             }
         }
         recent = [{"t": 180_000, "o": 100.0, "h": 101.0, "l": 99.0, "c": 100.0, "v": 1.0}]
-        incomplete = [{"t": 120_000, "o": 97.0, "h": 98.0, "l": 96.0, "c": 97.0, "v": 1.0}]
+        incomplete = []  # the only missing interval was not returned by the backfill API
         with patch("mtf_six_indicator.candles", return_value=recent), patch(
             "mtf_six_indicator.candles_range", return_value=incomplete
         ), patch("mtf_six_indicator.time.time", return_value=1000.0), patch(
