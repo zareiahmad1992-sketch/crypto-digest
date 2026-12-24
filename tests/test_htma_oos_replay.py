@@ -51,6 +51,18 @@ class ReplayTests(unittest.TestCase):
   self.assertEqual(summary["LONG"]["stop_events"],1)
   self.assertEqual(summary["SHORT"]["stop_events"],0)
   self.assertEqual(summary["LONG"]["same_candle_stop_target_events"],1)
+ def test_strong_coin_label_requires_average_r_at_least_point_two(self):
+  trades=[]
+  for i in range(4):
+   trades.append({"symbol":"near_usdt","direction":"LONG","exit_ts":i+1,"realized_r":.5})
+  trades.append({"symbol":"near_usdt","direction":"LONG","exit_ts":5,"realized_r":-1.05})
+  for i in range(4):
+   trades.append({"symbol":"aave_usdt","direction":"LONG","exit_ts":i+10,"realized_r":.5})
+  trades.append({"symbol":"aave_usdt","direction":"LONG","exit_ts":15,"realized_r":-1.0})
+  rows=grouped(trades)["by_coin_and_direction"]
+  labels={x["symbol"]:x["label"] for x in rows}
+  self.assertEqual(labels["near_usdt"],"INSUFFICIENT_OR_MIXED_SAMPLE")
+  self.assertEqual(labels["aave_usdt"],"STRONG_CANDIDATE")
  def test_pf_null_when_no_losses(self):
   self.assertIsNone(metrics([{"realized_r":1,"exit_ts":1,"symbol":"x"}])["profit_factor"])
 if __name__=="__main__":unittest.main()
