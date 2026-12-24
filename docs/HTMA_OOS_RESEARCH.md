@@ -11,3 +11,8 @@ No production strategy, live state, or Telegram channel is changed. A candidate 
 Stop exits use the same production OHLCV diagnostic function: prior-six-bar trend alignment, exit-candle range vs prior-20 median, exit volume vs prior-20 median, and same-candle stop/target collisions. This does not establish news causality or market manipulation.
 
 Strong OOS coin-direction label: at least 5 closed OOS trades, win rate >=60%, PF >=1.5, and average realized R >=0.20. Weak label: at least 5 closed OOS trades, negative expectancy and PF <1.0. Labels are exploratory only.
+
+
+## Portfolio-level Plan B replay (follow-up)
+
+The follow-up synchronizes all valid symbols on closed 1h candles and enforces a global maximum of eight concurrent positions. Each entry risks a fixed $2 (1% of initial $200 equity). It compares Plan B ranking with unranked deterministic selection under the same cap. Plan B ranks coin/direction pairs using training-period expectancy, profit factor, win rate and sample count; only training data determines priority, never OOS outcomes. Unproven candidates remain eligible as fallback. Reports include capacity-skipped signals, direction mix, max concurrency, net USD and drawdown USD. This is a research simulation with fixed risk, no compounding, no funding and no actual exchange execution.

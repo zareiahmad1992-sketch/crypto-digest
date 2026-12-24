@@ -133,6 +133,67 @@ def grouped(trades):
           "same_candle_stop_target_events":simultaneous}
     return {"all":metrics(trades),"by_direction":{d:metrics(x) for d,x in sorted(dirs.items())},
       "by_coin_and_direction":rows,"stop_loss_diagnostics_by_direction":stop_report}
+
+MAX_OPEN_POSITIONS=8
+RISK_USD=EQUITY*RISK
+def training_priority_profiles(history,splits,filters,rate):
+    """Build Plan B rankings only from pre-OOS training trades (no OOS leakage)."""
+    profiles={}
+    for sym,rows in history.items():
+        signals=calculate(rows)["signals"]; k=splits[sym]
+        result=simulate(rows,signals,101,k,sym,filters,rate)
+        for direction in ("LONG","SHORT"):
+            profiles[(sym,direction)]=metrics([t for t in result["trades"] if t["direction"]==direction])
+    return profiles
+def priority_key(sym,direction,profiles):
+    m=profiles.get((sym,direction),{})
+    n=int(m.get("trades",0) or 0); exp=float(m.get("expectancy_r") or 0.)
+    pf=float(m.get("profit_factor") or 0.); wr=float(m.get("win_rate") or 0.)
+    proven=int(n>=5 and exp>0 and pf>=1.0)
+    return (proven,exp,pf,wr,n,sym)
+def portfolio_simulate(history,start,end,filters,rate,profiles,max_open=MAX_OPEN_POSITIONS,priority=True):
+    """Synchronized all-symbol replay with a hard global open-position cap."""
+    indices={s:{int(c["timestamp_ms"]):i for i,c in enumerate(rows)} for s,rows in history.items()}
+    candles={s:{int(c["timestamp_ms"]):c for c in rows} for s,rows in history.items()}
+    signals={}
+    for sym,rows in history.items():
+        for sig in calculate(rows)["signals"]:
+            stamp=int(sig["timestamp_ms"])
+            if stamp in indices[sym]: signals.setdefault(stamp,[]).append((sym,indices[sym][stamp],sig))
+    active={}; closed=[]; rejected={"LONG":0,"SHORT":0}; capacity={"LONG":0,"SHORT":0}
+    max_concurrent=opened=0; selected=defaultdict(int)
+    all_stamps=sorted({int(c["timestamp_ms"]) for rows in history.values()
+                       for c in rows if start<=int(c["timestamp_ms"])<end})
+    for stamp in all_stamps:
+        for sym in list(active):
+            i=indices[sym].get(stamp)
+            if i is None: continue
+            p=active[sym]
+            if i>p["entry_i"]:
+                done,t=advance(p,candles[sym][stamp],rate,history[sym][max(0,i-20):i])
+                if done: closed.append(t); del active[sym]
+        candidates=[]
+        for sym,i,sig in signals.get(stamp,[]):
+            if sym in active: continue
+            d=sig["direction"]; n=filters["long" if d=="LONG" else "short"]
+            if not aligned(history[sym],i,d,n): rejected[d]+=1; continue
+            candidates.append((sym,i,sig))
+        if priority:
+            candidates.sort(key=lambda x:priority_key(x[0],x[2]["direction"],profiles),reverse=True)
+        else: candidates.sort(key=lambda x:(x[0],x[2]["direction"]))
+        free=max(0,max_open-len(active))
+        for sym,i,sig in candidates[:free]:
+            active[sym]=new_position(sym,sig,i); opened+=1; selected[sig["direction"]]+=1
+        for sym,i,sig in candidates[free:]: capacity[sig["direction"]]+=1
+        max_concurrent=max(max_concurrent,len(active))
+    result=grouped(closed)
+    result.update({"open_at_end_not_counted":len(active),"opened_positions":opened,
+      "max_concurrent_positions":max_concurrent,"capacity_skips_by_direction":dict(capacity),
+      "filter_rejections_by_direction":dict(rejected),"selected_by_direction":dict(selected),
+      "risk_usd_per_trade":RISK_USD,"net_usd_at_fixed_risk":round(result["all"]["net_r"]*RISK_USD,2),
+      "max_drawdown_usd_at_fixed_risk":round(result["all"]["max_drawdown_r"]*RISK_USD,2)})
+    return result
+
 def replay(history,splits,mult):
     rate=(FEE+SLIP)*mult; result={}
     for name,filters in STRATEGIES.items():
@@ -146,6 +207,13 @@ def replay(history,splits,mult):
         result[name]={"fee_slippage_per_side":rate,"train":grouped(train),"out_of_sample":grouped(oos),
           "open_at_train_end_not_counted":open_train,"open_at_oos_end_not_counted":open_oos,
           "rejected_train":dict(rt),"rejected_oos":dict(ro)}
+    baseline=STRATEGIES["current_6_bars"]
+    profiles=training_priority_profiles(history,splits,baseline,rate)
+    oos_start=min(splits.values()); oos_end=min(len(rows) for rows in history.values())
+    for name,ranked in (("portfolio_cap8_plan_b",True),("portfolio_cap8_unranked",False)):
+        result[name]={"fee_slippage_per_side":rate,
+          "out_of_sample":portfolio_simulate(history,oos_start,oos_end,baseline,rate,profiles,8,ranked),
+          "ranking_method":"training-only expectancy, PF, WR, sample size; positive proven profiles first" if ranked else "unranked alphabetical tie-break"}
     return result
 def build_report(history,quality,start,end):
     boundary=start+int(EXPECTED*.70)*STEP
@@ -159,7 +227,7 @@ def build_report(history,quality,start,end):
         primary=a["trades"]>=30 and a["expectancy_r"] is not None and a["expectancy_r"]>0 and a["profit_factor"] is not None and a["profit_factor"]>=1.2
         stress=x["expectancy_r"] is not None and x["expectancy_r"]>0 and y["expectancy_r"] is not None and y["expectancy_r"]>0
         gates[name]={"primary_oos_gate_pass":primary,"stress_positive_expectancy_1_5x_and_2x":stress,"eligible_for_shadow_trial":bool(primary and stress)}
-    return {"schema_version":1,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
+    return {"schema_version":2,"generated_at_utc":datetime.now(timezone.utc).isoformat(),"market":"XT USDT-M perpetuals",
       "timeframe":TF,"requested_symbols":len(UNIVERSE),"valid_symbols":len(history),"history_start_utc":iso(start),
       "history_end_utc":iso(end),"expected_bars_per_symbol":EXPECTED,
       "split":{"method":"chronological 70% train / final 30% untouched OOS","boundary_utc":iso(boundary),
@@ -169,10 +237,10 @@ def build_report(history,quality,start,end):
         "stop_management":"BE after TP1; stop at TP1 after TP2, effective from next candle",
         "same_candle":"stop first; if no stop, all touched targets fill sequentially","equity_usd":EQUITY,
         "risk_fraction":RISK,"risk_usd_per_trade":EQUITY*RISK,"fee_per_side":FEE,"slippage_per_side":SLIP,
-        "cost_stress":[1,1.5,2],"funding":"not included","portfolio_cap":"per-symbol replay; no global max-open cap"},
+        "cost_stress":[1,1.5,2],"funding":"not included","portfolio_cap":{"max_open_positions":8,"risk_usd_per_trade":RISK_USD,"selection":"Plan B ranking from training-only coin/direction statistics","comparison":"same cap with unranked deterministic selection"}},
       "filter_variants":STRATEGIES,"data_quality":quality,"strategy_results":strategies,"candidate_gates":gates,
       "limitations":["Live blacklist excluded to avoid OOS leakage.","Symbols with missing 1h bars in 90d are excluded.",
-        "Funding and global portfolio cap not modeled.","OHLC cannot resolve intrabar order; conservative stop-first used."],
+        "Funding is not modeled. Portfolio replay enforces eight global open positions at fixed $2 risk per entry; risk does not compound.","OHLC cannot resolve intrabar order; conservative stop-first used."],
       "decision":"Research only; require >=30 OOS trades, expectancy >0, PF >=1.20, and positive expectancy at 1.5x and 2x costs before shadow trial."}
 def write_md(r,path):
     f=lambda x:"n/a" if x is None else f"{x:.3f}"
