@@ -195,7 +195,7 @@ def main():
     out=Path("artifacts/htma_5m_confirmation");out.mkdir(parents=True,exist_ok=True)
     end1=(int(time.time()*1000)//STEP_1H)*STEP_1H-STEP_1H
     start1=end1-(BARS_1H-1)*STEP_1H
-    end5=end1;start5=end5-(BARS_5M-1)*STEP_5M
+    end5=end1+STEP_1H-STEP_5M;start5=start1-30*STEP_5M
     available=fetch_contract_symbols(); history={};history5={};quality=[]
     def worker(sym):
         if normalize_contract_symbol(sym) not in available:return sym,None,None,{"symbol":sym,"valid":False,"reason":"inactive_contract"}
