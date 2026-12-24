@@ -109,8 +109,8 @@ def build_features(rows):
     features=[]
     for i in range(len(rows)):
         features.append({
-          "close":close[i],"ma_up":sma7[i] is not None and sma7[i]>sma25[i],
-          "ma_down":sma7[i] is not None and sma7[i]<sma25[i],
+          "close":close[i],"ma_up":sma7[i] is not None and sma25[i] is not None and sma7[i]>sma25[i],
+          "ma_down":sma7[i] is not None and sma25[i] is not None and sma7[i]<sma25[i],
           "ema_up":e7[i]>e25[i],"ema_down":e7[i]<e25[i],
           "macd_up":macd[i]>ms[i] and macd[i]>0,"macd_down":macd[i]<ms[i] and macd[i]<0,
           "sar_up":sar[i] is not None and close[i]>sar[i],
