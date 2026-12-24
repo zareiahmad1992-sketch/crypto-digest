@@ -1,8 +1,13 @@
 name: BOSWaves Signal Lifecycle and Daily Report
 
 "on":
+  push:
+    branches: [main]
+    paths:
+      - "boswaves_signal_tracker.py"
+      - ".github/workflows/boswaves-signal-lifecycle.yml"
   schedule:
-    - cron: "*/15 * * * *" # position follow-up on closed 15m candles
+    - cron: "*/5 * * * *" # position follow-up on closed 5m candles
     - cron: "55 19 * * *" # 23:55 Yerevan daily report
   workflow_dispatch:
     inputs:
@@ -65,7 +70,7 @@ jobs:
         run: |
           test -n "$BOSWAVES_BOT_TOKEN" || { echo "Missing BOSWAVES_BOT_TOKEN; refusing shared Bit-Mahdi credentials."; exit 1; }
           test -n "$BOSWAVES_CHANNEL_ID" || { echo "Missing BOSWAVES_CHANNEL_ID; refusing shared Bit-Mahdi destination."; exit 1; }
-      - name: Track open per-symbol signals (15m closed candles)
+      - name: Track signals on 15m; monitor open positions on closed 5m candles
         if: ${{ inputs.mode != 'daily-report' && github.event.schedule != '55 19 * * *' }}
         env:
           BOT_TOKEN: ${{ secrets.BOSWAVES_BOT_TOKEN }}
