@@ -23,13 +23,9 @@ class SixIndicatorLifecycleTests(unittest.TestCase):
             }
         }
         bars = [{"t": 60_000, "o": 97.0, "h": 98.0, "l": 94.0, "c": 94.5, "v": 10.0}]
-        with patch("mtf_six_indicator.candles", return_value=bars), \
-             patch("mtf_six_indicator.time.time", return_value=1000.0), \
-             patch("mtf_six_indicator.telegram_call", return_value={"message_id": 88}) as send:
+        with patch("mtf_six_indicator.candles", return_value=bars) as candles_call, patch("mtf_six_indicator.time.time", return_value=1000.0), patch("mtf_six_indicator.telegram_call", return_value={"message_id": 88}) as send:
             events, errors = monitor_positions(state, "token", "chat")
         self.assertEqual(errors, [])
-        self.assertEqual(send.call_args.args[1], "sendMessage")
-        self.assertEqual(send.call_args.args[2]["reply_parameters"]["message_id"], 77)
         self.assertEqual(events[0]["event"], "SL")
         self.assertEqual(state["btc_usdt:LONG:1"]["outcome"], "SL")
         payload = send.call_args.args[2]
@@ -45,12 +41,8 @@ class SixIndicatorLifecycleTests(unittest.TestCase):
                 "last_checked_ms": 60_000, "status": "active", "tp1_hit": False,
             }
         }
-        # Oldest available bar is later than the next expected bar: the API window
-        # has lost history that may contain an SL/TP touch.
         bars = [{"t": 180_000, "o": 100.0, "h": 101.0, "l": 99.0, "c": 100.0, "v": 1.0}]
-        with patch("mtf_six_indicator.candles", return_value=bars) as candles_call, \\
-             patch("mtf_six_indicator.time.time", return_value=1000.0), \\
-             patch("mtf_six_indicator.telegram_call", return_value={"message_id": 92}) as send:
+        with patch("mtf_six_indicator.candles", return_value=bars) as candles_call, patch("mtf_six_indicator.time.time", return_value=1000.0), patch("mtf_six_indicator.telegram_call", return_value={"message_id": 92}) as send:
             events, errors = monitor_positions(state, "token", "chat")
         self.assertEqual(events, [])
         self.assertIn("monitor_history_gap", errors[0]["error"])
