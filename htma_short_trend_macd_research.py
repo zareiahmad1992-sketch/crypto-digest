@@ -5,7 +5,7 @@ No Telegram imports, credentials, state writes, or exchange order execution.
 Uses closed XT 1h candles; max 1,500 candles/symbol per run (explicitly reported).
 """
 from __future__ import annotations
-import argparse, json, math
+import argparse, json, math, time
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -29,7 +29,7 @@ def fetch_historical_candles(symbol, timeframe=TIMEFRAME, days=180, page_size=LI
         raise ValueError("days must be between 1 and 365")
     page_size = max(1, min(int(page_size), 1500))
     step = INTERVAL_MS[timeframe]
-    end_ms = int(__import__("time").time() * 1000) if now_ms is None else int(now_ms)
+    end_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
     start_ms = end_ms - int(days) * 24 * 60 * 60 * 1000
     # XT rounds startTime to candle boundaries; align it explicitly to avoid
     # duplicate/omitted candles at page edges.
@@ -49,7 +49,7 @@ def fetch_historical_candles(symbol, timeframe=TIMEFRAME, days=180, page_size=LI
         last_timestamp = int(page[-1]["timestamp_ms"])
         if last_timestamp < cursor:
             raise RuntimeError("XT pagination did not advance beyond requested startTime")
-        if len(page) < page_size or last_timestamp >= end_ms:
+        if len(page) < page_size or last_timestamp + step >= end_ms:
             break
         next_cursor = last_timestamp + step
         if next_cursor <= cursor:
