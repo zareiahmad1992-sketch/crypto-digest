@@ -551,7 +551,7 @@ def entry_message(p,sig,now):
     highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
                        "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
                        direction_performance_label(p.get("symbol"), p.get("direction"), p.get("strategy"))]
-                      if is_backtest_highlight(p.get("symbol"), p.get("direction")) else
+                      if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")) else
                       ["🧪 <b>سیگنال در دوره ارزیابی</b>",
                        "📊 تا زمان تکمیل سابقه کافی، عملکرد این جهت قطعی تلقی نمی‌شود.",
                        direction_performance_label(p.get("symbol"), p.get("direction"))])
