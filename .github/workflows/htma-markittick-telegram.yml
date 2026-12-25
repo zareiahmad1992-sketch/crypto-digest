@@ -5,6 +5,7 @@ on:
     paths:
       - "htma_markittick.py"
       - "htma_lifecycle.py"
+      - "htma_short_trend_macd.py"
       - "htma_trade_forensics.py"
       - ".github/workflows/htma-markittick-telegram.yml"
   schedule:
