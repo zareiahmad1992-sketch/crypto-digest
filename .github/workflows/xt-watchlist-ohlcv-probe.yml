@@ -33,6 +33,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: xt-watchlist-ohlcv-probe
-          path: xt_watchlist_ohlcv_probe.json
+          path: |
+            xt_watchlist_ohlcv_probe.json
+            xt_watchlist_ohlcv_15m.csv
           if-no-files-found: warn
           retention-days: 30
