@@ -26,12 +26,12 @@ jobs:
       - name: Run research-only SHORT backtest
         env:
           SYMBOLS: ${{ inputs.symbols }}
-          LIMIT: ${{ inputs.limit }}
+          LIMIT: ${{ inputs.limit }}\n          DAYS: ${{ inputs.days }}
         run: |
           if [ -n "$SYMBOLS" ]; then
-            python htma_short_trend_macd_research.py --symbols "$SYMBOLS" --limit "$LIMIT"
+            python htma_short_trend_macd_research.py --symbols "$SYMBOLS" --days "$DAYS" --limit "$LIMIT"
           else
-            python htma_short_trend_macd_research.py --limit "$LIMIT"
+            python htma_short_trend_macd_research.py --days "$DAYS" --limit "$LIMIT"
           fi
       - name: Upload research report
         uses: actions/upload-artifact@v4
