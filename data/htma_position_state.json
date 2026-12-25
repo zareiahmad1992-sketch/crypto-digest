@@ -3219,7 +3219,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -4171,7 +4171,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -5887,7 +5887,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2858
@@ -6405,7 +6405,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6463,7 +6463,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2829
@@ -6584,7 +6584,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798237200000,
+        "last_processed_candle_ts": 1798237500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2859
@@ -7695,7 +7695,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T22:26:42.008492+00:00",
+  "updated_at": "2026-12-25T22:31:32.212877+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -19701,6 +19701,16 @@
       "profit_factor": 0.6492426241148533,
       "avg_r": -0.2701281176381115,
       "net_r": -1.080512470552446,
+      "tier": null
+    },
+    "near_usdt:TREND_MACD:SHORT": {
+      "trades": 1,
+      "wins": 0,
+      "losses": 1,
+      "win_rate": 0.0,
+      "profit_factor": 0.0,
+      "avg_r": -1.0667123351772436,
+      "net_r": -1.0667123351772436,
       "tier": null
     },
     "near_usdt:HTMA_MARKITTICK:LONG": {
