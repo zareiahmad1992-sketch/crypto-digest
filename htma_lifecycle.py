@@ -6,6 +6,7 @@ from datetime import datetime, timezone
 from zoneinfo import ZoneInfo
 from pathlib import Path
 from htma_markittick import CORE_SYMBOLS, DEFAULT_TIMEFRAME, INTERVAL_MS, _telegram_send, calculate, fetch_candles, fetch_contract_symbols, normalize_contract_symbol, format_signal, closed_candles, validate_candles
+from htma_short_trend_macd import short_trend_macd_confirmed
 
 # XT lists SHIB's USDT-M perpetual as 1000SHIBUSDT. TONUSDT and ZETAUSDT
 # were officially delisted, so they are intentionally not scanned.
@@ -42,7 +43,8 @@ def canonical_trace_id(position, fallback_symbol=None):
     try: stamp=int(stamp)
     except (TypeError,ValueError): return None
     if not symbol or not timeframe or direction not in {"LONG","SHORT"} or stamp<=0: return None
-    return f"HTMA-{symbol.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}"
+    prefix = "HTMA-TM" if position.get("strategy") == "TREND_MACD" else "HTMA"
+    return f"{prefix}-{symbol.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}"
 
 
 def migrate_state(state):
@@ -69,7 +71,7 @@ def migrate_state(state):
     return migrated
 
 
-def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=None):
+def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=None,strategy=None):
     audit=state.setdefault("signal_audit",[])
     if not isinstance(audit,list): raise RuntimeError("Invalid signal_audit state; refusing to reset")
     record=next((x for x in audit if x.get("signal_id")==signal_id),None)
@@ -77,6 +79,8 @@ def audit_signal(state,signal_id,symbol,timeframe,direction,stamp,status,detail=
         record={"signal_id":signal_id,"symbol":symbol,"timeframe":timeframe,
                 "direction":direction,"candle_timestamp_ms":int(stamp)}
         audit.append(record)
+    if strategy:
+        record["strategy"] = strategy
     record["status"]=status
     if status=="sent":
         record["delivered_at_ms"]=int(datetime.now(timezone.utc).timestamp()*1000)
@@ -89,7 +93,7 @@ def daily_summary_message(state, local_date):
     audit=state.get("signal_audit",[])
     sent_today=[]
     for item in audit:
-        if item.get("status")=="sent" and str(item.get("direction","")).upper()!="SHORT":
+        if item.get("status")=="sent" and (str(item.get("direction","")).upper()!="SHORT" or item.get("strategy")=="TREND_MACD"):
             stamp=int(item.get("delivered_at_ms") or item.get("candle_timestamp_ms") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
@@ -97,7 +101,7 @@ def daily_summary_message(state, local_date):
     by_symbol={}
     for symbol,slot in state.get("symbols",{}).items():
         for p in slot.get("history",[]):
-            if str(p.get("direction","")).upper() == "SHORT":
+            if str(p.get("direction","")).upper() == "SHORT" and p.get("strategy") != "TREND_MACD":
                 continue
             stamp=int(p.get("exit_ts") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
@@ -111,7 +115,8 @@ def daily_summary_message(state, local_date):
     wins=sum(float(p.get("realized_r",0))>0 for p in closed)
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
-    active=sum(bool(slot.get("active")) and str(slot["active"].get("direction","")).upper()!="SHORT"
+    active=sum(bool(slot.get("active")) and (str(slot["active"].get("direction","")).upper()!="SHORT"
+               or slot["active"].get("strategy")=="TREND_MACD")
                for slot in state.get("symbols",{}).values())
     profitable=sorted(((symbol,stats) for symbol,stats in by_symbol.items() if stats["net_r"]>0),
                       key=lambda item:(item[1]["net_r"],item[1]["trades"]),reverse=True)[:5]
@@ -191,10 +196,10 @@ def is_short_trade(state, trade_id):
             continue
         active = slot.get("active")
         if isinstance(active, dict) and active.get("trade_id") == trade_id:
-            return str(active.get("direction", "")).upper() == "SHORT"
+            return str(active.get("direction", "")).upper() == "SHORT" and active.get("strategy") != "TREND_MACD"
         for position in slot.get("history", []):
             if isinstance(position, dict) and position.get("trade_id") == trade_id:
-                return str(position.get("direction", "")).upper() == "SHORT"
+                return str(position.get("direction", "")).upper() == "SHORT" and position.get("strategy") != "TREND_MACD"
     return False
 
 
@@ -385,8 +390,10 @@ def header(p):
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
     highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol"), p.get("direction")) else ""
+    strategy_line = "🧭 <b>مسیر مستقل SHORT | Trend + MACD</b>" if p.get("strategy") == "TREND_MACD" else "🧭 <b>HTMA MarkitTick</b>"
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
+        strategy_line,
         f"⏱ تایم‌فریم: <b>{p['timeframe']}</b>",
         f"🆔 کد پیگیری: <code>{trace_id}</code>"
     ]
@@ -472,11 +479,12 @@ def status_message(p,m,c):
         "🧪 موقعیت شبیه‌سازی‌شده است؛ سفارش واقعی ثبت نشده."
     ])
 
-def create_position(sym,tf,sig):
+def create_position(sym,tf,sig,strategy="HTMA_MARKITTICK"):
     d=sig["direction"]; sign=1 if d=="LONG" else -1; e=float(sig["entry"]); risk=float(sig["risk_distance"])
     stamp=int(sig["timestamp_ms"])
-    trace_id=f"HTMA-{sym.upper().replace('_','')}-{tf.upper()}-{d}-{stamp}"
-    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"execution_cost_r":0.0,"closed":False}
+    prefix="HTMA-TM" if strategy=="TREND_MACD" else "HTMA"
+    trace_id=f"{prefix}-{sym.upper().replace('_','')}-{tf.upper()}-{d}-{stamp}"
+    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"strategy":strategy,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"execution_cost_r":0.0,"closed":False}
 
 def advance(p,candles,tf):
     msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
@@ -512,6 +520,8 @@ def advance(p,candles,tf):
 
 def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
+    if p.get("strategy") == "TREND_MACD":
+        card = card.replace("HTMA [MarkitTick]", "HTMA SHORT [Trend + MACD]")
     highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
                        "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
                        direction_performance_label(p.get("symbol"), p.get("direction"))]
@@ -608,7 +618,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 if not has_pending_position_notification(state,active.get("trade_id")):
                     msgs,done=advance(active,monitor_candles,monitor_tf)
                     for index,msg in enumerate(msgs):
-                        if str(active.get("direction", "")).upper() == "SHORT":
+                        if is_short_trade(state, active.get("trade_id")):
                             # Keep every SHORT lifecycle event internally; never publish it to Telegram.
                             shadow = state.setdefault("shadow_short_events", [])
                             shadow.append({
@@ -631,20 +641,33 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             all_signals=calc.get("signals") or ([calc["latest_signal"]] if calc.get("latest_signal") else [])
             fresh=[]
             audit_ids={x.get("signal_id") for x in state.get("signal_audit",[]) if isinstance(x,dict)}
-            for item in all_signals:
-                stamp=int(item["timestamp_ms"])
-                signal_id=f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{item['direction']}-{stamp}"
+            short_route_enabled = os.getenv("HTMA_SHORT_TREND_MACD_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            for raw_item in all_signals:
+                stamp=int(raw_item["timestamp_ms"])
+                direction=str(raw_item["direction"]).upper()
+                strategy = "TREND_MACD" if direction == "SHORT" and short_route_enabled and short_trend_macd_confirmed(candles, raw_item) else None
+                signal_id=(f"HTMA-TM-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
+                           if strategy == "TREND_MACD" else
+                           f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}")
+                item=dict(raw_item)
+                if strategy:
+                    item["strategy"] = strategy
                 age=now_ms-(stamp+INTERVAL_MS[timeframe])
                 if signal_id not in audit_ids:
                     detected+=1
                     if signal_id in sent_id_set: initial_status="already_sent"
                     elif age>INTERVAL_MS[timeframe]*1.5: initial_status="stale"
                     else: initial_status="detected"
-                    audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,initial_status)
+                    audit_signal(state,signal_id,sym,timeframe,direction,stamp,initial_status,strategy=strategy)
                     audit_ids.add(signal_id)
                 if signal_id in sent_id_set:
                     suppressed+=1
-                if signal_id not in sent_id_set and stamp>int(slot.get("last_signal_ts",0)) and 0<=age<=INTERVAL_MS[timeframe]*1.5:
+                elif direction == "SHORT" and not strategy:
+                    if 0 <= age <= INTERVAL_MS[timeframe]*1.5:
+                        audit_signal(state,signal_id,sym,timeframe,direction,stamp,"blocked_short_validation",
+                                     "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm.")
+                        suppressed+=1
+                elif stamp>int(slot.get("last_signal_ts",0)) and 0<=age<=INTERVAL_MS[timeframe]*1.5:
                     fresh.append((stamp,signal_id,item))
             if slot.get("active") is not None:
                 for stamp,signal_id,item in fresh:
@@ -687,7 +710,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     fresh = trend_eligible
                 # Risk gates are applied before opening a new simulated position.
                 daily_r = daily_realized_r(state, now_ms)
-                fresh = [item for item in fresh if ALLOW_SHORTS or item[2]["direction"] != "SHORT"]
+                fresh = [item for item in fresh if item[2]["direction"] != "SHORT" or item[2].get("strategy") == "TREND_MACD"]
                 if DAILY_LOSS_LIMIT_R > 0 and daily_r <= -DAILY_LOSS_LIMIT_R:
                     for stamp, signal_id, item in fresh:
                         audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,
@@ -696,7 +719,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     fresh = []
                 elif not fresh:
                     for signal in all_signals[-1:]:
-                        if signal.get("direction") == "SHORT" and not ALLOW_SHORTS:
+                        if signal.get("direction") == "SHORT":
                             stamp = int(signal["timestamp_ms"])
                             signal_id = f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
                             audit_signal(state, signal_id, sym, timeframe, "SHORT", stamp,
@@ -709,13 +732,14 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                         suppressed+=1
                     stamp,signal_id,sig=fresh[-1]
                     candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
-                    p=create_position(sym,timeframe,sig); p["trace_id"]=signal_id; p["signal_id"]=signal_id
+                    strategy=sig.get("strategy","HTMA_MARKITTICK")
+                    p=create_position(sym,timeframe,sig,strategy=strategy); p["trace_id"]=signal_id; p["signal_id"]=signal_id
                     recovered=stamp!=int(candles[-1]["timestamp_ms"])
                     delivery_detail = ("Recovered from recent closed-candle history. " if recovered else "")
                     if not is_backtest_highlight(sym, sig["direction"]):
                         delivery_detail += "Evaluation entry: direction-specific performance is not yet proven."
                     audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
-                                 delivery_detail or None)
+                                 delivery_detail or None,strategy=strategy if strategy=="TREND_MACD" else None)
                     sent_id_set.add(signal_id); sent_ids.append(signal_id); sent_ids[:]=sent_ids[-5000:]
                     slot["active"]=p; slot["last_signal_ts"]=stamp; opened+=1
                     enqueue_notification(state,f"entry:{signal_id}","entry",entry_message(p,sig,now_ms),
@@ -738,6 +762,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             "signals_blocked_entry_trend":trend_alignment_suppressed,
             "legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
+            "short_trend_macd_enabled":os.getenv("HTMA_SHORT_TREND_MACD_ENABLED","0").strip().lower() in {"1","true","yes","on"},
             "notifications_pending":len(state.get("notification_outbox",[])),
             "active_positions":sum(bool(x.get("active")) for x in state["symbols"].values()),"errors":errors}
 
