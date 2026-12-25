@@ -1,4 +1,5 @@
 import unittest
+from unittest.mock import patch
 import htma_timeframe_profitability as bt
 
 
@@ -79,6 +80,25 @@ class TimeframeProfitabilityTests(unittest.TestCase):
         self.assertEqual(len(rows), 3001)
         self.assertEqual(rows[0]["timestamp_ms"], start)
         self.assertEqual(rows[-1]["timestamp_ms"], end-step)
+
+    def test_directional_routes_keep_long_and_filter_short_with_trend_macd(self):
+        bars = [
+            self.candle(1700000000000,100,101,99,100),
+            self.candle(1700000900000,100,101,99,100),
+            self.candle(1700001800000,100,101,99,100),
+        ]
+        signals = [
+            {"direction":"LONG","timestamp_ms":bars[0]["timestamp_ms"],"atr":1.0},
+            {"direction":"SHORT","timestamp_ms":bars[1]["timestamp_ms"],"atr":1.0},
+            {"direction":"SHORT","timestamp_ms":bars[2]["timestamp_ms"],"atr":1.0},
+        ]
+        filters = {"trend_bear":[False,True,True],"macd_bear":[False,True,False]}
+        with patch.object(bt, "calculate", return_value={"signals":signals}), \
+             patch.object(bt, "trend_macd_indicators", return_value=filters):
+            selected = bt.build_signal_map(bars)
+        self.assertIn(bars[0]["timestamp_ms"], selected)  # LONG is unchanged
+        self.assertIn(bars[1]["timestamp_ms"], selected)  # confirmed SHORT
+        self.assertNotIn(bars[2]["timestamp_ms"], selected)  # unconfirmed SHORT
 
     def test_validation_rejects_missing_intervals(self):
         rows = [self.candle(0,100,101,99,100), self.candle(1800000,100,101,99,100)]
