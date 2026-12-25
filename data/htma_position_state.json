@@ -3219,7 +3219,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
+        "last_processed_candle_ts": 1798210800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -4141,7 +4141,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
+        "last_processed_candle_ts": 1798210800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4416,7 +4416,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
+        "last_processed_candle_ts": 1798210800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2849
@@ -6345,7 +6345,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
+        "last_processed_candle_ts": 1798210800000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6403,7 +6403,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
+        "last_processed_candle_ts": 1798210800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2829
@@ -6690,32 +6690,7 @@
     },
     "grt_usdt": {
       "last_signal_ts": 1798185600000,
-      "active": {
-        "trade_id": "grt_usdt:1h:1798185600000",
-        "trace_id": "HTMA-GRTUSDT-1H-LONG-1798185600000",
-        "signal_id": "HTMA-GRTUSDT-1H-LONG-1798185600000",
-        "symbol": "grt_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "entry": 0.01425,
-        "entry_ts": 1798185600000,
-        "risk_distance": 0.0002596157124087873,
-        "active_stop": 0.013990384287591213,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.014509615712408788,
-          0.014769231424817574,
-          0.015028847137226362
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798210500000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 2850
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "grt_usdt:1h:1797379200000",
@@ -6948,6 +6923,35 @@
           "telegram_message_id": 2800,
           "exit_ts": 1798142400000,
           "exit_price": 0.01392,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "grt_usdt:1h:1798185600000",
+          "trace_id": "HTMA-GRTUSDT-1H-LONG-1798185600000",
+          "signal_id": "HTMA-GRTUSDT-1H-LONG-1798185600000",
+          "symbol": "grt_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "entry": 0.01425,
+          "entry_ts": 1798185600000,
+          "risk_distance": 0.0002596157124087873,
+          "active_stop": 0.013990384287591213,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.014509615712408788,
+            0.014769231424817574,
+            0.015028847137226362
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0870221113370053,
+          "milestones": [],
+          "last_processed_candle_ts": 1798210800000,
+          "execution_cost_r": 0.08702211133700351,
+          "closed": true,
+          "telegram_message_id": 2850,
+          "exit_ts": 1798210800000,
+          "exit_price": 0.013990384287591213,
           "exit_reason": "SL"
         }
       ]
@@ -7605,7 +7609,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T15:02:46.593481+00:00",
+  "updated_at": "2026-12-25T15:06:14.402574+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
