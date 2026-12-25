@@ -13,6 +13,7 @@ from htma_lifecycle import (
     flush_notification_outbox,
     is_short_trade,
     save_state,
+    passes_symbol_performance_gate,
 )
 
 
@@ -105,6 +106,17 @@ class TrendMacdTelegramLifecycleE2ETests(unittest.TestCase):
         self.assertEqual(len(sent), 2)
         self.assertEqual([item[1] for item in sent], [778899, 778899])
         self.assertEqual(state["notification_outbox"], [])
+
+    def test_trend_macd_bypasses_legacy_symbol_gate_but_legacy_does_not(self):
+        from htma_lifecycle import SUPPRESSED_SYMBOLS
+
+        symbol = sorted(SUPPRESSED_SYMBOLS)[0]
+        trend_macd = {"direction": "SHORT", "strategy": "TREND_MACD"}
+        legacy = {"direction": "SHORT", "strategy": "HTMA_MARKITTICK"}
+
+        self.assertTrue(passes_symbol_performance_gate(symbol, trend_macd))
+        self.assertFalse(passes_symbol_performance_gate(symbol, legacy))
+        self.assertTrue(passes_symbol_performance_gate("eth_usdt", legacy))
 
     def test_legacy_short_is_suppressed_but_trend_macd_short_is_delivered(self):
         legacy = create_position("btc_usdt", "1h", self.signal)
