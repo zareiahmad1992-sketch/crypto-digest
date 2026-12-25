@@ -52,3 +52,13 @@ No 1h symbol/strategy/side combination reached the minimum 30 OOS trades; the la
 
 ## Next research stage
 Do not add any coin to the production signal list. Next, test stop/target sensitivity (ATR stop 1.0/1.5/2.0 and targets 1.5R/2R/3R), funding-cost inclusion, and rolling walk-forward stability for AERO SHORT and VVV LONG as diagnostic candidates. Keep the four-contract universe fixed until those checks finish.
+
+
+## Follow-up stop/target sensitivity (exploratory; not a validation set)
+A small grid was run for the two strongest-looking first-pass OOS candidates: ATR stop multipliers 1.0/1.5/2.0 and targets 1.5R/2R/3R.
+
+- AERO 15m DONCHIAN_VOL SHORT, ATR 1.5x / target 3R: TRAIN 98 trades, expectancy +0.244R at base cost, +0.152R at 1.5x, +0.059R at 2x (PF 1.068 at 2x); OOS 31 trades, +0.361R / +0.268R / +0.174R respectively (OOS PF 1.205 at 2x).
+- AERO 15m SHORT, ATR 1.5x / target 2R: TRAIN 114 trades, +0.028R at base but -0.063R at 1.5x and -0.155R at 2x; OOS 37 trades remains positive under 2x costs (+0.173R, PF 1.256).
+- VVV 15m EMA_MACD LONG, ATR 1.5x / target 3R: OOS 26 trades looks strong (+0.415R / PF 1.559 at 2x) but TRAIN 41 trades is deeply negative (-0.691R / PF 0.370 at 2x), so reject as unstable.
+
+Caution: this grid was selected after inspecting the same OOS period. The best-looking AERO 3R result is therefore a hypothesis, not independent proof; its OOS sample is only 31 trades and does not meet the preferred 100-trade target. Do not promote it. The next proper test must freeze AERO SHORT at ATR 1.5x / 3R and evaluate it on a new untouched forward window or a pre-registered rolling walk-forward protocol, with funding included and a minimum 30 (preferably 100) new OOS trades.
