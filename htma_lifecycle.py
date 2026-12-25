@@ -383,21 +383,6 @@ def is_backtest_highlight(symbol, direction=None, strategy="HTMA_MARKITTICK"):
                for sym, _, strat in STRONG_PERFORMER_DIRECTIONS)
 
 
-def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
-    normalized = str(symbol or "").strip().lower().replace("/", "_")
-    strategy = str(strategy or "HTMA_MARKITTICK")
-    available = {d for sym, d, strat in STRONG_PERFORMER_DIRECTIONS
-                 if sym == normalized and strat == strategy}
-    if not available:
-        return "🧪 سابقه کافی برای این جهت و استراتژی وجود ندارد؛ سیگنال در دوره ارزیابی است."
-    if available == {"LONG", "SHORT"}:
-        return "🏆 سابقه موفق در هر دو جهت صعودی (LONG) و نزولی (SHORT)"
-    if direction == "LONG" and "LONG" in available:
-        return "🏆 سابقه موفق این ارز در جهت صعودی (LONG)؛ برای جهت نزولی تأیید نشده"
-    if direction == "SHORT" and "SHORT" in available:
-        return "🏆 سابقه موفق این ارز در جهت نزولی (SHORT)؛ برای جهت صعودی تأیید نشده"
-    return f"🧪 سابقه موفق فقط در جهت دیگر ثبت شده؛ جهت {direction} هنوز تأیید نشده و در حال ارزیابی است."
-
 def entry_trend_alignment(candles, signal, lookback=6):
     """Return prior closed-candle trend alignment at entry; never inspect the entry candle."""
     stamp = int(signal.get("timestamp_ms") or 0)
