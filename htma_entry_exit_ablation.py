@@ -113,8 +113,11 @@ def run(days=90, now_ms=None):
     for tf,variants in all_trades.items():
         summary[tf]={}
         for name,periods in variants.items():
-            summary[tf][name]={p:{f"cost_{m:g}x":summarize(rows,m) for m in (1,1.5,2)}
-                               for p,rows in periods.items()}
+            summary[tf][name]={p:{
+                "all":{f"cost_{m:g}x":summarize(rows,m) for m in (1,1.5,2)},
+                "LONG":{f"cost_{m:g}x":summarize([t for t in rows if t["direction"]=="LONG"],m) for m in (1,1.5,2)},
+                "SHORT":{f"cost_{m:g}x":summarize([t for t in rows if t["direction"]=="SHORT"],m) for m in (1,1.5,2)}}
+                for p,rows in periods.items()}
     return {"mode":"RESEARCH_ONLY_HTMA_ENTRY_ABLATION","created_at_utc":datetime.now(timezone.utc).isoformat(),
         "days":days,"symbols_requested":len(base.UNIVERSE),"symbols_successful":len(base.UNIVERSE)-len(errors),
         "symbols_failed":len(errors),"split":"70% development / 30% untouched OOS",
