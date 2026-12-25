@@ -168,6 +168,7 @@ def _trade_one(candles: list[dict], signal_index: int, signal: dict,
         "entry": entry, "risk_distance": risk, "gross_r": gross_r,
         "fee_base_r": fee_base_r, "slippage_base_r": slippage_base_r,
         "exit_reason": exit_reason, "bars_held": exit_index - entry_index + 1,
+        "exit_index": exit_index,
     }
 
 
@@ -178,12 +179,12 @@ def simulate_period(candles: list[dict], signal_map: dict[int, dict], timeframe:
                        if ts in index_by_ts and period_start_ms <= ts < period_end_ms)
     trades, overlap_skipped, censored = [], 0, 0
     busy_until = -1
+    period_end_index = next((j for j, c in enumerate(candles)
+                             if int(c["timestamp_ms"]) >= period_end_ms), len(candles))
     for i, signal in candidates:
         if i <= busy_until:
             overlap_skipped += 1
             continue
-        period_end_index = next((j for j, c in enumerate(candles)
-                                 if int(c["timestamp_ms"]) >= period_end_ms), len(candles))
         trade = _trade_one(candles, i, signal, timeframe, end_index=period_end_index)
         if trade is None:
             censored += 1
@@ -193,8 +194,7 @@ def simulate_period(candles: list[dict], signal_map: dict[int, dict], timeframe:
             busy_until = len(candles) - 1
             continue
         trades.append(trade)
-        busy_until = int(next((j for j, c in enumerate(candles)
-                               if int(c["timestamp_ms"]) == trade["exit_ms"]), i))
+        busy_until = int(trade["exit_index"])
     return {"trades": trades, "signals_seen": len(candidates),
             "overlap_skipped": overlap_skipped, "censored": censored}
 
