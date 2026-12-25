@@ -21,6 +21,8 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
+      - name: Run focused regression tests
+        run: python -m unittest tests.test_htma_short_trend_macd_research -v
       - name: Run research-only SHORT backtest
         env:
           SYMBOLS: ${{ inputs.symbols }}
@@ -31,8 +33,6 @@ jobs:
           else
             python htma_short_trend_macd_research.py --limit "$LIMIT"
           fi
-      - name: Run focused regression tests
-        run: python -m unittest tests.test_htma_short_trend_macd_research -v
       - name: Upload research report
         uses: actions/upload-artifact@v4
         with:
