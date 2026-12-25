@@ -725,7 +725,8 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 item=dict(raw_item)
                 if strategy:
                     item["strategy"] = strategy
-                if signal_id not in audit_ids:
+                newly_audited = signal_id not in audit_ids
+                if newly_audited:
                     detected+=1
                     if signal_id in sent_id_set: initial_status="already_sent"
                     elif age>INTERVAL_MS[timeframe]*1.5:
@@ -735,7 +736,8 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     audit_signal(state,signal_id,sym,timeframe,direction,stamp,initial_status,strategy=strategy)
                     audit_ids.add(signal_id)
                 if signal_id in sent_id_set:
-                    _record_cycle_signal_status(cycle_metrics, "already_sent")
+                    if newly_audited:
+                        _record_cycle_signal_status(cycle_metrics, "already_sent")
                 elif direction == "SHORT" and not strategy:
                     if 0 <= age <= INTERVAL_MS[timeframe]*1.5:
                         audit_signal(state,signal_id,sym,timeframe,direction,stamp,"blocked_short_validation",
