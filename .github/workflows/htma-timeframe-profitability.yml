@@ -1,0 +1,33 @@
+name: HTMA 15m vs 1h profitability research
+on:
+  push:
+    branches:
+      - research/htma-timeframe-profitability-20261225
+    paths:
+      - "htma_timeframe_profitability.py"
+      - "tests/test_htma_timeframe_profitability.py"
+      - ".github/workflows/htma-timeframe-profitability.yml"
+permissions:
+  contents: read
+concurrency:
+  group: htma-timeframe-profitability-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic unit tests
+        run: python -m unittest tests.test_htma_timeframe_profitability -v
+      - name: Run 90-day read-only profitability comparison
+        run: python htma_timeframe_profitability.py --days 90
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-timeframe-profitability
+          path: htma_timeframe_profitability_report.json
+          retention-days: 14
