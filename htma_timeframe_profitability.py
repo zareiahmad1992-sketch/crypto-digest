@@ -17,6 +17,7 @@ from pathlib import Path
 
 from htma_lifecycle import UNIVERSE
 from htma_markittick import KLINE, INTERVAL_MS, _get_json, calculate, parse_candles
+from htma_short_trend_macd_research import indicators as trend_macd_indicators
 
 TF_MS = {"15m": INTERVAL_MS["15m"], "1h": INTERVAL_MS["1h"]}
 ATR_STOP = 2.0
@@ -104,7 +105,22 @@ def resample_1h(candles_15m: list[dict]) -> list[dict]:
 
 def build_signal_map(candles: list[dict]) -> dict[int, dict]:
     signals = calculate(candles).get("signals", [])
-    return {int(s["timestamp_ms"]): s for s in signals}
+    index_by_ts = {int(c["timestamp_ms"]): i for i, c in enumerate(candles)}
+    filters = trend_macd_indicators(candles)
+    selected = {}
+    for signal in signals:
+        stamp = int(signal["timestamp_ms"])
+        i = index_by_ts.get(stamp)
+        if i is None:
+            continue
+        # Match the live HTMA architecture: LONG remains the raw confirmed
+        # HTMA route; SHORT requires the production Trend+MACD confirmation.
+        if signal["direction"] == "LONG":
+            selected[stamp] = signal
+        elif (signal["direction"] == "SHORT"
+              and filters["trend_bear"][i] and filters["macd_bear"][i]):
+            selected[stamp] = signal
+    return selected
 
 
 def _trade_one(candles: list[dict], signal_index: int, signal: dict,
@@ -302,6 +318,7 @@ def run(days: int = 90, symbols: list[str] | None = None, now_ms: int | None = N
         "train_fraction": TRAIN_FRACTION,
         "settings": {
             "indicator": "HTMA MarkitTick defaults from htma_markittick.calculate",
+            "directional_routes": "LONG: confirmed raw HTMA cross; SHORT: confirmed HTMA cross plus EMA50<EMA200, close<EMA50, MACD(12,26,9)<signal and MACD<0",
             "entry": "next candle open after confirmed signal candle close",
             "stop": "2 x ATR(14), ATR measured on signal candle",
             "targets": "1R, 2R, 3R; one-third position each",
