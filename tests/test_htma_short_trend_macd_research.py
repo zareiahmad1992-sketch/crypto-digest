@@ -8,7 +8,8 @@ class ShortResearchTests(unittest.TestCase):
 
     def test_historical_fetch_paginates_without_overlap(self):
         step=3600000
-        rows=[{"s":"btc_usdt","t":i*step,"o":"100","h":"101","l":"99","c":"100","a":"1"}
+        base=1700000000000
+        rows=[{"s":"btc_usdt","t":base+i*step,"o":"100","h":"101","l":"99","c":"100","a":"1"}
               for i in range(24)]
         calls=[]
         def fake_fetch(url, params):
@@ -16,10 +17,10 @@ class ShortResearchTests(unittest.TestCase):
             start=params["startTime"]
             selected=[r for r in rows if start <= r["t"] <= params["endTime"]]
             return {"returnCode":0,"result":selected[:params["limit"]]}
-        result=fetch_historical_candles("btc_usdt","1h",1,3,fake_fetch,now_ms=24*step)
+        result=fetch_historical_candles("btc_usdt","1h",1,3,fake_fetch,now_ms=base+24*step)
         self.assertEqual(len(result),24)
         self.assertEqual(len(calls),8)
-        self.assertEqual([x["startTime"] for x in calls],[i*3*step for i in range(8)])
+        self.assertEqual([x["startTime"] for x in calls],[base+i*3*step for i in range(8)])
         self.assertEqual(len({x["timestamp_ms"] for x in result}),24)
 
     def test_ema_has_stable_seed_and_length(self):
