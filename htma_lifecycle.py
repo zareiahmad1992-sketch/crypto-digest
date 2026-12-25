@@ -586,6 +586,39 @@ def fetch_with_retry(fetcher,symbol,timeframe,limit):
             __import__("time").sleep(1.0*(attempt+1))
     raise last_error
 
+def _new_cycle_signal_metrics():
+    return {
+        "signals_raw_long": 0, "signals_raw_short": 0,
+        "signals_trend_macd_confirmed": 0, "signals_already_sent": 0,
+        "signals_stale": 0, "signals_blocked_short_validation": 0,
+        "signals_blocked_open_position": 0,
+        "signals_blocked_direction_not_proven": 0,
+        "signals_blocked_entry_trend": 0, "signals_blocked_daily_loss": 0,
+        "signals_superseded": 0, "signals_suppressed": 0,
+    }
+
+
+def _record_cycle_signal_status(metrics, status):
+    # These are per-scan counters, not counts of all historical audit rows.
+    keys = {
+        "already_sent": "signals_already_sent", "stale": "signals_stale",
+        "blocked_short_validation": "signals_blocked_short_validation",
+        "blocked_open_position": "signals_blocked_open_position",
+        "blocked_direction_not_proven": "signals_blocked_direction_not_proven",
+        "blocked_entry_trend_not_aligned": "signals_blocked_entry_trend",
+        "blocked_daily_loss_limit": "signals_blocked_daily_loss",
+        "superseded_by_newer_signal": "signals_superseded",
+    }
+    if status in keys:
+        metrics[keys[status]] += 1
+    if status in {
+        "blocked_short_validation", "blocked_open_position",
+        "blocked_direction_not_proven", "blocked_entry_trend_not_aligned",
+        "blocked_daily_loss_limit", "superseded_by_newer_signal",
+    }:
+        metrics["signals_suppressed"] += 1
+
+
 def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=None,fetcher=fetch_candles,sender=_telegram_send):
     if timeframe not in INTERVAL_MS: raise ValueError("Unsupported timeframe")
     if os.getenv("HTMA_TELEGRAM_SEND_ENABLED","0").lower() not in {"1","true","yes","on"}: raise RuntimeError("Telegram sending disabled")
@@ -612,7 +645,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             if not symbols:
                 raise RuntimeError("No requested symbols are currently listed on XT USDT-M futures")
     migrated_positions=migrate_state(state)
-    sent=opened=closed=detected=suppressed=0; trend_alignment_suppressed=0; errors=[]
+    sent=opened=closed=detected=suppressed=0; trend_alignment_suppressed=0; errors=[]; cycle_metrics=_new_cycle_signal_metrics()
     sent_ids=state["sent_signal_ids"]
     sent_id_set=set(str(x) for x in sent_ids)
     # Retry persisted notifications before advancing any open position.
@@ -680,27 +713,36 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             for raw_item in all_signals:
                 stamp=int(raw_item["timestamp_ms"])
                 direction=str(raw_item["direction"]).upper()
+                age=now_ms-(stamp+INTERVAL_MS[timeframe])
+                if 0 <= age <= INTERVAL_MS[timeframe]*1.5:
+                    cycle_metrics["signals_raw_short" if direction == "SHORT" else "signals_raw_long"] += 1
                 strategy = "TREND_MACD" if direction == "SHORT" and short_route_enabled and short_trend_macd_confirmed(short_filter_candles, raw_item) else None
+                if strategy == "TREND_MACD" and 0 <= age <= INTERVAL_MS[timeframe]*1.5:
+                    cycle_metrics["signals_trend_macd_confirmed"] += 1
                 signal_id=(f"HTMA-TM-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
                            if strategy == "TREND_MACD" else
                            f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}")
                 item=dict(raw_item)
                 if strategy:
                     item["strategy"] = strategy
-                age=now_ms-(stamp+INTERVAL_MS[timeframe])
-                if signal_id not in audit_ids:
+                newly_audited = signal_id not in audit_ids
+                if newly_audited:
                     detected+=1
                     if signal_id in sent_id_set: initial_status="already_sent"
-                    elif age>INTERVAL_MS[timeframe]*1.5: initial_status="stale"
+                    elif age>INTERVAL_MS[timeframe]*1.5:
+                        initial_status="stale"
+                        _record_cycle_signal_status(cycle_metrics, "stale")
                     else: initial_status="detected"
                     audit_signal(state,signal_id,sym,timeframe,direction,stamp,initial_status,strategy=strategy)
                     audit_ids.add(signal_id)
                 if signal_id in sent_id_set:
-                    suppressed+=1
+                    if newly_audited:
+                        _record_cycle_signal_status(cycle_metrics, "already_sent")
                 elif direction == "SHORT" and not strategy:
                     if 0 <= age <= INTERVAL_MS[timeframe]*1.5:
                         audit_signal(state,signal_id,sym,timeframe,direction,stamp,"blocked_short_validation",
                                      "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm.")
+                        _record_cycle_signal_status(cycle_metrics, "blocked_short_validation")
                         suppressed+=1
                 elif stamp>int(slot.get("last_signal_ts",0)) and 0<=age<=INTERVAL_MS[timeframe]*1.5:
                     fresh.append((stamp,signal_id,item))
@@ -708,6 +750,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 for stamp,signal_id,item in fresh:
                     audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"blocked_open_position",
                                  f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
+                    _record_cycle_signal_status(cycle_metrics, "blocked_open_position")
                     suppressed+=1
             elif fresh:
                 # Legacy HTMA performance exclusions must not leak into the
@@ -720,6 +763,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
                                      "blocked_direction_not_proven",
                                      "Legacy HTMA symbol gate: this direction has not independently passed the legacy strong-history gate.")
+                        _record_cycle_signal_status(cycle_metrics, "blocked_direction_not_proven")
                         suppressed += 1
                     else:
                         eligible.append(item)
@@ -741,6 +785,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                             audit_signal(state, signal_id, sym, timeframe, signal["direction"], stamp,
                                          "blocked_entry_trend_not_aligned",
                                          "Prior six closed candles did not align with the signal direction.")
+                            _record_cycle_signal_status(cycle_metrics, "blocked_entry_trend_not_aligned")
                             suppressed += 1
                             trend_alignment_suppressed += 1
                         else:
@@ -753,12 +798,15 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     for stamp, signal_id, item in fresh:
                         audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,
                                      "blocked_daily_loss_limit",f"Daily realized result {daily_r:.3f}R")
+                    for _ in fresh:
+                        _record_cycle_signal_status(cycle_metrics, "blocked_daily_loss_limit")
                     suppressed += len(fresh)
                     fresh = []
                 if fresh:
                     fresh.sort(key=lambda x:x[0])
                     for stamp,signal_id,item in fresh[:-1]:
                         audit_signal(state,signal_id,sym,timeframe,item["direction"],stamp,"superseded_by_newer_signal")
+                        _record_cycle_signal_status(cycle_metrics, "superseded_by_newer_signal")
                         suppressed+=1
                     stamp,signal_id,sig=fresh[-1]
                     candidate={"signal_id":signal_id,"symbol":sym,"direction":sig["direction"],"stamp":stamp}
@@ -790,6 +838,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             "symbols_processed":len(symbols)-len(errors),
             "signals_detected":detected,"signals_suppressed":suppressed,
             "signals_blocked_entry_trend":trend_alignment_suppressed,
+            **cycle_metrics,
             "legacy_positions_migrated":migrated_positions,"daily_report_sent":daily_report_sent,
             "signals_opened":opened,"positions_closed":closed,"telegram_messages_sent":sent,
             "short_trend_macd_enabled":os.getenv("HTMA_SHORT_TREND_MACD_ENABLED","0").strip().lower() in {"1","true","yes","on"},
