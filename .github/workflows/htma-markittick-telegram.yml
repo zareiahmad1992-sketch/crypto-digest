@@ -86,7 +86,8 @@ jobs:
           TARGET_LEVERAGE: "10"
           HTMA_REPORT_TIMEZONE: "Asia/Yerevan"
           HTMA_VALIDATE_SYMBOLS: "1"
-          HTMA_ALLOW_SHORTS: "1"
+          # Existing SHORTs stay tracked privately; no new SHORTs are opened on the public LONG path.
+          HTMA_ALLOW_SHORTS: "0"
           HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT: "1"
           HTMA_FEE_RATE: "0.0005"
           HTMA_SLIPPAGE_RATE: "0.0003"

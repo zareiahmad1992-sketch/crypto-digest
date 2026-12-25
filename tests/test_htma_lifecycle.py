@@ -422,4 +422,32 @@ class LifecycleTests(unittest.TestCase):
             self.assertEqual(final["symbols"]["btc_usdt"]["active"]["telegram_message_id"],98765)
             self.assertEqual(final["signal_audit"][-1]["status"],"sent")
 
+
+    def test_active_short_lifecycle_is_kept_in_shadow_and_never_sent_to_telegram(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[{"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":100.0,"high":101.0,
+                  "low":99.0,"close":100.0,"volume":1.0} for i in range(105)]
+        candles[-1].update({"low":97.5,"close":98.0})
+        position=create_position("btc_usdt","1h",sig("SHORT"))
+        position["last_processed_candle_ts"]=candles[-2]["timestamp_ms"]
+        position["telegram_message_id"]=12345
+        state={"version":1,"symbols":{"btc_usdt":{"last_signal_ts":BASE,"active":position,"history":[]}},
+               "sent_signal_ids":[],"signal_audit":[]}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"
+            save_state(state,path)
+            calls=[]
+            with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
+                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"1h","HTMA_ALLOW_SHORTS":"0"}), \
+                 patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
+                report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
+                                 fetcher=lambda *args:candles,
+                                 sender=lambda *args:calls.append(args) or {"ok":True})
+            final=load_state(path)
+        self.assertEqual(report["positions_closed"],0)
+        self.assertEqual(report["notifications_pending"],0)
+        self.assertEqual(calls,[])
+        self.assertEqual(final["symbols"]["btc_usdt"]["active"]["next_target_index"],1)
+        self.assertEqual(len(final.get("shadow_short_events",[])),1)
+
 if __name__=="__main__": unittest.main()
