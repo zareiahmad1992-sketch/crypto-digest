@@ -72,12 +72,11 @@ def adx_series(rows: list[dict], period: int = 14) -> list[float | None]:
         if atr[i] is None or atr[i] <= 0: dx.append(None); continue
         pdi=100*p[i]/atr[i]; mdi=100*m[i]/atr[i]
         dx.append(100*abs(pdi-mdi)/(pdi+mdi) if pdi+mdi else 0.0)
-    valid=[x for x in dx if x is not None]
-    if len(valid)<period: return out
-    first=sum(valid[:period])/period
-    # DX index 0 corresponds to candle 1; first ADX aligns at candle 2*period-1.
-    adx=first; out[2*period]=adx
-    for j in range(period,len(dx)):
+    seed=[dx[j] for j in range(period-1,2*period-1) if dx[j] is not None]
+    if len(seed)<period: return out
+    adx=sum(seed)/period
+    out[2*period-1]=adx
+    for j in range(2*period-1,len(dx)):
         if dx[j] is None: continue
         adx=(adx*(period-1)+dx[j])/period
         out[j+1]=adx
@@ -98,8 +97,8 @@ def confirmed_pivots(rows: list[dict], i: int, lookback: int = 180):
     return highs,lows
 
 
-def features_at(rows, i, atr, adx):
-    c=rows[i]; direction=1 if c["close"]>c["open"] else -1
+def features_at(rows, i, side, atr, adx):
+    c=rows[i]; direction=side
     prior=rows[max(0,i-20):i]
     breakout=False
     if len(prior)>=20:
@@ -140,7 +139,7 @@ def make_trades(symbol, rows):
         target=float(targets[0]["price"])
         reward=(target-entry)*side
         if risk<=0 or reward<=0: continue
-        f=features_at(rows,i,atrs[i],adxs[i])
+        f=features_at(rows,i,side,atrs[i],adxs[i])
         # Normalize the obstacle distance using the actual signal's stop risk.
         obstacle=f.pop("nearest_obstacle")
         f["sr_room"]=(obstacle is None or ((obstacle-entry)*side/risk)>=1.0)
@@ -157,7 +156,7 @@ def make_trades(symbol, rows):
         if outcome=="timeout":
             gross=(exit_price-entry)*side/risk
         # Same fee/slippage assumptions for every variant; scale stress costs only.
-        cost_base=(entry+exit_price)*(FEE_SIDE+SLIP_SIDE)*2/risk
+        cost_base=(entry+exit_price)*(FEE_SIDE+SLIP_SIDE)/risk
         trades.append({"symbol":symbol,"timestamp_ms":flip["timestamp_ms"],"side":flip["direction"],
                        "entry":entry,"exit":exit_price,"risk":risk,"gross_r":gross,
                        "cost_r":cost_base,"outcome":outcome,"exit_index":exit_index,**f})
