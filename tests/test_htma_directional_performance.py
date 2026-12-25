@@ -61,21 +61,21 @@ class DirectionalWeakCoinTests(unittest.TestCase):
                 },
                 "tia_usdt": {
                     "history": [
-                        trade("LONG", 1.0, 10),
-                        trade("LONG", 1.0, 11),
-                        trade("LONG", 1.0, 12),
-                        trade("LONG", -0.5, 13),
-                        trade("SHORT", 1.0, 14),
-                        trade("SHORT", 1.0, 15),
-                        trade("SHORT", 1.0, 16),
-                        trade("SHORT", -0.5, 17),
+                        trade("LONG", 0.5, 10),
+                        trade("LONG", 0.5, 11),
+                        trade("LONG", -0.1, 12),
+                        trade("LONG", -0.1, 13),
+                        trade("SHORT", 0.5, 14),
+                        trade("SHORT", 0.5, 15),
+                        trade("SHORT", -0.1, 16),
+                        trade("SHORT", -0.1, 17),
                     ]
                 },
                 "op_usdt": {
                     "history": [
-                        trade("SHORT", 1.0, 20),
-                        trade("SHORT", 1.0, 21),
-                        trade("SHORT", -0.5, 22),
+                        trade("SHORT", 0.5, 20),
+                        trade("SHORT", 0.1, 21),
+                        trade("SHORT", -0.3, 22),
                     ]
                 },
             }
@@ -97,9 +97,9 @@ class DirectionalWeakCoinTests(unittest.TestCase):
                         trade("SHORT", 1.0, 31),
                         trade("SHORT", 1.0, 32),
                         trade("SHORT", -0.5, 33),
-                        {**trade("SHORT", 1.0, 34), "strategy": "TREND_MACD"},
-                        {**trade("SHORT", 1.0, 35), "strategy": "TREND_MACD"},
-                        {**trade("SHORT", -0.5, 36), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", 0.5, 34), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", 0.1, 35), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", -0.3, 36), "strategy": "TREND_MACD"},
                     ]
                 }
             }
@@ -119,9 +119,9 @@ class DirectionalWeakCoinTests(unittest.TestCase):
                         {**trade("SHORT", 1.0, 41), "strategy": "HTMA_MARKITTICK"},
                         {**trade("SHORT", 1.0, 42), "strategy": "HTMA_MARKITTICK"},
                         {**trade("SHORT", -0.5, 43), "strategy": "HTMA_MARKITTICK"},
-                        {**trade("SHORT", 1.0, 44), "strategy": "TREND_MACD"},
-                        {**trade("SHORT", 1.0, 45), "strategy": "TREND_MACD"},
-                        {**trade("SHORT", -0.5, 46), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", 0.5, 44), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", 0.1, 45), "strategy": "TREND_MACD"},
+                        {**trade("SHORT", -0.3, 46), "strategy": "TREND_MACD"},
                     ]
                 }
             }
