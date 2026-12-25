@@ -1,0 +1,38 @@
+name: XT Watchlist OHLCV Data Quality Probe
+
+on:
+  push:
+    branches:
+      - ops/xt-watchlist-data-probe-20261225
+    paths:
+      - xt_watchlist_ohlcv_probe.py
+      - .github/workflows/xt-watchlist-ohlcv-probe.yml
+
+permissions:
+  contents: read
+
+concurrency:
+  group: xt-watchlist-ohlcv-probe
+  cancel-in-progress: false
+
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile probe
+        run: python -m py_compile xt_watchlist_ohlcv_probe.py
+      - name: Fetch and validate XT public market data
+        run: python xt_watchlist_ohlcv_probe.py
+      - name: Upload read-only data quality report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: xt-watchlist-ohlcv-probe
+          path: xt_watchlist_ohlcv_probe.json
+          if-no-files-found: warn
+          retention-days: 30
