@@ -306,6 +306,19 @@ STRONG_PERFORMER_SYMBOLS = set()
 STRONG_PERFORMER_DIRECTIONS = set()
 
 
+def passes_symbol_performance_gate(symbol, signal):
+    """Apply legacy HTMA symbol gates only to the legacy strategy.
+
+    Trend+MACD is an isolated SHORT strategy with its own research and must
+    not inherit the legacy HTMA symbol/direction allowlist. Open-position,
+    risk, dedupe and closed-candle gates remain shared.
+    """
+    if signal.get("strategy") == "TREND_MACD":
+        return True
+    direction = str(signal.get("direction", "")).upper()
+    return symbol not in SUPPRESSED_SYMBOLS or is_backtest_highlight(symbol, direction)
+
+
 def _performance_metrics(trades):
     values = [float(p.get("realized_r", 0.0)) for p in trades]
     wins = [r for r in values if r > 0]
@@ -685,18 +698,16 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                                  f"Active position {slot['active'].get('trace_id') or slot['active'].get('trade_id')}")
                     suppressed+=1
             elif fresh:
-                # Keep known weak symbols gated unless that direction has independently
-                # proven results. For other symbols, missing directional evidence is
-                # not a reason to hide the signal: publish it as an evaluation candidate.
+                # Legacy HTMA performance exclusions must not leak into the
+                # independently researched Trend+MACD SHORT route.
                 eligible = []
                 for item in fresh:
                     stamp, signal_id, signal = item
                     direction = str(signal.get("direction", "")).upper()
-                    direction_is_proven = is_backtest_highlight(sym, direction)
-                    if sym in SUPPRESSED_SYMBOLS and not direction_is_proven:
+                    if not passes_symbol_performance_gate(sym, signal):
                         audit_signal(state, signal_id, sym, timeframe, direction, stamp,
                                      "blocked_direction_not_proven",
-                                     "Overall symbol history is negative and this direction has not independently passed the strong-history gate.")
+                                     "Legacy HTMA symbol gate: this direction has not independently passed the legacy strong-history gate.")
                         suppressed += 1
                     else:
                         eligible.append(item)
