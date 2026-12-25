@@ -2,6 +2,8 @@ import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
 from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message, refresh_performance_highlights, direction_performance_label, SUPPRESSED_SYMBOLS
+from htma_lifecycle import is_short_trade
+from htma_short_trend_macd import short_trend_macd_confirmed
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
