@@ -27,12 +27,12 @@ SLIPPAGE_RATE = 0.0003
 TRAIN_FRACTION = 0.70
 
 
-def fetch_15m_history(symbol: str, start_ms: int, end_ms: int, page_size: int = 1500) -> list[dict]:
+def fetch_15m_history(symbol: str, start_ms: int, end_ms: int, page_size: int = 1500, fetch_json=_get_json, sleep=time.sleep) -> list[dict]:
     step = TF_MS["15m"]
     cursor = ((int(start_ms) + step - 1) // step) * step
     found = {}
     while cursor < end_ms:
-        payload = _get_json(KLINE, {
+        payload = fetch_json(KLINE, {
             "symbol": symbol, "interval": "15m", "startTime": cursor,
             "endTime": int(end_ms), "limit": min(1500, int(page_size)),
         }, timeout=25)
@@ -44,13 +44,13 @@ def fetch_15m_history(symbol: str, start_ms: int, end_ms: int, page_size: int = 
         for candle in page:
             found[int(candle["timestamp_ms"])] = candle
         last_ts = int(page[-1]["timestamp_ms"])
-        if len(page) < min(1500, int(page_size)) or last_ts + step >= end_ms:
+        if last_ts + step >= end_ms:
             break
         next_cursor = last_ts + step
         if next_cursor <= cursor:
             raise RuntimeError("XT pagination cursor failed to advance")
         cursor = next_cursor
-        time.sleep(0.12)
+        sleep(0.12)
     return [found[t] for t in sorted(found) if found[t]["timestamp_ms"] + step <= end_ms]
 
 
