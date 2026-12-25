@@ -7691,7 +7691,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T20:36:31.959056+00:00",
+  "updated_at": "2026-12-25T20:37:36.809327+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -19088,6 +19088,15 @@
       "avg_r": 0.7777777777777768,
       "net_r": 2.3333333333333304
     },
+    "fil_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.0911910742206032,
+      "avg_r": 0.751666778996746,
+      "net_r": 2.2550003369902383
+    },
     "tia_usdt:LONG": {
       "trades": 4,
       "wins": 4,
@@ -19188,6 +19197,15 @@
       "profit_factor": 3.333333333333323,
       "avg_r": 0.7777777777777768,
       "net_r": 2.3333333333333304
+    },
+    "fil_usdt:HTMA_MARKITTICK:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.0911910742206032,
+      "avg_r": 0.751666778996746,
+      "net_r": 2.2550003369902383
     },
     "tia_usdt:HTMA_MARKITTICK:LONG": {
       "trades": 4,
@@ -19736,14 +19754,14 @@
       "tier": null
     },
     "fil_usdt:HTMA_MARKITTICK:LONG": {
-      "trades": 2,
+      "trades": 3,
       "wins": 2,
-      "losses": 0,
-      "win_rate": 1.0,
-      "profit_factor": 999.0,
-      "avg_r": 1.6666666666666665,
-      "net_r": 3.333333333333333,
-      "tier": null
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 3.0911910742206032,
+      "avg_r": 0.751666778996746,
+      "net_r": 2.2550003369902383,
+      "tier": "excellent"
     },
     "fil_usdt:HTMA_MARKITTICK:SHORT": {
       "trades": 5,
