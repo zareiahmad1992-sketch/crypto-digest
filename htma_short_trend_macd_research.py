@@ -67,6 +67,7 @@ def simulate(candles, signals, start=0, end=None, cost_multiplier=1.0):
         stop = entry + risk
         targets = [entry-risk, entry-2*risk, entry-3*risk]
         remaining, realized, outcome = 1.0, 0.0, "open"
+        hit = set()
         exit_i = i
         for j in range(i+1, end):
             c = candles[j]
@@ -80,10 +81,9 @@ def simulate(candles, signals, start=0, end=None, cost_multiplier=1.0):
             for k, target in enumerate(targets):
                 fraction = 1.0/3.0
                 key = f"t{k+1}"
-                if remaining > 1e-9 and float(c["low"]) <= target and key not in locals().get("hit", set()):
+                if remaining > 1e-9 and float(c["low"]) <= target and key not in hit:
                     realized += fraction * ((entry-target)/risk)
                     remaining -= fraction
-                    hit = locals().get("hit", set())
                     hit.add(key)
                     exit_i = j
             if remaining <= 1e-9:
