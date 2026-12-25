@@ -54,7 +54,18 @@ def main():
     start = end - DAYS*24*60*60*1000
     listing = get_json("/future/market/v3/public/symbol/list")
     listing_rows = listing.get("result") or []
-    listing_by_symbol = {str(x.get("symbol","")).lower():x for x in listing_rows}
+    if isinstance(listing_rows, dict):
+        listing_rows = listing_rows.get("symbols") or listing_rows.get("list") or []
+    listing_by_symbol = {}
+    listing_names = set()
+    for item in listing_rows if isinstance(listing_rows, list) else []:
+        if isinstance(item, dict):
+            key = str(item.get("symbol") or item.get("s") or "").lower()
+            if key:
+                listing_by_symbol[key] = item
+                listing_names.add(key)
+        elif isinstance(item, str):
+            listing_names.add(item.lower())
     tickers_body = get_json("/future/market/v1/public/q/tickers")
     tickers = {str(x.get("s","")).lower():x for x in (tickers_body.get("result") or [])}
     output = {
@@ -64,12 +75,14 @@ def main():
         "start_ms":start,"end_ms":end,
         "generated_at":datetime.now(timezone.utc).isoformat(),
         "read_only":True,"live_trading":False,
+        "listing_response_shape":type(listing.get("result")).__name__,
+        "listing_sample":(listing_rows[:5] if isinstance(listing_rows,list) else str(listing_rows)[:300]),
         "symbols":{}
     }
     for symbol in SYMBOLS:
         meta = listing_by_symbol.get(symbol)
         ticker = tickers.get(symbol)
-        result = {"listed_now":bool(meta),"ticker_now":bool(ticker)}
+        result = {"listed_now":symbol in listing_names or bool(meta),"ticker_now":bool(ticker)}
         if meta:
             result["contract"] = {k:meta.get(k) for k in ("symbol","contractType","state","tradeSwitch","isOpenApi","onboardDate","offTime","quoteCoin","baseCoin","takerFee","makerFee")}
         if ticker:
