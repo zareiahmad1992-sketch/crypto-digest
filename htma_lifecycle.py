@@ -343,7 +343,7 @@ def refresh_performance_highlights(state):
         # Preserve the legacy summary as a legacy-only profile. Trend+MACD
         # history must never improve or weaken the HTMA MarkitTick label.
         legacy_trades = [p for p in trades
-                         if p.get("strategy", "HTMA_MARKITTICK") == "HTMA_MARKITTICK"]
+                         if str(p.get("strategy") or "HTMA_MARKITTICK") == "HTMA_MARKITTICK"]
         if len(legacy_trades) >= 5:
             stats = _performance_metrics(legacy_trades)
             if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
