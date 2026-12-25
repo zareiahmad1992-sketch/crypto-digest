@@ -699,6 +699,11 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     trend_eligible = []
                     for item in fresh:
                         stamp, signal_id, signal = item
+                        if signal.get("strategy") == "TREND_MACD":
+                            # Trend+MACD is the complete SHORT confirmation; do not add
+                            # the legacy six-candle filter and silently alter its tested rules.
+                            trend_eligible.append(item)
+                            continue
                         aligned = entry_trend_alignment(candles, signal)
                         if aligned is False:
                             audit_signal(state, signal_id, sym, timeframe, signal["direction"], stamp,
@@ -718,14 +723,6 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                                      "blocked_daily_loss_limit",f"Daily realized result {daily_r:.3f}R")
                     suppressed += len(fresh)
                     fresh = []
-                elif not fresh:
-                    for signal in all_signals[-1:]:
-                        if signal.get("direction") == "SHORT":
-                            stamp = int(signal["timestamp_ms"])
-                            signal_id = f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
-                            audit_signal(state, signal_id, sym, timeframe, "SHORT", stamp,
-                                         "blocked_short_validation", "Short entries paused pending out-of-sample validation.")
-                            suppressed += 1
                 if fresh:
                     fresh.sort(key=lambda x:x[0])
                     for stamp,signal_id,item in fresh[:-1]:
