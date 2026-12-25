@@ -113,8 +113,10 @@ def parse_candles(payload: dict, symbol: str) -> list[dict]:
         c = {"timestamp_ms": _timestamp_ms(row["t"]), "open": float(row["o"]),
              "high": float(row["h"]), "low": float(row["l"]), "close": float(row["c"]),
              "volume": float(row.get("a") or row.get("v") or 0.0)}
-        if c["low"] <= 0 or c["high"] < max(c["open"], c["close"]) or c["low"] > min(c["open"], c["close"]):
-            raise ValueError(f"Invalid OHLC candle for {symbol}")
+        if not all(math.isfinite(c[k]) for k in ("open", "high", "low", "close", "volume")):
+            raise ValueError(f"Non-finite OHLCV value for {symbol}")
+        if c["volume"] < 0 or c["low"] <= 0 or c["high"] < max(c["open"], c["close"]) or c["low"] > min(c["open"], c["close"]):
+            raise ValueError(f"Invalid OHLCV candle for {symbol}")
         by_time[c["timestamp_ms"]] = c
     return [by_time[t] for t in sorted(by_time)]
 
@@ -145,8 +147,17 @@ def validate_candles(candles: list[dict], timeframe: str, now_ms: int | None = N
         return False, "unclosed_latest_candle"
     if now_ms - (ts[-1] + step) > 2 * step:
         return False, "stale_latest_candle"
-    if ts[-1] - ts[-2] > 1.5 * step:
-        return False, "latest_candle_gap"
+    # Validate every candle, not only the newest pair: an internal gap or
+    # non-finite OHLCV value can invalidate indicator and position replay.
+    for i, candle in enumerate(candles):
+        values = [float(candle.get(k, 0.0)) for k in ("open", "high", "low", "close", "volume")]
+        if not all(math.isfinite(value) for value in values):
+            return False, f"non_finite_ohlcv_at_{i}"
+        if values[4] < 0 or values[2] <= 0 or values[1] < max(values[0], values[3]) or values[2] > min(values[0], values[3]):
+            return False, f"invalid_ohlcv_at_{i}"
+    for previous, current in zip(ts, ts[1:]):
+        if current - previous > 1.5 * step:
+            return False, "candle_gap"
     return True, "ok"
 
 

@@ -333,43 +333,54 @@ def _performance_metrics(trades):
 
 
 def refresh_performance_highlights(state):
-    """Build overall and direction-specific profiles from closed, realized history."""
+    """Build strategy- and direction-specific profiles from closed realized history."""
     global STRONG_PERFORMER_SYMBOLS, STRONG_PERFORMER_DIRECTIONS
     profiles = {}
-    directional = {}
+    legacy_directional = {}
+    strategy_directional = {}
     for symbol, slot in state.get("symbols", {}).items():
         trades = [p for p in slot.get("history", [])
                   if isinstance(p, dict) and p.get("closed") is True]
-        if len(trades) >= 5:
-            stats = _performance_metrics(trades)
+        legacy_trades = [p for p in trades
+                         if str(p.get("strategy") or "HTMA_MARKITTICK") == "HTMA_MARKITTICK"]
+        if len(legacy_trades) >= 5:
+            stats = _performance_metrics(legacy_trades)
             if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
                     and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
                 profiles[symbol] = stats
-        # Do not discard a symbol's profitable direction merely because
-        # its combined LONG+SHORT record is negative. Directional evidence is
-        # evaluated independently for every coin, including suppressed coins.
-        for direction in ("LONG", "SHORT"):
-            subset = [p for p in trades if str(p.get("direction", "")).upper() == direction]
-            if len(subset) < 3:
-                continue
-            stats = _performance_metrics(subset)
-            if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
-                    and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
-                directional[f"{symbol}:{direction}"] = stats
+        strategies = {str(p.get("strategy") or "HTMA_MARKITTICK") for p in trades}
+        for strategy in strategies:
+            strategy_trades = [p for p in trades
+                               if str(p.get("strategy") or "HTMA_MARKITTICK") == strategy]
+            for direction in ("LONG", "SHORT"):
+                subset = [p for p in strategy_trades
+                          if str(p.get("direction", "")).upper() == direction]
+                if len(subset) < 3:
+                    continue
+                stats = _performance_metrics(subset)
+                if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
+                        and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
+                    strategy_directional[f"{symbol}:{strategy}:{direction}"] = stats
+                    if strategy == "HTMA_MARKITTICK":
+                        # Preserve the established legacy state key for existing reports/tests.
+                        legacy_directional[f"{symbol}:{direction}"] = stats
     STRONG_PERFORMER_SYMBOLS = set(profiles)
     STRONG_PERFORMER_DIRECTIONS = {
-        (key.rsplit(":", 1)[0], key.rsplit(":", 1)[1]) for key in directional
+        (key.rsplit(":", 2)[0], key.rsplit(":", 1)[1], key.rsplit(":", 2)[1])
+        for key in strategy_directional
     }
     state["strong_performer_profiles"] = profiles
-    state["strong_performer_direction_profiles"] = directional
+    state["strong_performer_direction_profiles"] = legacy_directional
+    state["strong_performer_strategy_direction_profiles"] = strategy_directional
     return profiles
 
-
-def is_backtest_highlight(symbol, direction=None):
+def is_backtest_highlight(symbol, direction=None, strategy="HTMA_MARKITTICK"):
     normalized = str(symbol or "").strip().lower().replace("/", "_")
+    strategy = str(strategy or "HTMA_MARKITTICK")
     if direction:
-        return (normalized, str(direction).upper()) in STRONG_PERFORMER_DIRECTIONS
-    return any(sym == normalized for sym, _ in STRONG_PERFORMER_DIRECTIONS)
+        return (normalized, str(direction).upper(), strategy) in STRONG_PERFORMER_DIRECTIONS
+    return any(sym == normalized and strat == strategy
+               for sym, _, strat in STRONG_PERFORMER_DIRECTIONS)
 
 
 def entry_trend_alignment(candles, signal, lookback=6):
@@ -384,11 +395,13 @@ def entry_trend_alignment(candles, signal, lookback=6):
     return (float(prior[-1]["close"]) - float(prior[0]["close"])) * sign > 0
 
 
-def direction_performance_label(symbol, direction):
+def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
     normalized = str(symbol or "").strip().lower().replace("/", "_")
-    available = {d for sym, d in STRONG_PERFORMER_DIRECTIONS if sym == normalized}
+    strategy = str(strategy or "HTMA_MARKITTICK")
+    available = {d for sym, d, strat in STRONG_PERFORMER_DIRECTIONS
+                 if sym == normalized and strat == strategy}
     if not available:
-        return "🧪 سابقه کافی برای این جهت وجود ندارد؛ سیگنال در دوره ارزیابی است."
+        return "🧪 سابقه کافی برای این جهت و استراتژی وجود ندارد؛ سیگنال در دوره ارزیابی است."
     if available == {"LONG", "SHORT"}:
         return "🏆 سابقه موفق در هر دو جهت صعودی (LONG) و نزولی (SHORT)"
     if direction == "LONG" and "LONG" in available:
@@ -397,12 +410,11 @@ def direction_performance_label(symbol, direction):
         return "🏆 سابقه موفق این ارز در جهت نزولی (SHORT)؛ برای جهت صعودی تأیید نشده"
     return f"🧪 سابقه موفق فقط در جهت دیگر ثبت شده؛ جهت {direction} هنوز تأیید نشده و در حال ارزیابی است."
 
-
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
-    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol"), p.get("direction")) else ""
+    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")) else ""
     strategy_line = "🧭 <b>مسیر مستقل SHORT | Trend + MACD</b>" if p.get("strategy") == "TREND_MACD" else "🧭 <b>HTMA MarkitTick</b>"
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
@@ -538,8 +550,8 @@ def entry_message(p,sig,now):
         card = card.replace("HTMA [MarkitTick]", "HTMA SHORT [Trend + MACD]")
     highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
                        "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
-                       direction_performance_label(p.get("symbol"), p.get("direction"))]
-                      if is_backtest_highlight(p.get("symbol"), p.get("direction")) else
+                       direction_performance_label(p.get("symbol"), p.get("direction"), p.get("strategy"))]
+                      if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")) else
                       ["🧪 <b>سیگنال در دوره ارزیابی</b>",
                        "📊 تا زمان تکمیل سابقه کافی، عملکرد این جهت قطعی تلقی نمی‌شود.",
                        direction_performance_label(p.get("symbol"), p.get("direction"))])
@@ -619,7 +631,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 if monitor_tf not in INTERVAL_MS:
                     raise RuntimeError(f"Unsupported position monitor timeframe: {monitor_tf}")
                 monitor_candles = candles if monitor_tf == timeframe else closed_candles(
-                    fetch_with_retry(fetcher,sym,monitor_tf,300),monitor_tf,now_ms)
+                    fetch_with_retry(fetcher,sym,monitor_tf,1500),monitor_tf,now_ms)
                 if monitor_tf != timeframe:
                     monitor_ok,monitor_why=validate_candles(monitor_candles,monitor_tf,now_ms)
                     if not monitor_ok:
@@ -754,7 +766,7 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                     p=create_position(sym,timeframe,sig,strategy=strategy); p["trace_id"]=signal_id; p["signal_id"]=signal_id
                     recovered=stamp!=int(candles[-1]["timestamp_ms"])
                     delivery_detail = ("Recovered from recent closed-candle history. " if recovered else "")
-                    if not is_backtest_highlight(sym, sig["direction"]):
+                    if not is_backtest_highlight(sym, sig["direction"], strategy):
                         delivery_detail += "Evaluation entry: direction-specific performance is not yet proven."
                     audit_signal(state,signal_id,sym,timeframe,sig["direction"],stamp,"delivery_pending",
                                  delivery_detail or None,strategy=strategy if strategy=="TREND_MACD" else None)
