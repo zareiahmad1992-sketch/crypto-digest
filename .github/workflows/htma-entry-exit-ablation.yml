@@ -1,0 +1,35 @@
+name: HTMA entry exit ablation research
+on:
+  push:
+    branches:
+      - research/htma-entry-exit-ablation-clean-20261225
+    paths:
+      - "htma_entry_exit_ablation.py"
+      - "htma_timeframe_profitability.py"
+      - "htma_short_trend_macd_research.py"
+      - "tests/test_htma_entry_exit_ablation.py"
+      - ".github/workflows/htma-entry-exit-ablation.yml"
+permissions:
+  contents: read
+concurrency:
+  group: htma-entry-exit-ablation-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Unit tests
+        run: python -m unittest discover -s tests -p 'test_htma_entry_exit_ablation.py' -v
+      - name: 90-day read-only entry ablation
+        run: python htma_entry_exit_ablation.py --days 90
+      - name: Upload research report
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-entry-exit-ablation
+          path: htma_entry_ablation_report.json
+          retention-days: 14
