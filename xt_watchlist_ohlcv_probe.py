@@ -123,3 +123,4 @@ def main():
         raise SystemExit("One or more watchlist contracts failed data-quality gates.")
 
 if __name__ == "__main__": main()
+
