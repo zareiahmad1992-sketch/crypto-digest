@@ -460,10 +460,14 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
             pf_text = "∞" if pf >= 999 else f"{pf:.2f}"
             badge = _performance_badge(tier)
             tier_text = {"excellent": "عالی", "good": "خوب", "relative": "نسبتاً خوب"}[tier]
+            other_note = ""
+            if direction in strong_directions:
+                other = "SHORT" if direction == "LONG" else "LONG"
+                other_note = f"؛ برای جهت {other} هنوز تأیید نشده"
             return (
                 f"{badge} <b>عملکرد {tier_text} در {direction}</b> | "
                 f"{trades} معامله بسته · WR {profile['win_rate']*100:.0f}% · "
-                f"خالص {profile['net_r']:+.2f}R · PF {pf_text}"
+                f"خالص {profile['net_r']:+.2f}R · PF {pf_text}{other_note}"
             )
         return (
             f"🧪 <b>در دوره ارزیابی {direction}</b> | سابقه کافی/قابل‌اتکا نیست؛ "
