@@ -2,6 +2,8 @@ import tempfile, unittest, os
 from unittest.mock import patch
 from pathlib import Path
 from htma_lifecycle import advance, create_position, load_state, save_state, migrate_state, run_cycle, UNIVERSE, header, entry_message, is_backtest_highlight, daily_summary_message, refresh_performance_highlights, direction_performance_label, SUPPRESSED_SYMBOLS
+from htma_lifecycle import is_short_trade
+from htma_short_trend_macd import short_trend_macd_confirmed
 BASE=1700000000000
 def sig(d="LONG"):
     return {"direction":d,"timestamp_ms":BASE,"entry":100.0,"risk_distance":2.0,"sl":98.0 if d=="LONG" else 102.0}
@@ -449,5 +451,58 @@ class LifecycleTests(unittest.TestCase):
         self.assertEqual(calls,[])
         self.assertEqual(final["symbols"]["btc_usdt"]["active"]["next_target_index"],1)
         self.assertEqual(len(final.get("shadow_short_events",[])),1)
+
+    def test_short_trend_macd_filter_uses_only_bearish_closed_signal_candle(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[]
+        for i in range(300):
+            close=500.0-i*0.5
+            candles.append({"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":close+0.1,
+                            "high":close+0.3,"low":close-0.3,"close":close,"volume":1.0})
+        signal={"direction":"SHORT","timestamp_ms":candles[-1]["timestamp_ms"]}
+        self.assertTrue(short_trend_macd_confirmed(candles,signal))
+        self.assertFalse(short_trend_macd_confirmed(candles,{**signal,"direction":"LONG"}))
+        self.assertFalse(short_trend_macd_confirmed(candles[:150],signal))
+
+    def test_trend_macd_short_route_sends_new_short_while_legacy_short_stays_disabled(self):
+        from htma_markittick import INTERVAL_MS
+        candles=[]
+        for i in range(300):
+            close=500.0-i*0.5
+            candles.append({"timestamp_ms":BASE+i*INTERVAL_MS["1h"],"open":close+0.1,
+                            "high":close+0.3,"low":close-0.3,"close":close,"volume":1.0})
+        stamp=candles[-1]["timestamp_ms"]
+        signal={"direction":"SHORT","timestamp_ms":stamp,"entry":candles[-1]["close"],
+                "atr":1.0,"risk_distance":2.0,"sl":candles[-1]["close"]+2.0}
+        with tempfile.TemporaryDirectory() as d:
+            path=Path(d)/"state.json"; calls=[]
+            env={"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
+                 "HTMA_SHORT_TREND_MACD_ENABLED":"1","HTMA_ALLOW_SHORTS":"0",
+                 "HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT":"0","HTMA_VALIDATE_SYMBOLS":"0",
+                 "HTMA_DAILY_LOSS_LIMIT_R":"0"}
+            with (patch.dict(os.environ,env),
+                  patch("htma_lifecycle.UNIVERSE",["btc_usdt"]),
+                  patch("htma_lifecycle.calculate",return_value={"latest_signal":signal,"signals":[signal]}),
+                  patch("htma_lifecycle.entry_message",return_value="new filtered short")):
+                report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
+                    fetcher=lambda *args:candles,
+                    sender=lambda *args:(calls.append(args) or {"result":{"message_id":54321}}))
+            final=load_state(path)
+        self.assertEqual(report["signals_opened"],1)
+        self.assertEqual(report["telegram_messages_sent"],1)
+        self.assertEqual(len(calls),1)
+        active=final["symbols"]["btc_usdt"]["active"]
+        self.assertEqual(active["strategy"],"TREND_MACD")
+        self.assertTrue(active["trace_id"].startswith("HTMA-TM-"))
+        self.assertEqual(active["telegram_message_id"],54321)
+        self.assertEqual(final["signal_audit"][-1]["strategy"],"TREND_MACD")
+
+    def test_legacy_short_stays_private_and_trend_macd_short_is_public(self):
+        legacy=create_position("btc_usdt","1h",sig("SHORT"))
+        candidate=create_position("eth_usdt","1h",sig("SHORT"),strategy="TREND_MACD")
+        state={"symbols":{"btc_usdt":{"active":legacy,"history":[]},
+                          "eth_usdt":{"active":candidate,"history":[]}}}
+        self.assertTrue(is_short_trade(state,legacy["trade_id"]))
+        self.assertFalse(is_short_trade(state,candidate["trade_id"]))
 
 if __name__=="__main__": unittest.main()

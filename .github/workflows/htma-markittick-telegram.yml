@@ -88,6 +88,8 @@ jobs:
           HTMA_VALIDATE_SYMBOLS: "1"
           # Existing SHORTs stay tracked privately; no new SHORTs are opened on the public LONG path.
           HTMA_ALLOW_SHORTS: "0"
+          # Only the separately filtered Trend+MACD SHORT route may publish; raw HTMA SHORT stays blocked.
+          HTMA_SHORT_TREND_MACD_ENABLED: "1"
           HTMA_REQUIRE_ENTRY_TREND_ALIGNMENT: "1"
           HTMA_FEE_RATE: "0.0005"
           HTMA_SLIPPAGE_RATE: "0.0003"
