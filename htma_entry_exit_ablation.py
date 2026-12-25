@@ -122,7 +122,7 @@ def run(days=90, now_ms=None):
         "trend_filter":"EMA50/EMA200 alignment plus close beyond EMA50; symmetric LONG/SHORT",
         "exits":"same 2x ATR stop and 1R/2R/3R equal-third lifecycle; stop-first; TP1->BE; TP2->TP1",
         "costs":"existing fee/slippage assumptions; 1x, 1.5x and 2x stress",
-        "stop_sweep":"1.5x/2x/2.5x ATR stop not executed in this pass; explicitly deferred, not inferred",
+        "stop_sweep":"separate baseline-entry runs at 1.5x, 2x and 2.5x ATR",
         "early_exit":"not executed in this pass; requires a separately specified deterministic rule"},
         "summary":summary,"coverage":coverage,"errors":errors,
         "safety":{"telegram_called":False,"state_read_or_written":False,"exchange_orders":False,"production_settings_changed":False}}
