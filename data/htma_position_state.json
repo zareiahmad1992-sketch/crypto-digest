@@ -7589,7 +7589,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T09:11:17.708296+00:00",
+  "updated_at": "2026-12-25T09:15:24.050121+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -18107,6 +18107,348 @@
       "candle_timestamp_ms": 1798185600000,
       "status": "sent",
       "delivered_at_ms": 1798189289504
+    },
+    {
+      "signal_id": "HTMA-TM-BNBUSDT-1H-SHORT-1797408000000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797408000000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ADAUSDT-1H-SHORT-1798045200000",
+      "symbol": "ada_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798045200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-LINKUSDT-1H-SHORT-1797418800000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797418800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-AVAXUSDT-1H-SHORT-1797436800000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797436800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-AVAXUSDT-1H-SHORT-1798038000000",
+      "symbol": "avax_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798038000000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-BCHUSDT-1H-SHORT-1797418800000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797418800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-BCHUSDT-1H-SHORT-1797955200000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797955200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-DOTUSDT-1H-SHORT-1797418800000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797418800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-UNIUSDT-1H-SHORT-1797408000000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797408000000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ETCUSDT-1H-SHORT-1797422400000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797422400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-HBARUSDT-1H-SHORT-1798030800000",
+      "symbol": "hbar_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798030800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-NEARUSDT-1H-SHORT-1797404400000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797404400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-NEARUSDT-1H-SHORT-1797555600000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797555600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-APTUSDT-1H-SHORT-1797404400000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797404400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-APTUSDT-1H-SHORT-1798034400000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798034400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-INJUSDT-1H-SHORT-1797379200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797379200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-INJUSDT-1H-SHORT-1797436800000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797436800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ICPUSDT-1H-SHORT-1797411600000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797411600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ICPUSDT-1H-SHORT-1798030800000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798030800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-STXUSDT-1H-SHORT-1798041600000",
+      "symbol": "stx_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798041600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-SEIUSDT-1H-SHORT-1797418800000",
+      "symbol": "sei_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797418800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-TIAUSDT-1H-SHORT-1797433200000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797433200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ZROUSDT-1H-SHORT-1797379200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797379200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ZROUSDT-1H-SHORT-1798005600000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798005600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MNTUSDT-1H-SHORT-1797562800000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797562800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MNTUSDT-1H-SHORT-1797782400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797782400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MNTUSDT-1H-SHORT-1797804000000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797804000000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MNTUSDT-1H-SHORT-1797958800000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797958800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MNTUSDT-1H-SHORT-1798034400000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798034400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-FETUSDT-1H-SHORT-1797944400000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797944400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-FETUSDT-1H-SHORT-1798005600000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798005600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-FETUSDT-1H-SHORT-1798142400000",
+      "symbol": "fet_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798142400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-GRTUSDT-1H-SHORT-1797440400000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797440400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-GRTUSDT-1H-SHORT-1798005600000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798005600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-SANDUSDT-1H-SHORT-1797440400000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797440400000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-SANDUSDT-1H-SHORT-1798005600000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798005600000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1797436800000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797436800000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-LDOUSDT-1H-SHORT-1797433200000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797433200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
     }
   ],
   "notification_outbox": [],
