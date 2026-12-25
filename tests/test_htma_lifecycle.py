@@ -212,7 +212,8 @@ class LifecycleTests(unittest.TestCase):
                 report=run_cycle("1h",1,path,now_ms=stamp+INTERVAL_MS["1h"],
                     fetcher=lambda *args:candles,sender=lambda *args:calls.append(args))
             self.assertEqual(calls,[])
-            self.assertEqual(report["signals_suppressed"],1)
+            self.assertEqual(report["signals_suppressed"],0)
+            self.assertEqual(report["signals_already_sent"],1)
             self.assertEqual(report["signals_opened"],0)
 
 
