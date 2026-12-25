@@ -65,6 +65,20 @@ class TimeframeProfitabilityTests(unittest.TestCase):
         two = bt.metrics(trades, 2.0)
         self.assertGreater(one["net_expectancy_r"], two["net_expectancy_r"])
 
+    def test_pagination_continues_when_boundary_filter_reduces_page_to_1499(self):
+        step, start, end = 900000, 0, 3001 * 900000
+        def fake_fetch(url, params, timeout=25):
+            cursor = int(params["startTime"])
+            stamps = list(range(max(0, cursor-step), end, step))[:1500]
+            return {"returnCode": 0, "result": [
+                {"s":"test_usdt","t":ts,"o":"100","h":"101","l":"99","c":"100","v":"10"}
+                for ts in stamps
+            ]}
+        rows = bt.fetch_15m_history("test_usdt", start, end, fetch_json=fake_fetch, sleep=lambda _: None)
+        self.assertEqual(len(rows), 3001)
+        self.assertEqual(rows[0]["timestamp_ms"], start)
+        self.assertEqual(rows[-1]["timestamp_ms"], end-step)
+
     def test_validation_rejects_missing_intervals(self):
         rows = [self.candle(0,100,101,99,100), self.candle(1800000,100,101,99,100)]
         ok, reason = bt.validate_series(rows, "15m", 0, 2700000)
