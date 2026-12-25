@@ -11,7 +11,7 @@ class StructureFilterResearchTests(unittest.TestCase):
         self.assertEqual(m["n"],2)
         self.assertAlmostEqual(m["net_r"],0.8)
         self.assertAlmostEqual(m["expectancy_r"],0.4)
-        self.assertAlmostEqual(m["pf"],2.1/1.1,places=3)
+        self.assertAlmostEqual(m["pf"],1.9/1.1,places=3)
 
     def test_adx_series_is_causal_and_warms_up(self):
         rows=[]
