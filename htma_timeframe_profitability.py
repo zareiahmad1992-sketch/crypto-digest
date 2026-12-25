@@ -29,26 +29,30 @@ TRAIN_FRACTION = 0.70
 
 def fetch_15m_history(symbol: str, start_ms: int, end_ms: int, page_size: int = 1500, fetch_json=_get_json, sleep=time.sleep) -> list[dict]:
     step = TF_MS["15m"]
+    limit = max(1, min(1500, int(page_size)))
     cursor = ((int(start_ms) + step - 1) // step) * step
     found = {}
     while cursor < end_ms:
+        # Keep each request inside one exchange-sized time window. XT may
+        # otherwise return only the newest 1,500 rows even when startTime is old.
+        window_end = min(int(end_ms), cursor + limit * step)
         payload = fetch_json(KLINE, {
             "symbol": symbol, "interval": "15m", "startTime": cursor,
-            "endTime": int(end_ms), "limit": min(1500, int(page_size)),
+            "endTime": window_end, "limit": limit,
         }, timeout=25)
         page = [c for c in parse_candles(payload, symbol)
-                if cursor <= int(c["timestamp_ms"]) < end_ms]
+                if cursor <= int(c["timestamp_ms"]) < window_end]
         if not page:
             break
         page.sort(key=lambda c: int(c["timestamp_ms"]))
         for candle in page:
             found[int(candle["timestamp_ms"])] = candle
         last_ts = int(page[-1]["timestamp_ms"])
-        if last_ts + step >= end_ms:
-            break
         next_cursor = last_ts + step
         if next_cursor <= cursor:
             raise RuntimeError("XT pagination cursor failed to advance")
+        if next_cursor >= end_ms:
+            break
         cursor = next_cursor
         sleep(0.12)
     return [found[t] for t in sorted(found) if found[t]["timestamp_ms"] + step <= end_ms]
