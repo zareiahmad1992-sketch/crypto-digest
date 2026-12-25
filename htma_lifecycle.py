@@ -336,12 +336,11 @@ def refresh_performance_highlights(state):
     """Build strategy- and direction-specific profiles from closed realized history."""
     global STRONG_PERFORMER_SYMBOLS, STRONG_PERFORMER_DIRECTIONS
     profiles = {}
-    directional = {}
+    legacy_directional = {}
+    strategy_directional = {}
     for symbol, slot in state.get("symbols", {}).items():
         trades = [p for p in slot.get("history", [])
                   if isinstance(p, dict) and p.get("closed") is True]
-        # Preserve the legacy summary as a legacy-only profile. Trend+MACD
-        # history must never improve or weaken the HTMA MarkitTick label.
         legacy_trades = [p for p in trades
                          if str(p.get("strategy") or "HTMA_MARKITTICK") == "HTMA_MARKITTICK"]
         if len(legacy_trades) >= 5:
@@ -361,17 +360,19 @@ def refresh_performance_highlights(state):
                 stats = _performance_metrics(subset)
                 if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
                         and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
-                    directional[f"{symbol}:{strategy}:{direction}"] = stats
+                    strategy_directional[f"{symbol}:{strategy}:{direction}"] = stats
+                    if strategy == "HTMA_MARKITTICK":
+                        # Preserve the established legacy state key for existing reports/tests.
+                        legacy_directional[f"{symbol}:{direction}"] = stats
     STRONG_PERFORMER_SYMBOLS = set(profiles)
     STRONG_PERFORMER_DIRECTIONS = {
-        (key.rsplit(":", 1)[0].rsplit(":", 1)[0],
-         key.rsplit(":", 1)[1],
-         key.rsplit(":", 2)[1]) for key in directional
+        (key.rsplit(":", 2)[0], key.rsplit(":", 1)[1], key.rsplit(":", 2)[1])
+        for key in strategy_directional
     }
     state["strong_performer_profiles"] = profiles
-    state["strong_performer_direction_profiles"] = directional
+    state["strong_performer_direction_profiles"] = legacy_directional
+    state["strong_performer_strategy_direction_profiles"] = strategy_directional
     return profiles
-
 
 def is_backtest_highlight(symbol, direction=None, strategy="HTMA_MARKITTICK"):
     normalized = str(symbol or "").strip().lower().replace("/", "_")
