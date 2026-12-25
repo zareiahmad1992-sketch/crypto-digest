@@ -438,7 +438,7 @@ class LifecycleTests(unittest.TestCase):
             save_state(state,path)
             calls=[]
             with patch.dict(os.environ,{"HTMA_TELEGRAM_SEND_ENABLED":"1","BOT_TOKEN":"token","CHANNEL_ID":"channel",
-                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"1h","HTMA_ALLOW_SHORTS":"0"}), \\
+                                        "HTMA_POSITION_MONITOR_TIMEFRAME":"1h","HTMA_ALLOW_SHORTS":"0"}), \
                  patch("htma_lifecycle.calculate",return_value={"latest_signal":None,"signals":[]}):
                 report=run_cycle("1h",1,path,now_ms=candles[-1]["timestamp_ms"]+INTERVAL_MS["1h"],
                                  fetcher=lambda *args:candles,
