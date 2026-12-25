@@ -67,7 +67,7 @@ class TimeframeProfitabilityTests(unittest.TestCase):
 
     def test_validation_rejects_missing_intervals(self):
         rows = [self.candle(0,100,101,99,100), self.candle(1800000,100,101,99,100)]
-        ok, reason = bt.validate_series(rows, "15m", 0, 3600000)
+        ok, reason = bt.validate_series(rows, "15m", 0, 2700000)
         self.assertFalse(ok)
         self.assertEqual(reason, "missing_or_duplicate_interval")
 
