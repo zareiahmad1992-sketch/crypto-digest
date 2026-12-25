@@ -66,7 +66,8 @@ class TimeframeProfitabilityTests(unittest.TestCase):
         self.assertGreater(one["net_expectancy_r"], two["net_expectancy_r"])
 
     def test_pagination_continues_when_boundary_filter_reduces_page_to_1499(self):
-        step, start, end = 900000, 0, 3001 * 900000
+        step, start = 900000, (1700000000000 // 900000) * 900000
+        end = start + 3001 * step
         def fake_fetch(url, params, timeout=25):
             cursor = int(params["startTime"])
             stamps = list(range(max(0, cursor-step), end, step))[:1500]
