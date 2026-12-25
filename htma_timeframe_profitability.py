@@ -24,7 +24,6 @@ TARGET_R = (1.0, 2.0, 3.0)
 TARGET_FRACTION = 1.0 / 3.0
 FEE_RATE = 0.0005
 SLIPPAGE_RATE = 0.0003
-MAX_HOLD_HOURS = 72
 TRAIN_FRACTION = 0.70
 
 
@@ -105,7 +104,7 @@ def build_signal_map(candles: list[dict]) -> dict[int, dict]:
 
 
 def _trade_one(candles: list[dict], signal_index: int, signal: dict,
-               timeframe: str, max_hold_hours: int = MAX_HOLD_HOURS) -> dict | None:
+               timeframe: str, end_index: int | None = None) -> dict | None:
     entry_index = signal_index + 1
     if entry_index >= len(candles):
         return None
@@ -119,62 +118,50 @@ def _trade_one(candles: list[dict], signal_index: int, signal: dict,
     stop = entry - direction * risk
     targets = [entry + direction * risk * r for r in TARGET_R]
     remaining = 1.0
-    gross_r = 0.0
-    weighted_exit_price = 0.0
-    exit_reason = "TIME"
-    exit_index = None
-    deadline = int(entry_bar["timestamp_ms"]) + max_hold_hours * 3_600_000
-    for j in range(entry_index, len(candles)):
+    gross_r = fee_base_r = slippage_base_r = 0.0
+    active_stop, next_target, stop_stage = stop, 0, "SL"
+    exit_reason = exit_index = None
+    end_index = len(candles) if end_index is None else min(int(end_index), len(candles))
+    for j in range(entry_index, end_index):
         bar = candles[j]
-        bar_ts = int(bar["timestamp_ms"])
-        if bar_ts >= deadline:
-            break
-        op, hi, lo, cl = (float(bar[k]) for k in ("open", "high", "low", "close"))
-        # Conservative OHLC rule: if stop and any target are both touched,
-        # assume the stop happened first.
-        stop_hit = (lo <= stop) if direction > 0 else (hi >= stop)
+        op, hi, lo = (float(bar[k]) for k in ("open", "high", "low"))
+        stop_hit = (lo <= active_stop) if direction > 0 else (hi >= active_stop)
+        # Match production lifecycle: stop-first; new TP1/TP2 stops apply next bar.
         if stop_hit:
-            fill = min(op, stop) if direction > 0 else max(op, stop)
+            fill = min(op, active_stop) if direction > 0 else max(op, active_stop)
             gross_r += remaining * direction * (fill - entry) / risk
-            weighted_exit_price += remaining * fill
+            fee_base_r += FEE_RATE * remaining * (entry + fill) / risk
+            slippage_base_r += SLIPPAGE_RATE * remaining * (entry + fill) / risk
+            exit_reason = {"SL": "SL", "BE": "BE", "TP1": "TP1_STOP"}[stop_stage]
+            exit_index = j
             remaining = 0.0
-            exit_reason, exit_index = "SL", j
             break
-        for target_i, target in enumerate(targets):
-            fraction = TARGET_FRACTION
-            if remaining <= 1e-9:
-                break
+        while next_target < 3:
+            target = targets[next_target]
             hit = (hi >= target) if direction > 0 else (lo <= target)
-            if hit:
-                fill = max(op, target) if direction > 0 else min(op, target)
-                # Never exit more than the original position remaining.
-                fraction = min(fraction, remaining)
-                gross_r += fraction * direction * (fill - entry) / risk
-                weighted_exit_price += fraction * fill
-                remaining -= fraction
-                exit_reason = f"TP{target_i + 1}"
-                exit_index = j
-        if remaining <= 1e-9:
-            remaining = 0.0
+            if not hit:
+                break
+            fraction = min(TARGET_FRACTION, remaining)
+            fill = max(op, target) if direction > 0 else min(op, target)
+            gross_r += fraction * direction * (fill - entry) / risk
+            fee_base_r += FEE_RATE * fraction * (entry + fill) / risk
+            slippage_base_r += SLIPPAGE_RATE * fraction * (entry + fill) / risk
+            remaining -= fraction
+            next_target += 1
+            if next_target == 1:
+                active_stop, stop_stage = entry, "BE"
+            elif next_target == 2:
+                active_stop, stop_stage = targets[0], "TP1"
+            if remaining <= 1e-9:
+                remaining = 0.0
+                exit_reason, exit_index = "TP3", j
+                break
+        if exit_index is not None:
             break
     if remaining > 1e-9:
-        # A TIME exit is valid only when the full 72h management horizon exists.
-        eligible = [j for j in range(entry_index, len(candles))
-                    if int(candles[j]["timestamp_ms"]) < deadline]
-        if not eligible or int(candles[eligible[-1]]["timestamp_ms"]) + TF_MS[timeframe] < deadline:
-            return {"censored": True, "exit_index": len(candles) - 1}
-        j = eligible[-1]
-        fill = float(candles[j]["close"])
-        gross_r += remaining * direction * (fill - entry) / risk
-        weighted_exit_price += remaining * fill
-        remaining = 0.0
-        exit_reason, exit_index = "TIME", j
+        return {"censored": True, "exit_index": end_index - 1}
     if exit_index is None:
         return None
-    # Entry cost is charged on the full position; exit cost is weighted by
-    # each partial fill. Both fee and slippage are charged on both sides.
-    fee_base_r = FEE_RATE * (entry + weighted_exit_price) / risk
-    slippage_base_r = SLIPPAGE_RATE * (entry + weighted_exit_price) / risk
     return {
         "direction": signal["direction"], "signal_ms": int(signal["timestamp_ms"]),
         "entry_ms": int(entry_bar["timestamp_ms"]), "exit_ms": int(candles[exit_index]["timestamp_ms"]),
@@ -195,7 +182,9 @@ def simulate_period(candles: list[dict], signal_map: dict[int, dict], timeframe:
         if i <= busy_until:
             overlap_skipped += 1
             continue
-        trade = _trade_one(candles, i, signal, timeframe)
+        period_end_index = next((j for j, c in enumerate(candles)
+                                 if int(c["timestamp_ms"]) >= period_end_ms), len(candles))
+        trade = _trade_one(candles, i, signal, timeframe, end_index=period_end_index)
         if trade is None:
             censored += 1
             continue
@@ -306,7 +295,7 @@ def run(days: int = 90, symbols: list[str] | None = None, now_ms: int | None = N
         "window_start_utc": datetime.fromtimestamp(start_ms / 1000, timezone.utc).isoformat(),
         "window_end_utc": datetime.fromtimestamp(end_ms / 1000, timezone.utc).isoformat(),
         "development_oos_split_utc": datetime.fromtimestamp(split_ms / 1000, timezone.utc).isoformat(),
-        "train_fraction": TRAIN_FRACTION, "max_hold_hours": MAX_HOLD_HOURS,
+        "train_fraction": TRAIN_FRACTION,
         "settings": {
             "indicator": "HTMA MarkitTick defaults from htma_markittick.calculate",
             "entry": "next candle open after confirmed signal candle close",
@@ -316,7 +305,7 @@ def run(days: int = 90, symbols: list[str] | None = None, now_ms: int | None = N
             "overlap": "one active position per symbol and timeframe; new signals skipped while active",
             "fees": FEE_RATE, "slippage": SLIPPAGE_RATE,
             "cost_stress": [1.0, 1.5, 2.0],
-            "time_exit": f"{MAX_HOLD_HOURS}h; incomplete horizon is censored, not scored",
+            "exit_management": "production lifecycle: stop-first; after TP1 stop to BE; after TP2 stop to TP1; no artificial time exit; unresolved positions are censored",
             "timeframe_alignment": "1h candles aggregated only from four complete 15m candles",
             "universe": "htma_lifecycle.UNIVERSE",
         },
