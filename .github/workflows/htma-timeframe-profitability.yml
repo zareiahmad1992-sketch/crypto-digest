@@ -22,7 +22,7 @@ jobs:
         with:
           python-version: "3.12"
       - name: Run deterministic unit tests
-        run: python -m unittest tests.test_htma_timeframe_profitability -v
+        run: python -m unittest discover -s tests -p 'test_htma_timeframe_profitability.py' -v
       - name: Run 90-day read-only profitability comparison
         run: python htma_timeframe_profitability.py --days 90
       - name: Upload report
