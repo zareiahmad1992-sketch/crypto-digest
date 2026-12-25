@@ -484,7 +484,8 @@ def create_position(sym,tf,sig,strategy="HTMA_MARKITTICK"):
     stamp=int(sig["timestamp_ms"])
     prefix="HTMA-TM" if strategy=="TREND_MACD" else "HTMA"
     trace_id=f"{prefix}-{sym.upper().replace('_','')}-{tf.upper()}-{d}-{stamp}"
-    return {"trade_id":f"{sym}:{tf}:{stamp}","trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"strategy":strategy,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"execution_cost_r":0.0,"closed":False}
+    trade_id=f"{sym}:{tf}:{stamp}" + (":trend_macd" if strategy=="TREND_MACD" else "")
+    return {"trade_id":trade_id,"trace_id":trace_id,"signal_id":trace_id,"symbol":sym,"timeframe":tf,"direction":d,"strategy":strategy,"entry":e,"entry_ts":int(sig["timestamp_ms"]),"risk_distance":risk,"active_stop":float(sig["sl"]),"active_stop_stage":"SL","targets":[e+sign*risk*r for r in TARGET_R],"next_target_index":0,"remaining_fraction":1.0,"realized_r":0.0,"milestones":[],"last_processed_candle_ts":int(sig["timestamp_ms"]),"execution_cost_r":0.0,"closed":False}
 
 def advance(p,candles,tf):
     msgs=[]; step=INTERVAL_MS[tf]; last=int(p["last_processed_candle_ts"])
