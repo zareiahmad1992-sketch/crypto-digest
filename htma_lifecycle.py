@@ -340,10 +340,10 @@ def _performance_tier(stats):
     win_rate = float(stats.get("win_rate", 0.0))
     pf = float(stats.get("profit_factor", 0.0))
     avg_r = float(stats.get("avg_r", 0.0))
-    if (n >= 5 and net_r > 0 and win_rate >= 0.60
+    if (n >= 3 and net_r > 0 and win_rate >= 0.60
             and pf >= 1.50 and avg_r >= 0.20):
         return "excellent"
-    if (n >= 4 and net_r > 0 and win_rate >= 0.55
+    if (n >= 4 and net_r > 0 and win_rate >= 0.50
             and pf >= 1.20 and avg_r >= 0.10):
         return "good"
     if (n >= 3 and net_r > 0 and win_rate >= 0.50
@@ -446,6 +446,12 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
     direction = str(direction or "").strip().upper()
     strategy = str(strategy or "HTMA_MARKITTICK")
     profile = _direction_profile(normalized, direction, strategy)
+    strong_directions = {
+        d for d in ("LONG", "SHORT")
+        if is_backtest_highlight(normalized, d, strategy)
+    }
+    if strong_directions == {"LONG", "SHORT"}:
+        return f"🏆 سابقه موفق این ارز در هر دو جهت LONG و SHORT ثبت شده؛ ارزیابی هر جهت مستقل است."
     if profile:
         trades = int(profile.get("trades", 0))
         tier = profile.get("tier")
@@ -460,17 +466,17 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
                 f"خالص {profile['net_r']:+.2f}R · PF {pf_text}"
             )
         return (
-            f"🧪 <b>در حال ارزیابی {direction}</b> | {trades} معامله بسته؛ "
-            "هنوز معیار رتبه‌بندی عملکرد را پاس نکرده است."
+            f"🧪 <b>در دوره ارزیابی {direction}</b> | سابقه کافی/قابل‌اتکا نیست؛ "
+            f"فعلاً {trades} معامله بسته ثبت شده و معیار رتبه‌بندی پاس نشده است."
         )
     other = "SHORT" if direction == "LONG" else "LONG"
     other_profile = _direction_profile(normalized, other, strategy)
     if other_profile and other_profile.get("tier"):
         return (
             f"🧪 این ارز در {other} سابقه {_performance_badge(other_profile['tier'])} دارد؛ "
-            f"اما عملکرد {direction} هنوز جداگانه تأیید نشده است."
+            f"اما عملکرد {direction} هنوز تأیید نشده و در دوره ارزیابی است."
         )
-    return f"🧪 سابقه کافی برای ارزیابی {direction} در این استراتژی وجود ندارد؛ سیگنال در دوره ارزیابی است."
+    return f"🧪 سابقه کافی برای ارزیابی {direction} وجود ندارد؛ سیگنال در دوره ارزیابی است."
 
 
 def header(p):
@@ -479,6 +485,8 @@ def header(p):
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
     profile = _direction_profile(p.get("symbol"), p.get("direction"), p.get("strategy"))
     highlight_badge = f" {_performance_badge(profile.get('tier'))}" if profile and profile.get("tier") else ""
+    if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")):
+        highlight_badge += " STRONG"
     strategy_line = "🧭 <b>مسیر مستقل SHORT | Trend + MACD</b>" if p.get("strategy") == "TREND_MACD" else "🧭 <b>HTMA MarkitTick</b>"
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
@@ -612,7 +620,18 @@ def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
     if p.get("strategy") == "TREND_MACD":
         card = card.replace("HTMA [MarkitTick]", "HTMA SHORT [Trend + MACD]")
+    profile = _direction_profile(p.get("symbol"), p.get("direction"), p.get("strategy"))
+    tier = profile.get("tier") if profile else None
+    if tier == "excellent" or is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")):
+        grade_line = "🏆 <b>Strong Performer | عملکرد عالی</b>"
+    elif tier == "good":
+        grade_line = "🟢 <b>عملکرد خوب</b>"
+    elif tier == "relative":
+        grade_line = "🟡 <b>عملکرد نسبتاً خوب</b>"
+    else:
+        grade_line = "🧪 <b>سیگنال در دوره ارزیابی</b>"
     highlight_line = [
+        grade_line,
         direction_performance_label(p.get("symbol"), p.get("direction"), p.get("strategy")),
         "📊 رتبه‌بندی فقط بر اساس معاملات بسته‌شده همین ارز، همین جهت و همین استراتژی است؛ سابقه کم به‌عنوان عملکرد قطعی معرفی نمی‌شود."
     ]
