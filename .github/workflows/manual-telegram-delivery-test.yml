@@ -1,0 +1,94 @@
+name: Manual Telegram Delivery Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      confirm_send:
+        description: "I confirm sending one TEST message to the configured Bit-Mahdi channel"
+        required: true
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: manual-telegram-delivery-test
+  cancel-in-progress: false
+
+jobs:
+  send-test-message:
+    name: Send one Telegram test message
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    if: inputs.confirm_send == true
+    steps:
+      - name: Validate credentials and send test message
+        env:
+          BOT_TOKEN: ${{ secrets.BOT_TOKEN }}
+          CHANNEL_ID: ${{ secrets.CHANNEL_ID }}
+          RUN_ID: ${{ github.run_id }}
+          RUN_NUMBER: ${{ github.run_number }}
+          REPOSITORY: ${{ github.repository }}
+        run: |
+          python - <<'PY'
+          import json
+          import os
+          import sys
+          import urllib.error
+          import urllib.request
+          from datetime import datetime, timezone
+
+          token = os.environ.get("BOT_TOKEN", "").strip()
+          chat_id = os.environ.get("CHANNEL_ID", "").strip()
+          if not token or not chat_id:
+              print("FAIL: BOT_TOKEN or CHANNEL_ID secret is missing.")
+              sys.exit(1)
+
+          text = (
+              "🧪 TELEGRAM DELIVERY TEST\n"
+              "This is a test message, not a trading signal.\n"
+              f"Repository: {os.environ['REPOSITORY']}\n"
+              f"Workflow run: {os.environ['RUN_ID']} "
+              f"(#{os.environ['RUN_NUMBER']})\n"
+              f"UTC: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n"
+              "No strategy, position, or order state was changed."
+          )
+          url = f"https://api.telegram.org/bot{token}/sendMessage"
+          payload = json.dumps({
+              "chat_id": chat_id,
+              "text": text,
+              "disable_web_page_preview": True,
+          }).encode("utf-8")
+          request = urllib.request.Request(
+              url,
+              data=payload,
+              headers={"Content-Type": "application/json"},
+              method="POST",
+          )
+          try:
+              with urllib.request.urlopen(request, timeout=20) as response:
+                  result = json.loads(response.read().decode("utf-8"))
+          except urllib.error.HTTPError as exc:
+              # Do not print request URLs or credentials; Telegram error body is safe
+              # to show only after basic redaction.
+              detail = exc.read().decode("utf-8", errors="replace")
+              detail = detail.replace(token, "[REDACTED]")
+              print(f"FAIL: Telegram HTTP {exc.code}: {detail[:1000]}")
+              sys.exit(1)
+          except Exception as exc:
+              print(f"FAIL: Telegram request error: {type(exc).__name__}: {exc}")
+              sys.exit(1)
+
+          if not result.get("ok"):
+              print("FAIL: Telegram API did not accept the message.")
+              print(json.dumps(result, ensure_ascii=False)[:1000])
+              sys.exit(1)
+
+          message = result.get("result", {})
+          chat = message.get("chat", {})
+          print("SUCCESS: Telegram accepted the test message.")
+          print(f"chat_id_returned: {chat.get('id', 'unknown')}")
+          print(f"message_id: {message.get('message_id', 'unknown')}")
+          print(f"chat_type: {chat.get('type', 'unknown')}")
+          PY
