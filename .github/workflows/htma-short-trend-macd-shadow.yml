@@ -6,8 +6,12 @@ on:
         description: "Comma-separated XT USDT perpetual symbols (blank = core universe)"
         required: false
         default: ""
+      days:
+        description: "Historical 1h range in days (1-365)"
+        required: false
+        default: "180"
       limit:
-        description: "Closed 1h candles per symbol (maximum 1500)"
+        description: "XT API page size (maximum 1500)"
         required: false
         default: "1500"
 permissions:
@@ -27,11 +31,12 @@ jobs:
         env:
           SYMBOLS: ${{ inputs.symbols }}
           LIMIT: ${{ inputs.limit }}
+          DAYS: ${{ inputs.days }}
         run: |
           if [ -n "$SYMBOLS" ]; then
-            python htma_short_trend_macd_research.py --symbols "$SYMBOLS" --limit "$LIMIT"
+            python htma_short_trend_macd_research.py --symbols "$SYMBOLS" --days "$DAYS" --limit "$LIMIT"
           else
-            python htma_short_trend_macd_research.py --limit "$LIMIT"
+            python htma_short_trend_macd_research.py --days "$DAYS" --limit "$LIMIT"
           fi
       - name: Upload research report
         uses: actions/upload-artifact@v4

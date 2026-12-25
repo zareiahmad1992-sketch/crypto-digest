@@ -5,11 +5,11 @@ No Telegram imports, credentials, state writes, or exchange order execution.
 Uses closed XT 1h candles; max 1,500 candles/symbol per run (explicitly reported).
 """
 from __future__ import annotations
-import argparse, json, math
+import argparse, json, math, time
 from datetime import datetime, timezone
 from pathlib import Path
 
-from htma_markittick import CORE_SYMBOLS, fetch_candles, closed_candles, calculate
+from htma_markittick import (CORE_SYMBOLS, closed_candles, calculate, INTERVAL_MS, KLINE, _get_json, parse_candles)
 
 TIMEFRAME = "1h"
 LIMIT = 1500
@@ -18,6 +18,44 @@ SLIPPAGE_RATE = 0.0003
 EMA_FAST, EMA_SLOW = 50, 200
 MACD_FAST, MACD_SLOW, MACD_SIGNAL = 12, 26, 9
 ATR_STOP = 2.0
+
+
+def fetch_historical_candles(symbol, timeframe=TIMEFRAME, days=180, page_size=LIMIT,
+                            fetch_json=_get_json, now_ms=None):
+    """Fetch a full date range in non-overlapping XT pages (API max 1,500/page)."""
+    if timeframe not in INTERVAL_MS:
+        raise ValueError(f"Unsupported timeframe: {timeframe}")
+    if int(days) < 1 or int(days) > 365:
+        raise ValueError("days must be between 1 and 365")
+    page_size = max(1, min(int(page_size), 1500))
+    step = INTERVAL_MS[timeframe]
+    end_ms = int(time.time() * 1000) if now_ms is None else int(now_ms)
+    start_ms = end_ms - int(days) * 24 * 60 * 60 * 1000
+    # XT rounds startTime to candle boundaries; align it explicitly to avoid
+    # duplicate/omitted candles at page edges.
+    cursor = ((start_ms + step - 1) // step) * step
+    by_timestamp = {}
+    while cursor <= end_ms:
+        payload = fetch_json(KLINE, {"symbol": symbol, "interval": timeframe,
+                                     "startTime": cursor, "endTime": end_ms,
+                                     "limit": page_size})
+        page = [c for c in parse_candles(payload, symbol)
+                if cursor <= int(c["timestamp_ms"]) <= end_ms]
+        if not page:
+            break
+        page.sort(key=lambda c: int(c["timestamp_ms"]))
+        for candle in page:
+            by_timestamp[int(candle["timestamp_ms"])] = candle
+        last_timestamp = int(page[-1]["timestamp_ms"])
+        if last_timestamp < cursor:
+            raise RuntimeError("XT pagination did not advance beyond requested startTime")
+        if len(page) < page_size or last_timestamp + step >= end_ms:
+            break
+        next_cursor = last_timestamp + step
+        if next_cursor <= cursor:
+            raise RuntimeError("XT pagination cursor failed to advance")
+        cursor = next_cursor
+    return [by_timestamp[t] for t in sorted(by_timestamp)]
 
 
 def ema(values, period):
@@ -162,13 +200,14 @@ def evaluate_symbol(symbol, candles):
 def main():
     ap=argparse.ArgumentParser()
     ap.add_argument("--symbols",default=",".join(CORE_SYMBOLS))
-    ap.add_argument("--limit",type=int,default=LIMIT)
+    ap.add_argument("--days",type=int,default=180,help="Historical range in days (1-365)")
+    ap.add_argument("--limit",type=int,default=LIMIT,help="XT API page size (maximum 1500)")
     ap.add_argument("--output",default="artifacts/htma_short_trend_macd_report.json")
     args=ap.parse_args()
     rows=[]
     for symbol in [x.strip().lower() for x in args.symbols.split(",") if x.strip()]:
         try:
-            raw=fetch_candles(symbol,TIMEFRAME,max(150,min(args.limit,1500)))
+            raw=fetch_historical_candles(symbol,TIMEFRAME,args.days,args.limit)
             candles=closed_candles(raw,TIMEFRAME)
             if len(candles)<350:
                 rows.append({"symbol":symbol,"error":f"insufficient_closed_candles:{len(candles)}"})
@@ -177,7 +216,8 @@ def main():
         except Exception as exc:
             rows.append({"symbol":symbol,"error":f"{type(exc).__name__}:{str(exc)[:180]}"})
     payload={"created_at":datetime.now(timezone.utc).isoformat(),"mode":"research_only",
-             "timeframe":TIMEFRAME,"max_candles_per_symbol":min(args.limit,1500),
+             "timeframe":TIMEFRAME,"history_days":args.days,"page_size":min(args.limit,1500),
+             "expected_candles_per_symbol":args.days*24,
              "universe":len(rows),"settings":{"trend":"EMA50<EMA200 and close<EMA50",
              "macd":"MACD(12,26,9)<signal and MACD<0","htma":"confirmed SHORT cross",
              "stop":"2x ATR(14)","targets":"1R/2R/3R equal thirds; conservative stop-first",
