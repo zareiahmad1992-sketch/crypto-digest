@@ -1351,7 +1351,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2823
@@ -2329,7 +2329,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2824
@@ -3180,7 +3180,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -3821,7 +3821,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2832
@@ -4098,7 +4098,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4373,7 +4373,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2818
@@ -4584,7 +4584,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2819
@@ -6143,7 +6143,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2828
@@ -6265,7 +6265,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6323,7 +6323,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798164000000,
+        "last_processed_candle_ts": 1798164300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2829
@@ -7469,7 +7469,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T02:06:07.190498+00:00",
+  "updated_at": "2026-12-25T02:11:02.854847+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -17682,15 +17682,6 @@
       "avg_r": 0.6525433860937355,
       "net_r": 3.2627169304686774
     },
-    "near_usdt": {
-      "trades": 6,
-      "wins": 4,
-      "losses": 2,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 1.6427436436668894,
-      "avg_r": 0.21424788122229654,
-      "net_r": 1.2854872873337793
-    },
     "fil_usdt": {
       "trades": 6,
       "wins": 4,
@@ -17717,6 +17708,15 @@
       "profit_factor": 6.550609414173608,
       "avg_r": 0.6938261767717023,
       "net_r": 5.550609414173619
+    },
+    "fet_usdt": {
+      "trades": 5,
+      "wins": 3,
+      "losses": 2,
+      "win_rate": 0.6,
+      "profit_factor": 1.761242340742935,
+      "avg_r": 0.31373216766677636,
+      "net_r": 1.5686608383338818
     },
     "ldo_usdt": {
       "trades": 5,
