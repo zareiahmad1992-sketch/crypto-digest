@@ -241,7 +241,7 @@
     "initial_stop_loss": 0.04238688484263263,
     "tp1": 0.04381311515736737,
     "tp2": 0.04452623031473473,
-    "last_checked_ms": 1798154520000,
+    "last_checked_ms": 1798159980000,
     "status": "active",
     "tp1_hit": false,
     "active_stop_stage": "SL"
@@ -257,7 +257,7 @@
     "initial_stop_loss": 0.06454199240888599,
     "tp1": 0.06767800759111402,
     "tp2": 0.06924601518222805,
-    "last_checked_ms": 1798154100000,
+    "last_checked_ms": 1798159980000,
     "status": "active",
     "tp1_hit": false,
     "active_stop_stage": "SL"
