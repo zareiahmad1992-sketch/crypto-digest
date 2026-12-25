@@ -3219,7 +3219,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -4171,7 +4171,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -5887,7 +5887,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2858
@@ -6405,7 +6405,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6463,7 +6463,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2829
@@ -6584,7 +6584,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798238400000,
+        "last_processed_candle_ts": 1798238700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2859
@@ -7695,7 +7695,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-25T22:46:14.071833+00:00",
+  "updated_at": "2026-12-25T22:51:24.623411+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
