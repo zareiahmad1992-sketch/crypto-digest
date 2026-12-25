@@ -5,6 +5,8 @@ on:
       - research/htma-entry-exit-ablation-clean-20261225
     paths:
       - "htma_entry_exit_ablation.py"
+      - "htma_timeframe_profitability.py"
+      - "htma_short_trend_macd_research.py"
       - "tests/test_htma_entry_exit_ablation.py"
       - ".github/workflows/htma-entry-exit-ablation.yml"
 permissions:
