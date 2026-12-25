@@ -89,7 +89,7 @@ def daily_summary_message(state, local_date):
     audit=state.get("signal_audit",[])
     sent_today=[]
     for item in audit:
-        if item.get("status")=="sent":
+        if item.get("status")=="sent" and str(item.get("direction","")).upper()=="LONG":
             stamp=int(item.get("delivered_at_ms") or item.get("candle_timestamp_ms") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
@@ -97,6 +97,8 @@ def daily_summary_message(state, local_date):
     by_symbol={}
     for symbol,slot in state.get("symbols",{}).items():
         for p in slot.get("history",[]):
+            if str(p.get("direction","")).upper() != "LONG":
+                continue
             stamp=int(p.get("exit_ts") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 closed.append(p)
@@ -109,7 +111,8 @@ def daily_summary_message(state, local_date):
     wins=sum(float(p.get("realized_r",0))>0 for p in closed)
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
-    active=sum(bool(slot.get("active")) for slot in state.get("symbols",{}).values())
+    active=sum(bool(slot.get("active")) and str(slot["active"].get("direction","")).upper()=="LONG"
+               for slot in state.get("symbols",{}).values())
     profitable=sorted(((symbol,stats) for symbol,stats in by_symbol.items() if stats["net_r"]>0),
                       key=lambda item:(item[1]["net_r"],item[1]["trades"]),reverse=True)[:5]
     result_icon="🟢" if net_r>0 else "🔴" if net_r<0 else "⚪"
@@ -179,6 +182,22 @@ def enqueue_notification(state, notification_id, kind, text, symbol=None, trade_
     return True
 
 
+def is_short_trade(state, trade_id):
+    """Identify a SHORT position in active or archived state without exposing it publicly."""
+    if not trade_id:
+        return False
+    for slot in state.get("symbols", {}).values():
+        if not isinstance(slot, dict):
+            continue
+        active = slot.get("active")
+        if isinstance(active, dict) and active.get("trade_id") == trade_id:
+            return str(active.get("direction", "")).upper() == "SHORT"
+        for position in slot.get("history", []):
+            if isinstance(position, dict) and position.get("trade_id") == trade_id:
+                return str(position.get("direction", "")).upper() == "SHORT"
+    return False
+
+
 def flush_notification_outbox(state, sender, token, channel, state_path=STATE_PATH):
     """Deliver persisted notifications; failures remain queued for the next cycle.
 
@@ -192,6 +211,21 @@ def flush_notification_outbox(state, sender, token, channel, state_path=STATE_PA
     for item in list(outbox):
         if not isinstance(item,dict) or not item.get("notification_id"):
             raise RuntimeError("Invalid notification_outbox record; refusing to discard it")
+        # SHORT positions remain fully monitored and archived, but their entry/lifecycle
+        # notifications are private shadow records and must never reach Bit-Mahdi.
+        if item.get("kind") in {"entry", "lifecycle"} and is_short_trade(state, item.get("trade_id")):
+            state.setdefault("shadow_short_notifications", []).append({
+                "notification_id": item["notification_id"],
+                "kind": item.get("kind"),
+                "symbol": item.get("symbol"),
+                "trade_id": item.get("trade_id"),
+                "suppressed_at": datetime.now(timezone.utc).isoformat(),
+            })
+            state["shadow_short_notifications"] = state["shadow_short_notifications"][-2000:]
+            state["notification_outbox"] = [x for x in outbox if x.get("notification_id") != item["notification_id"]]
+            outbox = state["notification_outbox"]
+            save_state(state, state_path)
+            continue
         try:
             response=sender(token,channel,item["text"],item.get("reply_to_message_id"))
         except Exception as exc:
@@ -574,6 +608,16 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
                 if not has_pending_position_notification(state,active.get("trade_id")):
                     msgs,done=advance(active,monitor_candles,monitor_tf)
                     for index,msg in enumerate(msgs):
+                        if str(active.get("direction", "")).upper() == "SHORT":
+                            # Keep every SHORT lifecycle event internally; never publish it to Telegram.
+                            shadow = state.setdefault("shadow_short_events", [])
+                            shadow.append({
+                                "trade_id": active.get("trade_id"), "symbol": sym,
+                                "event_index": index, "candle_ts": int(active.get("last_processed_candle_ts", 0)),
+                                "recorded_at": datetime.now(timezone.utc).isoformat(),
+                            })
+                            state["shadow_short_events"] = shadow[-5000:]
+                            continue
                         notification_id=f"lifecycle:{active.get('trade_id')}:{active.get('last_processed_candle_ts')}:{index}"
                         enqueue_notification(state,notification_id,"lifecycle",msg,symbol=sym,
                                              trade_id=active.get("trade_id"),
