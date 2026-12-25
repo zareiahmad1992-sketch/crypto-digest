@@ -25,8 +25,10 @@ def enrich_trade(symbol, timeframe, trade, candles):
     window = candles[entry_i:exit_i + 1]
     highs = [float(c["high"]) for c in window]
     lows = [float(c["low"]) for c in window]
-    mfe = max(direction * (v - entry) for v in (max(highs), min(lows))) / risk
-    mae = max(-direction * (v - entry) for v in (max(highs), min(lows))) / risk
+    favorable_price = max(highs) if direction > 0 else min(lows)
+    adverse_price = min(lows) if direction > 0 else max(highs)
+    mfe = direction * (favorable_price - entry) / risk
+    mae = -direction * (adverse_price - entry) / risk
     costs = float(trade["fee_base_r"]) + float(trade["slippage_base_r"])
     reason = trade["exit_reason"]
     stage = {
