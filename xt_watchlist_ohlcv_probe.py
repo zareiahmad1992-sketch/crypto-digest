@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Read-only XT USDT-M contract and 90-day 15m OHLCV quality probe."""
-import json, math, time, urllib.parse, urllib.request
+import csv, json, math, time, urllib.parse, urllib.request
 from datetime import datetime, timezone
 
 BASE = "https://fapi.xt.com"
@@ -79,6 +79,7 @@ def main():
         "listing_sample":(listing_rows[:5] if isinstance(listing_rows,list) else str(listing_rows)[:300]),
         "symbols":{}
     }
+    all_candles = []
     for symbol in SYMBOLS:
         meta = listing_by_symbol.get(symbol)
         ticker = tickers.get(symbol)
@@ -108,6 +109,7 @@ def main():
         expected = list(range(start,end,STEP))
         missing = [ts for ts in expected if ts not in found]
         rows = [found[k] for k in sorted(found)]
+        all_candles.extend({"symbol":symbol, **row} for row in rows)
         result["ohlcv"] = {
             "observed":len(rows),"expected":len(expected),"missing":len(missing),
             "coverage_pct":round(100*len(rows)/len(expected),2) if expected else 0,
@@ -129,6 +131,10 @@ def main():
         output["symbols"][symbol]=result
     with open("xt_watchlist_ohlcv_probe.json","w",encoding="utf-8") as f:
         json.dump(output,f,ensure_ascii=False,indent=2)
+    with open("xt_watchlist_ohlcv_15m.csv","w",newline="",encoding="utf-8") as f:
+        writer=csv.DictWriter(f,fieldnames=("symbol","t","o","h","l","c","volume","turnover"))
+        writer.writeheader()
+        writer.writerows(all_candles)
     print(json.dumps({s:{"listed_now":v["listed_now"],"ticker_now":v["ticker_now"],
         "ohlcv":v["ohlcv"],"data_quality_pass":v["data_quality_pass"]}
         for s,v in output["symbols"].items()},ensure_ascii=False,indent=2))
