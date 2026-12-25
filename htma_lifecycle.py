@@ -460,6 +460,7 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
             pf_text = "∞" if pf >= 999 else f"{pf:.2f}"
             badge = _performance_badge(tier)
             tier_text = {"excellent": "عالی", "good": "خوب", "relative": "نسبتاً خوب"}[tier]
+            sample_note = " · ⚠️ نمونه محدود" if trades < 5 else ""
             other_note = ""
             if direction in strong_directions:
                 other = "SHORT" if direction == "LONG" else "LONG"
@@ -467,7 +468,7 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
             return (
                 f"{badge} <b>عملکرد {tier_text} در {direction}</b> | "
                 f"{trades} معامله بسته · WR {profile['win_rate']*100:.0f}% · "
-                f"خالص {profile['net_r']:+.2f}R · PF {pf_text}{other_note}"
+                f"خالص {profile['net_r']:+.2f}R · PF {pf_text}{sample_note}{other_note}"
             )
         return (
             f"🧪 <b>در دوره ارزیابی {direction}</b> | سابقه کافی/قابل‌اتکا نیست؛ "
@@ -478,7 +479,7 @@ def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
     if other_profile and other_profile.get("tier"):
         return (
             f"🧪 این ارز در {other} سابقه {_performance_badge(other_profile['tier'])} دارد؛ "
-            f"اما عملکرد {direction} هنوز تأیید نشده و در دوره ارزیابی است."
+            f"اما عملکرد {direction} هنوز تأیید نشده و در حال ارزیابی است."
         )
     return f"🧪 سابقه کافی برای ارزیابی {direction} وجود ندارد؛ سیگنال در دوره ارزیابی است."
 
