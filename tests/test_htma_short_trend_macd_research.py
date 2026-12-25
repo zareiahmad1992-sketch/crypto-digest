@@ -8,7 +8,7 @@ class ShortResearchTests(unittest.TestCase):
 
     def test_historical_fetch_paginates_without_overlap(self):
         step=3600000
-        base=1700000000000
+        base=1700000000000-(1700000000000%step)
         rows=[{"s":"btc_usdt","t":base+i*step,"o":"100","h":"101","l":"99","c":"100","a":"1"}
               for i in range(24)]
         calls=[]
