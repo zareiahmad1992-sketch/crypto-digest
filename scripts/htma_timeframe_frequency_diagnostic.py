@@ -2,9 +2,10 @@
 """Read-only HTMA signal-frequency comparison: 15m vs 1h on the same ~15.6-day window.
 No Telegram, no lifecycle state, no position creation, and no exchange orders.
 """
-import json, time
+import json, time, sys
 from datetime import datetime, timezone
 from pathlib import Path
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from htma_lifecycle import UNIVERSE
 from htma_markittick import fetch_candles, closed_candles, validate_candles, calculate, INTERVAL_MS
 
