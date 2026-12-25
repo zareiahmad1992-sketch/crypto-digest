@@ -2,7 +2,7 @@ name: HTMA entry exit ablation research
 on:
   push:
     branches:
-      - research/htma-entry-exit-ablation-20261225
+      - research/htma-entry-exit-ablation-clean-20261225
     paths:
       - "htma_entry_exit_ablation.py"
       - "tests/test_htma_entry_exit_ablation.py"
