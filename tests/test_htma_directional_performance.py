@@ -82,7 +82,7 @@ class DirectionalWeakCoinTests(unittest.TestCase):
         }
         refresh_performance_highlights(state)
 
-        self.assertIn("excellent", direction_performance_label("etc_usdt", "LONG"))
+        self.assertIn("عملکرد عالی", direction_performance_label("etc_usdt", "LONG"))
         self.assertIn("خوب", direction_performance_label("tia_usdt", "LONG"))
         self.assertIn("خوب", direction_performance_label("tia_usdt", "SHORT"))
         self.assertIn("نسبتاً خوب", direction_performance_label("op_usdt", "SHORT"))
@@ -93,10 +93,10 @@ class DirectionalWeakCoinTests(unittest.TestCase):
             "symbols": {
                 "tia_usdt": {
                     "history": [
-                        trade("SHORT", 1.0, 30),
-                        trade("SHORT", 1.0, 31),
-                        trade("SHORT", 1.0, 32),
-                        trade("SHORT", -0.5, 33),
+                        trade("SHORT", 0.5, 30),
+                        trade("SHORT", 0.5, 31),
+                        trade("SHORT", -0.1, 32),
+                        trade("SHORT", -0.1, 33),
                         {**trade("SHORT", 0.5, 34), "strategy": "TREND_MACD"},
                         {**trade("SHORT", 0.1, 35), "strategy": "TREND_MACD"},
                         {**trade("SHORT", -0.3, 36), "strategy": "TREND_MACD"},
@@ -115,10 +115,10 @@ class DirectionalWeakCoinTests(unittest.TestCase):
             "symbols": {
                 "tia_usdt": {
                     "history": [
-                        {**trade("SHORT", 1.0, 40), "strategy": "HTMA_MARKITTICK"},
-                        {**trade("SHORT", 1.0, 41), "strategy": "HTMA_MARKITTICK"},
-                        {**trade("SHORT", 1.0, 42), "strategy": "HTMA_MARKITTICK"},
-                        {**trade("SHORT", -0.5, 43), "strategy": "HTMA_MARKITTICK"},
+                        {**trade("SHORT", 0.5, 40), "strategy": "HTMA_MARKITTICK"},
+                        {**trade("SHORT", 0.5, 41), "strategy": "HTMA_MARKITTICK"},
+                        {**trade("SHORT", -0.1, 42), "strategy": "HTMA_MARKITTICK"},
+                        {**trade("SHORT", -0.1, 43), "strategy": "HTMA_MARKITTICK"},
                         {**trade("SHORT", 0.5, 44), "strategy": "TREND_MACD"},
                         {**trade("SHORT", 0.1, 45), "strategy": "TREND_MACD"},
                         {**trade("SHORT", -0.3, 46), "strategy": "TREND_MACD"},
