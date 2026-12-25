@@ -643,10 +643,19 @@ def run_cycle(timeframe=DEFAULT_TIMEFRAME,limit=50,state_path=STATE_PATH,now_ms=
             fresh=[]
             audit_ids={x.get("signal_id") for x in state.get("signal_audit",[]) if isinstance(x,dict)}
             short_route_enabled = os.getenv("HTMA_SHORT_TREND_MACD_ENABLED", "0").strip().lower() in {"1", "true", "yes", "on"}
+            short_filter_candles = candles
+            if short_route_enabled and any(str(x.get("direction", "")).upper() == "SHORT" for x in all_signals):
+                # Keep the existing 300-bar HTMA calculation untouched (protects LONG),
+                # but warm up EMA200 with the larger XT history used by research.
+                short_filter_candles = closed_candles(
+                    fetch_with_retry(fetcher, sym, timeframe, 1500), timeframe, now_ms)
+                filter_ok, filter_reason = validate_candles(short_filter_candles, timeframe, now_ms)
+                if not filter_ok:
+                    raise RuntimeError(f"short_filter_{filter_reason}; timeframe={timeframe}")
             for raw_item in all_signals:
                 stamp=int(raw_item["timestamp_ms"])
                 direction=str(raw_item["direction"]).upper()
-                strategy = "TREND_MACD" if direction == "SHORT" and short_route_enabled and short_trend_macd_confirmed(candles, raw_item) else None
+                strategy = "TREND_MACD" if direction == "SHORT" and short_route_enabled and short_trend_macd_confirmed(short_filter_candles, raw_item) else None
                 signal_id=(f"HTMA-TM-{sym.upper().replace('_','')}-{timeframe.upper()}-SHORT-{stamp}"
                            if strategy == "TREND_MACD" else
                            f"HTMA-{sym.upper().replace('_','')}-{timeframe.upper()}-{direction}-{stamp}")
