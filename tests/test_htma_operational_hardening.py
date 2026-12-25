@@ -5,6 +5,8 @@ from htma_lifecycle import (
     refresh_performance_highlights,
     is_backtest_highlight,
     direction_performance_label,
+    _new_cycle_signal_metrics,
+    _record_cycle_signal_status,
 )
 from htma_markittick import INTERVAL_MS, validate_candles, parse_candles
 
@@ -65,6 +67,32 @@ class HTMAOperationalHardeningTests(unittest.TestCase):
         refresh_performance_highlights(state)
         self.assertTrue(is_backtest_highlight("aave_usdt", "LONG"))
         self.assertFalse(is_backtest_highlight("aave_usdt", "SHORT"))
+
+
+    def test_cycle_metrics_separate_dedupes_from_suppressed_signals(self):
+        metrics = _new_cycle_signal_metrics()
+        _record_cycle_signal_status(metrics, "already_sent")
+        self.assertEqual(metrics["signals_already_sent"], 1)
+        self.assertEqual(metrics["signals_suppressed"], 0)
+
+    def test_cycle_metrics_count_only_current_block_reasons(self):
+        metrics = _new_cycle_signal_metrics()
+        for status in (
+            "blocked_short_validation",
+            "blocked_open_position",
+            "blocked_direction_not_proven",
+            "blocked_entry_trend_not_aligned",
+            "blocked_daily_loss_limit",
+            "superseded_by_newer_signal",
+        ):
+            _record_cycle_signal_status(metrics, status)
+        self.assertEqual(metrics["signals_suppressed"], 6)
+        self.assertEqual(metrics["signals_blocked_short_validation"], 1)
+        self.assertEqual(metrics["signals_blocked_open_position"], 1)
+        self.assertEqual(metrics["signals_blocked_direction_not_proven"], 1)
+        self.assertEqual(metrics["signals_blocked_entry_trend"], 1)
+        self.assertEqual(metrics["signals_blocked_daily_loss"], 1)
+        self.assertEqual(metrics["signals_superseded"], 1)
 
     def test_validate_candles_rejects_non_finite_ohlcv(self):
         candles = self._candles()
