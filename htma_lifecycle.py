@@ -89,7 +89,7 @@ def daily_summary_message(state, local_date):
     audit=state.get("signal_audit",[])
     sent_today=[]
     for item in audit:
-        if item.get("status")=="sent" and str(item.get("direction","")).upper()=="LONG":
+        if item.get("status")=="sent" and str(item.get("direction","")).upper()!="SHORT":
             stamp=int(item.get("delivered_at_ms") or item.get("candle_timestamp_ms") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
                 sent_today.append(item)
@@ -97,7 +97,7 @@ def daily_summary_message(state, local_date):
     by_symbol={}
     for symbol,slot in state.get("symbols",{}).items():
         for p in slot.get("history",[]):
-            if str(p.get("direction","")).upper() != "LONG":
+            if str(p.get("direction","")).upper() == "SHORT":
                 continue
             stamp=int(p.get("exit_ts") or 0)
             if stamp and datetime.fromtimestamp(stamp/1000,timezone.utc).astimezone(ZoneInfo("Asia/Yerevan")).date().isoformat()==local_date:
@@ -111,7 +111,7 @@ def daily_summary_message(state, local_date):
     wins=sum(float(p.get("realized_r",0))>0 for p in closed)
     losses=sum(float(p.get("realized_r",0))<0 for p in closed)
     net_r=sum(float(p.get("realized_r",0)) for p in closed)
-    active=sum(bool(slot.get("active")) and str(slot["active"].get("direction","")).upper()=="LONG"
+    active=sum(bool(slot.get("active")) and str(slot["active"].get("direction","")).upper()!="SHORT"
                for slot in state.get("symbols",{}).values())
     profitable=sorted(((symbol,stats) for symbol,stats in by_symbol.items() if stats["net_r"]>0),
                       key=lambda item:(item[1]["net_r"],item[1]["trades"]),reverse=True)[:5]
