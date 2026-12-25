@@ -8,6 +8,11 @@ on:
         required: true
         type: boolean
         default: false
+  push:
+    branches:
+      - ops/one-time-telegram-delivery-test-20261225
+    paths:
+      - .github/workflows/manual-telegram-delivery-test.yml
 
 permissions:
   contents: read
@@ -21,7 +26,7 @@ jobs:
     name: Send one Telegram test message
     runs-on: ubuntu-latest
     timeout-minutes: 2
-    if: inputs.confirm_send == true
+    if: github.event_name == 'push' || inputs.confirm_send == true
     steps:
       - name: Validate credentials and send test message
         env:
@@ -46,12 +51,12 @@ jobs:
               sys.exit(1)
 
           text = (
-              "🧪 TELEGRAM DELIVERY TEST\n"
-              "This is a test message, not a trading signal.\n"
-              f"Repository: {os.environ['REPOSITORY']}\n"
+              "🧪 TELEGRAM DELIVERY TEST\\n"
+              "This is a test message, not a trading signal.\\n"
+              f"Repository: {os.environ['REPOSITORY']}\\n"
               f"Workflow run: {os.environ['RUN_ID']} "
-              f"(#{os.environ['RUN_NUMBER']})\n"
-              f"UTC: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\n"
+              f"(#{os.environ['RUN_NUMBER']})\\n"
+              f"UTC: {datetime.now(timezone.utc).isoformat(timespec='seconds')}\\n"
               "No strategy, position, or order state was changed."
           )
           url = f"https://api.telegram.org/bot{token}/sendMessage"
@@ -70,8 +75,6 @@ jobs:
               with urllib.request.urlopen(request, timeout=20) as response:
                   result = json.loads(response.read().decode("utf-8"))
           except urllib.error.HTTPError as exc:
-              # Do not print request URLs or credentials; Telegram error body is safe
-              # to show only after basic redaction.
               detail = exc.read().decode("utf-8", errors="replace")
               detail = detail.replace(token, "[REDACTED]")
               print(f"FAIL: Telegram HTTP {exc.code}: {detail[:1000]}")
