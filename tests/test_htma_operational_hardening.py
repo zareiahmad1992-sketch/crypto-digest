@@ -76,7 +76,7 @@ class HTMAOperationalHardeningTests(unittest.TestCase):
 
     def test_validate_candles_rejects_internal_gap_not_only_latest_gap(self):
         candles = self._candles()
-        candles[51]["timestamp_ms"] += INTERVAL_MS["1h"]
+        for candle in candles[51:]:\n            candle["timestamp_ms"] += INTERVAL_MS["1h"]
         now_ms = candles[-1]["timestamp_ms"] + INTERVAL_MS["1h"]
         ok, reason = validate_candles(candles, "1h", now_ms)
         self.assertFalse(ok)
