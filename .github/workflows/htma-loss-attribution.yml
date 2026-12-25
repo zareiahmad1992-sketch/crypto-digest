@@ -1,0 +1,33 @@
+name: HTMA loss attribution research
+on:
+  push:
+    branches:
+      - research/htma-loss-attribution-20261225
+    paths:
+      - "htma_loss_attribution.py"
+      - "tests/test_htma_loss_attribution.py"
+      - ".github/workflows/htma-loss-attribution.yml"
+permissions:
+  contents: read
+concurrency:
+  group: htma-loss-attribution-research
+  cancel-in-progress: false
+jobs:
+  research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run deterministic unit tests
+        run: python -m unittest discover -s tests -p 'test_htma_loss_attribution.py' -v
+      - name: Run 90-day read-only loss attribution
+        run: python htma_loss_attribution.py --days 90
+      - name: Upload report
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-loss-attribution
+          path: htma_loss_attribution_report.json
+          retention-days: 14
