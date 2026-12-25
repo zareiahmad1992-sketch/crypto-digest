@@ -1,0 +1,42 @@
+name: HTMA SHORT Trend-MACD shadow research
+on:
+  workflow_dispatch:
+    inputs:
+      symbols:
+        description: "Comma-separated XT USDT perpetual symbols (blank = core universe)"
+        required: false
+        default: ""
+      limit:
+        description: "Closed 1h candles per symbol (maximum 1500)"
+        required: false
+        default: "1500"
+permissions:
+  contents: read
+jobs:
+  shadow-research:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run research-only SHORT backtest
+        env:
+          SYMBOLS: ${{ inputs.symbols }}
+          LIMIT: ${{ inputs.limit }}
+        run: |
+          if [ -n "$SYMBOLS" ]; then
+            python htma_short_trend_macd_research.py --symbols "$SYMBOLS" --limit "$LIMIT"
+          else
+            python htma_short_trend_macd_research.py --limit "$LIMIT"
+          fi
+      - name: Run focused regression tests
+        run: python -m unittest tests.test_htma_short_trend_macd_research -v
+      - name: Upload research report
+        uses: actions/upload-artifact@v4
+        with:
+          name: htma-short-trend-macd-shadow-${{ github.run_id }}
+          path: artifacts/htma_short_trend_macd_report.json
+          if-no-files-found: error
+          retention-days: 30
