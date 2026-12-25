@@ -304,6 +304,7 @@ SUPPRESSED_SYMBOLS = {
 }
 STRONG_PERFORMER_SYMBOLS = set()
 STRONG_PERFORMER_DIRECTIONS = set()
+DIRECTION_PERFORMANCE_PROFILES = {}
 
 
 def passes_symbol_performance_gate(symbol, signal):
@@ -332,12 +333,33 @@ def _performance_metrics(trades):
             "net_r": net}
 
 
+def _performance_tier(stats):
+    """Conservative descriptive tiers from closed, fee-adjusted simulated trades."""
+    n = int(stats.get("trades", 0))
+    net_r = float(stats.get("net_r", 0.0))
+    win_rate = float(stats.get("win_rate", 0.0))
+    pf = float(stats.get("profit_factor", 0.0))
+    avg_r = float(stats.get("avg_r", 0.0))
+    if (n >= 3 and net_r > 0 and win_rate >= 0.60
+            and pf >= 1.50 and avg_r >= 0.20):
+        return "excellent"
+    if (n >= 4 and net_r > 0 and win_rate >= 0.50
+            and pf >= 1.20 and avg_r >= 0.10):
+        return "good"
+    if (n >= 3 and net_r > 0 and win_rate >= 0.50
+            and pf >= 1.05 and avg_r >= 0.05):
+        return "relative"
+    return None
+
+
 def refresh_performance_highlights(state):
-    """Build strategy- and direction-specific profiles from closed realized history."""
+    """Build strategy- and direction-specific tiers from closed realized history."""
     global STRONG_PERFORMER_SYMBOLS, STRONG_PERFORMER_DIRECTIONS
+    global DIRECTION_PERFORMANCE_PROFILES
     profiles = {}
     legacy_directional = {}
     strategy_directional = {}
+    direction_profiles = {}
     for symbol, slot in state.get("symbols", {}).items():
         trades = [p for p in slot.get("history", [])
                   if isinstance(p, dict) and p.get("closed") is True]
@@ -355,12 +377,19 @@ def refresh_performance_highlights(state):
             for direction in ("LONG", "SHORT"):
                 subset = [p for p in strategy_trades
                           if str(p.get("direction", "")).upper() == direction]
-                if len(subset) < 3:
+                if not subset:
                     continue
                 stats = _performance_metrics(subset)
-                if (stats["net_r"] > 0 and stats["win_rate"] >= 0.60
-                        and stats["profit_factor"] >= 1.50 and stats["avg_r"] >= 0.20):
-                    strategy_directional[f"{symbol}:{strategy}:{direction}"] = stats
+                tier = _performance_tier(stats)
+                key = f"{symbol}:{strategy}:{direction}"
+                direction_profiles[key] = {**stats, "tier": tier}
+                # Preserve the original strong-only gate exactly; good/relative
+                # labels are informational and never unlock a suppressed symbol.
+                if (len(subset) >= 3 and stats["net_r"] > 0
+                        and stats["win_rate"] >= 0.60
+                        and stats["profit_factor"] >= 1.50
+                        and stats["avg_r"] >= 0.20):
+                    strategy_directional[key] = stats
                     if strategy == "HTMA_MARKITTICK":
                         # Preserve the established legacy state key for existing reports/tests.
                         legacy_directional[f"{symbol}:{direction}"] = stats
@@ -369,9 +398,11 @@ def refresh_performance_highlights(state):
         (key.rsplit(":", 2)[0], key.rsplit(":", 1)[1], key.rsplit(":", 2)[1])
         for key in strategy_directional
     }
+    DIRECTION_PERFORMANCE_PROFILES = direction_profiles
     state["strong_performer_profiles"] = profiles
     state["strong_performer_direction_profiles"] = legacy_directional
     state["strong_performer_strategy_direction_profiles"] = strategy_directional
+    state["direction_performance_tier_profiles"] = direction_profiles
     return profiles
 
 def is_backtest_highlight(symbol, direction=None, strategy="HTMA_MARKITTICK"):
@@ -395,26 +426,72 @@ def entry_trend_alignment(candles, signal, lookback=6):
     return (float(prior[-1]["close"]) - float(prior[0]["close"])) * sign > 0
 
 
-def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
-    normalized = str(symbol or "").strip().lower().replace("/", "_")
+def _direction_profile(symbol, direction, strategy="HTMA_MARKITTICK"):
+    normalized = str(symbol or "").strip().lower().replace("/", "_").replace("-", "_")
     strategy = str(strategy or "HTMA_MARKITTICK")
-    available = {d for sym, d, strat in STRONG_PERFORMER_DIRECTIONS
-                 if sym == normalized and strat == strategy}
-    if not available:
-        return "🧪 سابقه کافی برای این جهت و استراتژی وجود ندارد؛ سیگنال در دوره ارزیابی است."
-    if available == {"LONG", "SHORT"}:
-        return "🏆 سابقه موفق در هر دو جهت صعودی (LONG) و نزولی (SHORT)"
-    if direction == "LONG" and "LONG" in available:
-        return "🏆 سابقه موفق این ارز در جهت صعودی (LONG)؛ برای جهت نزولی تأیید نشده"
-    if direction == "SHORT" and "SHORT" in available:
-        return "🏆 سابقه موفق این ارز در جهت نزولی (SHORT)؛ برای جهت صعودی تأیید نشده"
-    return f"🧪 سابقه موفق فقط در جهت دیگر ثبت شده؛ جهت {direction} هنوز تأیید نشده و در حال ارزیابی است."
+    direction = str(direction or "").strip().upper()
+    return DIRECTION_PERFORMANCE_PROFILES.get(f"{normalized}:{strategy}:{direction}")
+
+
+def _performance_badge(tier):
+    return {
+        "excellent": "🏆 عالی",
+        "good": "🟢 خوب",
+        "relative": "🟡 نسبتاً خوب",
+    }.get(tier, "")
+
+
+def direction_performance_label(symbol, direction, strategy="HTMA_MARKITTICK"):
+    normalized = str(symbol or "").strip().lower().replace("/", "_").replace("-", "_")
+    direction = str(direction or "").strip().upper()
+    strategy = str(strategy or "HTMA_MARKITTICK")
+    profile = _direction_profile(normalized, direction, strategy)
+    strong_directions = {
+        d for d in ("LONG", "SHORT")
+        if is_backtest_highlight(normalized, d, strategy)
+    }
+    if strong_directions == {"LONG", "SHORT"}:
+        return f"🏆 سابقه موفق این ارز در هر دو جهت LONG و SHORT ثبت شده؛ ارزیابی هر جهت مستقل است."
+    if profile:
+        trades = int(profile.get("trades", 0))
+        tier = profile.get("tier")
+        if tier:
+            pf = float(profile.get("profit_factor", 0.0))
+            pf_text = "∞" if pf >= 999 else f"{pf:.2f}"
+            badge = _performance_badge(tier)
+            tier_text = {"excellent": "عالی", "good": "خوب", "relative": "نسبتاً خوب"}[tier]
+            sample_note = " · ⚠️ نمونه محدود" if trades < 5 else ""
+            other_note = ""
+            if direction in strong_directions:
+                other = "SHORT" if direction == "LONG" else "LONG"
+                other_note = f"؛ برای جهت {other} هنوز تأیید نشده"
+            return (
+                f"{badge} <b>عملکرد {tier_text} در {direction}</b> | "
+                f"{trades} معامله بسته · WR {profile['win_rate']*100:.0f}% · "
+                f"خالص {profile['net_r']:+.2f}R · PF {pf_text}{sample_note}{other_note}"
+            )
+        return (
+            f"🧪 <b>در دوره ارزیابی {direction}</b> | سابقه کافی/قابل‌اتکا نیست؛ "
+            f"فعلاً {trades} معامله بسته ثبت شده و معیار رتبه‌بندی پاس نشده است."
+        )
+    other = "SHORT" if direction == "LONG" else "LONG"
+    other_profile = _direction_profile(normalized, other, strategy)
+    if other_profile and other_profile.get("tier"):
+        return (
+            f"🧪 این ارز در {other} سابقه {_performance_badge(other_profile['tier'])} دارد؛ "
+            f"اما عملکرد {direction} هنوز تأیید نشده و در حال ارزیابی است."
+        )
+    return f"🧪 سابقه کافی برای ارزیابی {direction} وجود ندارد؛ سیگنال در دوره ارزیابی است."
+
 
 def header(p):
     trace_id=p.get("trace_id") or p["trade_id"]
     direction_icon="🟢" if p["direction"]=="LONG" else "🔴"
     direction_label="لانگ / خرید" if p["direction"]=="LONG" else "شورت / فروش"
-    highlight_badge = " 🏆 STRONG" if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")) else ""
+    profile = _direction_profile(p.get("symbol"), p.get("direction"), p.get("strategy"))
+    highlight_badge = f" {_performance_badge(profile.get('tier'))}" if profile and profile.get("tier") else ""
+    if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")):
+        highlight_badge += " STRONG"
     strategy_line = "🧭 <b>مسیر مستقل SHORT | Trend + MACD</b>" if p.get("strategy") == "TREND_MACD" else "🧭 <b>HTMA MarkitTick</b>"
     return [
         f"🪙 <b>{p['symbol'].upper().replace('_','/')}</b>{highlight_badge}  {direction_icon} <b>{direction_label}</b>",
@@ -548,13 +625,21 @@ def entry_message(p,sig,now):
     card=format_signal(p["symbol"],p["timeframe"],sig,equity_usd=EQUITY,risk_fraction=RISK_FRACTION,leverage=LEVERAGE,now_ms=now)
     if p.get("strategy") == "TREND_MACD":
         card = card.replace("HTMA [MarkitTick]", "HTMA SHORT [Trend + MACD]")
-    highlight_line = (["🏆 <b>Strong Performer | کاندیدای عملکرد برتر</b>",
-                       "📊 حداقل ۳ معامله بسته در همین جهت، Win Rate ≥ ۶۰٪، PF ≥ ۱.۵ و میانگین ≥ +۰.۲۰R",
-                       direction_performance_label(p.get("symbol"), p.get("direction"), p.get("strategy"))]
-                      if is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")) else
-                      ["🧪 <b>سیگنال در دوره ارزیابی</b>",
-                       "📊 تا زمان تکمیل سابقه کافی، عملکرد این جهت قطعی تلقی نمی‌شود.",
-                       direction_performance_label(p.get("symbol"), p.get("direction"))])
+    profile = _direction_profile(p.get("symbol"), p.get("direction"), p.get("strategy"))
+    tier = profile.get("tier") if profile else None
+    if tier == "excellent" or is_backtest_highlight(p.get("symbol"), p.get("direction"), p.get("strategy")):
+        grade_line = "🏆 <b>Strong Performer | عملکرد عالی</b>"
+    elif tier == "good":
+        grade_line = "🟢 <b>عملکرد خوب</b>"
+    elif tier == "relative":
+        grade_line = "🟡 <b>عملکرد نسبتاً خوب</b>"
+    else:
+        grade_line = "🧪 <b>سیگنال در دوره ارزیابی</b>"
+    highlight_line = [
+        grade_line,
+        direction_performance_label(p.get("symbol"), p.get("direction"), p.get("strategy")),
+        "📊 رتبه‌بندی فقط بر اساس معاملات بسته‌شده همین ارز، همین جهت و همین استراتژی است؛ سابقه کم به‌عنوان عملکرد قطعی معرفی نمی‌شود."
+    ]
     return "\n".join([
         "🚀 <b>فرصت جدید شناسایی شد!</b>",
         *highlight_line,
