@@ -21,10 +21,10 @@
       "last_flip_ts": 1798193700000
     },
     "core_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798300800000
     },
     "dia_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798120800000
     },
     "dot_usdt": {
       "last_flip_ts": 1798212600000
@@ -36,7 +36,7 @@
       "last_flip_ts": 1798270200000
     },
     "gwei_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798292700000
     },
     "h_usdt": {
       "last_flip_ts": 1798271100000
@@ -57,7 +57,7 @@
       "last_flip_ts": 1798175700000
     },
     "me_usdt": {
-      "last_flip_ts": 1798244100000
+      "last_flip_ts": 1798304400000
     },
     "mnt_usdt": {
       "last_flip_ts": 1798278300000
@@ -84,10 +84,10 @@
       "last_flip_ts": 1798216200000
     },
     "recall_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798293600000
     },
     "sahara_usdt": {
-      "last_flip_ts": 1798245000000
+      "last_flip_ts": 1798298100000
     },
     "skyai_usdt": {
       "last_flip_ts": 1798263900000
@@ -105,7 +105,7 @@
       "last_flip_ts": 1798210800000
     },
     "useless_usdt": {
-      "last_flip_ts": 1798222500000
+      "last_flip_ts": 1798293600000
     },
     "wif_usdt": {
       "last_flip_ts": 1798210800000
@@ -121,10 +121,67 @@
     },
     "yb_usdt": {
       "last_flip_ts": 1798247700000
+    },
+    "4_usdt": {
+      "last_flip_ts": 1798257600000
+    },
+    "birb_usdt": {
+      "last_flip_ts": 1798248600000
+    },
+    "bless_usdt": {
+      "last_flip_ts": 1798166700000
+    },
+    "ct_usdt": {
+      "last_flip_ts": 1798280100000
+    },
+    "dym_usdt": {
+      "last_flip_ts": 1798244100000
+    },
+    "elsa_usdt": {
+      "last_flip_ts": 1798241400000
+    },
+    "grvt_usdt": {
+      "last_flip_ts": 1798182000000
+    },
+    "home_usdt": {
+      "last_flip_ts": 1798257600000
+    },
+    "jellyjelly_usdt": {
+      "last_flip_ts": 0
+    },
+    "lit_usdt": {
+      "last_flip_ts": 1798229700000
+    },
+    "moca_usdt": {
+      "last_flip_ts": 1798217100000
+    },
+    "orca_usdt": {
+      "last_flip_ts": 1798245900000
+    },
+    "pieverse_usdt": {
+      "last_flip_ts": 1798203600000
+    },
+    "pixel_usdt": {
+      "last_flip_ts": 1798223400000
+    },
+    "tao_usdt": {
+      "last_flip_ts": 1798290000000
+    },
+    "tria_usdt": {
+      "last_flip_ts": 1798111800000
+    },
+    "truth_usdt": {
+      "last_flip_ts": 1798257600000
+    },
+    "zest_usdt": {
+      "last_flip_ts": 1798250400000
+    },
+    "龙虾_usdt": {
+      "last_flip_ts": 1798184700000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 1,
-  "last_cycle_at": "2026-12-26T12:29:03.025272+00:00"
+  "cycles": 2,
+  "last_cycle_at": "2026-12-26T17:49:24.576318+00:00"
 }
