@@ -124,45 +124,78 @@ def features_at(rows, i, side, atr, adx):
 
 
 def make_trades(symbol, rows):
+    """Approximate the live lifecycle on 15m OHLC.
+
+    Entry is the confirmed flip candle close (same as the live tracker), not the
+    next candle open. TP1..TP4 are milestones; after TP1 the stop moves to entry
+    on the next candle, after TP2 to TP1, etc. The live tracker monitors 5m bars;
+    this 15m replay is explicitly a conservative-resolution proxy, not an exact
+    reproduction of 5m intrabar ordering.
+    """
     if len(rows)<500: return [], {"symbol":symbol,"status":"insufficient_history","candles":len(rows)}
-    calc=bos.calculate(rows)  # unchanged production BOSWaves calculation
+    calc=bos.calculate(rows)
     by_ts={x["timestamp_ms"]:i for i,x in enumerate(rows)}
     atrs=bos._wilder_atr(rows,14); adxs=adx_series(rows)
+    flips=calc["flips"]
+    flip_indices=[(by_ts[x["timestamp_ms"]],x) for x in flips if x["timestamp_ms"] in by_ts]
     trades=[]
-    for flip in calc["flips"]:
-        i=by_ts.get(flip["timestamp_ms"])
-        if i is None or i+1>=len(rows): continue
+    for n,(i,flip) in enumerate(flip_indices):
         side=1 if flip["direction"]=="bullish" else -1
-        entry=rows[i+1]["open"]
-        stop=flip.get("stop_line")
+        entry=float(flip["flip_price"])
+        initial_stop=flip.get("stop_line")
         targets=flip.get("targets") or []
-        if stop is None or not targets: continue
-        risk=(entry-float(stop))*side
-        target=float(targets[0]["price"])
-        reward=(target-entry)*side
-        if risk<=0 or reward<=0: continue
+        if initial_stop is None or len(targets)<4: continue
+        initial_stop=float(initial_stop)
+        risk=(entry-initial_stop)*side
+        target_prices=[float(t["price"]) for t in targets[:4]]
+        if risk<=0 or any((p-entry)*side<=0 for p in target_prices): continue
         f=features_at(rows,i,side,atrs[i],adxs[i])
-        # Normalize the obstacle distance using the actual signal's stop risk.
         obstacle=f.pop("nearest_obstacle")
         f["sr_room"]=(obstacle is None or ((obstacle-entry)*side/risk)>=1.0)
         f.pop("atr",None)
-        exit_price=rows[min(i+HORIZON,len(rows)-1)]["close"]
-        gross=(exit_price-entry)*side/risk
-        outcome="timeout"; exit_index=min(i+HORIZON,len(rows)-1)
-        for j in range(i+1,min(len(rows),i+HORIZON+1)):
+        next_flip_i=flip_indices[n+1][0] if n+1<len(flip_indices) else len(rows)
+        end_i=min(next_flip_i,len(rows)-1)
+        active_stop=initial_stop
+        hit_targets=set()
+        outcome="open"
+        exit_price=float(rows[end_i]["close"])
+        exit_index=end_i
+        # The reversal candle closes the old lifecycle at its close, before its
+        # range is evaluated for old-trade TP/SL touches (matching tracker order).
+        monitor_end=end_i if next_flip_i<len(rows) else len(rows)
+        for j in range(i+1,monitor_end):
             bar=rows[j]
-            stop_hit=(bar["low"]<=stop) if side==1 else (bar["high"]>=stop)
-            tp_hit=(bar["high"]>=target) if side==1 else (bar["low"]<=target)
-            if stop_hit: exit_price=float(stop); gross=-1.0; outcome="stop"; exit_index=j; break
-            if tp_hit: exit_price=target; gross=reward/risk; outcome="tp1"; exit_index=j; break
-        if outcome=="timeout":
-            gross=(exit_price-entry)*side/risk
-        # Same fee/slippage assumptions for every variant; scale stress costs only.
+            stop_hit=(bar["low"]<=active_stop) if side==1 else (bar["high"]>=active_stop)
+            if stop_hit:
+                exit_price=float(active_stop); outcome="SL" if not hit_targets else "SL_after_TP"
+                exit_index=j; break
+            touched=[k for k,p in enumerate(target_prices,1) if k not in hit_targets and
+                     ((bar["high"]>=p) if side==1 else (bar["low"]<=p))]
+            for k in touched:
+                hit_targets.add(k)
+                # stop update takes effect on the NEXT candle, as in the live tracker.
+                new_stop=entry if k==1 else target_prices[k-2]
+                active_stop=max(active_stop,new_stop) if side==1 else min(active_stop,new_stop)
+                if k==4:
+                    exit_price=target_prices[3]; outcome="TP4"; exit_index=j; break
+            if outcome=="TP4": break
+        else:
+            if next_flip_i<len(rows):
+                exit_price=float(rows[next_flip_i]["close"])
+                outcome="reversal"; exit_index=next_flip_i
+            else:
+                outcome="open"
+                exit_price=float(rows[-1]["close"])
+                exit_index=len(rows)-1
+        gross=(exit_price-entry)*side/risk
         cost_base=(entry+exit_price)*(FEE_SIDE+SLIP_SIDE)/risk
         trades.append({"symbol":symbol,"timestamp_ms":flip["timestamp_ms"],"side":flip["direction"],
                        "entry":entry,"exit":exit_price,"risk":risk,"gross_r":gross,
-                       "cost_r":cost_base,"outcome":outcome,"exit_index":exit_index,**f})
-    return trades, {"symbol":symbol,"status":"ok","candles":len(rows),"flips":len(calc["flips"]),"trades":len(trades)}
+                       "cost_r":cost_base,"outcome":outcome,"closed":outcome!="open",
+                       "exit_index":exit_index,"tp_hits":sorted(hit_targets),**f})
+    return trades, {"symbol":symbol,"status":"ok","candles":len(rows),"flips":len(calc["flips"]),
+                    "trades":len(trades),"closed_trades":sum(t["closed"] for t in trades),
+                    "open_at_end":sum(not t["closed"] for t in trades)}
 
 
 def metrics(items, cost_mult=1.0):
@@ -217,7 +250,7 @@ def main():
         if m["n"]>=30 and m["expectancy_r"] is not None and m["expectancy_r"]>0 and m["pf"] is not None and m["pf"]>=1.10:
             eligible.append((m["expectancy_r"],name))
     chosen=max(eligible)[1] if eligible else None
-    report={"method":"BOSWaves core unchanged; 15m closed flip, next-open entry, TP1/flip-stop, stop-first same candle, 96-bar horizon",
+    report={"method":"BOSWaves core unchanged; entry at confirmed flip close; TP1-TP4 lifecycle with next-candle stop advancement; 15m OHLC proxy for live 5m monitor; stop-first ambiguity; reversal close; open trades excluded from closed-trade metrics",
             "data":{"days_requested":DAYS,"start_ms":start,"end_ms":end,"train_end_ms":split,
                     "symbols_selected":len(universe),"symbols_with_trades":len({x["symbol"] for x in all_trades}),
                     "total_trades":len(all_trades),"fee_per_side":FEE_SIDE,"slippage_per_side":SLIP_SIDE},
