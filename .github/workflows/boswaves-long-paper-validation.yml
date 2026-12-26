@@ -1,0 +1,49 @@
+name: BOSWaves LONG Paper Validation (Research Only)
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: boswaves-long-paper-validation
+  cancel-in-progress: false
+
+jobs:
+  paper:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile and run focused tests
+        run: |
+          python -m py_compile supertrend_extensions.py boswaves_structure_filter_research.py boswaves_long_paper.py
+          python -m unittest discover -s tests -p 'test_boswaves_long_paper.py' -v
+      - name: Run one forward paper cycle (read only)
+        run: python boswaves_long_paper.py
+      - name: Persist paper state and report
+        run: |
+          git config user.name "crypto-digest-boswaves-paper"
+          git config user.email "crypto-digest-boswaves-paper@users.noreply.github.com"
+          git add data/boswaves_long_paper_state.json reports/boswaves_long_paper_latest.json
+          if ! git diff --staged --quiet; then
+            git commit -m "research: update BOSWaves LONG paper validation [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Upload paper validation snapshot
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: boswaves-long-paper-validation
+          path: reports/boswaves_long_paper_latest.json
+          if-no-files-found: warn
+          retention-days: 30
