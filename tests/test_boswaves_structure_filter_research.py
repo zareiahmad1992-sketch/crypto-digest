@@ -1,5 +1,6 @@
 import unittest
-import boswaves_structure_filter_research as bos\nfrom boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar, summarize_by_direction)
+import boswaves_structure_filter_research as bos
+from boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar, summarize_by_direction)
 
 class StructureFilterResearchTests(unittest.TestCase):
     def test_filter_matrix_has_four_requested_independent_gates(self):
