@@ -303,5 +303,21 @@
     "active_stop_stage": "SL",
     "outcome": "SL",
     "final_message_id": 162
+  },
+  "skyai_usdt:LONG:1798305300000": {
+    "message_id": 163,
+    "symbol": "skyai_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1798305300000,
+    "signal_created_at_ms": 1798305809440,
+    "entry_reference": 0.11505,
+    "stop_loss": 0.11096725969937321,
+    "initial_stop_loss": 0.11096725969937321,
+    "tp1": 0.11913274030062679,
+    "tp2": 0.12321548060125358,
+    "last_checked_ms": 1798305300000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
