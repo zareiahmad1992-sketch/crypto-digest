@@ -25,11 +25,12 @@ FILTERS = ("breakout", "sr_room", "range", "trend_structure")
 
 def fetch_history(symbol: str, start_ms: int, end_ms: int) -> list[dict]:
     found = {}
-    cursor = start_ms
-    # XT caps responses at 1,500 bars. Fixed non-overlapping windows prevent
-    # silently accepting a truncated "latest 1,500" response.
-    while cursor < end_ms:
-        stop = min(end_ms, cursor + 1499 * STEP)
+    # Align boundaries to XT candle opens. XT can omit an end-boundary candle
+    # when adjacent windows merely touch, so overlap one candle and deduplicate.
+    cursor = (start_ms // STEP) * STEP
+    end_aligned = (end_ms // STEP) * STEP
+    while cursor < end_aligned:
+        stop = min(end_aligned, cursor + 1499 * STEP)
         payload = bos._get_json(bos.KLINE, {
             "symbol": symbol, "interval": INTERVAL,
             "startTime": cursor, "endTime": stop, "limit": 1500,
@@ -41,15 +42,16 @@ def fetch_history(symbol: str, start_ms: int, end_ms: int) -> list[dict]:
                      "low": float(row["l"]), "close": float(row["c"]),
                      "volume": float(row.get("a") or 0)}
                 vals = [c[k] for k in ("open","high","low","close","volume")]
-                if (cursor <= ts < stop and ts % STEP == 0 and
+                if (cursor <= ts <= stop and ts % STEP == 0 and
                     all(math.isfinite(x) for x in vals) and c["low"] > 0 and
                     c["high"] >= max(c["open"],c["close"]) and
                     c["low"] <= min(c["open"],c["close"])):
                     found[ts] = c
             except (KeyError, TypeError, ValueError):
                 continue
-        cursor = stop
-    return [found[k] for k in sorted(found) if found[k]["timestamp_ms"] + STEP <= end_ms]
+        if stop >= end_aligned: break
+        cursor = stop - STEP
+    return [found[k] for k in sorted(found) if found[k]["timestamp_ms"] + STEP <= end_aligned]
 
 
 def adx_series(rows: list[dict], period: int = 14) -> list[float | None]:
