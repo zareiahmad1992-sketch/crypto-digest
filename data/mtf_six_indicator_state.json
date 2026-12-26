@@ -285,5 +285,21 @@
     "tp1_message_id": 159,
     "outcome": "BREAKEVEN",
     "final_message_id": 160
+  },
+  "aero_usdt:LONG:1798243200000": {
+    "message_id": 161,
+    "symbol": "aero_usdt",
+    "side": "LONG",
+    "closed_at_ms": 1798243200000,
+    "signal_created_at_ms": 1798243582308,
+    "entry_reference": 0.4207,
+    "stop_loss": 0.4163470222660367,
+    "initial_stop_loss": 0.4163470222660367,
+    "tp1": 0.42505297773396333,
+    "tp2": 0.42940595546792665,
+    "last_checked_ms": 1798243200000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
