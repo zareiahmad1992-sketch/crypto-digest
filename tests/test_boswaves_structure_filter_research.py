@@ -1,5 +1,5 @@
 import unittest
-import boswaves_structure_filter_research as bos\nfrom boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar)
+import boswaves_structure_filter_research as bos\nfrom boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar, summarize_by_direction)
 
 class StructureFilterResearchTests(unittest.TestCase):
     def test_filter_matrix_has_four_requested_independent_gates(self):
@@ -12,6 +12,18 @@ class StructureFilterResearchTests(unittest.TestCase):
         next_start=stop-STEP
         self.assertEqual(stop-next_start,STEP)
         self.assertEqual(next_start%STEP,0)
+
+    def test_long_and_short_are_summarized_independently(self):
+        rows=[
+            {"symbol":"AAA","side":"bullish","timestamp_ms":100,"closed":True,"gross_r":2.0,"cost_r":0.1,
+             "breakout":True,"sr_room":True,"range":True,"trend_structure":True},
+            {"symbol":"AAA","side":"bearish","timestamp_ms":200,"closed":True,"gross_r":-1.0,"cost_r":0.1,
+             "breakout":True,"sr_room":True,"range":True,"trend_structure":True},
+        ]
+        result=summarize_by_direction(rows,150)
+        self.assertEqual(result["bullish"]["variants"]["BASELINE"]["oos"]["2"]["n"],0)
+        self.assertEqual(result["bearish"]["variants"]["BASELINE"]["oos"]["2"]["n"],1)
+        self.assertLess(result["bearish"]["variants"]["BASELINE"]["oos"]["2"]["expectancy_r"],0)
 
     def test_metrics_subtract_costs_and_report_pf(self):
         rows=[{"gross_r":2.0,"cost_r":0.1},{"gross_r":-1.0,"cost_r":0.1}]
