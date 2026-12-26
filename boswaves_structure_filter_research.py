@@ -23,16 +23,17 @@ SLIP_SIDE = 0.0003
 FILTERS = ("breakout", "sr_room", "range", "trend_structure")
 
 
-def fetch_history(symbol: str, start_ms: int, end_ms: int) -> list[dict]:
+def fetch_history(symbol: str, start_ms: int, end_ms: int, interval: str = INTERVAL) -> list[dict]:
+    step = bos.INTERVAL_MS[interval]
     found = {}
     # Align boundaries to XT candle opens. XT can omit an end-boundary candle
     # when adjacent windows merely touch, so overlap one candle and deduplicate.
-    cursor = (start_ms // STEP) * STEP
-    end_aligned = (end_ms // STEP) * STEP
+    cursor = (start_ms // step) * step
+    end_aligned = (end_ms // step) * step
     while cursor < end_aligned:
-        stop = min(end_aligned, cursor + 1499 * STEP)
+        stop = min(end_aligned, cursor + 1499 * step)
         payload = bos._get_json(bos.KLINE, {
-            "symbol": symbol, "interval": INTERVAL,
+            "symbol": symbol, "interval": interval,
             "startTime": cursor, "endTime": stop, "limit": 1500,
         })
         for row in bos._rows(payload):
@@ -42,7 +43,7 @@ def fetch_history(symbol: str, start_ms: int, end_ms: int) -> list[dict]:
                      "low": float(row["l"]), "close": float(row["c"]),
                      "volume": float(row.get("a") or 0)}
                 vals = [c[k] for k in ("open","high","low","close","volume")]
-                if (cursor <= ts <= stop and ts % STEP == 0 and
+                if (cursor <= ts <= stop and ts % step == 0 and
                     all(math.isfinite(x) for x in vals) and c["low"] > 0 and
                     c["high"] >= max(c["open"],c["close"]) and
                     c["low"] <= min(c["open"],c["close"])):
@@ -50,8 +51,8 @@ def fetch_history(symbol: str, start_ms: int, end_ms: int) -> list[dict]:
             except (KeyError, TypeError, ValueError):
                 continue
         if stop >= end_aligned: break
-        cursor = stop - STEP
-    return [found[k] for k in sorted(found) if found[k]["timestamp_ms"] + STEP <= end_aligned]
+        cursor = stop - step
+    return [found[k] for k in sorted(found) if found[k]["timestamp_ms"] + step <= end_aligned]
 
 
 def adx_series(rows: list[dict], period: int = 14) -> list[float | None]:
@@ -129,30 +130,25 @@ def lifecycle_stop_after_target(side, entry, current_stop, target_prices, target
     return max(float(current_stop),candidate) if side==1 else min(float(current_stop),candidate)
 
 
-def make_trades(symbol, rows):
-    """Approximate the live lifecycle on 15m OHLC.
-
-    Entry is the confirmed flip candle close (same as the live tracker), not the
-    next candle open. TP1..TP4 are milestones; after TP1 the stop moves to entry
-    on the next candle, after TP2 to TP1, etc. The live tracker monitors 5m bars;
-    this 15m replay is explicitly a conservative-resolution proxy, not an exact
-    reproduction of 5m intrabar ordering.
-    """
+def make_trades(symbol, rows, monitor_rows=None):
+    """Replay confirmed 15m signals using the production tracker's closed 5m lifecycle."""
     if len(rows)<500: return [], {"symbol":symbol,"status":"insufficient_history","candles":len(rows)}
+    if monitor_rows is None or len(monitor_rows)<1500:
+        return [], {"symbol":symbol,"status":"insufficient_5m_history","candles_15m":len(rows),
+                    "candles_5m":len(monitor_rows or [])}
     calc=bos.calculate(rows)
     by_ts={x["timestamp_ms"]:i for i,x in enumerate(rows)}
     atrs=bos._wilder_atr(rows,14); adxs=adx_series(rows)
     flips=calc["flips"]
     flip_indices=[(by_ts[x["timestamp_ms"]],x) for x in flips if x["timestamp_ms"] in by_ts]
+    monitor_step=bos.INTERVAL_MS["5m"]
     trades=[]
     for n,(i,flip) in enumerate(flip_indices):
         side=1 if flip["direction"]=="bullish" else -1
-        entry=float(flip["flip_price"])
-        initial_stop=flip.get("stop_line")
-        targets=flip.get("targets") or []
+        entry=float(flip["flip_price"]); signal_close=int(flip["timestamp_ms"])+STEP
+        initial_stop=flip.get("stop_line"); targets=flip.get("targets") or []
         if initial_stop is None or len(targets)<4: continue
-        initial_stop=float(initial_stop)
-        risk=(entry-initial_stop)*side
+        initial_stop=float(initial_stop); risk=(entry-initial_stop)*side
         target_prices=[float(t["price"]) for t in targets[:4]]
         if risk<=0 or any((p-entry)*side<=0 for p in target_prices): continue
         f=features_at(rows,i,side,atrs[i],adxs[i])
@@ -160,46 +156,51 @@ def make_trades(symbol, rows):
         f["sr_room"]=(obstacle is None or ((obstacle-entry)*side/risk)>=1.0)
         f.pop("atr",None)
         next_flip_i=flip_indices[n+1][0] if n+1<len(flip_indices) else len(rows)
-        end_i=min(next_flip_i,len(rows)-1)
-        active_stop=initial_stop
-        hit_targets=set()
-        outcome="open"
-        exit_price=float(rows[end_i]["close"])
-        exit_index=end_i
-        # The reversal candle closes the old lifecycle at its close, before its
-        # range is evaluated for old-trade TP/SL touches (matching tracker order).
-        monitor_end=end_i if next_flip_i<len(rows) else len(rows)
-        for j in range(i+1,monitor_end):
-            bar=rows[j]
-            stop_hit=(bar["low"]<=active_stop) if side==1 else (bar["high"]>=active_stop)
-            if stop_hit:
-                exit_price=float(active_stop); outcome="SL" if not hit_targets else "SL_after_TP"
-                exit_index=j; break
+        reversal_close_ms=(int(flip_indices[n+1][1]["timestamp_ms"])+STEP) if next_flip_i<len(rows) else None
+        active_stop=initial_stop; hit_targets=[]; outcome="open"
+        exit_price=float(rows[-1]["close"]); exit_index=len(rows)-1
+        # Match tracker.closed_monitor_candles(): only fully closed 5m bars,
+        # with candle open strictly later than last_checked_ms (= 15m signal close).
+        # A confirmed opposite 15m flip closes the old trade before its next tracker pass.
+        bars=[c for c in monitor_rows
+              if int(c["timestamp_ms"])>signal_close
+              and int(c["timestamp_ms"])+monitor_step<=int(rows[-1]["timestamp_ms"])+STEP
+              and (reversal_close_ms is None or int(c["timestamp_ms"])+monitor_step<=reversal_close_ms)]
+        if reversal_close_ms is not None:
+            # Production tracker closes on the confirmed reversal 15m close.
+            exit_price=float(rows[next_flip_i]["close"]); outcome="reversal"
+            exit_index=next_flip_i
+        for bar in bars:
+            ts=int(bar["timestamp_ms"])
+            long=side==1
+            stop_hit=(bar["low"]<=active_stop) if long else (bar["high"]>=active_stop)
             touched=[k for k,p in enumerate(target_prices,1) if k not in hit_targets and
-                     ((bar["high"]>=p) if side==1 else (bar["low"]<=p))]
+                     ((bar["high"]>=p) if long else (bar["low"]<=p))]
+            # Production tracker explicitly resolves ambiguous OHLC bars stop-first.
+            if stop_hit:
+                op=float(bar["open"])
+                exit_price=min(active_stop,op) if long else max(active_stop,op)
+                outcome="SL_after_TP" if hit_targets else "SL"
+                exit_index=ts
+                break
             for k in touched:
-                hit_targets.add(k)
-                # stop update takes effect on the NEXT candle, as in the live tracker.
+                hit_targets.append(k)
                 active_stop=lifecycle_stop_after_target(side,entry,active_stop,target_prices,k)
-                if k==4:
-                    exit_price=target_prices[3]; outcome="TP4"; exit_index=j; break
-            if outcome=="TP4": break
-        else:
-            if next_flip_i<len(rows):
-                exit_price=float(rows[next_flip_i]["close"])
-                outcome="reversal"; exit_index=next_flip_i
-            else:
-                outcome="open"
-                exit_price=float(rows[-1]["close"])
-                exit_index=len(rows)-1
+            if len(hit_targets)==4:
+                exit_price=target_prices[3]; outcome="TP4"; exit_index=ts
+                break
+        if outcome=="open":
+            # Open at end is excluded from closed metrics.
+            exit_price=float(rows[-1]["close"])
         gross=(exit_price-entry)*side/risk
         cost_base=(entry+exit_price)*(FEE_SIDE+SLIP_SIDE)/risk
         trades.append({"symbol":symbol,"timestamp_ms":flip["timestamp_ms"],"side":flip["direction"],
                        "entry":entry,"exit":exit_price,"risk":risk,"gross_r":gross,
                        "cost_r":cost_base,"outcome":outcome,"closed":outcome!="open",
                        "exit_index":exit_index,"tp_hits":sorted(hit_targets),**f})
-    return trades, {"symbol":symbol,"status":"ok","candles":len(rows),"flips":len(calc["flips"]),
-                    "trades":len(trades),"closed_trades":sum(t["closed"] for t in trades),
+    return trades, {"symbol":symbol,"status":"ok","candles_15m":len(rows),"candles_5m":len(monitor_rows),
+                    "flips":len(calc["flips"]),"trades":len(trades),
+                    "closed_trades":sum(t["closed"] for t in trades),
                     "open_at_end":sum(not t["closed"] for t in trades)}
 
 
@@ -235,14 +236,16 @@ def main():
     for n,item in enumerate(universe,1):
         symbol=item["symbol"]
         try:
-            rows=fetch_history(symbol,start,end)
+            rows=fetch_history(symbol,start,end,"15m")
+            monitor_rows=fetch_history(symbol,start,end,"5m")
             # Drop symbols with gaps rather than allowing indicators/trades to bridge missing data.
             gaps=sum(1 for a,b in zip(rows,rows[1:]) if b["timestamp_ms"]-a["timestamp_ms"]!=STEP)
-            if gaps:
-                coverage.append({"symbol":symbol,"status":"excluded_data_gaps","candles":len(rows),"gaps":gaps})
+            gaps_5m=sum(1 for a,b in zip(monitor_rows,monitor_rows[1:]) if b["timestamp_ms"]-a["timestamp_ms"]!=bos.INTERVAL_MS["5m"])
+            if gaps or gaps_5m:
+                coverage.append({"symbol":symbol,"status":"excluded_data_gaps","candles_15m":len(rows),"candles_5m":len(monitor_rows),"gaps_15m":gaps,"gaps_5m":gaps_5m})
                 continue
-            trades,meta=make_trades(symbol,rows); coverage.append(meta); all_trades.extend(trades)
-            print(f"[{n}/{len(universe)}] {symbol}: {len(rows)} candles, {len(trades)} trades")
+            trades,meta=make_trades(symbol,rows,monitor_rows); coverage.append(meta); all_trades.extend(trades)
+            print(f"[{n}/{len(universe)}] {symbol}: {len(rows)} 15m + {len(monitor_rows)} 5m candles, {len(trades)} trades")
         except Exception as exc:
             coverage.append({"symbol":symbol,"status":"fetch_or_calc_error","error":str(exc)[:240]})
             print(f"[ERROR] {symbol}: {exc}")
@@ -255,8 +258,8 @@ def main():
         if m["n"]>=30 and m["expectancy_r"] is not None and m["expectancy_r"]>0 and m["pf"] is not None and m["pf"]>=1.10:
             eligible.append((m["expectancy_r"],name))
     chosen=max(eligible)[1] if eligible else None
-    report={"method":"BOSWaves core unchanged; entry at confirmed flip close; TP1-TP4 lifecycle with next-candle stop advancement; 15m OHLC proxy for live 5m monitor; stop-first ambiguity; reversal close; open trades excluded from closed-trade metrics",
-            "data":{"days_requested":DAYS,"start_ms":start,"end_ms":end,"train_end_ms":split,
+    report={"method":"BOSWaves 15m confirmed flips; entry at flip close; production tracker lifecycle replayed on closed 5m OHLC; no partial exits; TP1 moves stop to entry, TP2-TP4 to prior target from next 5m bar; stop-first ambiguity; reversal closes on confirmed 15m flip; open trades excluded",
+            "data":{"signal_interval":"15m","monitor_interval":"5m","days_requested":DAYS,"start_ms":start,"end_ms":end,"train_end_ms":split,
                     "symbols_selected":len(universe),"symbols_with_trades":len({x["symbol"] for x in all_trades}),
                     "total_trades":len(all_trades),"closed_trades":sum(t.get("closed",True) for t in all_trades),
                     "open_at_end":sum(not t.get("closed",True) for t in all_trades),
