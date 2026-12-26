@@ -1,5 +1,5 @@
 import unittest
-from boswaves_structure_filter_research import metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target
+from boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar)
 
 class StructureFilterResearchTests(unittest.TestCase):
     def test_filter_matrix_has_four_requested_independent_gates(self):
@@ -43,5 +43,40 @@ class StructureFilterResearchTests(unittest.TestCase):
         self.assertIsNone(values[10])
         self.assertIsNotNone(values[-1])
         self.assertGreaterEqual(values[-1],0)
+
+    def test_5m_monitor_excludes_signal_candle_and_unclosed_bars(self):
+        bars=[{"timestamp_ms":1000,"open":1,"high":2,"low":0.5,"close":1},
+              {"timestamp_ms":1300,"open":1,"high":2,"low":0.5,"close":1},
+              {"timestamp_ms":1600,"open":1,"high":2,"low":0.5,"close":1}]
+        selected=select_monitor_bars(bars,1000,1900)
+        self.assertEqual([x["timestamp_ms"] for x in selected],[1300])
+
+    def test_5m_reversal_closes_old_trade_before_monitoring_bars(self):
+        bars=[{"timestamp_ms":2000,"open":100,"high":120,"low":90,"close":110}]
+        self.assertEqual(select_monitor_bars(bars,1000,3000,reversal_close_ms=2500),[])
+
+    def test_5m_same_candle_stop_and_target_is_stop_first(self):
+        bar={"open":100,"high":106,"low":94,"close":102}
+        stop,hits,outcome,price=replay_monitor_bar(1,100,95,[105,110,115,120],[],bar)
+        self.assertEqual(outcome,"SL")
+        self.assertEqual(price,95)
+        self.assertEqual(hits,[])
+
+    def test_5m_tp1_then_next_bar_stop_is_breakeven(self):
+        first={"open":100,"high":106,"low":99,"close":105}
+        stop,hits,outcome,price=replay_monitor_bar(1,100,95,[105,110,115,120],[],first)
+        self.assertIsNone(outcome)
+        self.assertEqual(stop,100)
+        second={"open":104,"high":105,"low":99,"close":100}
+        stop,hits,outcome,price=replay_monitor_bar(1,100,stop,[105,110,115,120],hits,second)
+        self.assertEqual(outcome,"SL_after_TP")
+        self.assertEqual(price,100)
+
+    def test_5m_tp2_moves_stop_to_tp1(self):
+        bar={"open":105,"high":111,"low":104,"close":110}
+        stop,hits,outcome,price=replay_monitor_bar(1,100,100,[105,110,115,120],[1],bar)
+        self.assertEqual(stop,105)
+        self.assertEqual(hits,[1,2])
+        self.assertIsNone(outcome)
 
 if __name__=="__main__": unittest.main()
