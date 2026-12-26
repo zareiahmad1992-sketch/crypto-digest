@@ -2,7 +2,8 @@
 """Read-only BOSWaves filter ablation: breakout, S/R room, range and trend structure.
 
 The BOSWaves Supertrend Extensions core is imported unchanged. Signals are confirmed
-15m flips; entries are next-bar opens; exits use the existing flip stop and TP1.
+15m flips; entries occur at the confirmed flip close; position management is replayed
+on closed 5m candles with TP1-TP4 stop milestones and reversal-close ordering.
 No Telegram delivery, exchange orders, or production state is touched.
 """
 from __future__ import annotations
@@ -133,11 +134,19 @@ def lifecycle_stop_after_target(side, entry, current_stop, target_prices, target
 def select_monitor_bars(monitor_rows, signal_close_ms, now_ms, reversal_close_ms=None):
     """Closed 5m candles after entry; match production watermark and reversal ordering."""
     step=bos.INTERVAL_MS["5m"]
-    if reversal_close_ms is not None:
-        return []
-    return [c for c in monitor_rows
-            if int(c["timestamp_ms"])>int(signal_close_ms)
-            and int(c["timestamp_ms"])+step<=int(now_ms)]
+    selected=[]
+    for c in monitor_rows:
+        ts=int(c["timestamp_ms"])
+        close_ms=ts+step
+        if ts<=int(signal_close_ms) or close_ms>int(now_ms):
+            continue
+        # On a reversal scan, production closes the old position before its
+        # next tracker pass. Bars fully closed strictly before the reversal
+        # close were already processed on earlier 5m cycles and must be replayed.
+        if reversal_close_ms is not None and close_ms>=int(reversal_close_ms):
+            continue
+        selected.append(c)
+    return selected
 
 
 def replay_monitor_bar(side, entry, active_stop, target_prices, hit_targets, bar):
