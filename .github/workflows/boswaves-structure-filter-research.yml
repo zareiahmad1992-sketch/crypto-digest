@@ -26,7 +26,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: boswaves-structure-filter-research
+  group: boswaves-structure-filter-research-v2
   cancel-in-progress: false
 
 jobs:
