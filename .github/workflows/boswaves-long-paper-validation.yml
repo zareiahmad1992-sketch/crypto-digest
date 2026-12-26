@@ -1,6 +1,12 @@
 name: BOSWaves LONG Paper Validation (Research Only)
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "boswaves_long_paper.py"
+      - "supertrend_extensions.py"
+      - ".github/workflows/boswaves-long-paper-validation.yml"
   pull_request:
     paths:
       - "boswaves_long_paper.py"
