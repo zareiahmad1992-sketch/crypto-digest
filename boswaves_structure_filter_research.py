@@ -253,6 +253,26 @@ def summarize(trades, split_ms):
     return output
 
 
+def summarize_by_direction(trades, split_ms):
+    """Separate LONG/SHORT performance for each filter without pooling directions."""
+    variants={"BASELINE":()}
+    for r in range(1,len(FILTERS)+1):
+        for combo in itertools.combinations(FILTERS,r):
+            variants["+".join(combo)]=combo
+    output={}
+    for side in ("bullish","bearish"):
+        side_trades=[t for t in trades if t.get("side")==side and t.get("closed",True)]
+        output[side]={"closed_trades":len(side_trades),"variants":{}}
+        for name,gates in variants.items():
+            selected=[t for t in side_trades if all(t[k] for k in gates)]
+            train=[t for t in selected if t["timestamp_ms"]<split_ms]
+            test=[t for t in selected if t["timestamp_ms"]>=split_ms]
+            output[side]["variants"][name]={
+                "train":{str(m):metrics(train,m) for m in (1,1.5,2)},
+                "oos":{str(m):metrics(test,m) for m in (1,1.5,2)}}
+    return output
+
+
 def summarize_by_symbol(trades, split_ms):
     """Per-coin OOS ranking for baseline and each filter variant."""
     variants={"BASELINE":()}
@@ -294,6 +314,7 @@ def main():
             print(f"[ERROR] {symbol}: {exc}")
     results=summarize(all_trades,split)
     per_symbol=summarize_by_symbol(all_trades,split)
+    by_direction=summarize_by_direction(all_trades,split)
     # Training-only candidate selection: OOS is never used to choose the winning filter.
     eligible=[]
     for name,data in results.items():
@@ -310,7 +331,7 @@ def main():
                     "fee_per_side":FEE_SIDE,"slippage_per_side":SLIP_SIDE},
             "filters":{"breakout":"close beyond prior 20-bar high/low","sr_room":"nearest confirmed opposing 3x3 pivot at least 1R away",
                        "range":"ADX(14) >= 18","trend_structure":"two latest confirmed swing highs and lows advance in signal direction"},
-            "training_selected_candidate":chosen,"coverage":coverage,"variants":results,"per_symbol_oos":per_symbol,
+            "training_selected_candidate":chosen,"coverage":coverage,"variants":results,"by_direction":by_direction,"per_symbol_oos":per_symbol,
             "decision_rule":"No production promotion from this run alone; candidate must retain OOS PF>1 at 2x costs, OOS n>=30, positive OOS expectancy, and pass a fresh forward/paper validation."}
     Path("artifacts").mkdir(exist_ok=True)
     Path("artifacts/boswaves_filter_ablation.json").write_text(json.dumps(report,indent=2),encoding="utf-8")
