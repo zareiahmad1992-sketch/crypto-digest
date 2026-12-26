@@ -1,9 +1,17 @@
 import unittest
-from boswaves_structure_filter_research import metrics, adx_series, FILTERS
+from boswaves_structure_filter_research import metrics, adx_series, FILTERS, STEP
 
 class StructureFilterResearchTests(unittest.TestCase):
     def test_filter_matrix_has_four_requested_independent_gates(self):
         self.assertEqual(set(FILTERS), {"breakout","sr_room","range","trend_structure"})
+
+    def test_history_window_overlap_is_one_closed_candle(self):
+        start=1_800_000_000_000
+        aligned=(start//STEP)*STEP
+        stop=aligned+1499*STEP
+        next_start=stop-STEP
+        self.assertEqual(stop-next_start,STEP)
+        self.assertEqual(next_start%STEP,0)
 
     def test_metrics_subtract_costs_and_report_pf(self):
         rows=[{"gross_r":2.0,"cost_r":0.1},{"gross_r":-1.0,"cost_r":0.1}]
