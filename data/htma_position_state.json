@@ -3309,7 +3309,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -3550,7 +3550,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2871
@@ -3820,7 +3820,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2872
@@ -4033,7 +4033,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2873
@@ -4339,7 +4339,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -5181,33 +5181,7 @@
     },
     "stx_usdt": {
       "last_signal_ts": 1798246800000,
-      "active": {
-        "trade_id": "stx_usdt:1h:1798246800000",
-        "trace_id": "HTMA-STXUSDT-1H-LONG-1798246800000",
-        "signal_id": "HTMA-STXUSDT-1H-LONG-1798246800000",
-        "symbol": "stx_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 0.1876,
-        "entry_ts": 1798246800000,
-        "risk_distance": 0.00439483663322162,
-        "active_stop": 0.18320516336677836,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.19199483663322162,
-          0.19638967326644324,
-          0.20078450989966484
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 2875
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "stx_usdt:1h:1797487200000",
@@ -5301,6 +5275,36 @@
           "telegram_message_id": 2826,
           "exit_ts": 1798163400000,
           "exit_price": 0.1866106508804139,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "stx_usdt:1h:1798246800000",
+          "trace_id": "HTMA-STXUSDT-1H-LONG-1798246800000",
+          "signal_id": "HTMA-STXUSDT-1H-LONG-1798246800000",
+          "symbol": "stx_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 0.1876,
+          "entry_ts": 1798246800000,
+          "risk_distance": 0.00439483663322162,
+          "active_stop": 0.18320516336677836,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.19199483663322162,
+            0.19638967326644324,
+            0.20078450989966484
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0674983293920475,
+          "milestones": [],
+          "last_processed_candle_ts": 1798257900000,
+          "execution_cost_r": 0.06749832939204584,
+          "closed": true,
+          "telegram_message_id": 2875,
+          "exit_ts": 1798257900000,
+          "exit_price": 0.18320516336677836,
           "exit_reason": "SL"
         }
       ]
@@ -5798,7 +5802,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2866
@@ -6689,7 +6693,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6749,7 +6753,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798257600000,
+        "last_processed_candle_ts": 1798257900000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -8015,7 +8019,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-26T04:06:39.948125+00:00",
+  "updated_at": "2026-12-26T04:11:44.477700+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -19668,15 +19672,6 @@
       "avg_r": 0.6938261767717023,
       "net_r": 5.550609414173619
     },
-    "fet_usdt": {
-      "trades": 6,
-      "wins": 4,
-      "losses": 2,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 1.8904559699906938,
-      "avg_r": 0.30582100986434463,
-      "net_r": 1.8349260591860679
-    },
     "ldo_usdt": {
       "trades": 5,
       "wins": 3,
@@ -19714,6 +19709,15 @@
       "profit_factor": 999.0,
       "avg_r": 1.4163632047214465,
       "net_r": 4.2490896141643395
+    },
+    "link_usdt:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.128528634876846,
+      "avg_r": 0.4123714754929231,
+      "net_r": 1.2371144264787692
     },
     "etc_usdt:LONG": {
       "trades": 6,
@@ -19777,15 +19781,6 @@
       "profit_factor": 1.6112647981087502,
       "avg_r": 0.20375493270291656,
       "net_r": 0.6112647981087497
-    },
-    "fet_usdt:LONG": {
-      "trades": 3,
-      "wins": 2,
-      "losses": 1,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 2.2662652208521887,
-      "avg_r": 0.4220884069507291,
-      "net_r": 1.2662652208521872
     }
   },
   "strong_performer_strategy_direction_profiles": {
@@ -19806,6 +19801,15 @@
       "profit_factor": 999.0,
       "avg_r": 1.4163632047214465,
       "net_r": 4.2490896141643395
+    },
+    "link_usdt:HTMA_MARKITTICK:LONG": {
+      "trades": 3,
+      "wins": 2,
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.128528634876846,
+      "avg_r": 0.4123714754929231,
+      "net_r": 1.2371144264787692
     },
     "etc_usdt:HTMA_MARKITTICK:LONG": {
       "trades": 6,
@@ -19869,15 +19873,6 @@
       "profit_factor": 1.6112647981087502,
       "avg_r": 0.20375493270291656,
       "net_r": 0.6112647981087497
-    },
-    "fet_usdt:HTMA_MARKITTICK:LONG": {
-      "trades": 3,
-      "wins": 2,
-      "losses": 1,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 2.2662652208521887,
-      "avg_r": 0.4220884069507291,
-      "net_r": 1.2662652208521872
     }
   },
   "shadow_short_events": [
@@ -20058,14 +20053,14 @@
       "tier": null
     },
     "link_usdt:HTMA_MARKITTICK:LONG": {
-      "trades": 2,
+      "trades": 3,
       "wins": 2,
-      "losses": 0,
-      "win_rate": 1.0,
-      "profit_factor": 999.0,
-      "avg_r": 1.1666666666666667,
-      "net_r": 2.3333333333333335,
-      "tier": null
+      "losses": 1,
+      "win_rate": 0.6666666666666666,
+      "profit_factor": 2.128528634876846,
+      "avg_r": 0.4123714754929231,
+      "net_r": 1.2371144264787692,
+      "tier": "excellent"
     },
     "link_usdt:HTMA_MARKITTICK:SHORT": {
       "trades": 3,
@@ -20688,14 +20683,14 @@
       "tier": null
     },
     "fet_usdt:HTMA_MARKITTICK:LONG": {
-      "trades": 3,
+      "trades": 4,
       "wins": 2,
-      "losses": 1,
-      "win_rate": 0.6666666666666666,
-      "profit_factor": 2.2662652208521887,
-      "avg_r": 0.4220884069507291,
-      "net_r": 1.2662652208521872,
-      "tier": "excellent"
+      "losses": 2,
+      "win_rate": 0.5,
+      "profit_factor": 1.0935260935471223,
+      "avg_r": 0.048456761639880705,
+      "net_r": 0.19382704655952282,
+      "tier": null
     },
     "fet_usdt:HTMA_MARKITTICK:SHORT": {
       "trades": 3,
