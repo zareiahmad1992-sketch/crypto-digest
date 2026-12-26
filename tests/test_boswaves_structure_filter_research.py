@@ -65,7 +65,6 @@ class StructureFilterResearchTests(unittest.TestCase):
         self.assertEqual([x["timestamp_ms"] for x in selected],[301000])
 
     def test_5m_reversal_replays_prior_closed_bars_but_not_reversal_bar(self):
-        step=bos.INTERVAL_MS["5m"]
         bars=[
             {"timestamp_ms":301000,"open":100,"high":102,"low":99,"close":101},
             {"timestamp_ms":601000,"open":101,"high":106,"low":100,"close":105},
