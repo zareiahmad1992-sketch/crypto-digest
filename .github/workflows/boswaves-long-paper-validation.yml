@@ -1,6 +1,11 @@
 name: BOSWaves LONG Paper Validation (Research Only)
 
 on:
+  pull_request:
+    paths:
+      - "boswaves_long_paper.py"
+      - "tests/test_boswaves_long_paper.py"
+      - ".github/workflows/boswaves-long-paper-validation.yml"
   schedule:
     - cron: "*/15 * * * *"
   workflow_dispatch:
@@ -28,8 +33,10 @@ jobs:
           python -m py_compile supertrend_extensions.py boswaves_structure_filter_research.py boswaves_long_paper.py
           python -m unittest discover -s tests -p 'test_boswaves_long_paper.py' -v
       - name: Run one forward paper cycle (read only)
+        if: github.event_name != 'pull_request'
         run: python boswaves_long_paper.py
       - name: Persist paper state and report
+        if: github.event_name != 'pull_request'
         run: |
           git config user.name "crypto-digest-boswaves-paper"
           git config user.email "crypto-digest-boswaves-paper@users.noreply.github.com"
