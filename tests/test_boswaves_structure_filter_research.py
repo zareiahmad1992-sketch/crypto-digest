@@ -1,5 +1,5 @@
 import unittest
-from boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar)
+import boswaves_structure_filter_research as bos\nfrom boswaves_structure_filter_research import (metrics, adx_series, FILTERS, STEP, lifecycle_stop_after_target, select_monitor_bars, replay_monitor_bar)
 
 class StructureFilterResearchTests(unittest.TestCase):
     def test_filter_matrix_has_four_requested_independent_gates(self):
@@ -51,9 +51,26 @@ class StructureFilterResearchTests(unittest.TestCase):
         selected=select_monitor_bars(bars,1000,601000)
         self.assertEqual([x["timestamp_ms"] for x in selected],[301000])
 
-    def test_5m_reversal_closes_old_trade_before_monitoring_bars(self):
-        bars=[{"timestamp_ms":2000,"open":100,"high":120,"low":90,"close":110}]
-        self.assertEqual(select_monitor_bars(bars,1000,3000,reversal_close_ms=2500),[])
+    def test_5m_reversal_replays_prior_closed_bars_but_not_reversal_bar(self):
+        step=bos.INTERVAL_MS["5m"]
+        bars=[
+            {"timestamp_ms":301000,"open":100,"high":102,"low":99,"close":101},
+            {"timestamp_ms":601000,"open":101,"high":106,"low":100,"close":105},
+            {"timestamp_ms":901000,"open":105,"high":120,"low":90,"close":110},
+        ]
+        # Reversal closes at 900000: first bar is eligible, second closes at
+        # the reversal boundary and must be skipped, as must later bars.
+        selected=select_monitor_bars(bars,1000,1200000,reversal_close_ms=900000)
+        self.assertEqual([x["timestamp_ms"] for x in selected],[301000])
+
+    def test_5m_reversal_prior_bar_can_hit_stop_before_reversal(self):
+        step=bos.INTERVAL_MS["5m"]
+        bars=[{"timestamp_ms":301000,"open":100,"high":102,"low":94,"close":96}]
+        selected=select_monitor_bars(bars,1000,900000,reversal_close_ms=900000)
+        self.assertEqual(len(selected),1)
+        stop,hits,outcome,price=replay_monitor_bar(1,100,95,[105,110,115,120],[],selected[0])
+        self.assertEqual(outcome,"SL")
+        self.assertEqual(price,95)
 
     def test_5m_same_candle_stop_and_target_is_stop_first(self):
         bar={"open":100,"high":106,"low":94,"close":102}
