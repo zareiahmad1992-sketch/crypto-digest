@@ -3554,7 +3554,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2871
@@ -4351,7 +4351,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4901,7 +4901,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2886
@@ -6735,7 +6735,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6795,7 +6795,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -6916,7 +6916,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798285800000,
+        "last_processed_candle_ts": 1798286100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2885
@@ -8087,7 +8087,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-26T11:56:18.421007+00:00",
+  "updated_at": "2026-12-26T12:01:44.327375+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -19924,6 +19924,14 @@
       "direction": "SHORT",
       "candle_timestamp_ms": 1797436800000,
       "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-RENDERUSDT-1H-LONG-1797609600000",
+      "symbol": "render_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797609600000,
       "status": "stale"
     }
   ],
