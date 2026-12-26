@@ -123,6 +123,12 @@ def features_at(rows, i, side, atr, adx):
             "trend_structure":trend, "nearest_obstacle":nearest, "atr":atr}
 
 
+def lifecycle_stop_after_target(side, entry, current_stop, target_prices, target_index):
+    """Stop activated from the candle after a target milestone, matching live tracker."""
+    candidate=float(entry) if int(target_index)==1 else float(target_prices[int(target_index)-2])
+    return max(float(current_stop),candidate) if side==1 else min(float(current_stop),candidate)
+
+
 def make_trades(symbol, rows):
     """Approximate the live lifecycle on 15m OHLC.
 
@@ -174,8 +180,7 @@ def make_trades(symbol, rows):
             for k in touched:
                 hit_targets.add(k)
                 # stop update takes effect on the NEXT candle, as in the live tracker.
-                new_stop=entry if k==1 else target_prices[k-2]
-                active_stop=max(active_stop,new_stop) if side==1 else min(active_stop,new_stop)
+                active_stop=lifecycle_stop_after_target(side,entry,active_stop,target_prices,k)
                 if k==4:
                     exit_price=target_prices[3]; outcome="TP4"; exit_index=j; break
             if outcome=="TP4": break
@@ -214,7 +219,7 @@ def summarize(trades, split_ms):
             variants["+".join(combo)]=combo
     output={}
     for name,gates in variants.items():
-        selected=[t for t in trades if all(t[k] for k in gates)]
+        selected=[t for t in trades if t.get("closed",True) and all(t[k] for k in gates)]
         train=[t for t in selected if t["timestamp_ms"]<split_ms]
         test=[t for t in selected if t["timestamp_ms"]>=split_ms]
         output[name]={"train":{str(m):metrics(train,m) for m in (1,1.5,2)},
@@ -253,7 +258,7 @@ def main():
     report={"method":"BOSWaves core unchanged; entry at confirmed flip close; TP1-TP4 lifecycle with next-candle stop advancement; 15m OHLC proxy for live 5m monitor; stop-first ambiguity; reversal close; open trades excluded from closed-trade metrics",
             "data":{"days_requested":DAYS,"start_ms":start,"end_ms":end,"train_end_ms":split,
                     "symbols_selected":len(universe),"symbols_with_trades":len({x["symbol"] for x in all_trades}),
-                    "total_trades":len(all_trades),"fee_per_side":FEE_SIDE,"slippage_per_side":SLIP_SIDE},
+                    "total_trades":len(all_trades),"closed_trades":sum(t.get("closed",True) for t in all_trades),\n                    "open_at_end":sum(not t.get("closed",True) for t in all_trades),\n                    "fee_per_side":FEE_SIDE,"slippage_per_side":SLIP_SIDE},
             "filters":{"breakout":"close beyond prior 20-bar high/low","sr_room":"nearest confirmed opposing 3x3 pivot at least 1R away",
                        "range":"ADX(14) >= 18","trend_structure":"two latest confirmed swing highs and lows advance in signal direction"},
             "training_selected_candidate":chosen,"coverage":coverage,"variants":results,
