@@ -46,10 +46,10 @@ class StructureFilterResearchTests(unittest.TestCase):
 
     def test_5m_monitor_excludes_signal_candle_and_unclosed_bars(self):
         bars=[{"timestamp_ms":1000,"open":1,"high":2,"low":0.5,"close":1},
-              {"timestamp_ms":1300,"open":1,"high":2,"low":0.5,"close":1},
-              {"timestamp_ms":1600,"open":1,"high":2,"low":0.5,"close":1}]
-        selected=select_monitor_bars(bars,1000,1900)
-        self.assertEqual([x["timestamp_ms"] for x in selected],[1300])
+              {"timestamp_ms":301000,"open":1,"high":2,"low":0.5,"close":1},
+              {"timestamp_ms":601000,"open":1,"high":2,"low":0.5,"close":1}]
+        selected=select_monitor_bars(bars,1000,601000)
+        self.assertEqual([x["timestamp_ms"] for x in selected],[301000])
 
     def test_5m_reversal_closes_old_trade_before_monitoring_bars(self):
         bars=[{"timestamp_ms":2000,"open":100,"high":120,"low":90,"close":110}]
