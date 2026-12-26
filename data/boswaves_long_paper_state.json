@@ -1,0 +1,130 @@
+{
+  "schema_version": 1,
+  "started_at_ms": 1798288131557,
+  "symbols": {
+    "at_usdt": {
+      "last_flip_ts": 1798263000000
+    },
+    "bluai_usdt": {
+      "last_flip_ts": 1798271100000
+    },
+    "btw_usdt": {
+      "last_flip_ts": 1798236000000
+    },
+    "cap_usdt": {
+      "last_flip_ts": 1798215300000
+    },
+    "cc_usdt": {
+      "last_flip_ts": 1798080300000
+    },
+    "collect_usdt": {
+      "last_flip_ts": 1798193700000
+    },
+    "core_usdt": {
+      "last_flip_ts": 0
+    },
+    "dia_usdt": {
+      "last_flip_ts": 0
+    },
+    "dot_usdt": {
+      "last_flip_ts": 1798212600000
+    },
+    "evaa_usdt": {
+      "last_flip_ts": 1798268400000
+    },
+    "gssg_usdt": {
+      "last_flip_ts": 1798270200000
+    },
+    "gwei_usdt": {
+      "last_flip_ts": 0
+    },
+    "h_usdt": {
+      "last_flip_ts": 1798271100000
+    },
+    "hana_usdt": {
+      "last_flip_ts": 1798104600000
+    },
+    "icnt_usdt": {
+      "last_flip_ts": 0
+    },
+    "id_usdt": {
+      "last_flip_ts": 1798244100000
+    },
+    "idol_usdt": {
+      "last_flip_ts": 1798175700000
+    },
+    "magic_usdt": {
+      "last_flip_ts": 1798175700000
+    },
+    "me_usdt": {
+      "last_flip_ts": 1798244100000
+    },
+    "mnt_usdt": {
+      "last_flip_ts": 1798278300000
+    },
+    "move_usdt": {
+      "last_flip_ts": 1798243200000
+    },
+    "o_usdt": {
+      "last_flip_ts": 1798204500000
+    },
+    "play_usdt": {
+      "last_flip_ts": 1798269300000
+    },
+    "pons_usdt": {
+      "last_flip_ts": 1798203600000
+    },
+    "power_usdt": {
+      "last_flip_ts": 1798276500000
+    },
+    "prl_usdt": {
+      "last_flip_ts": 1798226100000
+    },
+    "prom_usdt": {
+      "last_flip_ts": 1798216200000
+    },
+    "recall_usdt": {
+      "last_flip_ts": 0
+    },
+    "sahara_usdt": {
+      "last_flip_ts": 1798245000000
+    },
+    "skyai_usdt": {
+      "last_flip_ts": 1798263900000
+    },
+    "slx_usdt": {
+      "last_flip_ts": 1798249500000
+    },
+    "super_usdt": {
+      "last_flip_ts": 1798209000000
+    },
+    "towns_usdt": {
+      "last_flip_ts": 1798209000000
+    },
+    "us_usdt": {
+      "last_flip_ts": 1798210800000
+    },
+    "useless_usdt": {
+      "last_flip_ts": 1798222500000
+    },
+    "wif_usdt": {
+      "last_flip_ts": 1798210800000
+    },
+    "xdp_usdt": {
+      "last_flip_ts": 1798261200000
+    },
+    "xpl_usdt": {
+      "last_flip_ts": 1798204500000
+    },
+    "xwc_usdt": {
+      "last_flip_ts": 1798256700000
+    },
+    "yb_usdt": {
+      "last_flip_ts": 1798247700000
+    }
+  },
+  "open_trades": {},
+  "closed_trades": [],
+  "cycles": 1,
+  "last_cycle_at": "2026-12-26T12:29:03.025272+00:00"
+}
