@@ -3309,7 +3309,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2839
@@ -3550,7 +3550,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2871
@@ -4347,7 +4347,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4874,8 +4874,34 @@
       ]
     },
     "icp_usdt": {
-      "last_signal_ts": 1798246800000,
-      "active": null,
+      "last_signal_ts": 1798264800000,
+      "active": {
+        "trade_id": "icp_usdt:1h:1798264800000:trend_macd",
+        "trace_id": "HTMA-TM-ICPUSDT-1H-SHORT-1798264800000",
+        "signal_id": "HTMA-TM-ICPUSDT-1H-SHORT-1798264800000",
+        "symbol": "icp_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "strategy": "TREND_MACD",
+        "entry": 1.429,
+        "entry_ts": 1798264800000,
+        "risk_distance": 0.03084603727681526,
+        "active_stop": 1.4598460372768154,
+        "active_stop_stage": "SL",
+        "targets": [
+          1.3981539627231847,
+          1.3673079254463696,
+          1.3364618881695542
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798264800000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2886
+      },
       "history": [
         {
           "trade_id": "icp_usdt:1h:1797411600000",
@@ -5810,7 +5836,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2866
@@ -6701,7 +6727,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6761,7 +6787,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -6882,7 +6908,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798267800000,
+        "last_processed_candle_ts": 1798268100000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2885
@@ -8053,7 +8079,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-26T06:56:16.054259+00:00",
+  "updated_at": "2026-12-26T07:01:41.402830+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -8316,7 +8342,8 @@
     "HTMA-ARBUSDT-1H-LONG-1798246800000",
     "HTMA-ICPUSDT-1H-LONG-1798246800000",
     "HTMA-STXUSDT-1H-LONG-1798246800000",
-    "HTMA-TM-FETUSDT-1H-SHORT-1798261200000"
+    "HTMA-TM-FETUSDT-1H-SHORT-1798261200000",
+    "HTMA-TM-ICPUSDT-1H-SHORT-1798264800000"
   ],
   "signal_audit": [
     {
@@ -19738,6 +19765,26 @@
       "status": "sent",
       "detail": "Evaluation entry: direction-specific performance is not yet proven.",
       "delivered_at_ms": 1798264896907
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-SHORT-1798264800000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798264800000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-TM-ICPUSDT-1H-SHORT-1798264800000",
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798264800000,
+      "strategy": "TREND_MACD",
+      "status": "sent",
+      "detail": "Evaluation entry: direction-specific performance is not yet proven.",
+      "delivered_at_ms": 1798268490070
     }
   ],
   "notification_outbox": [],
