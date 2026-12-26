@@ -1779,7 +1779,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2892
@@ -2237,7 +2237,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2890
@@ -4407,7 +4407,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4957,7 +4957,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2886
@@ -6791,7 +6791,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -6851,7 +6851,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -6972,7 +6972,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798325400000,
+        "last_processed_candle_ts": 1798325700000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2885
@@ -8143,7 +8143,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-26T22:56:09.258981+00:00",
+  "updated_at": "2026-12-26T23:01:50.425757+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -20135,6 +20135,83 @@
       "status": "sent",
       "detail": "Evaluation entry: direction-specific performance is not yet proven.",
       "delivered_at_ms": 1798322480923
+    },
+    {
+      "signal_id": "HTMA-BNBUSDT-1H-SHORT-1798322400000",
+      "symbol": "bnb_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798322400000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-NEARUSDT-1H-LONG-1797469200000",
+      "symbol": "near_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797469200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-APTUSDT-1H-LONG-1797472800000",
+      "symbol": "apt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797472800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-INJUSDT-1H-SHORT-1797433200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797433200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-LONG-1797476400000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797476400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-GRTUSDT-1H-LONG-1798322400000",
+      "symbol": "grt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798322400000,
+      "status": "blocked_direction_not_proven",
+      "detail": "Legacy HTMA symbol gate: this direction has not independently passed the legacy strong-history gate."
+    },
+    {
+      "signal_id": "HTMA-TM-SANDUSDT-1H-SHORT-1797433200000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797433200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-SANDUSDT-1H-LONG-1797472800000",
+      "symbol": "sand_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797472800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1797433200000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1797433200000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
     }
   ],
   "notification_outbox": [],
