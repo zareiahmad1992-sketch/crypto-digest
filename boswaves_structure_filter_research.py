@@ -130,6 +130,35 @@ def lifecycle_stop_after_target(side, entry, current_stop, target_prices, target
     return max(float(current_stop),candidate) if side==1 else min(float(current_stop),candidate)
 
 
+def select_monitor_bars(monitor_rows, signal_close_ms, now_ms, reversal_close_ms=None):
+    """Closed 5m candles after entry; match production watermark and reversal ordering."""
+    step=bos.INTERVAL_MS["5m"]
+    if reversal_close_ms is not None:
+        return []
+    return [c for c in monitor_rows
+            if int(c["timestamp_ms"])>int(signal_close_ms)
+            and int(c["timestamp_ms"])+step<=int(now_ms)]
+
+
+def replay_monitor_bar(side, entry, active_stop, target_prices, hit_targets, bar):
+    """Apply one closed 5m candle using production stop-first, next-bar stop updates."""
+    long=side==1
+    stop_hit=(bar["low"]<=active_stop) if long else (bar["high"]>=active_stop)
+    if stop_hit:
+        op=float(bar["open"])
+        exit_price=min(float(active_stop),op) if long else max(float(active_stop),op)
+        return active_stop,hit_targets,("SL_after_TP" if hit_targets else "SL"),exit_price
+    for k,p in enumerate(target_prices,1):
+        if k in hit_targets: continue
+        touched=(bar["high"]>=p) if long else (bar["low"]<=p)
+        if touched:
+            hit_targets.append(k)
+            active_stop=lifecycle_stop_after_target(side,entry,active_stop,target_prices,k)
+    if len(hit_targets)==4:
+        return active_stop,hit_targets,"TP4",float(target_prices[3])
+    return active_stop,hit_targets,None,None
+
+
 def make_trades(symbol, rows, monitor_rows=None):
     """Replay confirmed 15m signals using the production tracker's closed 5m lifecycle."""
     if len(rows)<500: return [], {"symbol":symbol,"status":"insufficient_history","candles":len(rows)}
@@ -162,32 +191,19 @@ def make_trades(symbol, rows, monitor_rows=None):
         # Match tracker.closed_monitor_candles(): only fully closed 5m bars,
         # with candle open strictly later than last_checked_ms (= 15m signal close).
         # A confirmed opposite 15m flip closes the old trade before its next tracker pass.
-        bars=[c for c in monitor_rows
-              if int(c["timestamp_ms"])>signal_close
-              and int(c["timestamp_ms"])+monitor_step<=int(rows[-1]["timestamp_ms"])+STEP
-              and (reversal_close_ms is None or int(c["timestamp_ms"])+monitor_step<=reversal_close_ms)]
+        bars=select_monitor_bars(monitor_rows,signal_close,
+                                  int(rows[-1]["timestamp_ms"])+STEP,reversal_close_ms)
         if reversal_close_ms is not None:
-            # Production tracker closes on the confirmed reversal 15m close.
+            # Production tracker closes on the confirmed reversal 15m close
+            # before processing any more 5m bars for the old position.
             exit_price=float(rows[next_flip_i]["close"]); outcome="reversal"
             exit_index=next_flip_i
         for bar in bars:
             ts=int(bar["timestamp_ms"])
-            long=side==1
-            stop_hit=(bar["low"]<=active_stop) if long else (bar["high"]>=active_stop)
-            touched=[k for k,p in enumerate(target_prices,1) if k not in hit_targets and
-                     ((bar["high"]>=p) if long else (bar["low"]<=p))]
-            # Production tracker explicitly resolves ambiguous OHLC bars stop-first.
-            if stop_hit:
-                op=float(bar["open"])
-                exit_price=min(active_stop,op) if long else max(active_stop,op)
-                outcome="SL_after_TP" if hit_targets else "SL"
-                exit_index=ts
-                break
-            for k in touched:
-                hit_targets.append(k)
-                active_stop=lifecycle_stop_after_target(side,entry,active_stop,target_prices,k)
-            if len(hit_targets)==4:
-                exit_price=target_prices[3]; outcome="TP4"; exit_index=ts
+            active_stop,hit_targets,bar_outcome,bar_exit=replay_monitor_bar(
+                side,entry,active_stop,target_prices,hit_targets,bar)
+            if bar_outcome:
+                outcome=bar_outcome; exit_price=bar_exit; exit_index=ts
                 break
         if outcome=="open":
             # Open at end is excluded from closed metrics.
