@@ -344,3 +344,5 @@ def main():
     if not all_trades: raise SystemExit("No valid trades; inspect coverage before interpreting filters.")
 
 if __name__=="__main__": main()
+
+# Research-only rerun trigger: isolated 15m signal / 5m lifecycle replay.
