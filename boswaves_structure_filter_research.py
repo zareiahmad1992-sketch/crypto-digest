@@ -201,7 +201,7 @@ def make_trades(symbol, rows, monitor_rows=None):
         # with candle open strictly later than last_checked_ms (= 15m signal close).
         # A confirmed opposite 15m flip closes the old trade before its next tracker pass.
         bars=select_monitor_bars(monitor_rows,signal_close,
-                                  int(rows[-1]["timestamp_ms"])+STEP,reversal_close_ms)
+                                  int(monitor_rows[-1]["timestamp_ms"])+monitor_step,reversal_close_ms)
         if reversal_close_ms is not None:
             # Production tracker closes on the confirmed reversal 15m close
             # before processing any more 5m bars for the old position.
