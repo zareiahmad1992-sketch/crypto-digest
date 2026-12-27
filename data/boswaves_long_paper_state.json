@@ -12,7 +12,7 @@
       "last_flip_ts": 1798236000000
     },
     "cap_usdt": {
-      "last_flip_ts": 1798215300000
+      "last_flip_ts": 1798375500000
     },
     "cc_usdt": {
       "last_flip_ts": 1798080300000
@@ -280,10 +280,16 @@
     },
     "ban_usdt": {
       "last_flip_ts": 1798343100000
+    },
+    "aria_usdt": {
+      "last_flip_ts": 1798339500000
+    },
+    "chip_usdt": {
+      "last_flip_ts": 1798299000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 13,
-  "last_cycle_at": "2026-12-27T12:41:26.839851+00:00"
+  "cycles": 14,
+  "last_cycle_at": "2026-12-27T13:01:37.943149+00:00"
 }
