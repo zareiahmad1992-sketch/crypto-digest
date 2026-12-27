@@ -277,10 +277,13 @@
     },
     "alt_usdt": {
       "last_flip_ts": 1798307100000
+    },
+    "ban_usdt": {
+      "last_flip_ts": 1798343100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 10,
-  "last_cycle_at": "2026-12-27T11:11:21.400403+00:00"
+  "cycles": 11,
+  "last_cycle_at": "2026-12-27T11:31:30.197833+00:00"
 }
