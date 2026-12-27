@@ -4,7 +4,7 @@ on:
     - cron: "*/5 * * * *"
   # Backup trigger: this existing 5-minute workflow can recover missed schedules.
   workflow_run:
-    workflows: ["Futures Alerts FAST 5m"]
+    workflows: ["Futures Alerts FAST 5m", "BOSWaves LONG Paper Validation (Research Only)"]
     types: [completed]
   workflow_dispatch:
     inputs:
