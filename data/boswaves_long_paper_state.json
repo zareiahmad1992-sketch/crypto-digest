@@ -373,10 +373,13 @@
     },
     "nvd_usdt": {
       "last_flip_ts": 1798365600000
+    },
+    "stbl_usdt": {
+      "last_flip_ts": 1798276500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 38,
-  "last_cycle_at": "2026-12-27T21:31:29.346652+00:00"
+  "cycles": 39,
+  "last_cycle_at": "2026-12-27T21:56:11.218078+00:00"
 }
