@@ -306,7 +306,7 @@
       "last_flip_ts": 1798367400000
     },
     "arx_usdt": {
-      "last_flip_ts": 1798259400000
+      "last_flip_ts": 1798400700000
     },
     "bio_usdt": {
       "last_flip_ts": 1798338600000
@@ -374,6 +374,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 36,
-  "last_cycle_at": "2026-12-27T20:51:12.137913+00:00"
+  "cycles": 37,
+  "last_cycle_at": "2026-12-27T21:11:20.047047+00:00"
 }
