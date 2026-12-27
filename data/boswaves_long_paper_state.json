@@ -18,10 +18,10 @@
       "last_flip_ts": 1798080300000
     },
     "collect_usdt": {
-      "last_flip_ts": 1798193700000
+      "last_flip_ts": 1798299900000
     },
     "core_usdt": {
-      "last_flip_ts": 1798300800000
+      "last_flip_ts": 1798345800000
     },
     "dia_usdt": {
       "last_flip_ts": 1798310700000
@@ -48,7 +48,7 @@
       "last_flip_ts": 0
     },
     "id_usdt": {
-      "last_flip_ts": 1798317900000
+      "last_flip_ts": 1798333200000
     },
     "idol_usdt": {
       "last_flip_ts": 1798299000000
@@ -84,13 +84,13 @@
       "last_flip_ts": 1798216200000
     },
     "recall_usdt": {
-      "last_flip_ts": 1798293600000
+      "last_flip_ts": 1798340400000
     },
     "sahara_usdt": {
-      "last_flip_ts": 1798298100000
+      "last_flip_ts": 1798334100000
     },
     "skyai_usdt": {
-      "last_flip_ts": 1798263900000
+      "last_flip_ts": 1798335000000
     },
     "slx_usdt": {
       "last_flip_ts": 1798249500000
@@ -153,7 +153,7 @@
       "last_flip_ts": 1798229700000
     },
     "moca_usdt": {
-      "last_flip_ts": 1798217100000
+      "last_flip_ts": 1798329600000
     },
     "orca_usdt": {
       "last_flip_ts": 1798245900000
@@ -180,7 +180,7 @@
       "last_flip_ts": 1798184700000
     },
     "magma_usdt": {
-      "last_flip_ts": 1798229700000
+      "last_flip_ts": 1798339500000
     },
     "pharos_usdt": {
       "last_flip_ts": 1798210800000
@@ -226,10 +226,34 @@
     },
     "take_usdt": {
       "last_flip_ts": 1798234200000
+    },
+    "2z_usdt": {
+      "last_flip_ts": 1798290000000
+    },
+    "beamx_usdt": {
+      "last_flip_ts": 1798351200000
+    },
+    "beat_usdt": {
+      "last_flip_ts": 1798343100000
+    },
+    "eul_usdt": {
+      "last_flip_ts": 1798281000000
+    },
+    "fight_usdt": {
+      "last_flip_ts": 1798284600000
+    },
+    "strk_usdt": {
+      "last_flip_ts": 1798349400000
+    },
+    "zbcn_usdt": {
+      "last_flip_ts": 1798335900000
+    },
+    "我踏马来了_usdt": {
+      "last_flip_ts": 1798325100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 4,
-  "last_cycle_at": "2026-12-27T00:59:07.946240+00:00"
+  "cycles": 5,
+  "last_cycle_at": "2026-12-27T06:56:33.734528+00:00"
 }
