@@ -47,11 +47,26 @@ class WatchdogDecisionTests(unittest.TestCase):
         result = evaluate_runs([{"id": 3, "created_at": created, "status": "completed"}], self.now)
         self.assertFalse(result["dispatch"])
 
-    def test_five_minute_gap_triggers_recovery(self):
+    def test_five_minute_gap_triggers_four_minute_htma_recovery(self):
         created = (self.now - timedelta(minutes=5)).isoformat()
         result = evaluate_runs([{"id": 5, "created_at": created, "status": "completed"}], self.now)
         self.assertTrue(result["dispatch"])
         self.assertEqual(result["reason"], "stale_run")
+
+    def test_boswaves_15m_schedule_has_20m_recovery_grace(self):
+        created = (self.now - timedelta(minutes=19)).isoformat()
+        recent = evaluate_runs(
+            [{"id": 6, "created_at": created, "status": "completed"}],
+            self.now, stale_minutes=20,
+        )
+        self.assertFalse(recent["dispatch"])
+        created = (self.now - timedelta(minutes=21)).isoformat()
+        stale = evaluate_runs(
+            [{"id": 7, "created_at": created, "status": "completed"}],
+            self.now, stale_minutes=20,
+        )
+        self.assertTrue(stale["dispatch"])
+        self.assertEqual(stale["reason"], "stale_run")
 
     def test_missing_timestamp_fails_loudly(self):
         with self.assertRaisesRegex(ValueError, "created_at"):
