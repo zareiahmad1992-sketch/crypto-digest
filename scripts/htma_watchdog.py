@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
-"""Operational watchdog for HTMA scheduled scans; contains no trading logic."""
+"""Operational watchdog for scheduled research/alert workflows; contains no trading logic."""
 from __future__ import annotations
 
 import json
 import os
 import urllib.error
 import urllib.request
-from datetime import datetime, timedelta, timezone
+from datetime import datetime, timezone
 
 API = "https://api.github.com"
 
@@ -42,7 +42,7 @@ def api_request(url: str, token: str, method: str = "GET", payload: dict | None 
         "Authorization": f"Bearer {token}",
         "Accept": "application/vnd.github+json",
         "X-GitHub-Api-Version": "2022-11-28",
-        "User-Agent": "crypto-digest-htma-watchdog",
+        "User-Agent": "crypto-digest-schedule-watchdog",
     }
     data = json.dumps(payload).encode("utf-8") if payload is not None else None
     if data is not None:
@@ -57,28 +57,47 @@ def api_request(url: str, token: str, method: str = "GET", payload: dict | None 
         raise RuntimeError(f"GitHub API {method} {url} failed: HTTP {exc.code}: {detail}") from exc
 
 
-def main():
-    repo = os.environ["REPOSITORY"]
-    workflow = os.getenv("WORKFLOW_FILE", "htma-markittick-telegram.yml")
-    token = os.environ["GH_TOKEN"]
-    dry_run = os.getenv("DRY_RUN", "false").strip().lower() in {"1", "true", "yes", "on"}
+def monitor_workflow(repo: str, token: str, workflow: str, label: str,
+                     stale_minutes: int, dry_run: bool, inputs: dict | None = None):
     base = f"{API}/repos/{repo}/actions/workflows/{workflow}"
     data = api_request(f"{base}/runs?per_page=20", token)
     runs = data.get("workflow_runs")
     if not isinstance(runs, list):
-        raise RuntimeError("GitHub workflow-runs response is missing workflow_runs[]")
-    decision = evaluate_runs(runs, datetime.now(timezone.utc))
-    print("HTMA watchdog decision: " + json.dumps(decision, sort_keys=True))
-    print(f"Observed {len(runs)} recent HTMA runs; dry_run={dry_run}.")
+        raise RuntimeError(f"{label}: GitHub workflow-runs response is missing workflow_runs[]")
+    decision = evaluate_runs(runs, datetime.now(timezone.utc), stale_minutes=stale_minutes)
+    print(f"{label} watchdog decision: " + json.dumps(decision, sort_keys=True))
+    print(f"Observed {len(runs)} recent {label} runs; stale threshold={stale_minutes}m; dry_run={dry_run}.")
     if not decision["dispatch"]:
-        print("No recovery dispatch required.")
+        print(f"{label}: no recovery dispatch required.")
         return
     if dry_run:
-        print("Dry run: recovery dispatch intentionally skipped.")
+        print(f"{label}: dry run; recovery dispatch intentionally skipped.")
         return
-    payload = {"ref": "main", "inputs": {"timeframe": "1h", "limit": "50"}}
+    payload = {"ref": "main"}
+    if inputs:
+        payload["inputs"] = inputs
     api_request(f"{base}/dispatches", token, method="POST", payload=payload)
-    print("Recovery workflow_dispatch accepted by GitHub.")
+    print(f"{label}: recovery workflow_dispatch accepted by GitHub.")
+
+
+def main():
+    repo = os.environ["REPOSITORY"]
+    token = os.environ["GH_TOKEN"]
+    dry_run = os.getenv("DRY_RUN", "false").strip().lower() in {"1", "true", "yes", "on"}
+
+    # Keep the existing HTMA recovery behavior unchanged.
+    monitor_workflow(
+        repo, token, os.getenv("WORKFLOW_FILE", "htma-markittick-telegram.yml"),
+        "HTMA", stale_minutes=4, dry_run=dry_run,
+        inputs={"timeframe": "1h", "limit": "50"},
+    )
+
+    # BOSWaves is research-only. Its normal cadence is 15m; recover only after
+    # a 20m gap, and never dispatch a second copy while one is queued/running.
+    monitor_workflow(
+        repo, token, os.getenv("BOSWAVES_WORKFLOW_FILE", "boswaves-long-paper-validation.yml"),
+        "BOSWaves LONG paper", stale_minutes=20, dry_run=dry_run,
+    )
 
 
 if __name__ == "__main__":
