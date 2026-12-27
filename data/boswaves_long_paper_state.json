@@ -274,10 +274,13 @@
     },
     "sfp_usdt": {
       "last_flip_ts": 1798303500000
+    },
+    "alt_usdt": {
+      "last_flip_ts": 1798307100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 8,
-  "last_cycle_at": "2026-12-27T10:26:09.709100+00:00"
+  "cycles": 9,
+  "last_cycle_at": "2026-12-27T10:46:20.078411+00:00"
 }
