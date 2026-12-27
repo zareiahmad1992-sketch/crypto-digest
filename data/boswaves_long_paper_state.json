@@ -304,10 +304,13 @@
     },
     "stable_usdt": {
       "last_flip_ts": 1798367400000
+    },
+    "arx_usdt": {
+      "last_flip_ts": 1798259400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 16,
-  "last_cycle_at": "2026-12-27T13:46:17.803274+00:00"
+  "cycles": 17,
+  "last_cycle_at": "2026-12-27T14:06:28.758227+00:00"
 }
