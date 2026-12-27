@@ -3,7 +3,7 @@
   "started_at_ms": 1798288131557,
   "symbols": {
     "at_usdt": {
-      "last_flip_ts": 1798263000000
+      "last_flip_ts": 1798390800000
     },
     "bluai_usdt": {
       "last_flip_ts": 1798362000000
@@ -144,13 +144,13 @@
       "last_flip_ts": 1798182000000
     },
     "home_usdt": {
-      "last_flip_ts": 1798257600000
+      "last_flip_ts": 1798385400000
     },
     "jellyjelly_usdt": {
       "last_flip_ts": 0
     },
     "lit_usdt": {
-      "last_flip_ts": 1798229700000
+      "last_flip_ts": 1798318800000
     },
     "moca_usdt": {
       "last_flip_ts": 1798329600000
@@ -345,17 +345,26 @@
       "last_flip_ts": 1798387200000
     },
     "pippin_usdt": {
-      "last_flip_ts": 1798353000000
+      "last_flip_ts": 1798394400000
     },
     "saga_usdt": {
       "last_flip_ts": 1798363800000
     },
     "tnsr_usdt": {
       "last_flip_ts": 1798360200000
+    },
+    "kaia_usdt": {
+      "last_flip_ts": 1798319700000
+    },
+    "powr_usdt": {
+      "last_flip_ts": 1798376400000
+    },
+    "spx_usdt": {
+      "last_flip_ts": 1798353000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 28,
-  "last_cycle_at": "2026-12-27T17:56:15.372230+00:00"
+  "cycles": 29,
+  "last_cycle_at": "2026-12-27T18:16:27.705099+00:00"
 }
