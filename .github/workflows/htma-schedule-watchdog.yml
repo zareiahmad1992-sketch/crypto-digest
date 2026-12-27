@@ -1,16 +1,15 @@
-name: HTMA schedule watchdog
+name: Crypto schedule watchdog
 on:
   schedule:
     - cron: "*/5 * * * *"
-  # Backup trigger: this existing 5-minute workflow is dispatched reliably even
-  # during periods when GitHub's schedule event delivery is delayed.
+  # Backup trigger: this existing 5-minute workflow can recover missed schedules.
   workflow_run:
     workflows: ["Futures Alerts FAST 5m"]
     types: [completed]
   workflow_dispatch:
     inputs:
       dry_run:
-        description: Do not dispatch an HTMA scan; only inspect watchdog decision
+        description: Inspect watchdog decisions without dispatching recovery scans
         required: false
         default: true
         type: boolean
@@ -18,10 +17,10 @@ permissions:
   actions: write
   contents: read
 concurrency:
-  group: htma-schedule-watchdog
+  group: crypto-schedule-watchdog
   cancel-in-progress: false
 jobs:
-  ensure-htma-cycle:
+  ensure-scheduled-cycles:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -32,10 +31,11 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - name: Inspect latest HTMA run and recover only when stale
+      - name: Inspect HTMA and BOSWaves schedules and recover only when stale
         env:
           GH_TOKEN: ${{ github.token }}
           REPOSITORY: ${{ github.repository }}
           WORKFLOW_FILE: htma-markittick-telegram.yml
+          BOSWAVES_WORKFLOW_FILE: boswaves-long-paper-validation.yml
           DRY_RUN: ${{ inputs.dry_run || 'false' }}
         run: python scripts/htma_watchdog.py
