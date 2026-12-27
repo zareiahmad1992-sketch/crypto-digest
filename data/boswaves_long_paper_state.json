@@ -141,7 +141,7 @@
       "last_flip_ts": 1798241400000
     },
     "grvt_usdt": {
-      "last_flip_ts": 1798182000000
+      "last_flip_ts": 1798318800000
     },
     "home_usdt": {
       "last_flip_ts": 1798385400000
@@ -213,7 +213,7 @@
       "last_flip_ts": 1798285500000
     },
     "bel_usdt": {
-      "last_flip_ts": 1798247700000
+      "last_flip_ts": 1798382700000
     },
     "bigtime_usdt": {
       "last_flip_ts": 1798380900000
@@ -234,7 +234,7 @@
       "last_flip_ts": 1798351200000
     },
     "beat_usdt": {
-      "last_flip_ts": 1798343100000
+      "last_flip_ts": 1798396200000
     },
     "eul_usdt": {
       "last_flip_ts": 1798281000000
@@ -371,6 +371,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 30,
-  "last_cycle_at": "2026-12-27T18:36:08.928127+00:00"
+  "cycles": 31,
+  "last_cycle_at": "2026-12-27T18:53:59.725803+00:00"
 }
