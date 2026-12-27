@@ -262,10 +262,19 @@
     },
     "xai_usdt": {
       "last_flip_ts": 1798309800000
+    },
+    "cfg_usdt": {
+      "last_flip_ts": 1798329600000
+    },
+    "dgai_usdt": {
+      "last_flip_ts": 1798345800000
+    },
+    "night_usdt": {
+      "last_flip_ts": 1798305300000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 6,
-  "last_cycle_at": "2026-12-27T09:41:30.549303+00:00"
+  "cycles": 7,
+  "last_cycle_at": "2026-12-27T10:01:36.970191+00:00"
 }
