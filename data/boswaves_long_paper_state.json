@@ -18,7 +18,7 @@
       "last_flip_ts": 1798080300000
     },
     "collect_usdt": {
-      "last_flip_ts": 1798361100000
+      "last_flip_ts": 1798377300000
     },
     "core_usdt": {
       "last_flip_ts": 1798345800000
@@ -292,10 +292,22 @@
     },
     "fhe_usdt": {
       "last_flip_ts": 1798258500000
+    },
+    "bard_usdt": {
+      "last_flip_ts": 1798340400000
+    },
+    "cvx_usdt": {
+      "last_flip_ts": 1798336800000
+    },
+    "river_usdt": {
+      "last_flip_ts": 1798364700000
+    },
+    "stable_usdt": {
+      "last_flip_ts": 1798367400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 15,
-  "last_cycle_at": "2026-12-27T13:26:11.421959+00:00"
+  "cycles": 16,
+  "last_cycle_at": "2026-12-27T13:46:17.803274+00:00"
 }
