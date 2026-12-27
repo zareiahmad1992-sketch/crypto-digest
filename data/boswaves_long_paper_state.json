@@ -6,7 +6,7 @@
       "last_flip_ts": 1798263000000
     },
     "bluai_usdt": {
-      "last_flip_ts": 1798271100000
+      "last_flip_ts": 1798362000000
     },
     "btw_usdt": {
       "last_flip_ts": 1798236000000
@@ -51,7 +51,7 @@
       "last_flip_ts": 1798333200000
     },
     "idol_usdt": {
-      "last_flip_ts": 1798299000000
+      "last_flip_ts": 1798361100000
     },
     "magic_usdt": {
       "last_flip_ts": 1798175700000
@@ -171,7 +171,7 @@
       "last_flip_ts": 1798111800000
     },
     "truth_usdt": {
-      "last_flip_ts": 1798257600000
+      "last_flip_ts": 1798372800000
     },
     "zest_usdt": {
       "last_flip_ts": 1798250400000
@@ -284,6 +284,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 11,
-  "last_cycle_at": "2026-12-27T11:31:30.197833+00:00"
+  "cycles": 12,
+  "last_cycle_at": "2026-12-27T12:21:18.934129+00:00"
 }
