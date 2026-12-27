@@ -201,7 +201,7 @@
       "last_flip_ts": 1798263000000
     },
     "zora_usdt": {
-      "last_flip_ts": 1798252200000
+      "last_flip_ts": 1798335000000
     },
     "api3_usdt": {
       "last_flip_ts": 1798331400000
@@ -346,10 +346,16 @@
     },
     "pippin_usdt": {
       "last_flip_ts": 1798353000000
+    },
+    "saga_usdt": {
+      "last_flip_ts": 1798363800000
+    },
+    "tnsr_usdt": {
+      "last_flip_ts": 1798360200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 27,
-  "last_cycle_at": "2026-12-27T17:31:23.642187+00:00"
+  "cycles": 28,
+  "last_cycle_at": "2026-12-27T17:56:15.372230+00:00"
 }
