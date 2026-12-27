@@ -12,7 +12,7 @@
       "last_flip_ts": 1798256700000
     },
     "cap_usdt": {
-      "last_flip_ts": 1798375500000
+      "last_flip_ts": 1798387200000
     },
     "cc_usdt": {
       "last_flip_ts": 1798080300000
@@ -340,10 +340,13 @@
     },
     "牛来_usdt": {
       "last_flip_ts": 1798360200000
+    },
+    "the_usdt": {
+      "last_flip_ts": 1798387200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 24,
-  "last_cycle_at": "2026-12-27T16:26:12.074756+00:00"
+  "cycles": 25,
+  "last_cycle_at": "2026-12-27T16:46:27.239588+00:00"
 }
