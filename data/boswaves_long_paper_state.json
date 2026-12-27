@@ -75,7 +75,7 @@
       "last_flip_ts": 1798203600000
     },
     "power_usdt": {
-      "last_flip_ts": 1798333200000
+      "last_flip_ts": 1798371900000
     },
     "prl_usdt": {
       "last_flip_ts": 1798226100000
@@ -216,7 +216,7 @@
       "last_flip_ts": 1798247700000
     },
     "bigtime_usdt": {
-      "last_flip_ts": 1798283700000
+      "last_flip_ts": 1798380900000
     },
     "fogo_usdt": {
       "last_flip_ts": 1798282800000
@@ -320,6 +320,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 18,
-  "last_cycle_at": "2026-12-27T14:13:08.166620+00:00"
+  "cycles": 19,
+  "last_cycle_at": "2026-12-27T14:36:14.066597+00:00"
 }
