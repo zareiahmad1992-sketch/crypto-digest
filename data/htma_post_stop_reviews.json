@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-27T00:49:15.387000+00:00",
+  "generated_at": "2026-12-27T07:15:20.030000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -14,16 +14,16 @@
     "early_stop_adverse_cap_r": 0.5,
     "note": "OHLC cannot reveal intrabar order when TP1 and adverse threshold occur in the same candle; such cases are marked ambiguous/mixed."
   },
-  "trade_count": 216,
+  "trade_count": 218,
   "checkpoint_classification_counts": {
-    "stop_correct_adverse_continuation": 154,
+    "stop_correct_adverse_continuation": 155,
     "mixed_same_candle_ambiguous": 13,
     "mixed_tp1_then_adverse_continuation": 43,
     "possibly_too_tight_tp1_revisited": 73,
-    "incomplete_data": 27,
+    "incomplete_data": 41,
     "mixed": 28,
-    "pending": 43,
-    "inconclusive_no_clear_threshold": 26,
+    "pending": 29,
+    "inconclusive_no_clear_threshold": 29,
     "stop_correct_adverse_continuation_then_tp1_later": 25
   },
   "reviews": [
@@ -1399,9 +1399,10 @@
       "tp1": 0.36005200826694844,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T05:15:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -1681,9 +1682,10 @@
       "tp1": 0.11139345605229213,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T05:20:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -1970,9 +1972,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-27T02:55:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -3347,9 +3350,10 @@
       "tp1": 473.0174191706521,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T04:55:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -5405,9 +5409,10 @@
       "tp1": 1616.7804006342817,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T04:55:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -5682,9 +5687,21 @@
           "window_end": "2026-12-26T03:00:00+00:00"
         },
         "48h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 48,
-          "due_at": "2026-12-27T03:00:00+00:00"
+          "classification": "inconclusive_no_clear_threshold",
+          "candles": 48,
+          "expected_candles": 48,
+          "max_favorable_excursion_r": 1.792884,
+          "max_adverse_excursion_r": 0.906697,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-25T08:00:00+00:00",
+          "adverse_1r_reached": false,
+          "adverse_1r_first_at": null,
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-25T03:00:00+00:00",
+          "window_end": "2026-12-27T03:00:00+00:00"
         }
       }
     },
@@ -5770,9 +5787,10 @@
       "tp1": 0.07862710669866034,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T01:50:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -5817,9 +5835,21 @@
       "tp1": 0.08374032316502086,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-27T05:00:00+00:00"
+          "classification": "stop_correct_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.27946,
+          "max_adverse_excursion_r": 1.435315,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-26T10:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-27T00:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-26T05:00:00+00:00",
+          "window_end": "2026-12-27T05:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -6212,9 +6242,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-27T06:20:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -6276,9 +6307,10 @@
       "tp1": 0.4567805595999286,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T04:55:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -7405,9 +7437,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-27T06:25:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -7434,14 +7467,49 @@
       "tp1": 1.505593730967068,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T04:55:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
           "horizon_hours": 48,
           "due_at": "2026-12-28T04:55:00+00:00"
+        }
+      }
+    },
+    {
+      "execution_validation": {
+        "status": "missing_or_duplicate_exit_candle",
+        "matching_candles": 0,
+        "exit_candle_timestamp_ms": 1798354800000
+      },
+      "trade_id": "icp_usdt:1h:1798264800000:trend_macd",
+      "trace_id": "HTMA-TM-ICPUSDT-1H-SHORT-1798264800000",
+      "telegram_message_id": 2886,
+      "symbol": "icp_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "entry": 1.429,
+      "entry_ts": 1798264800000,
+      "exit_ts": 1798354800000,
+      "exit_at": "2026-12-27T07:00:00+00:00",
+      "exit_price": 1.429,
+      "stop_stage": "BE",
+      "realized_r": 0.25947702661830985,
+      "risk_distance": 0.03084603727681526,
+      "tp1": 1.3981539627231847,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-28T08:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-29T08:00:00+00:00"
         }
       }
     },
@@ -8360,9 +8428,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-27T06:35:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -8402,9 +8471,21 @@
       "tp1": 8.072976532430417,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-27T05:00:00+00:00"
+          "classification": "inconclusive_no_clear_threshold",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.412108,
+          "max_adverse_excursion_r": 0.610976,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-26T10:00:00+00:00",
+          "adverse_1r_reached": false,
+          "adverse_1r_first_at": null,
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-26T05:00:00+00:00",
+          "window_end": "2026-12-27T05:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -9318,9 +9399,21 @@
           "window_end": "2026-12-26T03:00:00+00:00"
         },
         "48h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 48,
-          "due_at": "2026-12-27T03:00:00+00:00"
+          "classification": "inconclusive_no_clear_threshold",
+          "candles": 48,
+          "expected_candles": 48,
+          "max_favorable_excursion_r": 1.0,
+          "max_adverse_excursion_r": 0.552558,
+          "tp1_revisited": false,
+          "tp1_first_touch_at": null,
+          "adverse_0_5r_first_at": "2026-12-25T10:00:00+00:00",
+          "adverse_1r_reached": false,
+          "adverse_1r_first_at": null,
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-25T03:00:00+00:00",
+          "window_end": "2026-12-27T03:00:00+00:00"
         }
       }
     },
@@ -11374,9 +11467,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-27T02:50:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -11403,9 +11497,10 @@
       "tp1": 0.19199483663322162,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T05:05:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -12802,6 +12897,53 @@
     {
       "execution_validation": {
         "status": "verified",
+        "exit_candle_timestamp_ms": 1798333200000,
+        "open": 4.484,
+        "high": 4.51,
+        "low": 4.469,
+        "stop_price": 4.478,
+        "stored_exit_price": 4.478,
+        "expected_fill_price": 4.478,
+        "stop_touched": true,
+        "stored_exit_matches_expected_fill": true,
+        "gross_r_from_ohlc": 0.0,
+        "estimated_cost_r": 0.060726365878573545,
+        "expected_net_r": -0.060726365878573545,
+        "stored_net_r": 0.24197711784880632,
+        "net_r_matches": null,
+        "note": "Net R comparison is only decisive for initial-stop exits with no prior partial targets; trades with TP milestones require cumulative tranche reconciliation."
+      },
+      "trade_id": "uni_usdt:1h:1798308000000",
+      "trace_id": "HTMA-UNIUSDT-1H-LONG-1798308000000",
+      "telegram_message_id": 2890,
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "entry": 4.478,
+      "entry_ts": 1798308000000,
+      "exit_ts": 1798333200000,
+      "exit_at": "2026-12-27T01:00:00+00:00",
+      "exit_price": 4.478,
+      "stop_stage": "BE",
+      "realized_r": 0.24197711784880632,
+      "risk_distance": 0.07865666361271038,
+      "tp1": 4.55665666361271,
+      "checkpoints": {
+        "24h": {
+          "status": "pending",
+          "horizon_hours": 24,
+          "due_at": "2026-12-28T02:00:00+00:00"
+        },
+        "48h": {
+          "status": "pending",
+          "horizon_hours": 48,
+          "due_at": "2026-12-29T02:00:00+00:00"
+        }
+      }
+    },
+    {
+      "execution_validation": {
+        "status": "verified",
         "exit_candle_timestamp_ms": 1797616800000,
         "open": 0.1141,
         "high": 0.1163,
@@ -14136,9 +14278,10 @@
       "tp1": 0.6009775936720032,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-27T01:50:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
