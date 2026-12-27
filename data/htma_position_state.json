@@ -831,7 +831,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.04463320564639653,
         "closed": false,
         "telegram_message_id": 2912
@@ -1903,7 +1903,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.038501664682658976,
         "closed": false,
         "telegram_message_id": 2892
@@ -3325,19 +3325,21 @@
         "entry": 0.04691,
         "entry_ts": 1798369200000,
         "risk_distance": 0.0007432591977513918,
-        "active_stop": 0.046166740802248606,
-        "active_stop_stage": "SL",
+        "active_stop": 0.04691,
+        "active_stop_stage": "BE",
         "targets": [
           0.047653259197751395,
           0.04839651839550278,
           0.04913977759325418
         ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
-        "execution_cost_r": 0.0,
+        "next_target_index": 1,
+        "remaining_fraction": 0.6666666666666667,
+        "realized_r": 0.299405910442786,
+        "milestones": [
+          "TP1"
+        ],
+        "last_processed_candle_ts": 1798395300000,
+        "execution_cost_r": 0.033927422890547274,
         "closed": false,
         "telegram_message_id": 2921
       },
@@ -4653,7 +4655,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -4804,7 +4806,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2913
@@ -5259,7 +5261,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2914
@@ -5534,7 +5536,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2915
@@ -5787,7 +5789,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2925
@@ -7147,7 +7149,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.027114344906524215,
         "closed": false,
         "telegram_message_id": 2895
@@ -7298,7 +7300,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -7358,7 +7360,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -7479,9 +7481,10 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798387200000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
-        "closed": false
+        "closed": false,
+        "telegram_message_id": 2941
       },
       "history": [
         {
@@ -7784,7 +7787,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2937
@@ -8607,7 +8610,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798395000000,
+        "last_processed_candle_ts": 1798395300000,
         "execution_cost_r": 0.045516723196513315,
         "closed": false,
         "telegram_message_id": 2924
@@ -8795,7 +8798,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-27T18:16:29.320713+00:00",
+  "updated_at": "2026-12-27T18:21:59.591743+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -21449,8 +21452,9 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1798387200000,
-      "status": "delivery_pending",
-      "detail": "Recovered from recent closed-candle history. Evaluation entry: direction-specific performance is not yet proven."
+      "status": "sent",
+      "detail": "Recovered from recent closed-candle history. Evaluation entry: direction-specific performance is not yet proven.",
+      "delivered_at_ms": 1798395672263
     },
     {
       "signal_id": "HTMA-XRPUSDT-1H-SHORT-1798390800000",
@@ -21495,21 +21499,7 @@
       "status": "stale"
     }
   ],
-  "notification_outbox": [
-    {
-      "notification_id": "entry:HTMA-FETUSDT-1H-LONG-1798387200000",
-      "kind": "entry",
-      "text": "🚀 <b>فرصت جدید شناسایی شد!</b>\n🧪 <b>سیگنال در دوره ارزیابی</b>\n🧪 <b>در دوره ارزیابی LONG</b> | سابقه کافی/قابل‌اتکا نیست؛ فعلاً 4 معامله بسته ثبت شده و معیار رتبه‌بندی پاس نشده است.\n📊 رتبه‌بندی فقط بر اساس معاملات بسته‌شده همین ارز، همین جهت و همین استراتژی است؛ سابقه کم به‌عنوان عملکرد قطعی معرفی نمی‌شود.\n━━━━━━━━━━━━━━━━━━\n⚡️ <b>🟢 سیگنال خرید (لانگ) — HTMA [MarkitTick]</b>\n🪙 <b>FET/USDT</b>   🏷 <code>fet_usdt:1h:1798387200000</code>\n━━━━━━━━━━━━━━━━━━\n⏱ تایم‌فریم: <b>1h</b> | کندل تأیید: <code>2026-12-27 17:00 UTC</code>\n📍 ورود مرجع: <code>0.07932</code>\n🛑 حد ضرر: <code>0.077703117</code>  (ATR14 × 2.0)\n\n🎯 <b>اهداف سود</b>\n1️⃣ <code>0.080936883</code>  ← +1R\n2️⃣ <code>0.082553766</code>  ← +2R\n3️⃣ <code>0.0841706489</code>  ← +3R\n\n📐 <b>مدیریت سرمایه (برآوردی)</b>\nریسک مبنا: 2.00 USD (1.0% از Equity 200.00 USD) | Cross 10x | مارجین تخمینی 9.81 USD\nفاصله حد ضرر: 2.04% | سن سیگنال: 75.8 دقیقه\n🧠 تریگر: تقاطع تأییدشده HTMA و HTMA Signal روی کندل بسته‌شده.\n⚠️ فقط هشدار تحلیلی است؛ ربات سفارش ثبت نمی‌کند. نتیجه OOS یک‌ساعته هنوز به معیار پذیرش PF≥1.20 نرسیده است.\n━━━━━━━━━━━━━━━━━━\n🔔 اهداف و حد ضرر در این نسخه فقط در کارت ورود نمایش داده می‌شوند؛ پیام وضعیت معامله هنوز فعال نیست.\n🆔 @crypto_digest_ir\n━━━━━━━━━━━━━━━━━━\n🆔 شناسه پیگیری: <code>HTMA-FETUSDT-1H-LONG-1798387200000</code>\n🧭 <b>نحوه پیگیری موقعیت</b>\n🥉 خروج فرضی در سه پله مساوی: TP1 / TP2 / TP3\n🛡 پس از TP1، استاپ از کندل بعد به نقطه ورود منتقل می‌شود.\n🔒 پس از TP2، استاپ از کندل بعد روی TP1 قرار می‌گیرد.\n⚠️ در برخورد هم‌زمان هدف و استاپ در یک کندل، استاپ مقدم است.\n🧪 صرفاً هشدار و شبیه‌سازی پژوهشی است؛ سفارش واقعی اجرا نمی‌شود.\n🔔 @crypto_digest_ir",
-      "symbol": "fet_usdt",
-      "trade_id": "fet_usdt:1h:1798387200000",
-      "signal_id": "HTMA-FETUSDT-1H-LONG-1798387200000",
-      "reply_to_message_id": null,
-      "attempts": 1,
-      "last_error": "URLError: <urlopen error [Errno 104] Connection reset by peer>",
-      "created_at": "2026-12-27T18:16:22.485793+00:00",
-      "last_attempt_at": "2026-12-27T18:16:26.253445+00:00"
-    }
-  ],
+  "notification_outbox": [],
   "daily_report_date": "2026-12-26",
   "strong_performer_profiles": {
     "doge_usdt": {
@@ -22595,13 +22585,13 @@
       "tier": null
     },
     "fet_usdt:TREND_MACD:SHORT": {
-      "trades": 1,
-      "wins": 0,
+      "trades": 2,
+      "wins": 1,
       "losses": 1,
-      "win_rate": 0.0,
-      "profit_factor": 0.0,
-      "avg_r": -1.0714130193716813,
-      "net_r": -1.0714130193716813,
+      "win_rate": 0.5,
+      "profit_factor": 0.24781704760725384,
+      "avg_r": -0.40294930407150886,
+      "net_r": -0.8058986081430177,
       "tier": null
     },
     "fet_usdt:HTMA_MARKITTICK:LONG": {
