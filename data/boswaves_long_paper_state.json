@@ -18,7 +18,7 @@
       "last_flip_ts": 1798080300000
     },
     "collect_usdt": {
-      "last_flip_ts": 1798299900000
+      "last_flip_ts": 1798361100000
     },
     "core_usdt": {
       "last_flip_ts": 1798345800000
@@ -75,7 +75,7 @@
       "last_flip_ts": 1798203600000
     },
     "power_usdt": {
-      "last_flip_ts": 1798276500000
+      "last_flip_ts": 1798333200000
     },
     "prl_usdt": {
       "last_flip_ts": 1798226100000
@@ -156,7 +156,7 @@
       "last_flip_ts": 1798329600000
     },
     "orca_usdt": {
-      "last_flip_ts": 1798245900000
+      "last_flip_ts": 1798336800000
     },
     "pieverse_usdt": {
       "last_flip_ts": 1798203600000
@@ -195,7 +195,7 @@
       "last_flip_ts": 1798296300000
     },
     "tac_usdt": {
-      "last_flip_ts": 1798251300000
+      "last_flip_ts": 1798346700000
     },
     "zil_usdt": {
       "last_flip_ts": 1798263000000
@@ -250,10 +250,22 @@
     },
     "我踏马来了_usdt": {
       "last_flip_ts": 1798325100000
+    },
+    "aigensyn_usdt": {
+      "last_flip_ts": 1798346700000
+    },
+    "cashcat_usdt": {
+      "last_flip_ts": 1798326900000
+    },
+    "uni_usdt": {
+      "last_flip_ts": 1798304400000
+    },
+    "xai_usdt": {
+      "last_flip_ts": 1798309800000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 5,
-  "last_cycle_at": "2026-12-27T06:56:33.734528+00:00"
+  "cycles": 6,
+  "last_cycle_at": "2026-12-27T09:41:30.549303+00:00"
 }
