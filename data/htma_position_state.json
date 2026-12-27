@@ -25,7 +25,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2908
@@ -148,7 +148,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.04464027983496055,
         "closed": false,
         "telegram_message_id": 2900
@@ -1833,7 +1833,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2892
@@ -2567,7 +2567,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2909
@@ -3692,7 +3692,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2894
@@ -4519,7 +4519,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2825
@@ -5741,8 +5741,34 @@
       ]
     },
     "tia_usdt": {
-      "last_signal_ts": 1797984000000,
-      "active": null,
+      "last_signal_ts": 1798362000000,
+      "active": {
+        "trade_id": "tia_usdt:1h:1798362000000",
+        "trace_id": "HTMA-TIAUSDT-1H-LONG-1798362000000",
+        "signal_id": "HTMA-TIAUSDT-1H-LONG-1798362000000",
+        "symbol": "tia_usdt",
+        "timeframe": "1h",
+        "direction": "LONG",
+        "strategy": "HTMA_MARKITTICK",
+        "entry": 0.2445,
+        "entry_ts": 1798362000000,
+        "risk_distance": 0.004986732390681447,
+        "active_stop": 0.23951326760931854,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.24948673239068145,
+          0.2544734647813629,
+          0.2594601971720443
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798362000000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 2911
+      },
       "history": [
         {
           "trade_id": "tia_usdt:1h:1797267600000",
@@ -6819,7 +6845,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.027114344906524215,
         "closed": false,
         "telegram_message_id": 2895
@@ -6970,7 +6996,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "closed": false,
         "telegram_message_id": 2452
       },
@@ -7030,7 +7056,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.014935424692564708,
         "closed": false,
         "telegram_message_id": 2829
@@ -7153,7 +7179,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.02242852959044548,
         "closed": false,
         "telegram_message_id": 2885
@@ -7427,7 +7453,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798365000000,
+        "last_processed_candle_ts": 1798365300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 2901
@@ -8350,7 +8376,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-27T09:56:23.518374+00:00",
+  "updated_at": "2026-12-27T10:01:42.014641+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -8623,7 +8649,8 @@
     "HTMA-TM-GRTUSDT-1H-SHORT-1798336800000",
     "HTMA-STRKUSDT-1H-LONG-1798340400000",
     "HTMA-BTCUSDT-1H-LONG-1798354800000",
-    "HTMA-AAVEUSDT-1H-LONG-1798354800000"
+    "HTMA-AAVEUSDT-1H-LONG-1798354800000",
+    "HTMA-TIAUSDT-1H-LONG-1798362000000"
   ],
   "signal_audit": [
     {
@@ -20698,6 +20725,32 @@
       "candle_timestamp_ms": 1798358400000,
       "status": "blocked_open_position",
       "detail": "Active position HTMA-TM-GRTUSDT-1H-SHORT-1798336800000"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-LONG-1797472800000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797472800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-XRPUSDT-1H-LONG-1798362000000",
+      "symbol": "xrp_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798362000000,
+      "status": "blocked_direction_not_proven",
+      "detail": "Legacy HTMA symbol gate: this direction has not independently passed the legacy strong-history gate."
+    },
+    {
+      "signal_id": "HTMA-TIAUSDT-1H-LONG-1798362000000",
+      "symbol": "tia_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798362000000,
+      "status": "sent",
+      "delivered_at_ms": 1798365693580
     }
   ],
   "notification_outbox": [],
