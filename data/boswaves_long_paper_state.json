@@ -36,7 +36,7 @@
       "last_flip_ts": 1798270200000
     },
     "gwei_usdt": {
-      "last_flip_ts": 1798292700000
+      "last_flip_ts": 1798380000000
     },
     "h_usdt": {
       "last_flip_ts": 1798271100000
@@ -177,7 +177,7 @@
       "last_flip_ts": 1798250400000
     },
     "龙虾_usdt": {
-      "last_flip_ts": 1798184700000
+      "last_flip_ts": 1798378200000
     },
     "magma_usdt": {
       "last_flip_ts": 1798339500000
@@ -322,10 +322,22 @@
     },
     "jto_usdt": {
       "last_flip_ts": 1798203600000
+    },
+    "crv_usdt": {
+      "last_flip_ts": 1798319700000
+    },
+    "ctk_usdt": {
+      "last_flip_ts": 1798329600000
+    },
+    "init_usdt": {
+      "last_flip_ts": 1798378200000
+    },
+    "ub_usdt": {
+      "last_flip_ts": 1798353900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 20,
-  "last_cycle_at": "2026-12-27T14:56:11.688280+00:00"
+  "cycles": 21,
+  "last_cycle_at": "2026-12-27T15:16:31.124105+00:00"
 }
