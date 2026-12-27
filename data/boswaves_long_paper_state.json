@@ -156,7 +156,7 @@
       "last_flip_ts": 1798329600000
     },
     "orca_usdt": {
-      "last_flip_ts": 1798336800000
+      "last_flip_ts": 1798397100000
     },
     "pieverse_usdt": {
       "last_flip_ts": 1798203600000
@@ -198,7 +198,7 @@
       "last_flip_ts": 1798346700000
     },
     "zil_usdt": {
-      "last_flip_ts": 1798263000000
+      "last_flip_ts": 1798364700000
     },
     "zora_usdt": {
       "last_flip_ts": 1798335000000
@@ -367,10 +367,13 @@
     },
     "not_usdt": {
       "last_flip_ts": 1798336800000
+    },
+    "lpt_usdt": {
+      "last_flip_ts": 1798332300000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 34,
-  "last_cycle_at": "2026-12-27T20:01:42.982233+00:00"
+  "cycles": 35,
+  "last_cycle_at": "2026-12-27T20:26:20.276311+00:00"
 }
