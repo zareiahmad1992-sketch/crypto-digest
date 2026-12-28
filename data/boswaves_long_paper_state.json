@@ -54,7 +54,7 @@
       "last_flip_ts": 1798464600000
     },
     "magic_usdt": {
-      "last_flip_ts": 1798470900000
+      "last_flip_ts": 1798490700000
     },
     "me_usdt": {
       "last_flip_ts": 1798304400000
@@ -506,6 +506,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 97,
-  "last_cycle_at": "2026-12-28T20:48:38.048848+00:00"
+  "cycles": 98,
+  "last_cycle_at": "2026-12-28T21:11:23.749632+00:00"
 }
