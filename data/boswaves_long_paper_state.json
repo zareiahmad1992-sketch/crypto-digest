@@ -213,7 +213,7 @@
       "last_flip_ts": 1798412400000
     },
     "bel_usdt": {
-      "last_flip_ts": 1798454700000
+      "last_flip_ts": 1798469100000
     },
     "bigtime_usdt": {
       "last_flip_ts": 1798380900000
@@ -469,10 +469,13 @@
     },
     "meme_usdt": {
       "last_flip_ts": 1798461900000
+    },
+    "usdex_usdt": {
+      "last_flip_ts": 1798468200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 82,
-  "last_cycle_at": "2026-12-28T14:46:37.931866+00:00"
+  "cycles": 83,
+  "last_cycle_at": "2026-12-28T15:11:37.709605+00:00"
 }
