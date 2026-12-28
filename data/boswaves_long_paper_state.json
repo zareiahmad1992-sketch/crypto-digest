@@ -424,10 +424,13 @@
     },
     "manta_usdt": {
       "last_flip_ts": 1798378200000
+    },
+    "axl_usdt": {
+      "last_flip_ts": 1798378200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 54,
-  "last_cycle_at": "2026-12-28T03:11:26.528862+00:00"
+  "cycles": 55,
+  "last_cycle_at": "2026-12-28T03:31:28.330751+00:00"
 }
