@@ -87,7 +87,7 @@
       "last_flip_ts": 1798340400000
     },
     "sahara_usdt": {
-      "last_flip_ts": 1798413300000
+      "last_flip_ts": 1798436700000
     },
     "skyai_usdt": {
       "last_flip_ts": 1798335000000
@@ -138,7 +138,7 @@
       "last_flip_ts": 1798244100000
     },
     "elsa_usdt": {
-      "last_flip_ts": 1798241400000
+      "last_flip_ts": 1798436700000
     },
     "grvt_usdt": {
       "last_flip_ts": 1798318800000
@@ -449,6 +449,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 60,
-  "last_cycle_at": "2026-12-28T05:46:43.395089+00:00"
+  "cycles": 61,
+  "last_cycle_at": "2026-12-28T06:11:30.837011+00:00"
 }
