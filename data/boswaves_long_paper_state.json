@@ -12,7 +12,7 @@
       "last_flip_ts": 1798258500000
     },
     "cap_usdt": {
-      "last_flip_ts": 1798428600000
+      "last_flip_ts": 1798445700000
     },
     "cc_usdt": {
       "last_flip_ts": 1798080300000
@@ -186,7 +186,7 @@
       "last_flip_ts": 1798354800000
     },
     "sapien_usdt": {
-      "last_flip_ts": 1798395300000
+      "last_flip_ts": 1798462800000
     },
     "sto_usdt": {
       "last_flip_ts": 1798355700000
@@ -460,10 +460,13 @@
     },
     "predict_usdt": {
       "last_flip_ts": 1798286400000
+    },
+    "jct_usdt": {
+      "last_flip_ts": 1798384500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 78,
-  "last_cycle_at": "2026-12-28T13:16:21.150133+00:00"
+  "cycles": 79,
+  "last_cycle_at": "2026-12-28T13:36:49.709485+00:00"
 }
