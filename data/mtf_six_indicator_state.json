@@ -321,5 +321,37 @@
     "active_stop_stage": "SL",
     "outcome": "SL",
     "final_message_id": 164
+  },
+  "ena_usdt:SHORT:1798424100000": {
+    "message_id": 165,
+    "symbol": "ena_usdt",
+    "side": "SHORT",
+    "closed_at_ms": 1798424100000,
+    "signal_created_at_ms": 1798424599326,
+    "entry_reference": 0.1251,
+    "stop_loss": 0.1265985953739397,
+    "initial_stop_loss": 0.1265985953739397,
+    "tp1": 0.12360140462606028,
+    "tp2": 0.12210280925212058,
+    "last_checked_ms": 1798424100000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
+  },
+  "cys_usdt:SHORT:1798424100000": {
+    "message_id": 166,
+    "symbol": "cys_usdt",
+    "side": "SHORT",
+    "closed_at_ms": 1798424100000,
+    "signal_created_at_ms": 1798424601712,
+    "entry_reference": 0.0405,
+    "stop_loss": 0.04110257773302346,
+    "initial_stop_loss": 0.04110257773302346,
+    "tp1": 0.03989742226697654,
+    "tp2": 0.039294844533953086,
+    "last_checked_ms": 1798424100000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
