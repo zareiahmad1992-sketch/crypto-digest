@@ -138,7 +138,7 @@
       "last_flip_ts": 1798442100000
     },
     "elsa_usdt": {
-      "last_flip_ts": 1798436700000
+      "last_flip_ts": 1798472700000
     },
     "grvt_usdt": {
       "last_flip_ts": 1798318800000
@@ -505,10 +505,16 @@
     },
     "aevo_usdt": {
       "last_flip_ts": 1798378200000
+    },
+    "pump_usdt": {
+      "last_flip_ts": 1798481700000
+    },
+    "uvxy_usdt": {
+      "last_flip_ts": 1798464600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 103,
-  "last_cycle_at": "2026-12-28T23:01:51.835839+00:00"
+  "cycles": 104,
+  "last_cycle_at": "2026-12-28T23:26:12.508410+00:00"
 }
