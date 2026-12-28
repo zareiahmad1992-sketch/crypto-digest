@@ -213,7 +213,7 @@
       "last_flip_ts": 1798285500000
     },
     "bel_usdt": {
-      "last_flip_ts": 1798416000000
+      "last_flip_ts": 1798454700000
     },
     "bigtime_usdt": {
       "last_flip_ts": 1798380900000
@@ -457,10 +457,13 @@
     },
     "eden_usdt": {
       "last_flip_ts": 1798261200000
+    },
+    "predict_usdt": {
+      "last_flip_ts": 1798286400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 73,
-  "last_cycle_at": "2026-12-28T10:51:55.521380+00:00"
+  "cycles": 74,
+  "last_cycle_at": "2026-12-28T11:16:28.864716+00:00"
 }
