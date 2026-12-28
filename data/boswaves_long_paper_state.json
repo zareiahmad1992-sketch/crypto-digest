@@ -511,10 +511,16 @@
     },
     "uvxy_usdt": {
       "last_flip_ts": 1798464600000
+    },
+    "era_usdt": {
+      "last_flip_ts": 1798461000000
+    },
+    "pendle_usdt": {
+      "last_flip_ts": 1798488900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 104,
-  "last_cycle_at": "2026-12-28T23:26:12.508410+00:00"
+  "cycles": 105,
+  "last_cycle_at": "2026-12-28T23:46:29.342491+00:00"
 }
