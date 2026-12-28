@@ -99,7 +99,7 @@
       "last_flip_ts": 1798358400000
     },
     "towns_usdt": {
-      "last_flip_ts": 1798209000000
+      "last_flip_ts": 1798369200000
     },
     "us_usdt": {
       "last_flip_ts": 1798350300000
@@ -135,7 +135,7 @@
       "last_flip_ts": 1798280100000
     },
     "dym_usdt": {
-      "last_flip_ts": 1798244100000
+      "last_flip_ts": 1798442100000
     },
     "elsa_usdt": {
       "last_flip_ts": 1798436700000
@@ -458,6 +458,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 65,
-  "last_cycle_at": "2026-12-28T07:41:23.905528+00:00"
+  "cycles": 66,
+  "last_cycle_at": "2026-12-28T08:01:38.587341+00:00"
 }
