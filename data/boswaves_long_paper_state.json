@@ -78,7 +78,7 @@
       "last_flip_ts": 1798371900000
     },
     "prl_usdt": {
-      "last_flip_ts": 1798226100000
+      "last_flip_ts": 1798409700000
     },
     "prom_usdt": {
       "last_flip_ts": 1798291800000
@@ -186,7 +186,7 @@
       "last_flip_ts": 1798354800000
     },
     "sapien_usdt": {
-      "last_flip_ts": 1798346700000
+      "last_flip_ts": 1798395300000
     },
     "sto_usdt": {
       "last_flip_ts": 1798355700000
@@ -252,7 +252,7 @@
       "last_flip_ts": 1798365600000
     },
     "aigensyn_usdt": {
-      "last_flip_ts": 1798346700000
+      "last_flip_ts": 1798430400000
     },
     "cashcat_usdt": {
       "last_flip_ts": 1798431300000
@@ -442,10 +442,13 @@
     },
     "rvn_usdt": {
       "last_flip_ts": 1798268400000
+    },
+    "zhipu_usdt": {
+      "last_flip_ts": 1798421400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 59,
-  "last_cycle_at": "2026-12-28T05:01:38.761966+00:00"
+  "cycles": 60,
+  "last_cycle_at": "2026-12-28T05:46:43.395089+00:00"
 }
