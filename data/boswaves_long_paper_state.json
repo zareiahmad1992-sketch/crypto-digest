@@ -198,7 +198,7 @@
       "last_flip_ts": 1798346700000
     },
     "zil_usdt": {
-      "last_flip_ts": 1798364700000
+      "last_flip_ts": 1798448400000
     },
     "zora_usdt": {
       "last_flip_ts": 1798335000000
@@ -411,7 +411,7 @@
       "last_flip_ts": 1798344900000
     },
     "gpro_usdt": {
-      "last_flip_ts": 1798420500000
+      "last_flip_ts": 1798448400000
     },
     "minimax_usdt": {
       "last_flip_ts": 1798435800000
@@ -458,6 +458,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 68,
-  "last_cycle_at": "2026-12-28T08:51:29.235964+00:00"
+  "cycles": 69,
+  "last_cycle_at": "2026-12-28T09:16:29.307546+00:00"
 }
