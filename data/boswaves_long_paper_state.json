@@ -463,10 +463,13 @@
     },
     "jct_usdt": {
       "last_flip_ts": 1798384500000
+    },
+    "ong_usdt": {
+      "last_flip_ts": 1798438500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 79,
-  "last_cycle_at": "2026-12-28T13:36:49.709485+00:00"
+  "cycles": 80,
+  "last_cycle_at": "2026-12-28T14:01:35.161568+00:00"
 }
