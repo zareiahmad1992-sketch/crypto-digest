@@ -427,10 +427,13 @@
     },
     "axl_usdt": {
       "last_flip_ts": 1798378200000
+    },
+    "mstu_usdt": {
+      "last_flip_ts": 1798410600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 56,
-  "last_cycle_at": "2026-12-28T03:56:12.485372+00:00"
+  "cycles": 57,
+  "last_cycle_at": "2026-12-28T04:16:30.154977+00:00"
 }
