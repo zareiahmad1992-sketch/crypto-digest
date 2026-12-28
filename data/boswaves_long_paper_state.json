@@ -405,7 +405,7 @@
       "last_flip_ts": 1798414200000
     },
     "holo_usdt": {
-      "last_flip_ts": 1798385400000
+      "last_flip_ts": 1798424100000
     },
     "gmt_usdt": {
       "last_flip_ts": 1798344900000
@@ -428,6 +428,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 53,
-  "last_cycle_at": "2026-12-28T02:51:23.698311+00:00"
+  "cycles": 54,
+  "last_cycle_at": "2026-12-28T03:11:26.528862+00:00"
 }
