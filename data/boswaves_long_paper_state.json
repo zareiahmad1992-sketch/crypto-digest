@@ -24,7 +24,7 @@
       "last_flip_ts": 1798345800000
     },
     "dia_usdt": {
-      "last_flip_ts": 1798398900000
+      "last_flip_ts": 1798457400000
     },
     "dot_usdt": {
       "last_flip_ts": 1798212600000
@@ -105,7 +105,7 @@
       "last_flip_ts": 1798350300000
     },
     "useless_usdt": {
-      "last_flip_ts": 1798293600000
+      "last_flip_ts": 1798459200000
     },
     "wif_usdt": {
       "last_flip_ts": 1798210800000
@@ -411,7 +411,7 @@
       "last_flip_ts": 1798344900000
     },
     "gpro_usdt": {
-      "last_flip_ts": 1798448400000
+      "last_flip_ts": 1798459200000
     },
     "minimax_usdt": {
       "last_flip_ts": 1798435800000
@@ -464,6 +464,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 75,
-  "last_cycle_at": "2026-12-28T11:41:20.047381+00:00"
+  "cycles": 76,
+  "last_cycle_at": "2026-12-28T12:26:19.002715+00:00"
 }
