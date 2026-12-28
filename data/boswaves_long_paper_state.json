@@ -36,7 +36,7 @@
       "last_flip_ts": 1798270200000
     },
     "gwei_usdt": {
-      "last_flip_ts": 1798380000000
+      "last_flip_ts": 1798467300000
     },
     "h_usdt": {
       "last_flip_ts": 1798476300000
@@ -509,6 +509,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 100,
-  "last_cycle_at": "2026-12-28T21:56:23.410277+00:00"
+  "cycles": 101,
+  "last_cycle_at": "2026-12-28T22:21:17.529610+00:00"
 }
