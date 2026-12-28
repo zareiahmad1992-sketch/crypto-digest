@@ -39,7 +39,7 @@
       "last_flip_ts": 1798380000000
     },
     "h_usdt": {
-      "last_flip_ts": 1798271100000
+      "last_flip_ts": 1798452000000
     },
     "hana_usdt": {
       "last_flip_ts": 1798104600000
@@ -461,6 +461,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 72,
-  "last_cycle_at": "2026-12-28T10:31:26.606796+00:00"
+  "cycles": 73,
+  "last_cycle_at": "2026-12-28T10:51:55.521380+00:00"
 }
