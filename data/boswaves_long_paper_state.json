@@ -183,7 +183,7 @@
       "last_flip_ts": 1798339500000
     },
     "pharos_usdt": {
-      "last_flip_ts": 1798210800000
+      "last_flip_ts": 1798354800000
     },
     "sapien_usdt": {
       "last_flip_ts": 1798346700000
@@ -342,7 +342,7 @@
       "last_flip_ts": 1798360200000
     },
     "the_usdt": {
-      "last_flip_ts": 1798387200000
+      "last_flip_ts": 1798422300000
     },
     "pippin_usdt": {
       "last_flip_ts": 1798394400000
@@ -403,10 +403,13 @@
     },
     "soxs_usdt": {
       "last_flip_ts": 1798414200000
+    },
+    "holo_usdt": {
+      "last_flip_ts": 1798385400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 50,
-  "last_cycle_at": "2026-12-28T01:36:20.436555+00:00"
+  "cycles": 51,
+  "last_cycle_at": "2026-12-28T02:01:35.653910+00:00"
 }
