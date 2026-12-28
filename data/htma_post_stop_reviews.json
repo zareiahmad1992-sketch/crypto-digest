@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2026-12-28T06:33:08.377000+00:00",
+  "generated_at": "2026-12-28T17:49:45.944000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -18,11 +18,11 @@
   "checkpoint_classification_counts": {
     "stop_correct_adverse_continuation": 159,
     "mixed_same_candle_ambiguous": 13,
-    "mixed_tp1_then_adverse_continuation": 43,
+    "mixed_tp1_then_adverse_continuation": 44,
     "possibly_too_tight_tp1_revisited": 74,
-    "incomplete_data": 59,
-    "pending": 56,
-    "mixed": 28,
+    "incomplete_data": 73,
+    "pending": 40,
+    "mixed": 29,
     "inconclusive_no_clear_threshold": 29,
     "stop_correct_adverse_continuation_then_tp1_later": 25
   },
@@ -724,9 +724,10 @@
       "tp1": 96.82418792653017,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -1504,9 +1505,10 @@
       "tp1": 0.3514452487459505,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -2114,9 +2116,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-28T10:45:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -3706,9 +3709,10 @@
       "tp1": 50107.22200408355,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -5588,9 +5592,10 @@
       "tp1": 1594.6385824892395,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -6615,9 +6620,10 @@
       "tp1": 0.45132840543590896,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -7217,9 +7223,10 @@
       "tp1": 0.013601631995246678,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T12:35:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -7937,9 +7944,21 @@
       "tp1": 1.3981539627231847,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-28T08:00:00+00:00"
+          "classification": "mixed",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 2.334173,
+          "max_adverse_excursion_r": 0.648382,
+          "tp1_revisited": true,
+          "tp1_first_touch_at": "2026-12-27T23:00:00+00:00",
+          "adverse_0_5r_first_at": "2026-12-27T08:00:00+00:00",
+          "adverse_1r_reached": false,
+          "adverse_1r_first_at": null,
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-27T08:00:00+00:00",
+          "window_end": "2026-12-28T08:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -8437,9 +8456,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-28T10:40:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -8466,9 +8486,10 @@
       "tp1": 0.19962992546860245,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -8713,9 +8734,10 @@
       "tp1": 0.22450971139895415,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -9067,9 +9089,10 @@
       "tp1": 7.986134021768541,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -10100,9 +10123,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2026-12-28T13:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -10129,9 +10153,10 @@
       "tp1": 2.2953411004174926,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
@@ -12231,9 +12256,21 @@
       "tp1": 0.06371700267164415,
       "checkpoints": {
         "24h": {
-          "status": "pending",
+          "status": "complete",
           "horizon_hours": 24,
-          "due_at": "2026-12-28T09:00:00+00:00"
+          "classification": "mixed_tp1_then_adverse_continuation",
+          "candles": 24,
+          "expected_candles": 24,
+          "max_favorable_excursion_r": 0.572929,
+          "max_adverse_excursion_r": 3.738908,
+          "tp1_revisited": true,
+          "tp1_first_touch_at": "2026-12-27T09:00:00+00:00",
+          "adverse_0_5r_first_at": "2026-12-27T12:00:00+00:00",
+          "adverse_1r_reached": true,
+          "adverse_1r_first_at": "2026-12-27T12:00:00+00:00",
+          "same_candle_tp1_and_adverse_1r": false,
+          "window_start": "2026-12-27T09:00:00+00:00",
+          "window_end": "2026-12-28T09:00:00+00:00"
         },
         "48h": {
           "status": "pending",
@@ -12975,9 +13012,10 @@
       "tp1": 0.24948673239068145,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2026-12-28T14:30:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
