@@ -450,7 +450,7 @@
       "last_flip_ts": 1798409700000
     },
     "andd_usdt": {
-      "last_flip_ts": 1798439400000
+      "last_flip_ts": 1798465500000
     },
     "bank_usdt": {
       "last_flip_ts": 1798349400000
@@ -490,10 +490,13 @@
     },
     "ach_usdt": {
       "last_flip_ts": 1798388100000
+    },
+    "cxmt_usdt": {
+      "last_flip_ts": 1798465500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 91,
-  "last_cycle_at": "2026-12-28T18:31:34.254399+00:00"
+  "cycles": 92,
+  "last_cycle_at": "2026-12-28T18:56:20.777143+00:00"
 }
