@@ -502,10 +502,13 @@
     },
     "sqd_usdt": {
       "last_flip_ts": 1798467300000
+    },
+    "aevo_usdt": {
+      "last_flip_ts": 1798378200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 98,
-  "last_cycle_at": "2026-12-28T21:11:23.749632+00:00"
+  "cycles": 99,
+  "last_cycle_at": "2026-12-28T21:31:32.694693+00:00"
 }
