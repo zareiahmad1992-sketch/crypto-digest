@@ -147,7 +147,7 @@
       "last_flip_ts": 1798385400000
     },
     "jellyjelly_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798420500000
     },
     "lit_usdt": {
       "last_flip_ts": 1798318800000
@@ -418,10 +418,16 @@
     },
     "zhongji_usdt": {
       "last_flip_ts": 1798412400000
+    },
+    "in_usdt": {
+      "last_flip_ts": 1798421400000
+    },
+    "manta_usdt": {
+      "last_flip_ts": 1798378200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 52,
-  "last_cycle_at": "2026-12-28T02:26:53.880732+00:00"
+  "cycles": 53,
+  "last_cycle_at": "2026-12-28T02:51:23.698311+00:00"
 }
