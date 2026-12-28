@@ -240,7 +240,7 @@
       "last_flip_ts": 1798281000000
     },
     "fight_usdt": {
-      "last_flip_ts": 1798284600000
+      "last_flip_ts": 1798442100000
     },
     "strk_usdt": {
       "last_flip_ts": 1798373700000
@@ -454,10 +454,13 @@
     },
     "bank_usdt": {
       "last_flip_ts": 1798349400000
+    },
+    "eden_usdt": {
+      "last_flip_ts": 1798261200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 69,
-  "last_cycle_at": "2026-12-28T09:16:29.307546+00:00"
+  "cycles": 70,
+  "last_cycle_at": "2026-12-28T09:41:30.089303+00:00"
 }
