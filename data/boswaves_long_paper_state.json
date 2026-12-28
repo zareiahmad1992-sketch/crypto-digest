@@ -394,10 +394,19 @@
     },
     "crml_usdt": {
       "last_flip_ts": 1798419600000
+    },
+    "damd_usdt": {
+      "last_flip_ts": 1798414200000
+    },
+    "skdd_usdt": {
+      "last_flip_ts": 1798412400000
+    },
+    "soxs_usdt": {
+      "last_flip_ts": 1798414200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 49,
-  "last_cycle_at": "2026-12-28T01:16:08.768668+00:00"
+  "cycles": 50,
+  "last_cycle_at": "2026-12-28T01:36:20.436555+00:00"
 }
