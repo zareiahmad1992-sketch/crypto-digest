@@ -393,13 +393,13 @@
       "last_flip_ts": 1798337700000
     },
     "crml_usdt": {
-      "last_flip_ts": 1798419600000
+      "last_flip_ts": 1798468200000
     },
     "damd_usdt": {
       "last_flip_ts": 1798467300000
     },
     "skdd_usdt": {
-      "last_flip_ts": 1798412400000
+      "last_flip_ts": 1798470000000
     },
     "soxs_usdt": {
       "last_flip_ts": 1798468200000
@@ -472,10 +472,13 @@
     },
     "usdex_usdt": {
       "last_flip_ts": 1798468200000
+    },
+    "natgas_usdt": {
+      "last_flip_ts": 1798274700000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 83,
-  "last_cycle_at": "2026-12-28T15:11:37.709605+00:00"
+  "cycles": 84,
+  "last_cycle_at": "2026-12-28T15:36:18.242060+00:00"
 }
