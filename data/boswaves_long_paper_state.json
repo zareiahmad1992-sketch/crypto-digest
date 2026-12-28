@@ -234,7 +234,7 @@
       "last_flip_ts": 1798351200000
     },
     "beat_usdt": {
-      "last_flip_ts": 1798396200000
+      "last_flip_ts": 1798448400000
     },
     "eul_usdt": {
       "last_flip_ts": 1798281000000
@@ -464,6 +464,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 74,
-  "last_cycle_at": "2026-12-28T11:16:28.864716+00:00"
+  "cycles": 75,
+  "last_cycle_at": "2026-12-28T11:41:20.047381+00:00"
 }
