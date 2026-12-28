@@ -406,10 +406,22 @@
     },
     "holo_usdt": {
       "last_flip_ts": 1798385400000
+    },
+    "gmt_usdt": {
+      "last_flip_ts": 1798344900000
+    },
+    "gpro_usdt": {
+      "last_flip_ts": 1798420500000
+    },
+    "minimax_usdt": {
+      "last_flip_ts": 1798419600000
+    },
+    "zhongji_usdt": {
+      "last_flip_ts": 1798412400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 51,
-  "last_cycle_at": "2026-12-28T02:01:35.653910+00:00"
+  "cycles": 52,
+  "last_cycle_at": "2026-12-28T02:26:53.880732+00:00"
 }
