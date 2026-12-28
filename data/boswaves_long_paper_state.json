@@ -466,10 +466,13 @@
     },
     "ong_usdt": {
       "last_flip_ts": 1798438500000
+    },
+    "meme_usdt": {
+      "last_flip_ts": 1798461900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 80,
-  "last_cycle_at": "2026-12-28T14:01:35.161568+00:00"
+  "cycles": 81,
+  "last_cycle_at": "2026-12-28T14:26:14.091140+00:00"
 }
