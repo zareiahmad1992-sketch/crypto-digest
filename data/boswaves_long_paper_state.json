@@ -493,10 +493,19 @@
     },
     "cxmt_usdt": {
       "last_flip_ts": 1798465500000
+    },
+    "banana_usdt": {
+      "last_flip_ts": 1798483500000
+    },
+    "intw_usdt": {
+      "last_flip_ts": 1798467300000
+    },
+    "sqd_usdt": {
+      "last_flip_ts": 1798467300000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 92,
-  "last_cycle_at": "2026-12-28T18:56:20.777143+00:00"
+  "cycles": 93,
+  "last_cycle_at": "2026-12-28T19:16:18.985603+00:00"
 }
