@@ -219,7 +219,7 @@
       "last_flip_ts": 1798380900000
     },
     "fogo_usdt": {
-      "last_flip_ts": 1798471800000
+      "last_flip_ts": 1798557300000
     },
     "order_usdt": {
       "last_flip_ts": 1798278300000
@@ -589,10 +589,19 @@
     },
     "ionq_usdt": {
       "last_flip_ts": 1798551000000
+    },
+    "band_usdt": {
+      "last_flip_ts": 1798531200000
+    },
+    "metis_usdt": {
+      "last_flip_ts": 1798515000000
+    },
+    "secz_usdt": {
+      "last_flip_ts": 1798479000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 143,
-  "last_cycle_at": "2026-12-29T15:16:22.331708+00:00"
+  "cycles": 144,
+  "last_cycle_at": "2026-12-29T15:41:30.366802+00:00"
 }
