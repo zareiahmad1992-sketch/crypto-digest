@@ -246,7 +246,7 @@
       "last_flip_ts": 1798506000000
     },
     "zbcn_usdt": {
-      "last_flip_ts": 1798420500000
+      "last_flip_ts": 1798566300000
     },
     "我踏马来了_usdt": {
       "last_flip_ts": 1798460100000
@@ -628,10 +628,13 @@
     },
     "based_usdt": {
       "last_flip_ts": 1798466400000
+    },
+    "bnc_usdt": {
+      "last_flip_ts": 1798542000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 155,
-  "last_cycle_at": "2026-12-29T20:06:48.396216+00:00"
+  "cycles": 156,
+  "last_cycle_at": "2026-12-29T20:31:42.510027+00:00"
 }
