@@ -255,7 +255,7 @@
       "last_flip_ts": 1798430400000
     },
     "cashcat_usdt": {
-      "last_flip_ts": 1798443000000
+      "last_flip_ts": 1798500600000
     },
     "uni_usdt": {
       "last_flip_ts": 1798304400000
@@ -414,7 +414,7 @@
       "last_flip_ts": 1798459200000
     },
     "minimax_usdt": {
-      "last_flip_ts": 1798435800000
+      "last_flip_ts": 1798507800000
     },
     "zhongji_usdt": {
       "last_flip_ts": 1798412400000
@@ -517,10 +517,16 @@
     },
     "pendle_usdt": {
       "last_flip_ts": 1798488900000
+    },
+    "soxl_usdt": {
+      "last_flip_ts": 1798468200000
+    },
+    "stonk_usdt": {
+      "last_flip_ts": 1798446600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 109,
-  "last_cycle_at": "2026-12-29T01:16:22.928359+00:00"
+  "cycles": 110,
+  "last_cycle_at": "2026-12-29T01:46:35.636177+00:00"
 }
