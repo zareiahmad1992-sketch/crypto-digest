@@ -619,10 +619,16 @@
     },
     "muu_usdt": {
       "last_flip_ts": 1798544700000
+    },
+    "avnt_usdt": {
+      "last_flip_ts": 1798555500000
+    },
+    "hype_usdt": {
+      "last_flip_ts": 1798542900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 153,
-  "last_cycle_at": "2026-12-29T19:21:25.099828+00:00"
+  "cycles": 154,
+  "last_cycle_at": "2026-12-29T19:46:30.526553+00:00"
 }
