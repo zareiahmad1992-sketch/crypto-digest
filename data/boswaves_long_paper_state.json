@@ -609,11 +609,14 @@
       "last_flip_ts": 1798552800000
     },
     "genius_usdt": {
-      "last_flip_ts": 1798555500000
+      "last_flip_ts": 1798566300000
+    },
+    "purr_usdt": {
+      "last_flip_ts": 1798410600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 149,
-  "last_cycle_at": "2026-12-29T17:56:25.733300+00:00"
+  "cycles": 150,
+  "last_cycle_at": "2026-12-29T18:21:35.807029+00:00"
 }
