@@ -580,10 +580,13 @@
     },
     "grass_usdt": {
       "last_flip_ts": 1798511400000
+    },
+    "agt_usdt": {
+      "last_flip_ts": 1798466400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 138,
-  "last_cycle_at": "2026-12-29T13:26:07.581036+00:00"
+  "cycles": 139,
+  "last_cycle_at": "2026-12-29T13:46:14.373521+00:00"
 }
