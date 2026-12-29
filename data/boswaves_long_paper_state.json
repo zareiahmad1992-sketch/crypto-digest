@@ -9,7 +9,7 @@
       "last_flip_ts": 1798362000000
     },
     "btw_usdt": {
-      "last_flip_ts": 1798501500000
+      "last_flip_ts": 1798524900000
     },
     "cap_usdt": {
       "last_flip_ts": 1798445700000
@@ -135,7 +135,7 @@
       "last_flip_ts": 1798280100000
     },
     "dym_usdt": {
-      "last_flip_ts": 1798442100000
+      "last_flip_ts": 1798467300000
     },
     "elsa_usdt": {
       "last_flip_ts": 1798472700000
@@ -545,6 +545,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 120,
-  "last_cycle_at": "2026-12-29T06:17:04.148733+00:00"
+  "cycles": 121,
+  "last_cycle_at": "2026-12-29T06:41:22.147009+00:00"
 }
