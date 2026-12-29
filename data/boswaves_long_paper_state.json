@@ -363,7 +363,7 @@
       "last_flip_ts": 1798413300000
     },
     "kmno_usdt": {
-      "last_flip_ts": 1798353900000
+      "last_flip_ts": 1798498800000
     },
     "not_usdt": {
       "last_flip_ts": 1798336800000
@@ -527,6 +527,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 110,
-  "last_cycle_at": "2026-12-29T01:46:35.636177+00:00"
+  "cycles": 111,
+  "last_cycle_at": "2026-12-29T02:11:23.825325+00:00"
 }
