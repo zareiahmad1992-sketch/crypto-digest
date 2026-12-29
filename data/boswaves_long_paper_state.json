@@ -532,10 +532,13 @@
     },
     "algo_usdt": {
       "last_flip_ts": 1798449300000
+    },
+    "mvll_usdt": {
+      "last_flip_ts": 1798468200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 116,
-  "last_cycle_at": "2026-12-29T04:21:34.428122+00:00"
+  "cycles": 117,
+  "last_cycle_at": "2026-12-29T05:11:17.022137+00:00"
 }
