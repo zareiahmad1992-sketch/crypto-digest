@@ -285,7 +285,7 @@
       "last_flip_ts": 1798553700000
     },
     "chip_usdt": {
-      "last_flip_ts": 1798299000000
+      "last_flip_ts": 1798512300000
     },
     "alice_usdt": {
       "last_flip_ts": 1798354800000
@@ -435,7 +435,7 @@
       "last_flip_ts": 1798424100000
     },
     "esports_usdt": {
-      "last_flip_ts": 1798401600000
+      "last_flip_ts": 1798555500000
     },
     "hyper_usdt": {
       "last_flip_ts": 1798503300000
@@ -604,10 +604,13 @@
     },
     "zec_usdt": {
       "last_flip_ts": 1798488000000
+    },
+    "bulla_usdt": {
+      "last_flip_ts": 1798552800000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 146,
-  "last_cycle_at": "2026-12-29T16:26:27.329344+00:00"
+  "cycles": 147,
+  "last_cycle_at": "2026-12-29T16:46:17.711404+00:00"
 }
