@@ -186,7 +186,7 @@
       "last_flip_ts": 1798354800000
     },
     "sapien_usdt": {
-      "last_flip_ts": 1798462800000
+      "last_flip_ts": 1798515900000
     },
     "sto_usdt": {
       "last_flip_ts": 1798355700000
@@ -598,10 +598,16 @@
     },
     "secz_usdt": {
       "last_flip_ts": 1798479000000
+    },
+    "zcsh_usdt": {
+      "last_flip_ts": 1798488000000
+    },
+    "zec_usdt": {
+      "last_flip_ts": 1798488000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 145,
-  "last_cycle_at": "2026-12-29T16:01:48.030282+00:00"
+  "cycles": 146,
+  "last_cycle_at": "2026-12-29T16:26:27.329344+00:00"
 }
