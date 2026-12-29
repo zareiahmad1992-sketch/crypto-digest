@@ -240,7 +240,7 @@
       "last_flip_ts": 1798281000000
     },
     "fight_usdt": {
-      "last_flip_ts": 1798442100000
+      "last_flip_ts": 1798568100000
     },
     "strk_usdt": {
       "last_flip_ts": 1798506000000
@@ -348,7 +348,7 @@
       "last_flip_ts": 1798394400000
     },
     "saga_usdt": {
-      "last_flip_ts": 1798363800000
+      "last_flip_ts": 1798569900000
     },
     "tnsr_usdt": {
       "last_flip_ts": 1798360200000
@@ -519,7 +519,7 @@
       "last_flip_ts": 1798488900000
     },
     "soxl_usdt": {
-      "last_flip_ts": 1798468200000
+      "last_flip_ts": 1798538400000
     },
     "stonk_usdt": {
       "last_flip_ts": 1798446600000
@@ -631,10 +631,13 @@
     },
     "bnc_usdt": {
       "last_flip_ts": 1798542000000
+    },
+    "skuu_usdt": {
+      "last_flip_ts": 1798545600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 156,
-  "last_cycle_at": "2026-12-29T20:31:42.510027+00:00"
+  "cycles": 157,
+  "last_cycle_at": "2026-12-29T20:56:21.942800+00:00"
 }
