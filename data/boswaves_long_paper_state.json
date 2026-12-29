@@ -6,7 +6,7 @@
       "last_flip_ts": 1798390800000
     },
     "bluai_usdt": {
-      "last_flip_ts": 1798362000000
+      "last_flip_ts": 1798482600000
     },
     "btw_usdt": {
       "last_flip_ts": 1798524900000
@@ -584,6 +584,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 137,
-  "last_cycle_at": "2026-12-29T13:01:36.195648+00:00"
+  "cycles": 138,
+  "last_cycle_at": "2026-12-29T13:26:07.581036+00:00"
 }
