@@ -634,10 +634,13 @@
     },
     "skuu_usdt": {
       "last_flip_ts": 1798545600000
+    },
+    "haedal_usdt": {
+      "last_flip_ts": 1798559100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 159,
-  "last_cycle_at": "2026-12-29T21:46:23.268364+00:00"
+  "cycles": 160,
+  "last_cycle_at": "2026-12-29T22:11:24.170727+00:00"
 }
