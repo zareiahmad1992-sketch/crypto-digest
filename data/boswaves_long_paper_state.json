@@ -504,7 +504,7 @@
       "last_flip_ts": 1798467300000
     },
     "aevo_usdt": {
-      "last_flip_ts": 1798378200000
+      "last_flip_ts": 1798529400000
     },
     "pump_usdt": {
       "last_flip_ts": 1798481700000
@@ -563,6 +563,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 124,
-  "last_cycle_at": "2026-12-29T07:51:25.730361+00:00"
+  "cycles": 125,
+  "last_cycle_at": "2026-12-29T08:11:21.291991+00:00"
 }
