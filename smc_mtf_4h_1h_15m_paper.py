@@ -181,7 +181,7 @@ def record_signal(state,symbol,model,sig,entry_bar_ms):
     state["trades"].append({"id":key,"symbol":symbol,"model":model,"side":sig["side"],
         "entry":sig["entry"],"sl":sig["sl"],"tp1":sig["tp1"],"tp2":sig["tp2"],
         "risk":sig["risk"],"entry_bar_ms":entry_bar_ms,"last_bar_ms":entry_bar_ms,
-        "tp1_hit":False,"status":"OPEN","net_r":None})
+        "tp1_hit":False,"status":"OPEN","net_r":None,"last_bar_ms":entry_bar_ms-15*60*1000})
 
 def stats(trades,model):
     rows=[x for x in trades if x["model"]==model and x["status"]!="OPEN"]
@@ -206,6 +206,19 @@ def telegram(token, method, payload=None):
         raise RuntimeError(f"Telegram {method}: {answer.get('description')}")
     return answer["result"]
 
+def normalize_state(state):
+    """Upgrade fresh and legacy state files with safe, validated containers."""
+    if not isinstance(state, dict):
+        state = {}
+    if not isinstance(state.get("seen"), list):
+        state["seen"] = []
+    if not isinstance(state.get("trades"), list):
+        state["trades"] = []
+    if not isinstance(state.get("telegram_sent"), dict):
+        state["telegram_sent"] = {}
+    return state
+
+
 def main():
     token=os.getenv("TOKEN_BOT_6ANDIKATOR","").strip()
     configured=os.getenv("INDICATOR_CHAT_ID","").strip()
@@ -218,8 +231,8 @@ def main():
     if configured != chat_id:
         raise SystemExit("INDICATOR_CHAT_ID does not match @sixandicatorsmh")
     universe=load_universe()
-    state=json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"seen":[],"trades":[]}
-    results=[];errors=[]
+    state=normalize_state(json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {})
+    results=[];errors=[];sent=[]
     for item in universe["symbols"]:
         symbol=item["symbol"]
         try:
@@ -237,16 +250,16 @@ def main():
                 key=f'{symbol}:4h1h15m:{mtf["side"]}:{b15[-1]["t"]+15*60*1000}'
                 if key not in state["telegram_sent"]:
                     direction="🟢 LONG" if mtf["side"]=="LONG" else "🔴 SHORT"
-                    zone_low=mtf["entry"]-mtf["risk"]*0.5
-                    zone_high=mtf["entry"]+mtf["risk"]*0.5
-                    msg=(f'🧭 <b>SMC MTF آزمایشی | {html.escape(symbol.upper())}</b>\\n'
-                         f'{direction} | تأیید چندتایم‌فریمی\\n'
-                         f'4H: جهت و BoS همسو\\n1H: EMA20 هم‌جهت\\n15M: BoS + OB/FVG تازه\\n'
-                         f'📦 ناحیه ورود: <code>{zone_low:.8g} – {zone_high:.8g}</code>\\n'
-                         f'مرجع ورود: <code>{mtf["entry"]:.8g}</code>\\n'
-                         f'🛑 SL: <code>{mtf["sl"]:.8g}</code>\\n'
-                         f'🎯 TP1: <code>{mtf["tp1"]:.8g}</code> | TP2: <code>{mtf["tp2"]:.8g}</code>\\n'
-                         f'شناسه: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\\n'
+                    zone_low=mtf["zone_low"]
+                    zone_high=mtf["zone_high"]
+                    msg=(f'🧭 <b>SMC MTF آزمایشی | {html.escape(symbol.upper())}</b>\n'
+                         f'{direction} | تأیید چندتایم‌فریمی\n'
+                         f'4H: جهت و BoS همسو\n1H: EMA20 هم‌جهت\n15M: BoS + OB/FVG تازه\n'
+                         f'📦 ناحیه ورود: <code>{zone_low:.8g} – {zone_high:.8g}</code>\n'
+                         f'مرجع ورود: <code>{mtf["entry"]:.8g}</code>\n'
+                         f'🛑 SL: <code>{mtf["sl"]:.8g}</code>\n'
+                         f'🎯 TP1: <code>{mtf["tp1"]:.8g}</code> | TP2: <code>{mtf["tp2"]:.8g}</code>\n'
+                         f'شناسه: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\n'
                          f'⚠️ سیگنال پژوهشی Paper؛ بدون سفارش واقعی')
                     sent_msg=telegram(token,"sendMessage",{"chat_id":chat_id,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
                     state["telegram_sent"][key]={"message_id":sent_msg["message_id"],"symbol":symbol,"side":mtf["side"],"status":"sent"}
