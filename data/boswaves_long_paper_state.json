@@ -685,10 +685,13 @@
     },
     "arkm_usdt": {
       "last_flip_ts": 1798604100000
+    },
+    "xpd_usdt": {
+      "last_flip_ts": 1798547400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 196,
-  "last_cycle_at": "2026-12-30T12:11:17.518584+00:00"
+  "cycles": 197,
+  "last_cycle_at": "2026-12-30T12:31:32.821613+00:00"
 }
