@@ -1,0 +1,237 @@
+#!/usr/bin/env python3
+"""Independent 4H/1H/15M SMC paper scanner; never places exchange orders.
+
+Universe is selected once from XT USDT-M perpetual tickers by 24h turnover,
+then screened for spread and extreme 24h range. Baseline 4H and MTF signals
+are recorded separately so their forward outcomes can be compared.
+"""
+from __future__ import annotations
+import json, os, time
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import Request, urlopen
+
+BASE = "https://fapi.xt.com"
+UNIVERSE_FILE = Path("data/smc_mtf_universe.json")
+STATE_FILE = Path("data/smc_mtf_paper_state.json")
+REPORT_FILE = Path("artifacts/smc_mtf_paper_latest.json")
+LIMIT = 240
+FEE_PER_SIDE = float(os.getenv("SMC_FEE_PER_SIDE", "0.0005"))
+SLIPPAGE_PER_SIDE = float(os.getenv("SMC_SLIPPAGE_PER_SIDE", "0.0002"))
+EXCLUDED = {"usdc","usdt","dai","tusd","usde","fdusd","busd","eur","xaut","paxg"}
+
+def get_json(path, params=None):
+    url = BASE + path
+    if params:
+        url += "?" + urlencode(params)
+    req = Request(url, headers={"Accept":"application/json","User-Agent":"crypto-digest-smc-mtf/1"})
+    with urlopen(req, timeout=25) as response:
+        data = json.loads(response.read().decode())
+    if isinstance(data, dict) and data.get("returnCode") not in (0, "0", None):
+        raise RuntimeError(f"XT API error: {str(data)[:240]}")
+    return data.get("result") if isinstance(data, dict) else data
+
+def select_universe():
+    rows = get_json("/future/market/v1/public/q/agg-tickers")
+    if not isinstance(rows, list):
+        raise RuntimeError("XT agg-tickers did not return a list")
+    eligible = []
+    for row in rows:
+        try:
+            symbol = str(row.get("s","")).lower()
+            if not symbol.endswith("_usdt") or symbol.rsplit("_",1)[0] in EXCLUDED:
+                continue
+            turnover = float(row.get("v") or 0)
+            last = float(row.get("c") or 0)
+            high, low = float(row.get("h") or 0), float(row.get("l") or 0)
+            bid, ask = float(row.get("bp") or 0), float(row.get("ap") or 0)
+            if turnover <= 0 or last <= 0 or high <= 0 or low <= 0 or bid <= 0 or ask <= 0:
+                continue
+            spread = (ask-bid)/((ask+bid)/2)
+            day_range = (high-low)/last
+            if spread > 0.003 or day_range > 0.35:
+                continue
+            eligible.append({"symbol":symbol,"turnover_24h":turnover,
+                             "spread_pct":spread*100,"range_24h_pct":day_range*100})
+        except (TypeError, ValueError):
+            continue
+    eligible.sort(key=lambda x:x["turnover_24h"], reverse=True)
+    chosen = eligible[:20]
+    if len(chosen) < 20:
+        raise RuntimeError(f"Only {len(chosen)} XT USDT-M contracts passed liquidity/stability filters; refusing to invent symbols")
+    return {"selected_at_ms":int(time.time()*1000),"selection_method":"XT USDT-M 24h turnover, spread <=0.30%, 24h range <=35%",
+            "symbols":chosen}
+
+def load_universe():
+    if UNIVERSE_FILE.exists():
+        data=json.loads(UNIVERSE_FILE.read_text())
+        if len(data.get("symbols",[])) == 20:
+            return data
+    data=select_universe()
+    UNIVERSE_FILE.parent.mkdir(parents=True,exist_ok=True)
+    UNIVERSE_FILE.write_text(json.dumps(data,indent=2))
+    return data
+
+def candles(symbol, interval, limit=LIMIT):
+    rows=get_json("/future/market/v1/public/q/kline",{"symbol":symbol,"interval":interval,"limit":limit})
+    if not isinstance(rows,list):
+        raise RuntimeError(f"Invalid {interval} candle response")
+    durations={"15m":900000,"1h":3600000,"4h":14400000}
+    step=durations[interval]; now=int(time.time()*1000); out={}
+    for x in rows:
+        try:
+            t=int(x["t"]); t=t*1000 if t<10**11 else t
+            bar={"t":t,"o":float(x["o"]),"h":float(x["h"]),"l":float(x["l"]),
+                 "c":float(x["c"]),"v":float(x.get("a") or x.get("v") or 0)}
+            if bar["l"]>0 and bar["h"]>=bar["l"] and bar["l"]<=min(bar["o"],bar["c"])<=max(bar["o"],bar["c"])<=bar["h"] and t+step<=now:
+                out[t]=bar
+        except (KeyError,TypeError,ValueError):
+            continue
+    return [out[t] for t in sorted(out)]
+
+def ema(values,n):
+    if len(values)<n: return []
+    value=sum(values[:n])/n; out=[None]*(n-1)+[value]; k=2/(n+1)
+    for x in values[n:]:
+        value += k*(x-value); out.append(value)
+    return out
+
+def atr(bars,n=14):
+    if len(bars)<n+1:return None
+    trs=[]
+    for i,b in enumerate(bars):
+        prev=bars[i-1]["c"] if i else b["c"]
+        trs.append(max(b["h"]-b["l"],abs(b["h"]-prev),abs(b["l"]-prev)))
+    value=sum(trs[:n])/n
+    for x in trs[n:]:value=(value*(n-1)+x)/n
+    return value
+
+def pivots(bars,lookup=1):
+    highs=[];lows=[]
+    for i in range(lookup,len(bars)-lookup):
+        w=bars[i-lookup:i+lookup+1]
+        if bars[i]["h"]==max(x["h"] for x in w):highs.append(bars[i]["h"])
+        if bars[i]["l"]==min(x["l"] for x in w):lows.append(bars[i]["l"])
+    return (highs[-1] if highs else None,lows[-1] if lows else None)
+
+def setup(bars):
+    if len(bars)<40:return None
+    cur,prev=bars[-1],bars[-2]
+    bull_ob=bars[-2]["c"]>bars[-2]["o"] and bars[-3]["c"]<bars[-3]["o"] and bars[-2]["c"]>bars[-3]["h"]
+    bear_ob=bars[-2]["c"]<bars[-2]["o"] and bars[-3]["c"]>bars[-3]["o"] and bars[-2]["c"]<bars[-3]["l"]
+    ob=None
+    if bull_ob:ob={"side":"LONG","low":min(bars[-3]["l"],bars[-2]["l"]),"high":bars[-3]["h"]}
+    if bear_ob:ob={"side":"SHORT","low":bars[-3]["l"],"high":max(bars[-3]["h"],bars[-2]["h"])}
+    fvg=None
+    if cur["l"]>bars[-3]["h"]:fvg={"side":"LONG","low":bars[-3]["h"],"high":cur["l"]}
+    elif cur["h"]<bars[-3]["l"]:fvg={"side":"SHORT","low":cur["h"],"high":bars[-3]["l"]}
+    ph,pl=pivots(bars,1);side=None
+    if ph is not None and prev["c"]<=ph<cur["c"]:side="LONG"
+    elif pl is not None and prev["c"]>=pl>cur["c"]:side="SHORT"
+    zone=ob if ob and ob["side"]==side else (fvg if fvg and fvg["side"]==side else None)
+    if not side or not zone:return None
+    a=atr(bars)
+    if not a:return None
+    entry=(zone["low"]+zone["high"])/2
+    pad=max(a*.1,cur["c"]*.0005)
+    sl=zone["low"]-pad if side=="LONG" else zone["high"]+pad
+    risk=abs(entry-sl)
+    if risk<=0:return None
+    d=1 if side=="LONG" else -1
+    return {"side":side,"entry":entry,"sl":sl,"tp1":entry+d*risk,"tp2":entry+d*2*risk,
+            "risk":risk,"bar_ms":cur["t"],"close":cur["c"],"stacked":bool(ob and fvg and ob["side"]==side and fvg["side"]==side)}
+
+def htf_bias(bars,side):
+    if len(bars)<30:return False
+    e=ema([x["c"] for x in bars],20)
+    return bool(e and e[-1] is not None and ((bars[-1]["c"]>e[-1]) if side=="LONG" else (bars[-1]["c"]<e[-1])))
+
+def net_r(trade,exit_price):
+    d=1 if trade["side"]=="LONG" else -1
+    gross=d*(exit_price-trade["entry"])/trade["risk"]
+    costs=(FEE_PER_SIDE+SLIPPAGE_PER_SIDE)*(trade["entry"]+exit_price)/trade["risk"]
+    return gross-costs
+
+def update_trades(state, symbol, bars):
+    for trade in state["trades"]:
+        if trade["symbol"]!=symbol or trade["status"]!="OPEN":continue
+        for b in bars:
+            if b["t"]<=trade["last_bar_ms"]:continue
+            long=trade["side"]=="LONG"
+            stop=trade["sl"]
+            hit_sl=b["l"]<=stop if long else b["h"]>=stop
+            hit_tp1=b["h"]>=trade["tp1"] if long else b["l"]<=trade["tp1"]
+            hit_tp2=b["h"]>=trade["tp2"] if long else b["l"]<=trade["tp2"]
+            # Conservative same-candle ordering: stop before target.
+            if hit_sl:
+                trade["net_r"]=round(net_r(trade,stop),5);trade["exit_price"]=stop
+                trade["status"]="CLOSED_SL";trade["exit_bar_ms"]=b["t"]
+            elif hit_tp2:
+                trade["net_r"]=round(net_r(trade,trade["tp2"]),5);trade["exit_price"]=trade["tp2"]
+                trade["status"]="CLOSED_TP2";trade["exit_bar_ms"]=b["t"]
+            elif hit_tp1 and not trade["tp1_hit"]:
+                trade["tp1_hit"]=True;trade["sl"]=trade["entry"];trade["last_bar_ms"]=b["t"]
+            trade["last_bar_ms"]=b["t"]
+            if trade["status"]!="OPEN":break
+
+def record_signal(state,symbol,model,sig,entry_bar_ms):
+    key=f'{symbol}:{model}:{sig["side"]}:{sig["bar_ms"]}:{entry_bar_ms}'
+    if key in state["seen"]:return
+    state["seen"].append(key)
+    state["trades"].append({"id":key,"symbol":symbol,"model":model,"side":sig["side"],
+        "entry":sig["entry"],"sl":sig["sl"],"tp1":sig["tp1"],"tp2":sig["tp2"],
+        "risk":sig["risk"],"entry_bar_ms":entry_bar_ms,"last_bar_ms":entry_bar_ms,
+        "tp1_hit":False,"status":"OPEN","net_r":None})
+
+def stats(trades,model):
+    rows=[x for x in trades if x["model"]==model and x["status"]!="OPEN"]
+    wins=sum(1 for x in rows if (x["net_r"] or 0)>0)
+    rs=[x["net_r"] for x in rows]
+    gross_win=sum(x for x in rs if x>0);gross_loss=abs(sum(x for x in rs if x<0))
+    equity=peak=0;max_dd=0
+    for x in rs:
+        equity+=x;peak=max(peak,equity);max_dd=max(max_dd,peak-equity)
+    return {"closed":len(rows),"open":sum(1 for x in trades if x["model"]==model and x["status"]=="OPEN"),
+        "wins":wins,"win_rate_pct":round(100*wins/len(rows),2) if rows else None,
+        "net_r":round(sum(rs),5),"profit_factor":round(gross_win/gross_loss,4) if gross_loss else (None if not gross_win else "infinite"),
+        "max_drawdown_r":round(max_dd,5)}
+
+def main():
+    universe=load_universe()
+    state=json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"seen":[],"trades":[]}
+    results=[];errors=[]
+    for item in universe["symbols"]:
+        symbol=item["symbol"]
+        try:
+            b4=candles(symbol,"4h");b1=candles(symbol,"1h");b15=candles(symbol,"15m")
+            if min(len(b4),len(b1),len(b15))<40:raise ValueError("insufficient closed-candle history")
+            # Baseline only emits once for each new confirmed 4H setup.
+            s4=setup(b4)
+            if s4:record_signal(state,symbol,"4H_BASELINE",s4,b4[-1]["t"]+4*60*60*1000)
+            # MTF requires 4H structural direction, 1H EMA20 alignment and a fresh 15M trigger.
+            s15=setup(b15)
+            mtf=None
+            if s4 and s15 and s4["side"]==s15["side"] and htf_bias(b1,s4["side"]):
+                mtf=s15
+                record_signal(state,symbol,"4H_1H_15M_MTF",mtf,b15[-1]["t"]+15*60*1000)
+            update_trades(state,symbol,b15)
+            results.append({"symbol":symbol,"bars":{"4h":len(b4),"1h":len(b1),"15m":len(b15)},
+                "baseline_4h":s4,"mtf_4h_1h_15m":mtf,"last_closed_15m_ms":b15[-1]["t"]})
+        except Exception as exc:
+            errors.append({"symbol":symbol,"error":f"{type(exc).__name__}: {str(exc)[:180]}"})
+    STATE_FILE.parent.mkdir(parents=True,exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state,indent=2))
+    report={"mode":"PAPER_ONLY_NO_ORDERS","universe":universe,"timeframes":["4h","1h","15m"],
+        "rules":{"baseline":"confirmed 4H BoS + aligned fresh OB or FVG",
+        "mtf":"4H baseline direction + 1H EMA20 directional alignment + 15M confirmed BoS with aligned fresh OB/FVG",
+        "fee_per_side":FEE_PER_SIDE,"slippage_per_side":SLIPPAGE_PER_SIDE,
+        "same_candle_policy":"stop loss has priority over targets","tp1":"move stop to breakeven"},
+        "comparison":{"4H_BASELINE":stats(state["trades"],"4H_BASELINE"),
+                      "4H_1H_15M_MTF":stats(state["trades"],"4H_1H_15M_MTF")},
+        "results":results,"errors":errors,"trade_ledger":state["trades"]}
+    REPORT_FILE.parent.mkdir(parents=True,exist_ok=True)
+    REPORT_FILE.write_text(json.dumps(report,indent=2))
+    print(f"SMC MTF paper: scanned={len(results)}/20 errors={len(errors)} baseline_closed={report['comparison']['4H_BASELINE']['closed']} mtf_closed={report['comparison']['4H_1H_15M_MTF']['closed']}")
+    if len(results)==0:raise SystemExit("No symbols scanned successfully")
+
+if __name__=="__main__":main()
