@@ -447,7 +447,7 @@
       "last_flip_ts": 1798568100000
     },
     "somi_usdt": {
-      "last_flip_ts": 1798409700000
+      "last_flip_ts": 1798446600000
     },
     "andd_usdt": {
       "last_flip_ts": 1798465500000
@@ -697,10 +697,13 @@
     },
     "cyph_usdt": {
       "last_flip_ts": 1798554600000
+    },
+    "anuu_usdt": {
+      "last_flip_ts": 1798643700000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 204,
-  "last_cycle_at": "2026-12-30T15:25:41.140451+00:00"
+  "cycles": 205,
+  "last_cycle_at": "2026-12-30T15:46:17.989069+00:00"
 }
