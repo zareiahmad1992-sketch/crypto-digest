@@ -468,7 +468,7 @@
       "last_flip_ts": 1798438500000
     },
     "meme_usdt": {
-      "last_flip_ts": 1798515900000
+      "last_flip_ts": 1798605000000
     },
     "usdex_usdt": {
       "last_flip_ts": 1798468200000
@@ -689,6 +689,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 194,
-  "last_cycle_at": "2026-12-30T11:26:16.673547+00:00"
+  "cycles": 195,
+  "last_cycle_at": "2026-12-30T11:46:28.227891+00:00"
 }
