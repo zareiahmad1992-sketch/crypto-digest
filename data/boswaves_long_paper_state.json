@@ -411,7 +411,7 @@
       "last_flip_ts": 1798344900000
     },
     "gpro_usdt": {
-      "last_flip_ts": 1798554600000
+      "last_flip_ts": 1798631100000
     },
     "minimax_usdt": {
       "last_flip_ts": 1798526700000
@@ -689,6 +689,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 195,
-  "last_cycle_at": "2026-12-30T11:46:28.227891+00:00"
+  "cycles": 196,
+  "last_cycle_at": "2026-12-30T12:11:17.518584+00:00"
 }
