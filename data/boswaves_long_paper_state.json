@@ -522,7 +522,7 @@
       "last_flip_ts": 1798538400000
     },
     "stonk_usdt": {
-      "last_flip_ts": 1798446600000
+      "last_flip_ts": 1798671600000
     },
     "zrx_usdt": {
       "last_flip_ts": 1798592400000
@@ -654,7 +654,7 @@
       "last_flip_ts": 1798615800000
     },
     "apr_usdt": {
-      "last_flip_ts": 1798575300000
+      "last_flip_ts": 1798656300000
     },
     "on_usdt": {
       "last_flip_ts": 1798493400000
@@ -716,6 +716,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 226,
-  "last_cycle_at": "2026-12-30T23:26:18.680876+00:00"
+  "cycles": 227,
+  "last_cycle_at": "2026-12-30T23:51:15.330495+00:00"
 }
