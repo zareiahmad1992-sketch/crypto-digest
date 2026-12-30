@@ -60,15 +60,13 @@ def is_crypto_contract(symbol, metadata):
 
 def select_universe():
     rows = get_json("/future/market/v1/public/q/agg-tickers")
-    details = get_json("/future/market/v3/public/symbol/list")
-    if not isinstance(rows, list) or not isinstance(details, list):
-        raise RuntimeError("XT ticker or contract metadata endpoint returned an invalid list")
-    contracts = {str(x.get("symbol", "")).lower(): x for x in details if isinstance(x, dict)}
+    if not isinstance(rows, list):
+        raise RuntimeError(f"XT agg-tickers returned {type(rows).__name__}, expected list")
     eligible = []
     for row in rows:
         try:
             symbol = str(row.get("s", "")).lower()
-            if not symbol.endswith("_usdt") or not is_crypto_contract(symbol, contracts.get(symbol)):
+            if not symbol.endswith("_usdt"):
                 continue
             turnover = float(row.get("v") or 0)
             last = float(row.get("c") or 0)
@@ -81,23 +79,36 @@ def select_universe():
             if spread > 0.003 or day_range > 0.35:
                 continue
             eligible.append({"symbol":symbol,"turnover_24h":turnover,
-                             "spread_pct":spread*100,"range_24h_pct":day_range*100,
-                             "asset_name":str(contracts[symbol].get("enName") or contracts[symbol].get("baseCoin") or symbol)})
+                             "spread_pct":spread*100,"range_24h_pct":day_range*100})
         except (TypeError, ValueError):
             continue
     eligible.sort(key=lambda x:x["turnover_24h"], reverse=True)
 
-    # Do not lock newly listed or candle-incomplete contracts into the 20-symbol universe.
+    # Check each candidate against XT's single-contract metadata endpoint.
+    # Only active USDT perpetual crypto contracts with enough closed history can enter the universe.
     chosen = []
     history_rejected = []
+    metadata_rejected = []
     for item in eligible:
+        symbol = item["symbol"]
+        base = symbol.split("_", 1)[0]
+        if base in EXCLUDED or base in NON_CRYPTO_BASES:
+            metadata_rejected.append(symbol)
+            continue
         try:
-            counts = {interval:len(candles(item["symbol"], interval, limit=LIMIT)) for interval in ("4h","1h","15m")}
+            metadata = get_json("/future/market/v1/public/symbol/detail", {"symbol":symbol})
+            if isinstance(metadata, list):
+                metadata = metadata[0] if metadata else None
+            if not is_crypto_contract(symbol, metadata):
+                metadata_rejected.append(symbol)
+                continue
+            item["asset_name"] = str(metadata.get("enName") or metadata.get("baseCoin") or symbol)
+            counts = {interval:len(candles(symbol, interval, limit=LIMIT)) for interval in ("4h","1h","15m")}
             if min(counts.values()) < 40:
-                history_rejected.append(item["symbol"])
+                history_rejected.append(symbol)
                 continue
         except Exception:
-            history_rejected.append(item["symbol"])
+            history_rejected.append(symbol)
             continue
         item["history_bars"] = counts
         chosen.append(item)
@@ -107,8 +118,8 @@ def select_universe():
     if len(chosen) < 20:
         raise RuntimeError(f"Only {len(chosen)} crypto USDT perpetuals passed liquidity, stability and 40-closed-bar history checks; refusing to fill with non-crypto or invalid symbols")
     return {"version":2,"selected_at_ms":int(time.time()*1000),
-            "selection_method":"XT USDT-M crypto perpetuals only; metadata-verified, top 24h turnover, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
-            "history_rejected":history_rejected,"symbols":chosen}
+            "selection_method":"XT USDT-M active crypto perpetuals only; per-symbol metadata verified, top 24h turnover, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
+            "metadata_rejected":metadata_rejected,"history_rejected":history_rejected,"symbols":chosen}
 
 def load_universe():
     if UNIVERSE_FILE.exists():
@@ -228,7 +239,7 @@ def record_signal(state,symbol,model,sig,entry_bar_ms):
     state["seen"].append(key)
     state["trades"].append({"id":key,"symbol":symbol,"model":model,"side":sig["side"],
         "entry":sig["entry"],"sl":sig["sl"],"tp1":sig["tp1"],"tp2":sig["tp2"],
-        "risk":sig["risk"],"entry_bar_ms":entry_bar_ms,"last_bar_ms":entry_bar_ms,
+        "risk":sig["risk"],"entry_bar_ms":entry_bar_ms,
         "tp1_hit":False,"status":"OPEN","net_r":None,"last_bar_ms":entry_bar_ms-15*60*1000})
 
 def stats(trades,model):
