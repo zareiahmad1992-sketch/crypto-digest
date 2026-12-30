@@ -525,7 +525,7 @@
       "last_flip_ts": 1798446600000
     },
     "zrx_usdt": {
-      "last_flip_ts": 1798550100000
+      "last_flip_ts": 1798592400000
     },
     "mrna_usdt": {
       "last_flip_ts": 1798554600000
@@ -662,6 +662,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 171,
-  "last_cycle_at": "2026-12-30T02:11:33.060286+00:00"
+  "cycles": 172,
+  "last_cycle_at": "2026-12-30T02:36:10.282489+00:00"
 }
