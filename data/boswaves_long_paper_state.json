@@ -147,7 +147,7 @@
       "last_flip_ts": 1798385400000
     },
     "jellyjelly_usdt": {
-      "last_flip_ts": 1798420500000
+      "last_flip_ts": 1798622100000
     },
     "lit_usdt": {
       "last_flip_ts": 1798627500000
@@ -180,7 +180,7 @@
       "last_flip_ts": 1798378200000
     },
     "magma_usdt": {
-      "last_flip_ts": 1798339500000
+      "last_flip_ts": 1798440300000
     },
     "pharos_usdt": {
       "last_flip_ts": 1798354800000
@@ -704,6 +704,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 210,
-  "last_cycle_at": "2026-12-30T17:36:44.335698+00:00"
+  "cycles": 211,
+  "last_cycle_at": "2026-12-30T18:01:37.578223+00:00"
 }
