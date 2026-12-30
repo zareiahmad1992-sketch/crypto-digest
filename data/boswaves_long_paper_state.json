@@ -48,7 +48,7 @@
       "last_flip_ts": 1798410600000
     },
     "id_usdt": {
-      "last_flip_ts": 1798523100000
+      "last_flip_ts": 1798588800000
     },
     "idol_usdt": {
       "last_flip_ts": 1798464600000
@@ -643,10 +643,16 @@
     },
     "币安人生_usdt": {
       "last_flip_ts": 1798520400000
+    },
+    "csopskhynix2l_usdt": {
+      "last_flip_ts": 1798555500000
+    },
+    "tradoor_usdt": {
+      "last_flip_ts": 1798551900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 165,
-  "last_cycle_at": "2026-12-30T00:01:49.242806+00:00"
+  "cycles": 166,
+  "last_cycle_at": "2026-12-30T00:26:05.503787+00:00"
 }
