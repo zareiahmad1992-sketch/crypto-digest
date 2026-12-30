@@ -1,0 +1,126 @@
+{
+  "selected_at_ms": 1798664660620,
+  "selection_method": "XT USDT-M 24h turnover, spread <=0.30%, 24h range <=35%",
+  "symbols": [
+    {
+      "symbol": "btc_usdt",
+      "turnover_24h": 1115523775.3608,
+      "spread_pct": 0.00020737788293838868,
+      "range_24h_pct": 3.1878095111693554
+    },
+    {
+      "symbol": "eth_usdt",
+      "turnover_24h": 1022389723.4479,
+      "spread_pct": 0.0006426921087043587,
+      "range_24h_pct": 4.189723320158106
+    },
+    {
+      "symbol": "ant_usdt",
+      "turnover_24h": 333989092.686,
+      "spread_pct": 0.03261897772124563,
+      "range_24h_pct": 4.566507926153044
+    },
+    {
+      "symbol": "zec_usdt",
+      "turnover_24h": 245345574.362,
+      "spread_pct": 0.0010463698813002811,
+      "range_24h_pct": 13.013634128221494
+    },
+    {
+      "symbol": "sol_usdt",
+      "turnover_24h": 162316109.431,
+      "spread_pct": 0.03408897221749297,
+      "range_24h_pct": 4.261121527185955
+    },
+    {
+      "symbol": "xau_usdt",
+      "turnover_24h": 160886372.77051,
+      "spread_pct": 0.00028350175700832725,
+      "range_24h_pct": 1.6451583638569849
+    },
+    {
+      "symbol": "ada_usdt",
+      "turnover_24h": 115608181.505,
+      "spread_pct": 0.08186655751125899,
+      "range_24h_pct": 4.422604422604424
+    },
+    {
+      "symbol": "nvda_usdt",
+      "turnover_24h": 111498048.7424,
+      "spread_pct": 0.02193543669798643,
+      "range_24h_pct": 4.431120210587893
+    },
+    {
+      "symbol": "tfuel_usdt",
+      "turnover_24h": 92285001.0213,
+      "spread_pct": 0.01139536208764173,
+      "range_24h_pct": 21.798085688240665
+    },
+    {
+      "symbol": "xrp_usdt",
+      "turnover_24h": 88873030.225,
+      "spread_pct": 0.013519908064623672,
+      "range_24h_pct": 2.852893455922121
+    },
+    {
+      "symbol": "gal_usdt",
+      "turnover_24h": 82667734.2715,
+      "spread_pct": 0.11805601101856551,
+      "range_24h_pct": 25.69974554707379
+    },
+    {
+      "symbol": "tao_usdt",
+      "turnover_24h": 80879107.5882,
+      "spread_pct": 0.03942440370589544,
+      "range_24h_pct": 21.38678935261255
+    },
+    {
+      "symbol": "sxp_usdt",
+      "turnover_24h": 69470953.8075,
+      "spread_pct": 0.15003750937732782,
+      "range_24h_pct": 21.73913043478261
+    },
+    {
+      "symbol": "hype_usdt",
+      "turnover_24h": 62582014.139,
+      "spread_pct": 0.001551072954701789,
+      "range_24h_pct": 2.9241580441493653
+    },
+    {
+      "symbol": "kmno_usdt",
+      "turnover_24h": 59649842.963,
+      "spread_pct": 0.05693139766581039,
+      "range_24h_pct": 8.081957882754702
+    },
+    {
+      "symbol": "matic_usdt",
+      "turnover_24h": 55217639.138,
+      "spread_pct": 0.10397712503249582,
+      "range_24h_pct": 9.308372334893395
+    },
+    {
+      "symbol": "googlx_usdt",
+      "turnover_24h": 49819228.5142,
+      "spread_pct": 0.201980829538808,
+      "range_24h_pct": 2.246474381688036
+    },
+    {
+      "symbol": "10000nft_usdt",
+      "turnover_24h": 48592784.2146,
+      "spread_pct": 0.03292723081987814,
+      "range_24h_pct": 10.917174378396185
+    },
+    {
+      "symbol": "ocean_usdt",
+      "turnover_24h": 46871460.489,
+      "spread_pct": 0.03298153034302259,
+      "range_24h_pct": 8.30997526793075
+    },
+    {
+      "symbol": "pengu_usdt",
+      "turnover_24h": 45425705.0477,
+      "spread_pct": 0.08778346744696311,
+      "range_24h_pct": 16.530134581626683
+    }
+  ]
+}
