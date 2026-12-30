@@ -658,10 +658,19 @@
     },
     "on_usdt": {
       "last_flip_ts": 1798493400000
+    },
+    "aave_usdt": {
+      "last_flip_ts": 1798541100000
+    },
+    "acu_usdt": {
+      "last_flip_ts": 1798554600000
+    },
+    "gigadev_usdt": {
+      "last_flip_ts": 1798529400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 172,
-  "last_cycle_at": "2026-12-30T02:36:10.282489+00:00"
+  "cycles": 173,
+  "last_cycle_at": "2026-12-30T03:26:17.838219+00:00"
 }
