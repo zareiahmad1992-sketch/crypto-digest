@@ -207,13 +207,13 @@ def main():
             if min(len(b4),len(b1),len(b15))<40:raise ValueError("insufficient closed-candle history")
             # Baseline only emits once for each new confirmed 4H setup.
             s4=setup(b4)
-            if s4:record_signal(state,symbol,"4H_BASELINE",s4,b4[-1]["t"])
+            if s4:record_signal(state,symbol,"4H_BASELINE",s4,b4[-1]["t"]+4*60*60*1000)
             # MTF requires 4H structural direction, 1H EMA20 alignment and a fresh 15M trigger.
             s15=setup(b15)
             mtf=None
             if s4 and s15 and s4["side"]==s15["side"] and htf_bias(b1,s4["side"]):
                 mtf=s15
-                record_signal(state,symbol,"4H_1H_15M_MTF",mtf,b15[-1]["t"])
+                record_signal(state,symbol,"4H_1H_15M_MTF",mtf,b15[-1]["t"]+15*60*1000)
             update_trades(state,symbol,b15)
             results.append({"symbol":symbol,"bars":{"4h":len(b4),"1h":len(b1),"15m":len(b15)},
                 "baseline_4h":s4,"mtf_4h_1h_15m":mtf,"last_closed_15m_ms":b15[-1]["t"]})
