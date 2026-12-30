@@ -399,7 +399,7 @@
       "last_flip_ts": 1798536600000
     },
     "skdd_usdt": {
-      "last_flip_ts": 1798470000000
+      "last_flip_ts": 1798545600000
     },
     "soxs_usdt": {
       "last_flip_ts": 1798538400000
@@ -640,10 +640,13 @@
     },
     "bome_usdt": {
       "last_flip_ts": 1798539300000
+    },
+    "币安人生_usdt": {
+      "last_flip_ts": 1798520400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 164,
-  "last_cycle_at": "2026-12-29T23:36:38.216381+00:00"
+  "cycles": 165,
+  "last_cycle_at": "2026-12-30T00:01:49.242806+00:00"
 }
