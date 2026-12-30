@@ -150,7 +150,7 @@
       "last_flip_ts": 1798420500000
     },
     "lit_usdt": {
-      "last_flip_ts": 1798409700000
+      "last_flip_ts": 1798627500000
     },
     "moca_usdt": {
       "last_flip_ts": 1798329600000
@@ -309,7 +309,7 @@
       "last_flip_ts": 1798467300000
     },
     "bio_usdt": {
-      "last_flip_ts": 1798338600000
+      "last_flip_ts": 1798607700000
     },
     "lista_usdt": {
       "last_flip_ts": 1798413300000
@@ -689,6 +689,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 192,
-  "last_cycle_at": "2026-12-30T10:41:23.578196+00:00"
+  "cycles": 193,
+  "last_cycle_at": "2026-12-30T11:01:48.415904+00:00"
 }
