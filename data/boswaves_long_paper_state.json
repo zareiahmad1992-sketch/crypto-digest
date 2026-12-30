@@ -393,7 +393,7 @@
       "last_flip_ts": 1798337700000
     },
     "crml_usdt": {
-      "last_flip_ts": 1798551000000
+      "last_flip_ts": 1798641000000
     },
     "damd_usdt": {
       "last_flip_ts": 1798536600000
@@ -411,7 +411,7 @@
       "last_flip_ts": 1798344900000
     },
     "gpro_usdt": {
-      "last_flip_ts": 1798631100000
+      "last_flip_ts": 1798641000000
     },
     "minimax_usdt": {
       "last_flip_ts": 1798526700000
@@ -698,6 +698,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 202,
-  "last_cycle_at": "2026-12-30T14:46:19.559537+00:00"
+  "cycles": 203,
+  "last_cycle_at": "2026-12-30T15:11:34.694127+00:00"
 }
