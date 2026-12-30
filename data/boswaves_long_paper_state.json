@@ -706,10 +706,13 @@
     },
     "near_usdt": {
       "last_flip_ts": 1798610400000
+    },
+    "bbx_usdt": {
+      "last_flip_ts": 1798621200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 221,
-  "last_cycle_at": "2026-12-30T21:33:09.406546+00:00"
+  "cycles": 222,
+  "last_cycle_at": "2026-12-30T21:56:16.939396+00:00"
 }
