@@ -489,5 +489,21 @@
     "active_stop_stage": "SL",
     "outcome": "SL",
     "final_message_id": 185
+  },
+  "ena_usdt:SHORT:1798589700000": {
+    "message_id": 186,
+    "symbol": "ena_usdt",
+    "side": "SHORT",
+    "closed_at_ms": 1798589700000,
+    "signal_created_at_ms": 1798589783466,
+    "entry_reference": 0.1166,
+    "stop_loss": 0.11767316566340022,
+    "initial_stop_loss": 0.11767316566340022,
+    "tp1": 0.11552683433659977,
+    "tp2": 0.11445366867319956,
+    "last_checked_ms": 1798589700000,
+    "status": "active",
+    "tp1_hit": false,
+    "active_stop_stage": "SL"
   }
 }
