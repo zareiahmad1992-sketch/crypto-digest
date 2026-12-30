@@ -144,7 +144,7 @@
       "last_flip_ts": 1798318800000
     },
     "home_usdt": {
-      "last_flip_ts": 1798385400000
+      "last_flip_ts": 1798629300000
     },
     "jellyjelly_usdt": {
       "last_flip_ts": 1798622100000
@@ -710,6 +710,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 219,
-  "last_cycle_at": "2026-12-30T21:01:41.862617+00:00"
+  "cycles": 220,
+  "last_cycle_at": "2026-12-30T21:21:38.821216+00:00"
 }
