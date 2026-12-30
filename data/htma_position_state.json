@@ -28,7 +28,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798674000000,
+        "last_processed_candle_ts": 1798674300000,
         "execution_cost_r": 0.07106946226333513,
         "closed": false,
         "telegram_message_id": 3091
@@ -211,7 +211,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798674000000,
+        "last_processed_candle_ts": 1798674300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3092
@@ -2337,33 +2337,7 @@
     },
     "ltc_usdt": {
       "last_signal_ts": 1798657200000,
-      "active": {
-        "trade_id": "ltc_usdt:1h:1798657200000:trend_macd",
-        "trace_id": "HTMA-TM-LTCUSDT-1H-SHORT-1798657200000",
-        "signal_id": "HTMA-TM-LTCUSDT-1H-SHORT-1798657200000",
-        "symbol": "ltc_usdt",
-        "timeframe": "1h",
-        "direction": "SHORT",
-        "strategy": "TREND_MACD",
-        "entry": 39.42,
-        "entry_ts": 1798657200000,
-        "risk_distance": 0.6818562734940274,
-        "active_stop": 40.10185627349403,
-        "active_stop_stage": "SL",
-        "targets": [
-          38.738143726505974,
-          38.05628745301195,
-          37.37443117951792
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798674000000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3158
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "ltc_usdt:1h:1797440400000",
@@ -2515,6 +2489,36 @@
           "telegram_message_id": 3117,
           "exit_ts": 1798654200000,
           "exit_price": 39.20337722426608,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "ltc_usdt:1h:1798657200000:trend_macd",
+          "trace_id": "HTMA-TM-LTCUSDT-1H-SHORT-1798657200000",
+          "signal_id": "HTMA-TM-LTCUSDT-1H-SHORT-1798657200000",
+          "symbol": "ltc_usdt",
+          "timeframe": "1h",
+          "direction": "SHORT",
+          "strategy": "TREND_MACD",
+          "entry": 39.42,
+          "entry_ts": 1798657200000,
+          "risk_distance": 0.6818562734940274,
+          "active_stop": 40.10185627349403,
+          "active_stop_stage": "SL",
+          "targets": [
+            38.738143726505974,
+            38.05628745301195,
+            37.37443117951792
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0933004322051636,
+          "milestones": [],
+          "last_processed_candle_ts": 1798674300000,
+          "execution_cost_r": 0.09330043220516392,
+          "closed": true,
+          "telegram_message_id": 3158,
+          "exit_ts": 1798674300000,
+          "exit_price": 40.10185627349403,
           "exit_reason": "SL"
         }
       ]
@@ -8825,7 +8829,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798674000000,
+        "last_processed_candle_ts": 1798674300000,
         "execution_cost_r": 0.013968009997159029,
         "closed": false,
         "telegram_message_id": 3103
@@ -9535,7 +9539,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798674000000,
+        "last_processed_candle_ts": 1798674300000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11547,7 +11551,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-30T23:46:32.515695+00:00",
+  "updated_at": "2026-12-30T23:51:21.261470+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
