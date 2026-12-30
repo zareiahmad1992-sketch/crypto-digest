@@ -27,7 +27,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798671000000,
+        "last_processed_candle_ts": 1798671300000,
         "execution_cost_r": 0.03540139779833423,
         "closed": false,
         "telegram_message_id": 3091
@@ -210,7 +210,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798671000000,
+        "last_processed_candle_ts": 1798671300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3092
@@ -2358,7 +2358,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798671000000,
+        "last_processed_candle_ts": 1798671300000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3158
@@ -8824,7 +8824,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798671000000,
+        "last_processed_candle_ts": 1798671300000,
         "execution_cost_r": 0.013968009997159029,
         "closed": false,
         "telegram_message_id": 3103
@@ -9534,7 +9534,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798671000000,
+        "last_processed_candle_ts": 1798671300000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11546,7 +11546,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-30T22:56:37.592475+00:00",
+  "updated_at": "2026-12-30T23:01:55.204647+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -26789,6 +26789,33 @@
       "candle_timestamp_ms": 1798664400000,
       "status": "blocked_short_validation",
       "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-BTCUSDT-1H-LONG-1798668000000",
+      "symbol": "btc_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798668000000,
+      "status": "blocked_open_position",
+      "detail": "Active position HTMA-BTCUSDT-1H-LONG-1798614000000"
+    },
+    {
+      "signal_id": "HTMA-ATOMUSDT-1H-LONG-1798668000000",
+      "symbol": "atom_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798668000000,
+      "status": "blocked_entry_trend_not_aligned",
+      "detail": "Prior six closed candles did not align with the signal direction."
+    },
+    {
+      "signal_id": "HTMA-FILUSDT-1H-LONG-1798668000000",
+      "symbol": "fil_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798668000000,
+      "status": "blocked_entry_trend_not_aligned",
+      "detail": "Prior six closed candles did not align with the signal direction."
     }
   ],
   "notification_outbox": [],
