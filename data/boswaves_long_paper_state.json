@@ -291,7 +291,7 @@
       "last_flip_ts": 1798354800000
     },
     "fhe_usdt": {
-      "last_flip_ts": 1798535700000
+      "last_flip_ts": 1798625700000
     },
     "bard_usdt": {
       "last_flip_ts": 1798569900000
@@ -495,7 +495,7 @@
       "last_flip_ts": 1798465500000
     },
     "banana_usdt": {
-      "last_flip_ts": 1798483500000
+      "last_flip_ts": 1798625700000
     },
     "intw_usdt": {
       "last_flip_ts": 1798467300000
@@ -682,10 +682,13 @@
     },
     "dash_usdt": {
       "last_flip_ts": 1798511400000
+    },
+    "arkm_usdt": {
+      "last_flip_ts": 1798604100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 191,
-  "last_cycle_at": "2026-12-30T10:21:23.801549+00:00"
+  "cycles": 192,
+  "last_cycle_at": "2026-12-30T10:41:23.578196+00:00"
 }
