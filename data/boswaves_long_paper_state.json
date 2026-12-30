@@ -48,7 +48,7 @@
       "last_flip_ts": 1798410600000
     },
     "id_usdt": {
-      "last_flip_ts": 1798588800000
+      "last_flip_ts": 1798595100000
     },
     "idol_usdt": {
       "last_flip_ts": 1798464600000
@@ -567,7 +567,7 @@
       "last_flip_ts": 1798527600000
     },
     "coai_usdt": {
-      "last_flip_ts": 1798530300000
+      "last_flip_ts": 1798593300000
     },
     "upal_usdt": {
       "last_flip_ts": 1798521300000
@@ -662,6 +662,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 170,
-  "last_cycle_at": "2026-12-30T01:46:26.093604+00:00"
+  "cycles": 171,
+  "last_cycle_at": "2026-12-30T02:11:33.060286+00:00"
 }
