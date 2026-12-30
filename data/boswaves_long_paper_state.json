@@ -75,7 +75,7 @@
       "last_flip_ts": 1798203600000
     },
     "power_usdt": {
-      "last_flip_ts": 1798582500000
+      "last_flip_ts": 1798607700000
     },
     "prl_usdt": {
       "last_flip_ts": 1798409700000
@@ -363,7 +363,7 @@
       "last_flip_ts": 1798413300000
     },
     "kmno_usdt": {
-      "last_flip_ts": 1798532100000
+      "last_flip_ts": 1798599600000
     },
     "not_usdt": {
       "last_flip_ts": 1798336800000
@@ -667,10 +667,13 @@
     },
     "gigadev_usdt": {
       "last_flip_ts": 1798529400000
+    },
+    "myx_usdt": {
+      "last_flip_ts": 1798589700000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 177,
-  "last_cycle_at": "2026-12-30T05:21:21.217431+00:00"
+  "cycles": 178,
+  "last_cycle_at": "2026-12-30T05:46:17.088314+00:00"
 }
