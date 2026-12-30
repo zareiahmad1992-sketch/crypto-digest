@@ -1,7 +1,9 @@
 {
   "__meta__": {
     "telegram_test_sent": true,
-    "telegram_test_message_id": 124
+    "telegram_test_message_id": 124,
+    "daily_report_date": "2026-12-30",
+    "daily_report_message_id": 188
   },
   "icp_usdt:SHORT:1797960600000": {
     "message_id": 125,
