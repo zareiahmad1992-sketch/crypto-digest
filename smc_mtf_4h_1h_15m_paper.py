@@ -6,7 +6,7 @@ then screened for spread and extreme 24h range. Baseline 4H and MTF signals
 are recorded separately so their forward outcomes can be compared.
 """
 from __future__ import annotations
-import json, os, time
+import hashlib, html, json, os, time
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import Request, urlopen
@@ -196,7 +196,27 @@ def stats(trades,model):
         "net_r":round(sum(rs),5),"profit_factor":round(gross_win/gross_loss,4) if gross_loss else (None if not gross_win else "infinite"),
         "max_drawdown_r":round(max_dd,5)}
 
+def telegram(token, method, payload=None):
+    url=f"https://api.telegram.org/bot{token}/{method}"
+    data=None if payload is None else json.dumps(payload).encode()
+    req=Request(url,data=data,headers={"Content-Type":"application/json","Accept":"application/json"})
+    with urlopen(req,timeout=20) as response:
+        answer=json.loads(response.read().decode())
+    if not answer.get("ok"):
+        raise RuntimeError(f"Telegram {method}: {answer.get('description')}")
+    return answer["result"]
+
 def main():
+    token=os.getenv("TOKEN_BOT_6ANDIKATOR","").strip()
+    configured=os.getenv("INDICATOR_CHAT_ID","").strip()
+    if not token or not configured:
+        raise SystemExit("Missing Six Indicator Telegram secrets")
+    chat=telegram(token,"getChat",{"chat_id":"@sixandicatorsmh"})
+    if chat.get("type") not in ("group","supergroup","channel"):
+        raise SystemExit("@sixandicatorsmh is not a Telegram channel")
+    chat_id=str(chat["id"])
+    if configured != chat_id:
+        raise SystemExit("INDICATOR_CHAT_ID does not match @sixandicatorsmh")
     universe=load_universe()
     state=json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {"seen":[],"trades":[]}
     results=[];errors=[]
@@ -214,6 +234,23 @@ def main():
             if s4 and s15 and s4["side"]==s15["side"] and htf_bias(b1,s4["side"]):
                 mtf=s15
                 record_signal(state,symbol,"4H_1H_15M_MTF",mtf,b15[-1]["t"]+15*60*1000)
+                key=f'{symbol}:4h1h15m:{mtf["side"]}:{b15[-1]["t"]+15*60*1000}'
+                if key not in state["telegram_sent"]:
+                    direction="🟢 LONG" if mtf["side"]=="LONG" else "🔴 SHORT"
+                    zone_low=mtf["entry"]-mtf["risk"]*0.5
+                    zone_high=mtf["entry"]+mtf["risk"]*0.5
+                    msg=(f'🧭 <b>SMC MTF آزمایشی | {html.escape(symbol.upper())}</b>\\n'
+                         f'{direction} | تأیید چندتایم‌فریمی\\n'
+                         f'4H: جهت و BoS همسو\\n1H: EMA20 هم‌جهت\\n15M: BoS + OB/FVG تازه\\n'
+                         f'📦 ناحیه ورود: <code>{zone_low:.8g} – {zone_high:.8g}</code>\\n'
+                         f'مرجع ورود: <code>{mtf["entry"]:.8g}</code>\\n'
+                         f'🛑 SL: <code>{mtf["sl"]:.8g}</code>\\n'
+                         f'🎯 TP1: <code>{mtf["tp1"]:.8g}</code> | TP2: <code>{mtf["tp2"]:.8g}</code>\\n'
+                         f'شناسه: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\\n'
+                         f'⚠️ سیگنال پژوهشی Paper؛ بدون سفارش واقعی')
+                    sent_msg=telegram(token,"sendMessage",{"chat_id":chat_id,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
+                    state["telegram_sent"][key]={"message_id":sent_msg["message_id"],"symbol":symbol,"side":mtf["side"],"status":"sent"}
+                    sent.append(key)
             update_trades(state,symbol,b15)
             results.append({"symbol":symbol,"bars":{"4h":len(b4),"1h":len(b1),"15m":len(b15)},
                 "baseline_4h":s4,"mtf_4h_1h_15m":mtf,"last_closed_15m_ms":b15[-1]["t"]})
@@ -228,7 +265,7 @@ def main():
         "same_candle_policy":"stop loss has priority over targets","tp1":"move stop to breakeven"},
         "comparison":{"4H_BASELINE":stats(state["trades"],"4H_BASELINE"),
                       "4H_1H_15M_MTF":stats(state["trades"],"4H_1H_15M_MTF")},
-        "results":results,"errors":errors,"trade_ledger":state["trades"]}
+        "results":results,"errors":errors,"telegram_sent":sent,"telegram_destination":"@sixandicatorsmh","trade_ledger":state["trades"]}
     REPORT_FILE.parent.mkdir(parents=True,exist_ok=True)
     REPORT_FILE.write_text(json.dumps(report,indent=2))
     print(f"SMC MTF paper: scanned={len(results)}/20 errors={len(errors)} baseline_closed={report['comparison']['4H_BASELINE']['closed']} mtf_closed={report['comparison']['4H_1H_15M_MTF']['closed']}")
