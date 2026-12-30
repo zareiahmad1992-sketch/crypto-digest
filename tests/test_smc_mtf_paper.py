@@ -1,5 +1,5 @@
 import unittest
-from smc_mtf_4h_1h_15m_paper import ema, htf_bias, net_r, pivots, select_universe
+from smc_mtf_4h_1h_15m_paper import ema, htf_bias, net_r, normalize_state, pivots, select_universe
 
 class TestSmcMtfPaper(unittest.TestCase):
     def test_ema_length_and_seed(self):
@@ -17,6 +17,16 @@ class TestSmcMtfPaper(unittest.TestCase):
     def test_net_r_includes_round_trip_costs(self):
         t={"side":"LONG","entry":100.0,"risk":10.0}
         self.assertLess(net_r(t,110.0),1.0)
+
+    def test_fresh_state_initializes_telegram_dedupe(self):
+        state = normalize_state({})
+        self.assertEqual(state, {"seen": [], "trades": [], "telegram_sent": {}})
+
+    def test_legacy_state_is_upgraded_without_losing_history(self):
+        state = normalize_state({"seen": ["old"], "trades": [{"id": "trade-1"}]})
+        self.assertEqual(state["seen"], ["old"])
+        self.assertEqual(state["trades"], [{"id": "trade-1"}])
+        self.assertEqual(state["telegram_sent"], {})
 
     def test_universe_selection_requires_twenty(self):
         # The live API is intentionally not called by this unit test.
