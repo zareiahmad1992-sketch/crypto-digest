@@ -703,10 +703,13 @@
     },
     "enj_usdt": {
       "last_flip_ts": 1798582500000
+    },
+    "near_usdt": {
+      "last_flip_ts": 1798610400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 217,
-  "last_cycle_at": "2026-12-30T20:16:29.539301+00:00"
+  "cycles": 218,
+  "last_cycle_at": "2026-12-30T20:41:16.082006+00:00"
 }
