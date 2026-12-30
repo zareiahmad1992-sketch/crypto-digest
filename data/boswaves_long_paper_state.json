@@ -171,7 +171,7 @@
       "last_flip_ts": 1798378200000
     },
     "truth_usdt": {
-      "last_flip_ts": 1798372800000
+      "last_flip_ts": 1798485300000
     },
     "zest_usdt": {
       "last_flip_ts": 1798373700000
@@ -222,7 +222,7 @@
       "last_flip_ts": 1798557300000
     },
     "order_usdt": {
-      "last_flip_ts": 1798278300000
+      "last_flip_ts": 1798656300000
     },
     "take_usdt": {
       "last_flip_ts": 1798234200000
@@ -315,7 +315,7 @@
       "last_flip_ts": 1798413300000
     },
     "vet_usdt": {
-      "last_flip_ts": 1798225200000
+      "last_flip_ts": 1798639200000
     },
     "cow_usdt": {
       "last_flip_ts": 1798641000000
@@ -669,7 +669,7 @@
       "last_flip_ts": 1798529400000
     },
     "myx_usdt": {
-      "last_flip_ts": 1798589700000
+      "last_flip_ts": 1798660800000
     },
     "kgen_usdt": {
       "last_flip_ts": 1798553700000
@@ -707,6 +707,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 216,
-  "last_cycle_at": "2026-12-30T19:51:50.947664+00:00"
+  "cycles": 217,
+  "last_cycle_at": "2026-12-30T20:16:29.539301+00:00"
 }
