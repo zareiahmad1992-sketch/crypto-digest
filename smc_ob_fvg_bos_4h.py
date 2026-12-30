@@ -104,7 +104,7 @@ def analyse(symbol):
     fvg=None
     if bull_fvg: fvg={"side":"LONG","low":b[-3]["h"],"high":cur["l"],"formed_at":cur["t"]}
     if bear_fvg: fvg={"side":"SHORT","low":cur["h"],"high":b[-3]["l"],"formed_at":cur["t"]}
-    p_hi,p_lo=latest_confirmed_pivots(b[:-1],1)
+    p_hi,p_lo=latest_confirmed_pivots(b,1)
     bos_side=None; bos_level=None
     if p_hi and prev["c"]<=p_hi[1] and cur["c"]>p_hi[1]:
         bos_side="LONG"; bos_level=p_hi[1]
