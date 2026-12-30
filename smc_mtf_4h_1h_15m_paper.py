@@ -139,7 +139,7 @@ def setup(bars):
     if risk<=0:return None
     d=1 if side=="LONG" else -1
     return {"side":side,"entry":entry,"sl":sl,"tp1":entry+d*risk,"tp2":entry+d*2*risk,
-            "risk":risk,"bar_ms":cur["t"],"close":cur["c"],"stacked":bool(ob and fvg and ob["side"]==side and fvg["side"]==side)}
+            "risk":risk,"zone_low":zone["low"],"zone_high":zone["high"],"bar_ms":cur["t"],"close":cur["c"],"stacked":bool(ob and fvg and ob["side"]==side and fvg["side"]==side)}
 
 def htf_bias(bars,side):
     if len(bars)<30:return False
