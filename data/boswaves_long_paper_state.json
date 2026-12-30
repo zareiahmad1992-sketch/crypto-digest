@@ -69,7 +69,7 @@
       "last_flip_ts": 1798551900000
     },
     "play_usdt": {
-      "last_flip_ts": 1798479000000
+      "last_flip_ts": 1798592400000
     },
     "pons_usdt": {
       "last_flip_ts": 1798203600000
@@ -649,10 +649,13 @@
     },
     "tradoor_usdt": {
       "last_flip_ts": 1798551900000
+    },
+    "zama_usdt": {
+      "last_flip_ts": 1798500600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 168,
-  "last_cycle_at": "2026-12-30T01:01:46.695474+00:00"
+  "cycles": 169,
+  "last_cycle_at": "2026-12-30T01:26:04.657511+00:00"
 }
