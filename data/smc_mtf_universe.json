@@ -1,126 +1,272 @@
 {
-  "selected_at_ms": 1798664660620,
-  "selection_method": "XT USDT-M 24h turnover, spread <=0.30%, 24h range <=35%",
+  "version": 2,
+  "selected_at_ms": 1798664886453,
+  "selection_method": "XT USDT-M active crypto perpetuals only; per-symbol metadata verified, top 24h turnover, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
+  "metadata_rejected": [
+    "ant_usdt",
+    "xau_usdt",
+    "nvda_usdt",
+    "tfuel_usdt",
+    "gal_usdt",
+    "sxp_usdt",
+    "matic_usdt",
+    "googlx_usdt",
+    "10000nft_usdt",
+    "ocean_usdt",
+    "spcx_usdt",
+    "xag_usdt",
+    "tqqq_usdt",
+    "soxs_usdt",
+    "skhy_usdt",
+    "lever_usdt",
+    "ooki_usdt",
+    "ftt_usdt",
+    "samsung_usdt",
+    "xaut_usdt",
+    "amd_usdt",
+    "eur_usdt"
+  ],
+  "history_rejected": [],
   "symbols": [
     {
       "symbol": "btc_usdt",
-      "turnover_24h": 1115523775.3608,
-      "spread_pct": 0.00020737788293838868,
-      "range_24h_pct": 3.1878095111693554
+      "turnover_24h": 1112636807.9763,
+      "spread_pct": 0.00020728546213473934,
+      "range_24h_pct": 3.1863888215211777,
+      "asset_name": "BTCUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "eth_usdt",
-      "turnover_24h": 1022389723.4479,
-      "spread_pct": 0.0006426921087043587,
-      "range_24h_pct": 4.189723320158106
-    },
-    {
-      "symbol": "ant_usdt",
-      "turnover_24h": 333989092.686,
-      "spread_pct": 0.03261897772124563,
-      "range_24h_pct": 4.566507926153044
+      "turnover_24h": 1021090914.412,
+      "spread_pct": 0.0006423618359980153,
+      "range_24h_pct": 4.187543359284672,
+      "asset_name": "ETHUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "zec_usdt",
-      "turnover_24h": 245345574.362,
-      "spread_pct": 0.0010463698813002811,
-      "range_24h_pct": 13.013634128221494
+      "turnover_24h": 245308450.757,
+      "spread_pct": 0.0010449375388576643,
+      "range_24h_pct": 12.625254688887722,
+      "asset_name": "ZECUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "sol_usdt",
-      "turnover_24h": 162316109.431,
-      "spread_pct": 0.03408897221749297,
-      "range_24h_pct": 4.261121527185955
-    },
-    {
-      "symbol": "xau_usdt",
-      "turnover_24h": 160886372.77051,
-      "spread_pct": 0.00028350175700832725,
-      "range_24h_pct": 1.6451583638569849
+      "turnover_24h": 162113780.222,
+      "spread_pct": 0.03403675970048183,
+      "range_24h_pct": 4.2545949625595645,
+      "asset_name": "SOLUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "ada_usdt",
-      "turnover_24h": 115608181.505,
-      "spread_pct": 0.08186655751125899,
-      "range_24h_pct": 4.422604422604424
-    },
-    {
-      "symbol": "nvda_usdt",
-      "turnover_24h": 111498048.7424,
-      "spread_pct": 0.02193543669798643,
-      "range_24h_pct": 4.431120210587893
-    },
-    {
-      "symbol": "tfuel_usdt",
-      "turnover_24h": 92285001.0213,
-      "spread_pct": 0.01139536208764173,
-      "range_24h_pct": 21.798085688240665
+      "turnover_24h": 115354852.494,
+      "spread_pct": 0.08179959100204734,
+      "range_24h_pct": 4.4189852700491015,
+      "asset_name": "ADAUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "xrp_usdt",
-      "turnover_24h": 88873030.225,
-      "spread_pct": 0.013519908064623672,
-      "range_24h_pct": 2.852893455922121
-    },
-    {
-      "symbol": "gal_usdt",
-      "turnover_24h": 82667734.2715,
-      "spread_pct": 0.11805601101856551,
-      "range_24h_pct": 25.69974554707379
+      "turnover_24h": 88946989.435,
+      "spread_pct": 0.013507125008440467,
+      "range_24h_pct": 2.850195866540593,
+      "asset_name": "XRPUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "tao_usdt",
-      "turnover_24h": 80879107.5882,
-      "spread_pct": 0.03942440370589544,
-      "range_24h_pct": 21.38678935261255
-    },
-    {
-      "symbol": "sxp_usdt",
-      "turnover_24h": 69470953.8075,
-      "spread_pct": 0.15003750937732782,
-      "range_24h_pct": 21.73913043478261
+      "turnover_24h": 80866793.3959,
+      "spread_pct": 0.032986970146780766,
+      "range_24h_pct": 21.46862835653493,
+      "asset_name": "TAOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "hype_usdt",
-      "turnover_24h": 62582014.139,
-      "spread_pct": 0.001551072954701789,
-      "range_24h_pct": 2.9241580441493653
+      "turnover_24h": 62521225.92,
+      "spread_pct": 0.0015490546893611916,
+      "range_24h_pct": 2.919900243195943,
+      "asset_name": "HYPEUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "kmno_usdt",
-      "turnover_24h": 59649842.963,
-      "spread_pct": 0.05693139766581039,
-      "range_24h_pct": 8.081957882754702
-    },
-    {
-      "symbol": "matic_usdt",
-      "turnover_24h": 55217639.138,
-      "spread_pct": 0.10397712503249582,
-      "range_24h_pct": 9.308372334893395
-    },
-    {
-      "symbol": "googlx_usdt",
-      "turnover_24h": 49819228.5142,
-      "spread_pct": 0.201980829538808,
-      "range_24h_pct": 2.246474381688036
-    },
-    {
-      "symbol": "10000nft_usdt",
-      "turnover_24h": 48592784.2146,
-      "spread_pct": 0.03292723081987814,
-      "range_24h_pct": 10.917174378396185
-    },
-    {
-      "symbol": "ocean_usdt",
-      "turnover_24h": 46871460.489,
-      "spread_pct": 0.03298153034302259,
-      "range_24h_pct": 8.30997526793075
+      "turnover_24h": 59613445.849,
+      "spread_pct": 0.056899004267423,
+      "range_24h_pct": 8.077360637087606,
+      "asset_name": "KMNOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     },
     {
       "symbol": "pengu_usdt",
-      "turnover_24h": 45425705.0477,
-      "spread_pct": 0.08778346744696311,
-      "range_24h_pct": 16.530134581626683
+      "turnover_24h": 45398389.1776,
+      "spread_pct": 0.08770647566145197,
+      "range_24h_pct": 15.989476761180935,
+      "asset_name": "PENGUUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "strk_usdt",
+      "turnover_24h": 43246183.90649,
+      "spread_pct": 0.013562080423131654,
+      "range_24h_pct": 23.65066449688094,
+      "asset_name": "STRKUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "yb_usdt",
+      "turnover_24h": 40785601.318,
+      "spread_pct": 0.07458790184231297,
+      "range_24h_pct": 30.63747393506107,
+      "asset_name": "YBUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "near_usdt",
+      "turnover_24h": 38256911.735,
+      "spread_pct": 0.03967466772465343,
+      "range_24h_pct": 13.095238095238098,
+      "asset_name": "NEARUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "xt_usdt",
+      "turnover_24h": 30762491.7753,
+      "spread_pct": 0.032953272259931776,
+      "range_24h_pct": 2.9555189456342705,
+      "asset_name": "XTUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "doge_usdt",
+      "turnover_24h": 26039271.4185,
+      "spread_pct": 0.02195148721326542,
+      "range_24h_pct": 4.126426690079016,
+      "asset_name": "DOGEUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "aero_usdt",
+      "turnover_24h": 23083025.766,
+      "spread_pct": 0.02567723712928206,
+      "range_24h_pct": 8.72913992297817,
+      "asset_name": "AEROUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "powr_usdt",
+      "turnover_24h": 22536239.4631,
+      "spread_pct": 0.07717041800643665,
+      "range_24h_pct": 11.011062516079235,
+      "asset_name": "POWRUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "super_usdt",
+      "turnover_24h": 21414171.90478,
+      "spread_pct": 0.04046944556859406,
+      "range_24h_pct": 25.465398624038848,
+      "asset_name": "SUPERUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "manta_usdt",
+      "turnover_24h": 16238082.92097,
+      "spread_pct": 0.07079646017698826,
+      "range_24h_pct": 7.749469214437371,
+      "asset_name": "MANTAUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "popcat_usdt",
+      "turnover_24h": 16172956.8748,
+      "spread_pct": 0.1192131929266928,
+      "range_24h_pct": 11.795075456711677,
+      "asset_name": "POPCATUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
     }
   ]
 }
