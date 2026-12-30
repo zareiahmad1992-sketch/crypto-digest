@@ -51,7 +51,7 @@
       "last_flip_ts": 1798595100000
     },
     "idol_usdt": {
-      "last_flip_ts": 1798464600000
+      "last_flip_ts": 1798574400000
     },
     "magic_usdt": {
       "last_flip_ts": 1798535700000
@@ -234,7 +234,7 @@
       "last_flip_ts": 1798351200000
     },
     "beat_usdt": {
-      "last_flip_ts": 1798448400000
+      "last_flip_ts": 1798598700000
     },
     "eul_usdt": {
       "last_flip_ts": 1798281000000
@@ -483,7 +483,7 @@
       "last_flip_ts": 1798430400000
     },
     "mav_usdt": {
-      "last_flip_ts": 1798411500000
+      "last_flip_ts": 1798560900000
     },
     "chillguy_usdt": {
       "last_flip_ts": 1798396200000
@@ -692,6 +692,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 199,
-  "last_cycle_at": "2026-12-30T13:16:24.795226+00:00"
+  "cycles": 200,
+  "last_cycle_at": "2026-12-30T13:41:20.508925+00:00"
 }
