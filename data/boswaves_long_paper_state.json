@@ -270,7 +270,7 @@
       "last_flip_ts": 1798345800000
     },
     "night_usdt": {
-      "last_flip_ts": 1798305300000
+      "last_flip_ts": 1798590600000
     },
     "sfp_usdt": {
       "last_flip_ts": 1798426800000
@@ -679,10 +679,13 @@
     },
     "red_usdt": {
       "last_flip_ts": 1798580700000
+    },
+    "dash_usdt": {
+      "last_flip_ts": 1798511400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 186,
-  "last_cycle_at": "2026-12-30T08:26:14.895938+00:00"
+  "cycles": 187,
+  "last_cycle_at": "2026-12-30T08:46:19.837542+00:00"
 }
