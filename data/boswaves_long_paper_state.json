@@ -24,7 +24,7 @@
       "last_flip_ts": 1798565400000
     },
     "dia_usdt": {
-      "last_flip_ts": 1798601400000
+      "last_flip_ts": 1798620300000
     },
     "dot_usdt": {
       "last_flip_ts": 1798212600000
@@ -78,7 +78,7 @@
       "last_flip_ts": 1798607700000
     },
     "prl_usdt": {
-      "last_flip_ts": 1798409700000
+      "last_flip_ts": 1798456500000
     },
     "prom_usdt": {
       "last_flip_ts": 1798291800000
@@ -90,7 +90,7 @@
       "last_flip_ts": 1798521300000
     },
     "skyai_usdt": {
-      "last_flip_ts": 1798371000000
+      "last_flip_ts": 1798620300000
     },
     "slx_usdt": {
       "last_flip_ts": 1798249500000
@@ -686,6 +686,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 187,
-  "last_cycle_at": "2026-12-30T08:46:19.837542+00:00"
+  "cycles": 188,
+  "last_cycle_at": "2026-12-30T09:06:36.276434+00:00"
 }
