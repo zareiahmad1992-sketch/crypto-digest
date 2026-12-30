@@ -19,6 +19,10 @@ LIMIT = 240
 FEE_PER_SIDE = float(os.getenv("SMC_FEE_PER_SIDE", "0.0005"))
 SLIPPAGE_PER_SIDE = float(os.getenv("SMC_SLIPPAGE_PER_SIDE", "0.0002"))
 EXCLUDED = {"usdc","usdt","dai","tusd","usde","fdusd","busd","eur","xaut","paxg"}
+NON_CRYPTO_BASES = {"ant","xau","xag","nvda","googlx","googl","tsla","aapl","msft","amzn","meta","mstr","coin","brkb","spy","usoil","xpt","xpd","dxy"}
+NON_CRYPTO_MARKERS = ("stock","equity","shares","share token","tokenized stock","gold","silver","crude oil",
+                      "natural gas","anthropic","nvidia","alphabet","google","tesla","apple","microsoft",
+                      "amazon","meta platforms","coinbase","berkshire","nasdaq","dow jones","pbc"," etf","rwa")
 
 def get_json(path, params=None):
     url = BASE + path
@@ -31,15 +35,40 @@ def get_json(path, params=None):
         raise RuntimeError(f"XT API error: {str(data)[:240]}")
     return data.get("result") if isinstance(data, dict) else data
 
+def is_crypto_contract(symbol, metadata):
+    """Accept only active USDT-margined perpetuals with crypto-like metadata."""
+    if not isinstance(metadata, dict):
+        return False
+    base = symbol.lower().split("_", 1)[0]
+    if base in EXCLUDED or base in NON_CRYPTO_BASES:
+        return False
+    if str(metadata.get("symbol", "")).lower() != symbol.lower():
+        return False
+    if str(metadata.get("quoteCoin", "")).lower() != "usdt":
+        return False
+    if str(metadata.get("contractType", "")).lower() != "perpetual":
+        return False
+    if str(metadata.get("tradeSwitch", "")).lower() not in {"true", "1"}:
+        return False
+    searchable = " ".join(str(metadata.get(k, "")) for k in
+                          ("baseCoin", "enName", "enDesc", "enRemark", "cnName", "cnDesc", "cnRemark"))
+    searchable += " " + " ".join(str(x) for x in metadata.get("labels", []) or [])
+    searchable += " " + " ".join(str(x) for x in metadata.get("plates", []) or [])
+    searchable = searchable.lower()
+    return not any(marker in searchable for marker in NON_CRYPTO_MARKERS)
+
+
 def select_universe():
     rows = get_json("/future/market/v1/public/q/agg-tickers")
-    if not isinstance(rows, list):
-        raise RuntimeError("XT agg-tickers did not return a list")
+    details = get_json("/future/market/v3/public/symbol/list")
+    if not isinstance(rows, list) or not isinstance(details, list):
+        raise RuntimeError("XT ticker or contract metadata endpoint returned an invalid list")
+    contracts = {str(x.get("symbol", "")).lower(): x for x in details if isinstance(x, dict)}
     eligible = []
     for row in rows:
         try:
-            symbol = str(row.get("s","")).lower()
-            if not symbol.endswith("_usdt") or symbol.rsplit("_",1)[0] in EXCLUDED:
+            symbol = str(row.get("s", "")).lower()
+            if not symbol.endswith("_usdt") or not is_crypto_contract(symbol, contracts.get(symbol)):
                 continue
             turnover = float(row.get("v") or 0)
             last = float(row.get("c") or 0)
@@ -52,20 +81,39 @@ def select_universe():
             if spread > 0.003 or day_range > 0.35:
                 continue
             eligible.append({"symbol":symbol,"turnover_24h":turnover,
-                             "spread_pct":spread*100,"range_24h_pct":day_range*100})
+                             "spread_pct":spread*100,"range_24h_pct":day_range*100,
+                             "asset_name":str(contracts[symbol].get("enName") or contracts[symbol].get("baseCoin") or symbol)})
         except (TypeError, ValueError):
             continue
     eligible.sort(key=lambda x:x["turnover_24h"], reverse=True)
-    chosen = eligible[:20]
+
+    # Do not lock newly listed or candle-incomplete contracts into the 20-symbol universe.
+    chosen = []
+    history_rejected = []
+    for item in eligible:
+        try:
+            counts = {interval:len(candles(item["symbol"], interval, limit=LIMIT)) for interval in ("4h","1h","15m")}
+            if min(counts.values()) < 40:
+                history_rejected.append(item["symbol"])
+                continue
+        except Exception:
+            history_rejected.append(item["symbol"])
+            continue
+        item["history_bars"] = counts
+        chosen.append(item)
+        if len(chosen) == 20:
+            break
+
     if len(chosen) < 20:
-        raise RuntimeError(f"Only {len(chosen)} XT USDT-M contracts passed liquidity/stability filters; refusing to invent symbols")
-    return {"selected_at_ms":int(time.time()*1000),"selection_method":"XT USDT-M 24h turnover, spread <=0.30%, 24h range <=35%",
-            "symbols":chosen}
+        raise RuntimeError(f"Only {len(chosen)} crypto USDT perpetuals passed liquidity, stability and 40-closed-bar history checks; refusing to fill with non-crypto or invalid symbols")
+    return {"version":2,"selected_at_ms":int(time.time()*1000),
+            "selection_method":"XT USDT-M crypto perpetuals only; metadata-verified, top 24h turnover, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
+            "history_rejected":history_rejected,"symbols":chosen}
 
 def load_universe():
     if UNIVERSE_FILE.exists():
         data=json.loads(UNIVERSE_FILE.read_text())
-        if len(data.get("symbols",[])) == 20:
+        if data.get("version") == 2 and len(data.get("symbols",[])) == 20:
             return data
     data=select_universe()
     UNIVERSE_FILE.parent.mkdir(parents=True,exist_ok=True)
