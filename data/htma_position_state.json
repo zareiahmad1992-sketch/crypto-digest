@@ -25,7 +25,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3091
@@ -208,7 +208,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3092
@@ -820,7 +820,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3130
@@ -1403,7 +1403,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3151
@@ -2134,7 +2134,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3157
@@ -2344,7 +2344,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3158
@@ -3479,7 +3479,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3159
@@ -4084,7 +4084,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.025454827604288847,
         "closed": false,
         "telegram_message_id": 3057
@@ -5006,7 +5006,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3152
@@ -5402,7 +5402,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3162
@@ -5897,7 +5897,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3163
@@ -6079,7 +6079,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3160
@@ -6689,7 +6689,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3153
@@ -7056,7 +7056,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3164
@@ -8778,7 +8778,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.013968009997159029,
         "closed": false,
         "telegram_message_id": 3103
@@ -9488,7 +9488,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -9736,7 +9736,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3154
@@ -10722,33 +10722,7 @@
     },
     "mana_usdt": {
       "last_signal_ts": 1798653600000,
-      "active": {
-        "trade_id": "mana_usdt:1h:1798653600000:trend_macd",
-        "trace_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798653600000",
-        "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798653600000",
-        "symbol": "mana_usdt",
-        "timeframe": "1h",
-        "direction": "SHORT",
-        "strategy": "TREND_MACD",
-        "entry": 0.04352,
-        "entry_ts": 1798653600000,
-        "risk_distance": 0.001418319032669582,
-        "active_stop": 0.04493831903266959,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.04210168096733042,
-          0.040683361934660836,
-          0.03926504290199126
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798666500000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3155
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "mana_usdt:1h:1797436800000",
@@ -10927,6 +10901,36 @@
           "telegram_message_id": 3017,
           "exit_ts": 1798568400000,
           "exit_price": 0.0445810576075405,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "mana_usdt:1h:1798653600000:trend_macd",
+          "trace_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798653600000",
+          "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798653600000",
+          "symbol": "mana_usdt",
+          "timeframe": "1h",
+          "direction": "SHORT",
+          "strategy": "TREND_MACD",
+          "entry": 0.04352,
+          "entry_ts": 1798653600000,
+          "risk_distance": 0.001418319032669582,
+          "active_stop": 0.04493831903266959,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.04210168096733042,
+            0.040683361934660836,
+            0.03926504290199126
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0498947370768474,
+          "milestones": [],
+          "last_processed_candle_ts": 1798666800000,
+          "execution_cost_r": 0.049894737076846225,
+          "closed": true,
+          "telegram_message_id": 3155,
+          "exit_ts": 1798666800000,
+          "exit_price": 0.04493831903266959,
           "exit_reason": "SL"
         }
       ]
@@ -11176,7 +11180,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798666500000,
+        "last_processed_candle_ts": 1798666800000,
         "execution_cost_r": 0.031658050121724415,
         "closed": false,
         "telegram_message_id": 3149
@@ -11488,7 +11492,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-30T21:41:26.161980+00:00",
+  "updated_at": "2026-12-30T21:46:28.282478+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
