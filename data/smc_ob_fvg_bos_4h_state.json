@@ -1,0 +1,16 @@
+{
+  "aero_usdt:4h:LONG:1798689600000": {
+    "message_id": 189,
+    "symbol": "aero_usdt",
+    "side": "LONG",
+    "closed_candle_ms": 1798689600000,
+    "status": "alerted"
+  },
+  "icp_usdt:4h:LONG:1798689600000": {
+    "message_id": 190,
+    "symbol": "icp_usdt",
+    "side": "LONG",
+    "closed_candle_ms": 1798689600000,
+    "status": "alerted"
+  }
+}
