@@ -25,7 +25,8 @@ class TestSmc15mVariantResearch(unittest.TestCase):
             [],
         ]
         self.assertIsNone(choose_recent_zone(zones, 4, "LONG", 8.9, lookback=4))
-        self.assertIsNone(choose_recent_zone(zones, 4, "LONG", 11.0, lookback=4))
+        bearish = [[{"side": "SHORT", "kind": "OB", "low": 11.0, "high": 12.0, "bar_index": 0}], [], [], [], []]
+        self.assertIsNone(choose_recent_zone(bearish, 4, "SHORT", 12.1, lookback=4))
 
     def test_5m_confirmation_uses_closed_bar_and_aligned_ema_break(self):
         bars = []
