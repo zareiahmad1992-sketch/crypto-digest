@@ -330,7 +330,7 @@
       "last_flip_ts": 1798329600000
     },
     "init_usdt": {
-      "last_flip_ts": 1798618500000
+      "last_flip_ts": 1798723800000
     },
     "ub_usdt": {
       "last_flip_ts": 1798353900000
@@ -609,7 +609,7 @@
       "last_flip_ts": 1798552800000
     },
     "genius_usdt": {
-      "last_flip_ts": 1798566300000
+      "last_flip_ts": 1798664400000
     },
     "purr_usdt": {
       "last_flip_ts": 1798410600000
@@ -745,10 +745,13 @@
     },
     "nvdl_usdt": {
       "last_flip_ts": 1798641000000
+    },
+    "xvg_usdt": {
+      "last_flip_ts": 1798702200000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 260,
-  "last_cycle_at": "2026-12-31T13:26:15.239193+00:00"
+  "cycles": 261,
+  "last_cycle_at": "2026-12-31T13:51:22.149869+00:00"
 }
