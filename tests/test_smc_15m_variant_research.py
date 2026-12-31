@@ -1,0 +1,78 @@
+import unittest
+
+from smc_mtf_15m_variant_research import (
+    choose_recent_zone, five_minute_confirm, _build_signal, _stats,
+)
+
+
+class TestSmc15mVariantResearch(unittest.TestCase):
+    def test_recent_zone_selects_newest_valid_matching_direction(self):
+        zones = [
+            [{"side": "LONG", "kind": "OB", "low": 9.0, "high": 10.0, "bar_index": 0}],
+            [{"side": "SHORT", "kind": "FVG", "low": 11.0, "high": 12.0, "bar_index": 1}],
+            [{"side": "LONG", "kind": "FVG", "low": 10.0, "high": 10.5, "bar_index": 2}],
+            [],
+        ]
+        selected = choose_recent_zone(zones, 3, "LONG", 10.7, lookback=4)
+        self.assertEqual(selected["bar_index"], 2)
+
+    def test_recent_zone_rejects_invalidated_or_stale_zones(self):
+        zones = [
+            [{"side": "LONG", "kind": "OB", "low": 9.0, "high": 10.0, "bar_index": 0}],
+            [],
+            [],
+            [],
+            [],
+        ]
+        self.assertIsNone(choose_recent_zone(zones, 4, "LONG", 8.9, lookback=4))
+        self.assertIsNone(choose_recent_zone(zones, 4, "LONG", 11.0, lookback=4))
+
+    def test_5m_confirmation_uses_closed_bar_and_aligned_ema_break(self):
+        bars = []
+        for i in range(30):
+            close = float(i + 1)
+            bars.append({
+                "t": i * 300_000, "o": close - 0.2,
+                "h": close + 0.1, "l": close - 0.3, "c": close, "v": 1.0,
+            })
+        close_times = [b["t"] + 300_000 for b in bars]
+        self.assertTrue(five_minute_confirm(bars, close_times[-1], "LONG", close_times=close_times))
+        # A decision made one millisecond before the last 5M candle closes cannot use it.
+        self.assertFalse(five_minute_confirm(bars, close_times[-1] - 1, "LONG", close_times=close_times))
+
+    def test_5m_confirmation_rejects_opposite_direction(self):
+        bars = []
+        for i in range(30):
+            close = float(100 - i)
+            bars.append({
+                "t": i * 300_000, "o": close + 0.2,
+                "h": close + 0.3, "l": close - 0.1, "c": close, "v": 1.0,
+            })
+        close_times = [b["t"] + 300_000 for b in bars]
+        self.assertTrue(five_minute_confirm(bars, close_times[-1], "SHORT", close_times=close_times))
+        self.assertFalse(five_minute_confirm(bars, close_times[-1], "LONG", close_times=close_times))
+
+    def test_signal_targets_use_zone_midpoint_and_positive_risk(self):
+        bar = {"t": 1_000, "o": 10.1, "h": 10.5, "l": 10.0, "c": 10.4, "v": 1}
+        zone = {"side": "LONG", "kind": "OB", "low": 9.8, "high": 10.0, "bar_index": 4}
+        sig = _build_signal("LONG", zone, bar, 0.5, 5)
+        self.assertEqual(sig["entry"], 9.9)
+        self.assertGreater(sig["risk"], 0)
+        self.assertGreater(sig["tp2"], sig["tp1"])
+
+    def test_metrics_report_win_rate_net_r_and_drawdown(self):
+        rows = [
+            {"entry_ms": 1, "net_r": 1.0},
+            {"entry_ms": 2, "net_r": -0.5},
+            {"entry_ms": 3, "net_r": 0.5},
+        ]
+        stats = _stats(rows)
+        self.assertEqual(stats["trades"], 3)
+        self.assertEqual(stats["wins"], 2)
+        self.assertAlmostEqual(stats["win_rate_pct"], 66.67, places=2)
+        self.assertEqual(stats["net_r"], 1.0)
+        self.assertEqual(stats["max_drawdown_r"], 0.5)
+
+
+if __name__ == "__main__":
+    unittest.main()
