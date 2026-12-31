@@ -31,7 +31,7 @@ class TestSmc15mVariantResearch(unittest.TestCase):
     def test_5m_confirmation_uses_closed_bar_and_aligned_ema_break(self):
         bars = []
         for i in range(30):
-            close = float(i + 1)
+            close = 100.0 if i < 29 else 101.0
             bars.append({
                 "t": i * 300_000, "o": close - 0.2,
                 "h": close + 0.1, "l": close - 0.3, "c": close, "v": 1.0,
