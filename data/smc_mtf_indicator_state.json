@@ -16,18 +16,19 @@
   "telegram_sent": {},
   "telegram_outbox": {},
   "schema_version": 1,
-  "last_scan_started_ms": 1798711088130,
-  "last_scan_finished_ms": 1798711129487,
+  "last_scan_started_ms": 1798712714774,
+  "last_scan_finished_ms": 1798712744983,
   "last_scan_diagnostics": {
     "attempted": 50,
     "scanned": 50,
     "errors": 0,
     "fresh_4h_bos_ob_fvg": 2,
     "active_4h_bias": 2,
-    "fresh_15m_bos_ob_fvg": 0,
+    "fresh_15m_bos_ob_fvg": 5,
     "one_hour_aligned": 2,
     "direction_matches": 0,
     "qualified_signals": 0,
-    "alerts_queued": 0
+    "alerts_queued": 0,
+    "entry_price_valid": 0
   }
 }
