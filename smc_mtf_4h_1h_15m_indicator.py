@@ -7,7 +7,8 @@ from urllib.parse import urlencode
 from urllib.request import Request, urlopen
 
 BASE = "https://fapi.xt.com"
-UNIVERSE_FILE = Path("data/smc_mtf_universe.json")
+UNIVERSE_FILE = Path("data/smc_mtf_indicator_universe.json")
+UNIVERSE_SIZE = 50
 STATE_FILE = Path("data/smc_mtf_indicator_state.json")
 REPORT_FILE = Path("artifacts/smc_mtf_indicator_latest.json")
 LIMIT = 240
@@ -105,19 +106,19 @@ def select_universe():
             continue
         item["history_bars"] = counts
         chosen.append(item)
-        if len(chosen) == 20:
+        if len(chosen) == UNIVERSE_SIZE:
             break
 
-    if len(chosen) < 20:
-        raise RuntimeError(f"Only {len(chosen)} crypto USDT perpetuals passed liquidity, stability and 40-closed-bar history checks; refusing to fill with non-crypto or invalid symbols")
-    return {"version":2,"selected_at_ms":int(time.time()*1000),
-            "selection_method":"XT USDT-M active crypto perpetuals only; per-symbol metadata verified, top 24h turnover, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
+    if len(chosen) < UNIVERSE_SIZE:
+        raise RuntimeError(f"Only {len(chosen)} of {UNIVERSE_SIZE} requested crypto USDT perpetuals passed liquidity, stability and 40-closed-bar history checks; refusing to fill with non-crypto or invalid symbols")
+    return {"version":3,"selected_at_ms":int(time.time()*1000),
+            "selection_method":"XT USDT-M active crypto perpetuals only; top 50 by 24h turnover after metadata verification, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
             "metadata_rejected":metadata_rejected,"history_rejected":history_rejected,"symbols":chosen}
 
 def load_universe():
     if UNIVERSE_FILE.exists():
         data=json.loads(UNIVERSE_FILE.read_text())
-        if data.get("version") == 2 and len(data.get("symbols",[])) == 20:
+        if data.get("version") == 3 and len(data.get("symbols",[])) == UNIVERSE_SIZE:
             return data
     data=select_universe()
     UNIVERSE_FILE.parent.mkdir(parents=True,exist_ok=True)
@@ -417,6 +418,7 @@ def main():
 
     report = {
         "mode": "LIVE_INDICATOR_ALERTS_ONLY",
+        "target_universe_size": UNIVERSE_SIZE,
         "automatic_exchange_orders": False,
         "destination": "@sixandicatorsmh",
         "timeframes": {
@@ -438,7 +440,7 @@ def main():
     REPORT_FILE.write_text(json.dumps(report, indent=2))
     print(
         "SMC MTF indicator: "
-        f'scanned={diagnostics["scanned"]}/20 errors={diagnostics["errors"]} '
+        f'scanned={diagnostics["scanned"]}/{len(universe["symbols"])} errors={diagnostics["errors"]} '
         f'4h_setup={diagnostics["fresh_4h_bos_ob_fvg"]} '
         f'active_bias={diagnostics["active_4h_bias"]} '
         f'1h_aligned={diagnostics["one_hour_aligned"]} '
