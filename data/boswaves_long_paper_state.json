@@ -348,7 +348,7 @@
       "last_flip_ts": 1798394400000
     },
     "saga_usdt": {
-      "last_flip_ts": 1798569900000
+      "last_flip_ts": 1798678800000
     },
     "tnsr_usdt": {
       "last_flip_ts": 1798360200000
@@ -734,6 +734,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 238,
-  "last_cycle_at": "2026-12-31T04:46:31.788039+00:00"
+  "cycles": 239,
+  "last_cycle_at": "2026-12-31T05:11:32.154352+00:00"
 }
