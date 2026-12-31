@@ -771,11 +771,11 @@
       "last_flip_ts": 1798697700000
     },
     "ckb_usdt": {
-      "last_flip_ts": 1798677900000
+      "last_flip_ts": 1798739100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 275,
-  "last_cycle_at": "2026-12-31T19:16:14.649166+00:00"
+  "cycles": 276,
+  "last_cycle_at": "2026-12-31T20:01:36.327746+00:00"
 }
