@@ -55,7 +55,7 @@ def _to_bar(row, interval):
 
 
 def fetch_history(symbol, interval, start_ms, end_ms):
-    """Fetch closed candles backwards by endTime, in <=1500-candle pages."""
+    """Fetch closed candles backwards by endTime and fail closed on repeated pages."""
     step = INTERVAL_MS[interval]
     end_cursor = end_ms - 1
     out = {}
@@ -80,34 +80,38 @@ def fetch_history(symbol, interval, start_ms, end_ms):
         if not isinstance(rows, list):
             raise RuntimeError(f"{symbol} {interval}: invalid kline response")
         pages += 1
-        page_times = []
+        raw_times = []
         for row in rows:
             try:
                 bar = _to_bar(row, interval)
             except (KeyError, TypeError, ValueError):
                 continue
-            if bar and start_ms <= bar["t"] < end_ms and bar["t"] <= end_cursor:
+            if not bar:
+                continue
+            raw_times.append(bar["t"])
+            if start_ms <= bar["t"] < end_ms and bar["t"] <= end_cursor:
                 out[bar["t"]] = bar
-                page_times.append(bar["t"])
-        if not page_times:
-            # Reaching the exchange's oldest available candle is permitted only
-            # after the requested evaluation start has already been covered.
-            break
-        oldest = min(page_times)
-        if previous_oldest is not None and oldest >= previous_oldest:
+        if not raw_times:
+            # A truly empty page is only acceptable once the requested start is
+            # already covered; otherwise the comparison must fail, not go partial.
+            if out and min(out) <= start_ms + step:
+                break
+            raise RuntimeError(f"{symbol} {interval}: empty page before requested start was covered")
+        oldest_raw = min(raw_times)
+        if previous_oldest is not None and oldest_raw >= previous_oldest:
             raise RuntimeError(
                 f"{symbol} {interval}: backward pagination made no progress "
-                f"(oldest={oldest}, previous_oldest={previous_oldest}, endTime={end_cursor})"
+                f"(oldest={oldest_raw}, previous_oldest={previous_oldest}, endTime={end_cursor})"
             )
-        if oldest >= end_cursor:
+        if oldest_raw >= end_cursor:
             raise RuntimeError(
                 f"{symbol} {interval}: endTime pagination made no progress "
-                f"(oldest={oldest}, endTime={end_cursor})"
+                f"(oldest={oldest_raw}, endTime={end_cursor})"
             )
-        previous_oldest = oldest
-        if oldest <= start_ms:
+        if oldest_raw <= start_ms:
             break
-        end_cursor = oldest - 1
+        previous_oldest = oldest_raw
+        end_cursor = oldest_raw - 1
         time.sleep(0.02)
         if pages > 20:
             raise RuntimeError(f"{symbol} {interval}: unexpected pagination volume")
