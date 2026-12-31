@@ -168,7 +168,7 @@
       "last_flip_ts": 1798605900000
     },
     "tria_usdt": {
-      "last_flip_ts": 1798617600000
+      "last_flip_ts": 1798741800000
     },
     "truth_usdt": {
       "last_flip_ts": 1798485300000
@@ -776,6 +776,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 273,
-  "last_cycle_at": "2026-12-31T18:31:22.807253+00:00"
+  "cycles": 274,
+  "last_cycle_at": "2026-12-31T18:51:25.594137+00:00"
 }
