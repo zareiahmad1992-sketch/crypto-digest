@@ -35,8 +35,8 @@ jobs:
         run: python -m unittest discover -s tests -p 'test_smc_mtf_indicator.py' -v
       - name: Scan 20 symbols and send confirmed indicator alerts
         env:
-          TOKEN_BOT_6ANDIKATOR: \${{ secrets.TOKEN_BOT_6ANDIKATOR }}
-          INDICATOR_CHAT_ID: \${{ secrets.INDICATOR_CHAT_ID }}
+          TOKEN_BOT_6ANDIKATOR: ${{ secrets.TOKEN_BOT_6ANDIKATOR }}
+          INDICATOR_CHAT_ID: ${{ secrets.INDICATOR_CHAT_ID }}
         run: python smc_mtf_4h_1h_15m_indicator.py
       - name: Persist alert deduplication state
         if: success()
