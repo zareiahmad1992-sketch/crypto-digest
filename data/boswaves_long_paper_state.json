@@ -171,7 +171,7 @@
       "last_flip_ts": 1798741800000
     },
     "truth_usdt": {
-      "last_flip_ts": 1798485300000
+      "last_flip_ts": 1798693200000
     },
     "zest_usdt": {
       "last_flip_ts": 1798647300000
@@ -522,7 +522,7 @@
       "last_flip_ts": 1798641000000
     },
     "stonk_usdt": {
-      "last_flip_ts": 1798671600000
+      "last_flip_ts": 1798713900000
     },
     "zrx_usdt": {
       "last_flip_ts": 1798592400000
@@ -772,10 +772,13 @@
     },
     "ckb_usdt": {
       "last_flip_ts": 1798739100000
+    },
+    "bot_usdt": {
+      "last_flip_ts": 1798739100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 276,
-  "last_cycle_at": "2026-12-31T20:01:36.327746+00:00"
+  "cycles": 277,
+  "last_cycle_at": "2026-12-31T20:26:00.069815+00:00"
 }
