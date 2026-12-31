@@ -1,10 +1,13 @@
+import json
+import tempfile
 import unittest
+from pathlib import Path
 from unittest.mock import patch
 
 from smc_mtf_4h_1h_15m_indicator import (
-    build_mtf_message, ema, htf_bias, normalize_state, pivots,
-    qualify_mtf, queue_mtf_alert, send_pending_telegram, setup,
-    update_mtf_bias,
+    UNIVERSE_FILE, UNIVERSE_SIZE, build_mtf_message, ema, htf_bias,
+    load_universe, normalize_state, pivots, qualify_mtf, queue_mtf_alert,
+    send_pending_telegram, setup, update_mtf_bias,
 )
 
 
@@ -134,6 +137,33 @@ class TestSmcMtfIndicator(unittest.TestCase):
         self.assertEqual(state["telegram_sent"], {})
         self.assertEqual(state["telegram_outbox"], {})
         self.assertNotIn("trades", state)
+
+
+    def test_live_universe_refreshes_20_symbol_cache_to_50_and_isolated_from_paper(self):
+        self.assertEqual(UNIVERSE_SIZE, 50)
+        self.assertEqual(UNIVERSE_FILE.as_posix(), "data/smc_mtf_indicator_universe.json")
+        with tempfile.TemporaryDirectory() as tmp:
+            path = Path(tmp) / "universe.json"
+            old_cache = {
+                "version": 2,
+                "symbols": [{"symbol": f"old_{i}_usdt"} for i in range(20)],
+            }
+            fresh_cache = {
+                "version": 3,
+                "selected_at_ms": 123,
+                "symbols": [{"symbol": f"new_{i}_usdt"} for i in range(50)],
+            }
+            path.write_text(json.dumps(old_cache))
+            with patch("smc_mtf_4h_1h_15m_indicator.UNIVERSE_FILE", path), \
+                 patch("smc_mtf_4h_1h_15m_indicator.select_universe", return_value=fresh_cache) as selector:
+                data = load_universe()
+                selector.assert_called_once_with()
+                self.assertEqual(len(data["symbols"]), 50)
+                self.assertEqual(json.loads(path.read_text())["version"], 3)
+                with patch("smc_mtf_4h_1h_15m_indicator.select_universe", side_effect=AssertionError("valid 50-symbol cache should be reused")):
+                    cached = load_universe()
+                self.assertEqual(len(cached["symbols"]), 50)
+
 
 
 if __name__ == "__main__":
