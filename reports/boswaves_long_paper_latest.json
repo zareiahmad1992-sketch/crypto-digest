@@ -12,11 +12,11 @@
     ]
   },
   "started_at_ms": 1798288131557,
-  "elapsed_days": 4.883,
+  "elapsed_days": 4.898,
   "minimum_days": 14,
   "maximum_days": 28,
   "minimum_closed_trades": 30,
-  "cycles": 252,
+  "cycles": 253,
   "closed_trades": 0,
   "open_trades": 0,
   "metrics": {
@@ -45,12 +45,17 @@
   "decision": "COLLECTING",
   "complete": false,
   "last_cycle": {
-    "started_at": "2026-12-31T09:41:04.567595+00:00",
+    "started_at": "2026-12-31T10:01:17.698006+00:00",
     "symbols_selected": 40,
-    "errors": [],
+    "errors": [
+      {
+        "symbol": "djt_usdt",
+        "error": "TypeError: features_at() takes 4 positional arguments but 5 were given"
+      }
+    ],
     "new_long_candidates": 0,
     "accepted_entries": 0,
-    "ignored_short_flips": 0
+    "ignored_short_flips": 2
   },
   "closed_trade_log": [],
   "open_trade_log": []
