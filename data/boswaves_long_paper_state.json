@@ -495,7 +495,7 @@
       "last_flip_ts": 1798465500000
     },
     "banana_usdt": {
-      "last_flip_ts": 1798647300000
+      "last_flip_ts": 1798677900000
     },
     "intw_usdt": {
       "last_flip_ts": 1798467300000
@@ -731,6 +731,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 236,
-  "last_cycle_at": "2026-12-31T04:01:48.712953+00:00"
+  "cycles": 237,
+  "last_cycle_at": "2026-12-31T04:26:28.327260+00:00"
 }
