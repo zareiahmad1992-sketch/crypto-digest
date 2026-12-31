@@ -308,82 +308,260 @@ def telegram(token, method, payload=None):
         raise RuntimeError(f"Telegram {method}: {answer.get('description')}")
     return answer["result"]
 
+def update_mtf_bias(state, symbol, s4, bars4, max_age_bars=6):
+    """Keep a confirmed 4H structural setup armed for up to 24h, until invalidated."""
+    biases = state["mtf_bias"]
+    latest = bars4[-1]
+    if s4 is not None:
+        old = biases.get(symbol)
+        if old is None or s4["bar_ms"] > old.get("origin_bar_ms", 0) or s4["side"] != old.get("side"):
+            biases[symbol] = {
+                "side": s4["side"],
+                "origin_bar_ms": s4["bar_ms"],
+                "zone_low": s4["zone_low"],
+                "zone_high": s4["zone_high"],
+            }
+    bias = biases.get(symbol)
+    if bias is None:
+        return None
+    age_bars = max(0, (latest["t"] - bias["origin_bar_ms"]) // (4 * 60 * 60 * 1000))
+    invalidated = (
+        latest["c"] < bias["zone_low"] if bias["side"] == "LONG"
+        else latest["c"] > bias["zone_high"]
+    )
+    if age_bars > max_age_bars or invalidated:
+        biases.pop(symbol, None)
+        return None
+    return {**bias, "age_4h_bars": int(age_bars)}
+
+
+def qualify_mtf(bias, s15, bars1):
+    """MTF gate: armed 4H structure + 1H EMA20 alignment + fresh 15M setup."""
+    return bool(
+        bias and s15 and bias["side"] == s15["side"]
+        and htf_bias(bars1, bias["side"])
+    )
+
+
+def mtf_alert_key(symbol, bias, sig):
+    entry_bar_ms = sig["bar_ms"] + 15 * 60 * 1000
+    return f'{symbol}:4h1h15m:{bias["side"]}:{bias["origin_bar_ms"]}:{sig["bar_ms"]}:{entry_bar_ms}'
+
+
+def build_mtf_message(symbol, bias, sig, key):
+    direction = "🟢 LONG" if sig["side"] == "LONG" else "🔴 SHORT"
+    trace = hashlib.sha256(key.encode()).hexdigest()[:12]
+    age = bias.get("age_4h_bars", 0)
+    return (
+        f'🧭 <b>SMC MTF آزمایشی | {html.escape(symbol.upper())}</b>\\n'
+        f'{direction} | تأیید چندتایم‌فریمی\\n'
+        f'4H: ساختار تأییدشده؛ اعتبار {age} کندل 4H\\n'
+        f'1H: قیمت هم‌جهت با EMA20\\n'
+        f'15M: BoS + OB/FVG تازه\\n'
+        f'📦 ناحیه سفارش Limit: <code>{sig["zone_low"]:.8g} – {sig["zone_high"]:.8g}</code>\\n'
+        f'قیمت سفارش: <code>{sig["entry"]:.8g}</code>\\n'
+        f'🛑 SL: <code>{sig["sl"]:.8g}</code>\\n'
+        f'🎯 TP1: <code>{sig["tp1"]:.8g}</code> | TP2: <code>{sig["tp2"]:.8g}</code>\\n'
+        f'شناسه: <code>{trace}</code>\\n'
+        f'⚠️ پژوهشی Paper؛ فقط پس از لمس قیمت سفارش پر می‌شود؛ بدون سفارش واقعی'
+    )
+
+
+def queue_mtf_alert(state, symbol, bias, sig):
+    key = mtf_alert_key(symbol, bias, sig)
+    if key in state["telegram_sent"] or key in state["telegram_outbox"]:
+        return None
+    state["telegram_outbox"][key] = {
+        "symbol": symbol,
+        "side": sig["side"],
+        "bias_origin_ms": bias["origin_bar_ms"],
+        "payload": {
+            "text": build_mtf_message(symbol, bias, sig, key),
+            "parse_mode": "HTML",
+            "disable_web_page_preview": True,
+        },
+        "attempts": 0,
+    }
+    return key
+
+
+def send_pending_telegram(token, chat_id, state):
+    """Send queued alerts and retain failures for the next scan instead of losing them."""
+    sent = []
+    errors = []
+    for key, item in list(state["telegram_outbox"].items()):
+        if key in state["telegram_sent"]:
+            state["telegram_outbox"].pop(key, None)
+            continue
+        try:
+            payload = {"chat_id": chat_id, **item["payload"]}
+            result = telegram(token, "sendMessage", payload)
+            state["telegram_sent"][key] = {
+                "message_id": result["message_id"],
+                "symbol": item["symbol"],
+                "side": item["side"],
+                "status": "sent",
+            }
+            state["telegram_outbox"].pop(key, None)
+            sent.append(key)
+        except Exception as exc:
+            item["attempts"] = item.get("attempts", 0) + 1
+            item["last_error"] = f"{type(exc).__name__}: {str(exc)[:160]}"
+            errors.append({"key": key, "error": item["last_error"], "attempts": item["attempts"]})
+    return sent, errors
+
+
 def normalize_state(state):
-    """Upgrade fresh and legacy state files with safe, validated containers."""
+    """Migrate old assumed-fill trades to a separate ledger before fill-aware testing."""
     if not isinstance(state, dict):
         state = {}
-    if not isinstance(state.get("seen"), list):
-        state["seen"] = []
-    if not isinstance(state.get("trades"), list):
+    if state.get("schema_version", 1) < 2:
+        old_trades = state.get("trades", [])
+        old_seen = state.get("seen", [])
+        state["legacy_trades"] = list(state.get("legacy_trades", [])) + list(old_trades)
+        state["legacy_seen"] = list(state.get("legacy_seen", [])) + list(old_seen)
         state["trades"] = []
-    if not isinstance(state.get("telegram_sent"), dict):
-        state["telegram_sent"] = {}
+        state["seen"] = []
+        state["schema_version"] = 2
+    for name, kind in (
+        ("seen", list), ("trades", list), ("telegram_sent", dict),
+        ("telegram_outbox", dict), ("mtf_bias", dict), ("mtf_used_bias", dict),
+        ("legacy_trades", list), ("legacy_seen", list),
+    ):
+        if not isinstance(state.get(name), kind):
+            state[name] = kind()
     return state
 
 
 def main():
-    token=os.getenv("TOKEN_BOT_6ANDIKATOR","").strip()
-    configured=os.getenv("INDICATOR_CHAT_ID","").strip()
+    token = os.getenv("TOKEN_BOT_6ANDIKATOR", "").strip()
+    configured = os.getenv("INDICATOR_CHAT_ID", "").strip()
     if not token or not configured:
         raise SystemExit("Missing Six Indicator Telegram secrets")
-    chat=telegram(token,"getChat",{"chat_id":"@sixandicatorsmh"})
-    if chat.get("type") not in ("group","supergroup","channel"):
+    chat = telegram(token, "getChat", {"chat_id": "@sixandicatorsmh"})
+    if chat.get("type") not in ("group", "supergroup", "channel"):
         raise SystemExit("@sixandicatorsmh is not a Telegram channel")
-    chat_id=str(chat["id"])
+    chat_id = str(chat["id"])
     if configured != chat_id:
         raise SystemExit("INDICATOR_CHAT_ID does not match @sixandicatorsmh")
-    universe=load_universe()
-    state=normalize_state(json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {})
-    results=[];errors=[];sent=[]
-    for item in universe["symbols"]:
-        symbol=item["symbol"]
-        try:
-            b4=candles(symbol,"4h");b1=candles(symbol,"1h");b15=candles(symbol,"15m")
-            if min(len(b4),len(b1),len(b15))<40:raise ValueError("insufficient closed-candle history")
-            # Baseline only emits once for each new confirmed 4H setup.
-            s4=setup(b4)
-            if s4:record_signal(state,symbol,"4H_BASELINE",s4,b4[-1]["t"]+4*60*60*1000)
-            # MTF requires 4H structural direction, 1H EMA20 alignment and a fresh 15M trigger.
-            s15=setup(b15)
-            mtf=None
-            if s4 and s15 and s4["side"]==s15["side"] and htf_bias(b1,s4["side"]):
-                mtf=s15
-                record_signal(state,symbol,"4H_1H_15M_MTF",mtf,b15[-1]["t"]+15*60*1000)
-                key=f'{symbol}:4h1h15m:{mtf["side"]}:{b15[-1]["t"]+15*60*1000}'
-                if key not in state["telegram_sent"]:
-                    direction="🟢 LONG" if mtf["side"]=="LONG" else "🔴 SHORT"
-                    zone_low=mtf["zone_low"]
-                    zone_high=mtf["zone_high"]
-                    msg=(f'🧭 <b>SMC MTF آزمایشی | {html.escape(symbol.upper())}</b>\n'
-                         f'{direction} | تأیید چندتایم‌فریمی\n'
-                         f'4H: جهت و BoS همسو\n1H: EMA20 هم‌جهت\n15M: BoS + OB/FVG تازه\n'
-                         f'📦 ناحیه ورود: <code>{zone_low:.8g} – {zone_high:.8g}</code>\n'
-                         f'مرجع ورود: <code>{mtf["entry"]:.8g}</code>\n'
-                         f'🛑 SL: <code>{mtf["sl"]:.8g}</code>\n'
-                         f'🎯 TP1: <code>{mtf["tp1"]:.8g}</code> | TP2: <code>{mtf["tp2"]:.8g}</code>\n'
-                         f'شناسه: <code>{hashlib.sha256(key.encode()).hexdigest()[:12]}</code>\n'
-                         f'⚠️ سیگنال پژوهشی Paper؛ بدون سفارش واقعی')
-                    sent_msg=telegram(token,"sendMessage",{"chat_id":chat_id,"text":msg,"parse_mode":"HTML","disable_web_page_preview":True})
-                    state["telegram_sent"][key]={"message_id":sent_msg["message_id"],"symbol":symbol,"side":mtf["side"],"status":"sent"}
-                    sent.append(key)
-            update_trades(state,symbol,b15)
-            results.append({"symbol":symbol,"bars":{"4h":len(b4),"1h":len(b1),"15m":len(b15)},
-                "baseline_4h":s4,"mtf_4h_1h_15m":mtf,"last_closed_15m_ms":b15[-1]["t"]})
-        except Exception as exc:
-            errors.append({"symbol":symbol,"error":f"{type(exc).__name__}: {str(exc)[:180]}"})
-    STATE_FILE.parent.mkdir(parents=True,exist_ok=True)
-    STATE_FILE.write_text(json.dumps(state,indent=2))
-    report={"mode":"PAPER_ONLY_NO_ORDERS","universe":universe,"timeframes":["4h","1h","15m"],
-        "rules":{"baseline":"confirmed 4H BoS + aligned fresh OB or FVG",
-        "mtf":"4H baseline direction + 1H EMA20 directional alignment + 15M confirmed BoS with aligned fresh OB/FVG",
-        "fee_per_side":FEE_PER_SIDE,"slippage_per_side":SLIPPAGE_PER_SIDE,
-        "same_candle_policy":"stop loss has priority over targets","tp1":"move stop to breakeven"},
-        "comparison":{"4H_BASELINE":stats(state["trades"],"4H_BASELINE"),
-                      "4H_1H_15M_MTF":stats(state["trades"],"4H_1H_15M_MTF")},
-        "results":results,"errors":errors,"telegram_sent":sent,"telegram_destination":"@sixandicatorsmh","trade_ledger":state["trades"]}
-    REPORT_FILE.parent.mkdir(parents=True,exist_ok=True)
-    REPORT_FILE.write_text(json.dumps(report,indent=2))
-    print(f"SMC MTF paper: scanned={len(results)}/20 errors={len(errors)} baseline_closed={report['comparison']['4H_BASELINE']['closed']} mtf_closed={report['comparison']['4H_1H_15M_MTF']['closed']}")
-    if len(results)==0:raise SystemExit("No symbols scanned successfully")
 
-if __name__=="__main__":main()
+    universe = load_universe()
+    state = normalize_state(json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {})
+    results = []
+    errors = []
+    scan_started_ms = int(time.time() * 1000)
+    diagnostics = {
+        "symbols_attempted": 0, "symbols_scanned": 0, "symbol_errors": 0,
+        "fresh_4h_setups": 0, "fresh_15m_setups": 0, "armed_4h_biases": 0,
+        "1h_ema_aligned": 0, "direction_matches": 0, "mtf_entries_recorded": 0,
+    }
+
+    for item in universe["symbols"]:
+        symbol = item["symbol"]
+        diagnostics["symbols_attempted"] += 1
+        try:
+            b4 = candles(symbol, "4h")
+            b1 = candles(symbol, "1h")
+            b15 = candles(symbol, "15m")
+            if min(len(b4), len(b1), len(b15)) < 40:
+                raise ValueError("insufficient closed-candle history")
+
+            s4 = setup(b4)
+            if s4:
+                diagnostics["fresh_4h_setups"] += 1
+                record_signal(state, symbol, "4H_BASELINE", s4, b4[-1]["t"] + 4 * 60 * 60 * 1000)
+
+            bias = update_mtf_bias(state, symbol, s4, b4)
+            if bias:
+                diagnostics["armed_4h_biases"] += 1
+                if htf_bias(b1, bias["side"]):
+                    diagnostics["1h_ema_aligned"] += 1
+
+            s15 = setup(b15)
+            if s15:
+                diagnostics["fresh_15m_setups"] += 1
+
+            mtf = None
+            if bias and s15 and bias["side"] == s15["side"]:
+                diagnostics["direction_matches"] += 1
+            bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}' if bias else None
+            already_used = bool(bias_id and state["mtf_used_bias"].get(symbol) == bias_id)
+
+            if qualify_mtf(bias, s15, b1) and not already_used:
+                mtf = s15
+                entry_bar_ms = b15[-1]["t"] + 15 * 60 * 1000
+                trade_key = record_signal(
+                    state, symbol, "4H_1H_15M_MTF", mtf, entry_bar_ms,
+                    bias_origin_ms=bias["origin_bar_ms"],
+                )
+                if trade_key:
+                    queue_mtf_alert(state, symbol, bias, mtf)
+                    state["mtf_used_bias"][symbol] = bias_id
+                    diagnostics["mtf_entries_recorded"] += 1
+
+            update_trades(state, symbol, b15)
+            results.append({
+                "symbol": symbol,
+                "bars": {"4h": len(b4), "1h": len(b1), "15m": len(b15)},
+                "baseline_4h": s4,
+                "armed_4h_bias": bias,
+                "mtf_4h_1h_15m": mtf,
+                "last_closed_15m_ms": b15[-1]["t"],
+            })
+            diagnostics["symbols_scanned"] += 1
+        except Exception as exc:
+            diagnostics["symbol_errors"] += 1
+            errors.append({"symbol": symbol, "error": f"{type(exc).__name__}: {str(exc)[:180]}"})
+
+    sent, telegram_errors = send_pending_telegram(token, chat_id, state)
+    diagnostics["telegram_sent"] = len(sent)
+    diagnostics["telegram_pending"] = len(state["telegram_outbox"])
+    diagnostics["telegram_failed_attempts"] = len(telegram_errors)
+
+    STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
+    STATE_FILE.write_text(json.dumps(state, indent=2))
+    report = {
+        "mode": "PAPER_ONLY_NO_ORDERS",
+        "run_started_ms": scan_started_ms,
+        "run_finished_ms": int(time.time() * 1000),
+        "universe": universe,
+        "timeframes": ["4h", "1h", "15m"],
+        "rules": {
+            "baseline": "confirmed 4H BoS + aligned fresh OB or FVG; limit fill required",
+            "mtf": "armed 4H BoS/OB/FVG valid up to 6 closed 4H bars + 1H EMA20 directional alignment + fresh 15M BoS/OB/FVG",
+            "mtf_one_entry_per_4h_bias": True,
+            "limit_order_expiry_15m_bars": 24,
+            "fee_per_side": FEE_PER_SIDE,
+            "slippage_per_side": SLIPPAGE_PER_SIDE,
+            "same_candle_policy": "stop loss has priority over targets after entry fill",
+            "tp1": "move stop to breakeven",
+        },
+        "diagnostics": diagnostics,
+        "comparison": {
+            "4H_BASELINE": stats(state["trades"], "4H_BASELINE"),
+            "4H_1H_15M_MTF": stats(state["trades"], "4H_1H_15M_MTF"),
+        },
+        "legacy_assumed_fill_trades_excluded": len(state["legacy_trades"]),
+        "results": results,
+        "errors": errors,
+        "telegram_sent": sent,
+        "telegram_errors": telegram_errors,
+        "telegram_pending": len(state["telegram_outbox"]),
+        "telegram_destination": "@sixandicatorsmh",
+        "trade_ledger": state["trades"],
+    }
+    REPORT_FILE.parent.mkdir(parents=True, exist_ok=True)
+    REPORT_FILE.write_text(json.dumps(report, indent=2))
+    print(
+        "SMC MTF paper: "
+        f'scanned={diagnostics["symbols_scanned"]}/20 errors={diagnostics["symbol_errors"]} '
+        f'4h_setups={diagnostics["fresh_4h_setups"]} 15m_setups={diagnostics["fresh_15m_setups"]} '
+        f'armed_bias={diagnostics["armed_4h_biases"]} mtf_entries={diagnostics["mtf_entries_recorded"]} '
+        f'telegram_sent={diagnostics["telegram_sent"]} telegram_pending={diagnostics["telegram_pending"]}'
+    )
+    if diagnostics["symbols_scanned"] == 0:
+        raise SystemExit("No symbols scanned successfully")
+
+
+if __name__ == "__main__":
+    main()
