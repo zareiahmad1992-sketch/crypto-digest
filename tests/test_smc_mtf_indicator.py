@@ -7,7 +7,7 @@ from unittest.mock import patch
 from smc_mtf_4h_1h_15m_indicator import (
     UNIVERSE_FILE, UNIVERSE_SIZE, build_mtf_message, ema, htf_bias,
     load_universe, normalize_state, pivots, qualify_mtf, queue_mtf_alert,
-    send_pending_telegram, setup, update_mtf_bias,
+    send_pending_telegram, setup, update_mtf_bias, entry_is_still_valid,
 )
 
 
@@ -42,7 +42,7 @@ def sample_signal(side="LONG"):
         "tp1": entry + direction * risk,
         "tp2": entry + direction * risk * 2,
         "risk": risk, "zone_low": 99.0, "zone_high": 101.0,
-        "bar_ms": 123456,
+        "bar_ms": 123456, "close": entry,
     }
 
 
@@ -91,8 +91,23 @@ class TestSmcMtfIndicator(unittest.TestCase):
         rising = [{"c": float(i + 1)} for i in range(30)]
         bias = {"side": "LONG", "origin_bar_ms": 1}
         self.assertTrue(qualify_mtf(bias, {"side": "LONG"}, rising))
-        self.assertFalse(qualify_mtf(bias, {"side": "SHORT"}, rising))
-        self.assertFalse(qualify_mtf(None, {"side": "LONG"}, rising))
+        self.assertFalse(qualify_mtf(bias, sample_signal("SHORT"), rising))
+        self.assertFalse(qualify_mtf(None, sample_signal("LONG"), rising))
+
+    def test_late_entries_are_rejected_after_tp1_or_chasing_more_than_half_r(self):
+        long_sig = sample_signal("LONG")
+        self.assertTrue(entry_is_still_valid(long_sig))
+        long_sig["close"] = long_sig["entry"] + 0.6 * long_sig["risk"]
+        self.assertFalse(entry_is_still_valid(long_sig))
+        long_sig["close"] = long_sig["tp1"]
+        self.assertFalse(entry_is_still_valid(long_sig))
+
+        short_sig = sample_signal("SHORT")
+        self.assertTrue(entry_is_still_valid(short_sig))
+        short_sig["close"] = short_sig["entry"] - 0.6 * short_sig["risk"]
+        self.assertFalse(entry_is_still_valid(short_sig))
+        short_sig["close"] = short_sig["tp1"]
+        self.assertFalse(entry_is_still_valid(short_sig))
 
     def test_live_signal_message_is_not_paper_and_has_trace(self):
         bias = {"side": "LONG", "origin_bar_ms": 1000, "age_4h_bars": 2}
