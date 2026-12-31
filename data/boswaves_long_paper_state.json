@@ -769,10 +769,13 @@
     },
     "theta_usdt": {
       "last_flip_ts": 1798697700000
+    },
+    "ckb_usdt": {
+      "last_flip_ts": 1798677900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 269,
-  "last_cycle_at": "2026-12-31T17:02:04.875781+00:00"
+  "cycles": 270,
+  "last_cycle_at": "2026-12-31T17:26:37.354369+00:00"
 }
