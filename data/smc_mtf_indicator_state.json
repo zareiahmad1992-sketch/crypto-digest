@@ -1,0 +1,20 @@
+{
+  "mtf_bias": {},
+  "telegram_sent": {},
+  "telegram_outbox": {},
+  "schema_version": 1,
+  "last_scan_started_ms": 1798682770686,
+  "last_scan_finished_ms": 1798682786511,
+  "last_scan_diagnostics": {
+    "attempted": 20,
+    "scanned": 20,
+    "errors": 0,
+    "fresh_4h_bos_ob_fvg": 0,
+    "active_4h_bias": 0,
+    "fresh_15m_bos_ob_fvg": 0,
+    "one_hour_aligned": 0,
+    "direction_matches": 0,
+    "qualified_signals": 0,
+    "alerts_queued": 0
+  }
+}
