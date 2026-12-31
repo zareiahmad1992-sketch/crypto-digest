@@ -672,7 +672,7 @@
       "last_flip_ts": 1798660800000
     },
     "kgen_usdt": {
-      "last_flip_ts": 1798553700000
+      "last_flip_ts": 1798669800000
     },
     "opn_usdt": {
       "last_flip_ts": 1798495200000
@@ -722,6 +722,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 230,
-  "last_cycle_at": "2026-12-31T01:16:18.873868+00:00"
+  "cycles": 231,
+  "last_cycle_at": "2026-12-31T01:41:49.926666+00:00"
 }
