@@ -414,7 +414,7 @@
       "last_flip_ts": 1798641000000
     },
     "minimax_usdt": {
-      "last_flip_ts": 1798677000000
+      "last_flip_ts": 1798680600000
     },
     "zhongji_usdt": {
       "last_flip_ts": 1798412400000
@@ -444,7 +444,7 @@
       "last_flip_ts": 1798268400000
     },
     "zhipu_usdt": {
-      "last_flip_ts": 1798678800000
+      "last_flip_ts": 1798680600000
     },
     "somi_usdt": {
       "last_flip_ts": 1798446600000
@@ -657,7 +657,7 @@
       "last_flip_ts": 1798656300000
     },
     "on_usdt": {
-      "last_flip_ts": 1798493400000
+      "last_flip_ts": 1798600500000
     },
     "aave_usdt": {
       "last_flip_ts": 1798541100000
@@ -722,6 +722,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 231,
-  "last_cycle_at": "2026-12-31T01:41:49.926666+00:00"
+  "cycles": 232,
+  "last_cycle_at": "2026-12-31T01:57:14.889959+00:00"
 }
