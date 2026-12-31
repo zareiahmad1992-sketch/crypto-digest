@@ -326,7 +326,7 @@ def evaluate_candidates(symbol, bars15, candidates, eval_start_ms, eval_end_ms):
             "gross_r": round(gross_r, 6), "fees_r": round(fee_r, 6), "net_r": round(net_r, 6),
         })
         counters["filled"] += 1
-        busy_until = min(last_i, entry_i + MAX_HOLD_15M)
+        busy_until = j
 
     return trades, counters
 
