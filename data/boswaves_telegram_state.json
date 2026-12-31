@@ -10,9 +10,9 @@
     "last_seen_trend": "bearish"
   },
   "skyai_usdt": {
-    "last_flip_ts": 1798700400000,
+    "last_flip_ts": 1798725600000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "sapien_usdt": {
     "last_flip_ts": 1798515900000,
@@ -40,7 +40,7 @@
     "last_seen_trend": "bullish"
   },
   "agt_usdt": {
-    "last_flip_ts": 1798690500000,
+    "last_flip_ts": 1798713000000,
     "notified_targets": [],
     "last_seen_trend": "bullish"
   },
@@ -90,7 +90,7 @@
     "last_seen_trend": "bearish"
   },
   "andd_usdt": {
-    "last_flip_ts": 1798439400000,
+    "last_flip_ts": 1798718400000,
     "notified_targets": [],
     "last_seen_trend": "bullish"
   },
@@ -293,9 +293,9 @@
     "last_seen_trend": "bullish"
   },
   "anuu_usdt": {
-    "last_flip_ts": 1798011900000,
+    "last_flip_ts": 1798718400000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "ddog_usdt": {
     "last_flip_ts": 1797258600000,
@@ -418,9 +418,9 @@
     "last_seen_trend": "bullish"
   },
   "magma_usdt": {
-    "last_flip_ts": 1798339500000,
+    "last_flip_ts": 1798731000000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "onds_usdt": {
     "last_flip_ts": 1798119000000,
@@ -493,9 +493,9 @@
     "last_seen_trend": "bullish"
   },
   "robo_usdt": {
-    "last_flip_ts": 1797858000000,
+    "last_flip_ts": 1798731900000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "tem_usdt": {
     "last_flip_ts": 1797820200000,
@@ -563,7 +563,7 @@
     "last_seen_trend": "bullish"
   },
   "gpro_usdt": {
-    "last_flip_ts": 1798641000000,
+    "last_flip_ts": 1798730100000,
     "notified_targets": [],
     "last_seen_trend": "bearish"
   },
@@ -623,12 +623,9 @@
     "last_seen_trend": "bearish"
   },
   "wld_usdt": {
-    "last_flip_ts": 1797975900000,
-    "notified_targets": [
-      "1797975900000:1:1797980400000",
-      "1797975900000:2:1798047900000"
-    ],
-    "last_seen_trend": "bullish"
+    "last_flip_ts": 1798722900000,
+    "notified_targets": [],
+    "last_seen_trend": "bearish"
   },
   "tac_usdt": {
     "last_flip_ts": 1798251300000,
@@ -786,9 +783,9 @@
     "last_seen_trend": "bullish"
   },
   "esports_usdt": {
-    "last_flip_ts": 1798401600000,
+    "last_flip_ts": 1798704000000,
     "notified_targets": [],
-    "last_seen_trend": "bearish"
+    "last_seen_trend": "bullish"
   },
   "iren_usdt": {
     "last_flip_ts": 1798641000000,
@@ -801,7 +798,7 @@
     "last_seen_trend": "bearish"
   },
   "kmno_usdt": {
-    "last_flip_ts": 1798599600000,
+    "last_flip_ts": 1798630200000,
     "notified_targets": [],
     "last_seen_trend": "bullish"
   },
@@ -821,9 +818,9 @@
     "last_seen_trend": "bearish"
   },
   "zec_usdt": {
-    "last_flip_ts": 1798488000000,
+    "last_flip_ts": 1798732800000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "zcsh_usdt": {
     "last_flip_ts": 1798488000000,
@@ -988,7 +985,7 @@
     "last_seen_trend": "bullish"
   },
   "take_usdt": {
-    "last_flip_ts": 1798234200000,
+    "last_flip_ts": 1798730100000,
     "notified_targets": [],
     "last_seen_trend": "bullish"
   },
@@ -1018,11 +1015,9 @@
     "last_seen_trend": "bearish"
   },
   "glm_usdt": {
-    "last_flip_ts": 1798209000000,
-    "notified_targets": [
-      "1798209000000:1:1798230600000"
-    ],
-    "last_seen_trend": "bearish"
+    "last_flip_ts": 1798668000000,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
   },
   "manta_usdt": {
     "last_flip_ts": 1798205400000,
@@ -1077,9 +1072,9 @@
     "last_seen_trend": "bearish"
   },
   "jellyjelly_usdt": {
-    "last_flip_ts": 1798622100000,
+    "last_flip_ts": 1798728300000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "pons_usdt": {
     "last_flip_ts": 1798203600000,
@@ -1271,9 +1266,9 @@
     "last_seen_trend": "bullish"
   },
   "ban_usdt": {
-    "last_flip_ts": 1798617600000,
+    "last_flip_ts": 1798693200000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "bio_usdt": {
     "last_flip_ts": 1798607700000,
@@ -1311,10 +1306,8 @@
     "last_seen_trend": "bullish"
   },
   "cow_usdt": {
-    "last_flip_ts": 1798372800000,
-    "notified_targets": [
-      "1798372800000:1:1798381800000"
-    ],
+    "last_flip_ts": 1798710300000,
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "sfp_usdt": {
@@ -1447,7 +1440,7 @@
     "last_seen_trend": "bullish"
   },
   "ach_usdt": {
-    "last_flip_ts": 1798388100000,
+    "last_flip_ts": 1798713900000,
     "notified_targets": [],
     "last_seen_trend": "bearish"
   },
@@ -1510,9 +1503,9 @@
     "last_seen_trend": "bullish"
   },
   "genius_usdt": {
-    "last_flip_ts": 1798566300000,
+    "last_flip_ts": 1798664400000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "folks_usdt": {
     "last_flip_ts": 1798475400000,
@@ -1580,13 +1573,8 @@
     "last_seen_trend": "bullish"
   },
   "avnt_usdt": {
-    "last_flip_ts": 1798555500000,
-    "notified_targets": [
-      "1798555500000:1:1798557300000",
-      "1798555500000:2:1798568100000",
-      "1798555500000:3:1798569900000",
-      "1798555500000:4:1798570800000"
-    ],
+    "last_flip_ts": 1798689600000,
+    "notified_targets": [],
     "last_seen_trend": "bearish"
   },
   "skuu_usdt": {
@@ -1702,23 +1690,18 @@
     "last_seen_trend": "bearish"
   },
   "prove_usdt": {
-    "last_flip_ts": 1798676100000,
+    "last_flip_ts": 1798709400000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "somi_usdt": {
-    "last_flip_ts": 0,
+    "last_flip_ts": 1798697700000,
     "notified_targets": [],
-    "last_seen_trend": "bullish"
+    "last_seen_trend": "bearish"
   },
   "mina_usdt": {
     "last_flip_ts": 1798676100000,
-    "notified_targets": [
-      "1798676100000:1:1798678800000",
-      "1798676100000:2:1798689600000",
-      "1798676100000:3:1798692300000",
-      "1798676100000:4:1798696800000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "popcat_usdt": {
@@ -1728,12 +1711,7 @@
   },
   "copper_usdt": {
     "last_flip_ts": 1798682400000,
-    "notified_targets": [
-      "1798682400000:1:1798684200000",
-      "1798682400000:2:1798684200000",
-      "1798682400000:3:1798685100000",
-      "1798682400000:4:1798685100000"
-    ],
+    "notified_targets": [],
     "last_seen_trend": "bullish"
   },
   "fluid_usdt": {
@@ -1742,12 +1720,48 @@
     "last_seen_trend": "bullish"
   },
   "shaz_usdt": {
-    "last_flip_ts": 1798640100000,
+    "last_flip_ts": 1798724700000,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
+  },
+  "star_usdt": {
+    "last_flip_ts": 1798724700000,
     "notified_targets": [
-      "1798640100000:1:1798641000000",
-      "1798640100000:2:1798646400000",
-      "1798640100000:3:1798656300000",
-      "1798640100000:4:1798663500000"
+      "1798724700000:1:1798727400000"
+    ],
+    "last_seen_trend": "bearish"
+  },
+  "zen_usdt": {
+    "last_flip_ts": 0,
+    "notified_targets": [],
+    "last_seen_trend": "bullish"
+  },
+  "xvg_usdt": {
+    "last_flip_ts": 1798702200000,
+    "notified_targets": [
+      "1798702200000:1:1798703100000",
+      "1798702200000:2:1798704000000",
+      "1798702200000:3:1798704900000",
+      "1798702200000:4:1798704900000"
+    ],
+    "last_seen_trend": "bearish"
+  },
+  "fartcoin_usdt": {
+    "last_flip_ts": 1798704000000,
+    "notified_targets": [
+      "1798704000000:1:1798713000000",
+      "1798704000000:2:1798728300000",
+      "1798704000000:3:1798729200000",
+      "1798704000000:4:1798731000000"
+    ],
+    "last_seen_trend": "bearish"
+  },
+  "theta_usdt": {
+    "last_flip_ts": 1798697700000,
+    "notified_targets": [
+      "1798697700000:1:1798699500000",
+      "1798697700000:2:1798699500000",
+      "1798697700000:3:1798732800000"
     ],
     "last_seen_trend": "bearish"
   }
