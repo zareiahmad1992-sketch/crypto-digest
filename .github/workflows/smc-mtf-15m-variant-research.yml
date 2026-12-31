@@ -1,0 +1,49 @@
+name: SMC 15M Trigger Variant Research (50 Symbols)
+
+on:
+  push:
+    branches:
+      - research/smc-15m-trigger-matrix-20261231
+    paths:
+      - "smc_mtf_15m_variant_research.py"
+      - "tests/test_smc_15m_variant_research.py"
+      - ".github/workflows/smc-mtf-15m-variant-research.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: smc-mtf-15m-variant-research
+  cancel-in-progress: false
+
+jobs:
+  historical-comparison:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref }}
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile research code
+        run: python -m py_compile smc_mtf_15m_variant_research.py
+      - name: Test 15M variants and 5M confirmation
+        run: python -m unittest discover -s tests -p 'test_smc_15m_variant_research.py' -v
+      - name: Compare variants on the same production 50-symbol universe
+        env:
+          SMC_RESEARCH_LOOKBACK_DAYS: "37"
+          SMC_RESEARCH_EVAL_DAYS: "30"
+          SMC_FEE_PER_SIDE: "0.0005"
+          SMC_SLIPPAGE_PER_SIDE: "0.0002"
+        run: python smc_mtf_15m_variant_research.py
+      - name: Upload 15M comparison report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smc-mtf-15m-variant-comparison
+          path: artifacts/smc_mtf_15m_variant_comparison.json
+          if-no-files-found: warn
+          retention-days: 30
