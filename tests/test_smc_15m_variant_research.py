@@ -1,7 +1,7 @@
 import unittest
 
 from smc_mtf_15m_variant_research import (
-    choose_recent_zone, five_minute_confirm, _build_signal, _stats,
+    choose_recent_zone, five_minute_confirm, _build_signal, _stats, entry_gate_reason,
 )
 
 
@@ -52,6 +52,19 @@ class TestSmc15mVariantResearch(unittest.TestCase):
         close_times = [b["t"] + 300_000 for b in bars]
         self.assertTrue(five_minute_confirm(bars, close_times[-1], "SHORT", close_times=close_times))
         self.assertFalse(five_minute_confirm(bars, close_times[-1], "LONG", close_times=close_times))
+
+    def test_entry_gate_reasons_distinguish_tp1_chase_and_valid_entry(self):
+        base = {
+            "side": "LONG", "entry": 100.0, "close": 104.0,
+            "risk": 10.0, "sl": 90.0, "tp1": 110.0,
+        }
+        self.assertIsNone(entry_gate_reason(base))
+        chased = dict(base, close=106.0)
+        self.assertEqual(entry_gate_reason(chased), "chase_over_0_5R")
+        tp_reached = dict(base, close=110.0)
+        self.assertEqual(entry_gate_reason(tp_reached), "tp1_already_reached")
+        stopped = dict(base, close=89.0)
+        self.assertEqual(entry_gate_reason(stopped), "stop_already_broken")
 
     def test_signal_targets_use_zone_midpoint_and_positive_risk(self):
         bar = {"t": 1_000, "o": 10.1, "h": 10.5, "l": 10.0, "c": 10.4, "v": 1}
