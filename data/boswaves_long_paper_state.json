@@ -279,7 +279,7 @@
       "last_flip_ts": 1798307100000
     },
     "ban_usdt": {
-      "last_flip_ts": 1798617600000
+      "last_flip_ts": 1798693200000
     },
     "aria_usdt": {
       "last_flip_ts": 1798644600000
@@ -663,7 +663,7 @@
       "last_flip_ts": 1798541100000
     },
     "acu_usdt": {
-      "last_flip_ts": 1798554600000
+      "last_flip_ts": 1798697700000
     },
     "gigadev_usdt": {
       "last_flip_ts": 1798529400000
@@ -730,10 +730,13 @@
     },
     "popcat_usdt": {
       "last_flip_ts": 0
+    },
+    "mina_usdt": {
+      "last_flip_ts": 1798676100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 242,
-  "last_cycle_at": "2026-12-31T06:16:25.031184+00:00"
+  "cycles": 243,
+  "last_cycle_at": "2026-12-31T06:41:22.532783+00:00"
 }
