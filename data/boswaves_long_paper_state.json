@@ -96,7 +96,7 @@
       "last_flip_ts": 1798249500000
     },
     "super_usdt": {
-      "last_flip_ts": 1798606800000
+      "last_flip_ts": 1798700400000
     },
     "towns_usdt": {
       "last_flip_ts": 1798369200000
@@ -743,6 +743,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 253,
-  "last_cycle_at": "2026-12-31T10:01:39.793059+00:00"
+  "cycles": 254,
+  "last_cycle_at": "2026-12-31T10:26:10.723895+00:00"
 }
