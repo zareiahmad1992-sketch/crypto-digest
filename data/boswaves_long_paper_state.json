@@ -90,7 +90,7 @@
       "last_flip_ts": 1798521300000
     },
     "skyai_usdt": {
-      "last_flip_ts": 1798620300000
+      "last_flip_ts": 1798685100000
     },
     "slx_usdt": {
       "last_flip_ts": 1798249500000
@@ -722,6 +722,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 233,
-  "last_cycle_at": "2026-12-31T02:46:19.330776+00:00"
+  "cycles": 234,
+  "last_cycle_at": "2026-12-31T03:11:32.286052+00:00"
 }
