@@ -147,7 +147,7 @@
       "last_flip_ts": 1798629300000
     },
     "jellyjelly_usdt": {
-      "last_flip_ts": 1798622100000
+      "last_flip_ts": 1798728300000
     },
     "lit_usdt": {
       "last_flip_ts": 1798627500000
@@ -450,7 +450,7 @@
       "last_flip_ts": 1798697700000
     },
     "andd_usdt": {
-      "last_flip_ts": 1798465500000
+      "last_flip_ts": 1798718400000
     },
     "bank_usdt": {
       "last_flip_ts": 1798542000000
@@ -699,7 +699,7 @@
       "last_flip_ts": 1798554600000
     },
     "anuu_usdt": {
-      "last_flip_ts": 1798643700000
+      "last_flip_ts": 1798718400000
     },
     "enj_usdt": {
       "last_flip_ts": 1798582500000
@@ -751,10 +751,13 @@
     },
     "fartcoin_usdt": {
       "last_flip_ts": 1798704000000
+    },
+    "wld_usdt": {
+      "last_flip_ts": 1798722900000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 263,
-  "last_cycle_at": "2026-12-31T14:41:17.830950+00:00"
+  "cycles": 264,
+  "last_cycle_at": "2026-12-31T15:01:29.581440+00:00"
 }
