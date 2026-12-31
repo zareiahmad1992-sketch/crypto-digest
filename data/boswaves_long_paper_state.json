@@ -763,10 +763,13 @@
     },
     "trump_usdt": {
       "last_flip_ts": 1798728300000
+    },
+    "c98_usdt": {
+      "last_flip_ts": 1798676100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 267,
-  "last_cycle_at": "2026-12-31T16:11:26.837016+00:00"
+  "cycles": 268,
+  "last_cycle_at": "2026-12-31T16:36:18.583610+00:00"
 }
