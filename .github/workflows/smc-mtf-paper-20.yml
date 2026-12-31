@@ -1,16 +1,7 @@
-name: SMC MTF 4H-1H-15M Paper Comparison
+name: Archived SMC MTF Backtest (manual only)
 
 on:
-  schedule:
-    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
-  push:
-    branches:
-      - main
-    paths:
-      - "smc_mtf_4h_1h_15m_paper.py"
-      - "tests/test_smc_mtf_paper.py"
-      - ".github/workflows/smc-mtf-paper-20.yml"
 
 permissions:
   contents: write
