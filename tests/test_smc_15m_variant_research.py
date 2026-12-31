@@ -1,7 +1,10 @@
 import unittest
+import time
 
+from unittest.mock import patch
 from smc_mtf_15m_variant_research import (
-    choose_recent_zone, five_minute_confirm, _build_signal, _stats, entry_gate_reason,
+    choose_recent_zone, five_minute_confirm, _build_signal, _stats,
+    entry_gate_reason, fetch_history, INTERVAL_MS,
 )
 
 
@@ -52,6 +55,36 @@ class TestSmc15mVariantResearch(unittest.TestCase):
         close_times = [b["t"] + 300_000 for b in bars]
         self.assertTrue(five_minute_confirm(bars, close_times[-1], "SHORT", close_times=close_times))
         self.assertFalse(five_minute_confirm(bars, close_times[-1], "LONG", close_times=close_times))
+
+    def test_history_pagination_reads_backwards_without_gaps(self):
+        step = INTERVAL_MS["5m"]
+        base = (int(time.time() * 1000) // step - 20) * step
+        rows = []
+        for i in range(10):
+            price = 100.0 + i
+            rows.append({
+                "t": base + i * step, "o": price, "h": price + 1,
+                "l": price - 1, "c": price + 0.5, "a": 10,
+            })
+        with patch("smc_mtf_15m_variant_research.get_json", side_effect=[rows[5:], rows[:5]]) as mocked:
+            bars, pages = fetch_history("btc_usdt", "5m", base, base + 10 * step)
+        self.assertEqual(pages, 2)
+        self.assertEqual(len(bars), 10)
+        self.assertEqual([bar["t"] for bar in bars], [row["t"] for row in rows])
+        first_end = mocked.call_args_list[0].args[1]["endTime"]
+        second_end = mocked.call_args_list[1].args[1]["endTime"]
+        self.assertLess(second_end, first_end)
+
+    def test_history_pagination_fails_closed_on_repeated_page(self):
+        step = INTERVAL_MS["5m"]
+        base = (int(time.time() * 1000) // step - 20) * step
+        repeated = [{
+            "t": base + 5 * step, "o": 100.0, "h": 101.0,
+            "l": 99.0, "c": 100.5, "a": 10,
+        }]
+        with patch("smc_mtf_15m_variant_research.get_json", side_effect=[repeated, repeated]):
+            with self.assertRaisesRegex(RuntimeError, "pagination made no progress"):
+                fetch_history("btc_usdt", "5m", base, base + 10 * step)
 
     def test_entry_gate_reasons_distinguish_tp1_chase_and_valid_entry(self):
         base = {
