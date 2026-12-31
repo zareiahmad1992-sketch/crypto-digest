@@ -212,48 +212,91 @@ def net_r(trade,exit_price):
     return gross-costs
 
 def update_trades(state, symbol, bars):
+    """Track limit-entry fills, then exits; never assume an OB/FVG midpoint filled."""
     for trade in state["trades"]:
-        if trade["symbol"]!=symbol or trade["status"]!="OPEN":continue
+        if trade["symbol"] != symbol or trade["status"] not in {"PENDING", "OPEN"}:
+            continue
         for b in bars:
-            if b["t"]<=trade["last_bar_ms"]:continue
-            long=trade["side"]=="LONG"
-            stop=trade["sl"]
-            hit_sl=b["l"]<=stop if long else b["h"]>=stop
-            hit_tp1=b["h"]>=trade["tp1"] if long else b["l"]<=trade["tp1"]
-            hit_tp2=b["h"]>=trade["tp2"] if long else b["l"]<=trade["tp2"]
-            # Conservative same-candle ordering: stop before target.
+            if b["t"] <= trade["last_bar_ms"]:
+                continue
+            long = trade["side"] == "LONG"
+            if trade["status"] == "PENDING":
+                trade["pending_bars"] = trade.get("pending_bars", 0) + 1
+                touched = b["l"] <= trade["entry"] if long else b["h"] >= trade["entry"]
+                if not touched:
+                    trade["last_bar_ms"] = b["t"]
+                    if trade["pending_bars"] >= trade.get("pending_expiry_bars", 24):
+                        trade["status"] = "EXPIRED_NO_FILL"
+                        trade["expired_bar_ms"] = b["t"]
+                        break
+                    continue
+                trade["status"] = "OPEN"
+                trade["fill_bar_ms"] = b["t"]
+            stop = trade["sl"]
+            hit_sl = b["l"] <= stop if long else b["h"] >= stop
+            hit_tp1 = b["h"] >= trade["tp1"] if long else b["l"] <= trade["tp1"]
+            hit_tp2 = b["h"] >= trade["tp2"] if long else b["l"] <= trade["tp2"]
+            # Conservative same-candle ordering: stop before either target.
             if hit_sl:
-                trade["net_r"]=round(net_r(trade,stop),5);trade["exit_price"]=stop
-                trade["status"]="CLOSED_SL";trade["exit_bar_ms"]=b["t"]
+                trade["net_r"] = round(net_r(trade, stop), 5)
+                trade["exit_price"] = stop
+                trade["status"] = "CLOSED_BE" if trade["tp1_hit"] else "CLOSED_SL"
+                trade["exit_bar_ms"] = b["t"]
             elif hit_tp2:
-                trade["net_r"]=round(net_r(trade,trade["tp2"]),5);trade["exit_price"]=trade["tp2"]
-                trade["status"]="CLOSED_TP2";trade["exit_bar_ms"]=b["t"]
+                trade["net_r"] = round(net_r(trade, trade["tp2"]), 5)
+                trade["exit_price"] = trade["tp2"]
+                trade["status"] = "CLOSED_TP2"
+                trade["exit_bar_ms"] = b["t"]
             elif hit_tp1 and not trade["tp1_hit"]:
-                trade["tp1_hit"]=True;trade["sl"]=trade["entry"];trade["last_bar_ms"]=b["t"]
-            trade["last_bar_ms"]=b["t"]
-            if trade["status"]!="OPEN":break
+                trade["tp1_hit"] = True
+                trade["sl"] = trade["entry"]
+            trade["last_bar_ms"] = b["t"]
+            if trade["status"] not in {"PENDING", "OPEN"}:
+                break
 
-def record_signal(state,symbol,model,sig,entry_bar_ms):
-    key=f'{symbol}:{model}:{sig["side"]}:{sig["bar_ms"]}:{entry_bar_ms}'
-    if key in state["seen"]:return
+
+def record_signal(state, symbol, model, sig, entry_bar_ms, bias_origin_ms=None):
+    key = f'{symbol}:{model}:{sig["side"]}:{sig["bar_ms"]}:{entry_bar_ms}'
+    if key in state["seen"]:
+        return None
     state["seen"].append(key)
-    state["trades"].append({"id":key,"symbol":symbol,"model":model,"side":sig["side"],
-        "entry":sig["entry"],"sl":sig["sl"],"tp1":sig["tp1"],"tp2":sig["tp2"],
-        "risk":sig["risk"],"entry_bar_ms":entry_bar_ms,
-        "tp1_hit":False,"status":"OPEN","net_r":None,"last_bar_ms":entry_bar_ms-15*60*1000})
+    state["trades"].append({
+        "id": key, "symbol": symbol, "model": model, "side": sig["side"],
+        "entry": sig["entry"], "sl": sig["sl"], "tp1": sig["tp1"], "tp2": sig["tp2"],
+        "risk": sig["risk"], "entry_bar_ms": entry_bar_ms,
+        "pending_bars": 0, "pending_expiry_bars": 24,
+        "tp1_hit": False, "status": "PENDING", "net_r": None,
+        "last_bar_ms": entry_bar_ms - 15 * 60 * 1000,
+        "bias_origin_ms": bias_origin_ms,
+    })
+    return key
 
-def stats(trades,model):
-    rows=[x for x in trades if x["model"]==model and x["status"]!="OPEN"]
-    wins=sum(1 for x in rows if (x["net_r"] or 0)>0)
-    rs=[x["net_r"] for x in rows]
-    gross_win=sum(x for x in rs if x>0);gross_loss=abs(sum(x for x in rs if x<0))
-    equity=peak=0;max_dd=0
-    for x in rs:
-        equity+=x;peak=max(peak,equity);max_dd=max(max_dd,peak-equity)
-    return {"closed":len(rows),"open":sum(1 for x in trades if x["model"]==model and x["status"]=="OPEN"),
-        "wins":wins,"win_rate_pct":round(100*wins/len(rows),2) if rows else None,
-        "net_r":round(sum(rs),5),"profit_factor":round(gross_win/gross_loss,4) if gross_loss else (None if not gross_win else "infinite"),
-        "max_drawdown_r":round(max_dd,5)}
+
+def stats(trades, model):
+    rows = [x for x in trades if x["model"] == model and x["status"] in {"CLOSED_SL", "CLOSED_BE", "CLOSED_TP2"}]
+    rs = [x["net_r"] for x in rows]
+    wins = sum(1 for value in rs if value > 0)
+    gross_win = sum(value for value in rs if value > 0)
+    gross_loss = abs(sum(value for value in rs if value < 0))
+    equity = peak = 0
+    max_dd = 0
+    for value in rs:
+        equity += value
+        peak = max(peak, equity)
+        max_dd = max(max_dd, peak - equity)
+    matching = [x for x in trades if x["model"] == model]
+    return {
+        "closed": len(rows),
+        "filled_open": sum(1 for x in matching if x["status"] == "OPEN"),
+        "pending_entry": sum(1 for x in matching if x["status"] == "PENDING"),
+        "expired_without_fill": sum(1 for x in matching if x["status"] == "EXPIRED_NO_FILL"),
+        "wins": wins,
+        "win_rate_pct": round(100 * wins / len(rows), 2) if rows else None,
+        "net_r": round(sum(rs), 5),
+        "profit_factor": round(gross_win / gross_loss, 4) if gross_loss else (None if not gross_win else "infinite"),
+        "max_drawdown_r": round(max_dd, 5),
+    }
+
 
 def telegram(token, method, payload=None):
     url=f"https://api.telegram.org/bot{token}/{method}"
