@@ -672,7 +672,7 @@
       "last_flip_ts": 1798660800000
     },
     "kgen_usdt": {
-      "last_flip_ts": 1798669800000
+      "last_flip_ts": 1798688700000
     },
     "opn_usdt": {
       "last_flip_ts": 1798495200000
@@ -724,10 +724,13 @@
     },
     "copper_usdt": {
       "last_flip_ts": 1798682400000
+    },
+    "shaz_usdt": {
+      "last_flip_ts": 1798640100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 235,
-  "last_cycle_at": "2026-12-31T03:36:21.964423+00:00"
+  "cycles": 236,
+  "last_cycle_at": "2026-12-31T04:01:48.712953+00:00"
 }
