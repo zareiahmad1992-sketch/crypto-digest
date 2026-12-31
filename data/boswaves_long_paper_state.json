@@ -240,7 +240,7 @@
       "last_flip_ts": 1798281000000
     },
     "fight_usdt": {
-      "last_flip_ts": 1798737300000
+      "last_flip_ts": 1798749000000
     },
     "strk_usdt": {
       "last_flip_ts": 1798506000000
@@ -651,7 +651,7 @@
       "last_flip_ts": 1798551900000
     },
     "zama_usdt": {
-      "last_flip_ts": 1798615800000
+      "last_flip_ts": 1798740000000
     },
     "apr_usdt": {
       "last_flip_ts": 1798656300000
@@ -775,10 +775,13 @@
     },
     "bot_usdt": {
       "last_flip_ts": 1798739100000
+    },
+    "peaq_usdt": {
+      "last_flip_ts": 1798736400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 277,
-  "last_cycle_at": "2026-12-31T20:26:00.069815+00:00"
+  "cycles": 278,
+  "last_cycle_at": "2026-12-31T20:46:13.124487+00:00"
 }
