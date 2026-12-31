@@ -729,14 +729,17 @@
       "last_flip_ts": 1798640100000
     },
     "popcat_usdt": {
-      "last_flip_ts": 0
+      "last_flip_ts": 1798703100000
     },
     "mina_usdt": {
       "last_flip_ts": 1798676100000
+    },
+    "fluid_usdt": {
+      "last_flip_ts": 1798511400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 246,
-  "last_cycle_at": "2026-12-31T07:46:22.556131+00:00"
+  "cycles": 247,
+  "last_cycle_at": "2026-12-31T08:11:25.044637+00:00"
 }
