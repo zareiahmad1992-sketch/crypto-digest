@@ -754,10 +754,19 @@
     },
     "wld_usdt": {
       "last_flip_ts": 1798722900000
+    },
+    "glm_usdt": {
+      "last_flip_ts": 1798668000000
+    },
+    "scr_usdt": {
+      "last_flip_ts": 1798689600000
+    },
+    "trump_usdt": {
+      "last_flip_ts": 1798728300000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 266,
-  "last_cycle_at": "2026-12-31T15:46:17.326280+00:00"
+  "cycles": 267,
+  "last_cycle_at": "2026-12-31T16:11:26.837016+00:00"
 }
