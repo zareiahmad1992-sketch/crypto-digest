@@ -219,7 +219,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798677900000,
+        "last_processed_candle_ts": 1798678200000,
         "execution_cost_r": 0.06577880135131409,
         "closed": false,
         "telegram_message_id": 3092
@@ -7925,7 +7925,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798677900000,
+        "last_processed_candle_ts": 1798678200000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3183
@@ -8864,7 +8864,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798677900000,
+        "last_processed_candle_ts": 1798678200000,
         "execution_cost_r": 0.028202686660984723,
         "closed": false,
         "telegram_message_id": 3103
@@ -9574,7 +9574,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798677900000,
+        "last_processed_candle_ts": 1798678200000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11586,7 +11586,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-31T00:51:25.355135+00:00",
+  "updated_at": "2026-12-31T00:56:28.656856+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
