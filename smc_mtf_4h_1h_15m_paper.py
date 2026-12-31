@@ -514,6 +514,7 @@ def main():
     universe = load_universe()
     state = normalize_state(json.loads(STATE_FILE.read_text()) if STATE_FILE.exists() else {})
     results = []
+    history_replays = []
     errors = []
     scan_started_ms = int(time.time() * 1000)
     diagnostics = {
