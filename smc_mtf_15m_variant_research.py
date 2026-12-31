@@ -243,6 +243,35 @@ def _stats(rows):
     }
 
 
+def entry_gate_reason(sig, max_chase_r=0.5):
+    """Explain exactly why a structurally matched setup is rejected."""
+    if not sig:
+        return "no_zone"
+    entry, close, risk, stop, tp1 = (
+        float(sig["entry"]), float(sig["close"]), float(sig["risk"]),
+        float(sig["sl"]), float(sig["tp1"]),
+    )
+    if risk <= 0:
+        return "non_positive_risk"
+    if sig["side"] == "LONG":
+        if close <= stop:
+            return "stop_already_broken"
+        if close >= tp1:
+            return "tp1_already_reached"
+        if close > entry + max_chase_r * risk:
+            return "chase_over_0_5R"
+        return None
+    if sig["side"] == "SHORT":
+        if close >= stop:
+            return "stop_already_broken"
+        if close <= tp1:
+            return "tp1_already_reached"
+        if close < entry - max_chase_r * risk:
+            return "chase_over_0_5R"
+        return None
+    return "invalid_side"
+
+
 def _close_price(raw_price, side, slippage):
     # Adverse exit slippage: sell lower for LONG, buy higher for SHORT.
     return raw_price * (1 - slippage if side == "LONG" else 1 + slippage)
@@ -357,7 +386,15 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
     funnel = {
         "15m_closed_bars": len(bars15), "active_4h_checks": 0,
         "1h_aligned_checks": 0, "15m_bos": 0, "direction_match_checks": 0,
+        "ob_zones_created": sum(1 for row in zones15 for z in row if z["kind"] == "OB"),
+        "fvg_zones_created": sum(1 for row in zones15 for z in row if z["kind"] == "FVG"),
+        "v1_same_bar_zone_matches_before_entry_gate": 0,
+        "v2_recent_zone_matches_before_entry_gate": 0,
+        "v1_rejected_by_entry_gate": 0,
+        "v2_rejected_by_entry_gate": 0,
         "v1_current_zone": 0, "v2_recent_zone": 0, "v3_5m_confirmed": 0,
+        "entry_reject_reasons_v1": {},
+        "entry_reject_reasons_v2": {},
     }
 
     for i, bar15 in enumerate(bars15):
@@ -399,19 +436,36 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
         recent_zone = choose_recent_zone(zones15, i, side, bar15["c"], ZONE_LOOKBACK_15M)
         v1 = _build_signal(side, current_zone, bar15, atr_value, i) if current_zone else None
         v2 = _build_signal(side, recent_zone, bar15, atr_value, i) if recent_zone else None
+        reason1 = entry_gate_reason(v1)
+        reason2 = entry_gate_reason(v2)
 
-        if v1 and entry_is_still_valid(v1):
-            funnel["v1_current_zone"] += 1
+        if v1:
+            funnel["v1_same_bar_zone_matches_before_entry_gate"] += 1
+            if reason1 is None:
+                funnel["v1_current_zone"] += 1
+            else:
+                funnel["v1_rejected_by_entry_gate"] += 1
+                reasons = funnel["entry_reject_reasons_v1"]
+                reasons[reason1] = reasons.get(reason1, 0) + 1
+
+        if v2:
+            funnel["v2_recent_zone_matches_before_entry_gate"] += 1
+            if reason2 is None:
+                funnel["v2_recent_zone"] += 1
+            else:
+                funnel["v2_rejected_by_entry_gate"] += 1
+                reasons = funnel["entry_reject_reasons_v2"]
+                reasons[reason2] = reasons.get(reason2, 0) + 1
+
+        bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}'
+        if v1 and reason1 is None:
             name = "V1_SAME_BAR_ZONE"
-            bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}'
             if used_bias[name] != bias_id and close_ms >= eval_start_ms:
                 candidates[name].append({"index": i, "signal": v1, "bias_origin_ms": bias["origin_bar_ms"]})
                 used_bias[name] = bias_id
 
-        if v2 and entry_is_still_valid(v2):
-            funnel["v2_recent_zone"] += 1
+        if v2 and reason2 is None:
             name = "V2_RECENT_ZONE_4"
-            bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}'
             if used_bias[name] != bias_id and close_ms >= eval_start_ms:
                 candidates[name].append({"index": i, "signal": v2, "bias_origin_ms": bias["origin_bar_ms"]})
                 used_bias[name] = bias_id
