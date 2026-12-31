@@ -4,7 +4,7 @@ from unittest.mock import patch
 from smc_mtf_4h_1h_15m_paper import (
     build_mtf_message, ema, htf_bias, net_r, normalize_state, pivots,
     qualify_mtf, queue_mtf_alert, record_signal, send_pending_telegram,
-    setup, stats, update_mtf_bias, update_trades,
+    replay_history, setup, stats, update_mtf_bias, update_trades,
 )
 
 
@@ -203,6 +203,33 @@ class TestSmcMtfPaper(unittest.TestCase):
         self.assertIn("BTC&amp;USDT", message)
         self.assertIn("Limit", message)
         self.assertIn("بدون سفارش واقعی", message)
+
+    def test_historical_replay_uses_only_closed_bars_and_builds_mtf_entry(self):
+        four_hour = candles_for_setup("LONG")
+        origin_open = 200 * 4 * 60 * 60 * 1000
+        for i, item in enumerate(four_hour):
+            item["t"] = origin_open + i * 4 * 60 * 60 * 1000
+        origin_close = origin_open + 40 * 4 * 60 * 60 * 1000
+
+        one_hour = []
+        for i in range(50):
+            close = 50.0 + i
+            one_hour.append({
+                "t": origin_close - 50 * 60 * 60 * 1000 + i * 60 * 60 * 1000,
+                "o": close - 0.2, "h": close + 0.2, "l": close - 0.3,
+                "c": close, "v": 100.0,
+            })
+
+        fifteen_min = candles_for_setup("LONG")
+        for i, item in enumerate(fifteen_min):
+            item["t"] = origin_close - (len(fifteen_min) - 1 - i) * 15 * 60 * 1000
+
+        replay = replay_history("btc_usdt", four_hour, one_hour, fifteen_min)
+        funnel = replay["funnel"]
+        self.assertEqual(funnel["fresh_4h_setups"], 1)
+        self.assertEqual(funnel["fresh_15m_setups"], 1)
+        self.assertEqual(funnel["mtf_entries"], 1)
+        self.assertEqual(replay["comparison"]["4H_1H_15M_MTF"]["pending_entry"], 1)
 
     def test_universe_selection_function_is_available_without_live_api_call(self):
         from smc_mtf_4h_1h_15m_paper import select_universe
