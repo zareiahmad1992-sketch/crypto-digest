@@ -393,7 +393,7 @@
       "last_flip_ts": 1798337700000
     },
     "crml_usdt": {
-      "last_flip_ts": 1798641000000
+      "last_flip_ts": 1798686000000
     },
     "damd_usdt": {
       "last_flip_ts": 1798536600000
@@ -718,10 +718,16 @@
     },
     "prove_usdt": {
       "last_flip_ts": 1798676100000
+    },
+    "agpu_usdt": {
+      "last_flip_ts": 1798644600000
+    },
+    "copper_usdt": {
+      "last_flip_ts": 1798682400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 234,
-  "last_cycle_at": "2026-12-31T03:11:32.286052+00:00"
+  "cycles": 235,
+  "last_cycle_at": "2026-12-31T03:36:21.964423+00:00"
 }
