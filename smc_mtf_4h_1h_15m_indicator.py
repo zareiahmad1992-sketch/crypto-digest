@@ -192,7 +192,21 @@ def setup(bars):
     if risk<=0:return None
     d=1 if side=="LONG" else -1
     return {"side":side,"entry":entry,"sl":sl,"tp1":entry+d*risk,"tp2":entry+d*2*risk,
-            "risk":risk,"zone_low":zone["low"],"zone_high":zone["high"],"bar_ms":cur["t"],"close":cur["c"],"stacked":bool(ob and fvg and ob["side"]==side and fvg["side"]==side)}
+            "risk":risk,"zone_low":zone["low"],"zone_high":zone["high"],"bar_ms":cur["t"],"bar_close_ms":cur["t"] + (cur["t"]-prev["t"]),"close":cur["c"],"stacked":bool(ob and fvg and ob["side"]==side and fvg["side"]==side)}
+
+def entry_is_still_valid(sig, max_chase_r=0.5):
+    """Reject breakout alerts whose reference entry is already materially behind price."""
+    if not sig:
+        return False
+    entry=float(sig["entry"]); close=float(sig["close"]); risk=float(sig["risk"])
+    if risk <= 0:
+        return False
+    if sig["side"] == "LONG":
+        return close < float(sig["tp1"]) and close <= entry + max_chase_r*risk and close > float(sig["sl"])
+    if sig["side"] == "SHORT":
+        return close > float(sig["tp1"]) and close >= entry - max_chase_r*risk and close < float(sig["sl"])
+    return False
+
 
 def htf_bias(bars,side):
     if len(bars)<30:return False
@@ -243,6 +257,7 @@ def qualify_mtf(bias, s15, bars1):
     return bool(
         bias and s15 and bias["side"] == s15["side"]
         and htf_bias(bars1, bias["side"])
+        and entry_is_still_valid(s15)
     )
 
 
@@ -348,7 +363,7 @@ def main():
         "fresh_4h_bos_ob_fvg": 0, "active_4h_bias": 0,
         "fresh_15m_bos_ob_fvg": 0, "one_hour_aligned": 0,
         "direction_matches": 0, "qualified_signals": 0,
-        "alerts_queued": 0,
+        "alerts_queued": 0, "entry_price_valid": 0,
     }
     results = []
     errors = []
@@ -382,6 +397,10 @@ def main():
             same_direction = bool(bias and s15 and bias["side"] == s15["side"])
             if same_direction:
                 diagnostics["direction_matches"] += 1
+            entry_valid = bool(s15 and entry_is_still_valid(s15))
+            if entry_valid:
+                diagnostics["entry_price_valid"] += 1
+            observed_ms = int(time.time() * 1000)
 
             signal = None
             if qualify_mtf(bias, s15, b1):
@@ -399,6 +418,15 @@ def main():
                 "1h_ema20_aligned": aligned,
                 "15m_setup": s15,
                 "direction_match": same_direction,
+                "entry_price_valid": entry_valid,
+                "stage_timestamps": {
+                    "4h_structure_candle_open_ms": s4.get("bar_ms") if s4 else None,
+                    "4h_structure_confirmed_ms": s4.get("bar_close_ms") if s4 else None,
+                    "1h_confirmation_candle_close_ms": (b1[-1]["t"] + (b1[-1]["t"]-b1[-2]["t"])) if aligned and len(b1)>1 else None,
+                    "15m_trigger_candle_open_ms": s15.get("bar_ms") if s15 else None,
+                    "15m_trigger_confirmed_ms": s15.get("bar_close_ms") if s15 else None,
+                    "scanner_observed_ms": observed_ms,
+                },
                 "qualified_signal": signal,
             })
             diagnostics["scanned"] += 1
@@ -424,7 +452,7 @@ def main():
         "timeframes": {
             "4h": "confirmed market structure, BoS and aligned OB/FVG; bias valid up to 6 closed 4H candles",
             "1h": "EMA20 directional confirmation",
-            "15m": "fresh confirmed BoS with aligned OB/FVG; produces the alert",
+            "15m": "fresh confirmed BoS with aligned OB/FVG; alert only if price has not passed TP1 and is within 0.5R of reference entry",
         },
         "universe": universe,
         "run_started_ms": scan_started_ms,
@@ -433,6 +461,7 @@ def main():
         "telegram_sent": sent,
         "telegram_pending": len(state["telegram_outbox"]),
         "telegram_errors": telegram_errors,
+        "entry_policy": {"max_chase_r": 0.5, "reject_if_tp1_already_reached": True},
         "results": results,
         "scan_errors": errors,
     }
