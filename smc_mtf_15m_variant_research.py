@@ -580,7 +580,13 @@ def main():
             "fetch_errors": fetch_errors,
             "funnel_totals": {
                 key: sum(row["funnel"].get(key, 0) for row in per_symbol)
-                for key in ("active_4h_checks", "1h_aligned_checks", "15m_bos", "direction_match_checks", "v1_current_zone", "v2_recent_zone", "v3_5m_confirmed")
+                for key in (
+                    "active_4h_checks", "1h_aligned_checks", "15m_bos", "direction_match_checks",
+                    "ob_zones_created", "fvg_zones_created",
+                    "v1_same_bar_zone_matches_before_entry_gate", "v2_recent_zone_matches_before_entry_gate",
+                    "v1_rejected_by_entry_gate", "v2_rejected_by_entry_gate",
+                    "v1_current_zone", "v2_recent_zone", "v3_5m_confirmed",
+                )
             },
             "candidate_totals": {
                 model: sum(row["candidate_counts"][model] for row in per_symbol)
