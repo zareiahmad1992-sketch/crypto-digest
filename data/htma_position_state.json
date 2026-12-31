@@ -218,7 +218,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798676700000,
+        "last_processed_candle_ts": 1798677000000,
         "execution_cost_r": 0.03275606734232371,
         "closed": false,
         "telegram_message_id": 3092
@@ -7924,7 +7924,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798676700000,
+        "last_processed_candle_ts": 1798677000000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3183
@@ -8863,7 +8863,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798676700000,
+        "last_processed_candle_ts": 1798677000000,
         "execution_cost_r": 0.028202686660984723,
         "closed": false,
         "telegram_message_id": 3103
@@ -9573,7 +9573,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798676700000,
+        "last_processed_candle_ts": 1798677000000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11585,7 +11585,7 @@
       ]
     }
   },
-  "updated_at": "2026-12-31T00:31:35.185131+00:00",
+  "updated_at": "2026-12-31T00:36:18.448734+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -26962,6 +26962,15 @@
     }
   },
   "strong_performer_direction_profiles": {
+    "btc_usdt:LONG": {
+      "trades": 5,
+      "wins": 4,
+      "losses": 1,
+      "win_rate": 0.8,
+      "profit_factor": 2.43957141186879,
+      "avg_r": 0.31832144423482434,
+      "net_r": 1.5916072211741217
+    },
     "eth_usdt:LONG": {
       "trades": 7,
       "wins": 5,
@@ -27090,6 +27099,15 @@
     }
   },
   "strong_performer_strategy_direction_profiles": {
+    "btc_usdt:HTMA_MARKITTICK:LONG": {
+      "trades": 5,
+      "wins": 4,
+      "losses": 1,
+      "win_rate": 0.8,
+      "profit_factor": 2.43957141186879,
+      "avg_r": 0.31832144423482434,
+      "net_r": 1.5916072211741217
+    },
     "eth_usdt:HTMA_MARKITTICK:LONG": {
       "trades": 7,
       "wins": 5,
@@ -27270,14 +27288,14 @@
   ],
   "direction_performance_tier_profiles": {
     "btc_usdt:HTMA_MARKITTICK:LONG": {
-      "trades": 4,
-      "wins": 3,
+      "trades": 5,
+      "wins": 4,
       "losses": 1,
-      "win_rate": 0.75,
-      "profit_factor": 0.7274010913761759,
-      "avg_r": -0.07534714635771889,
-      "net_r": -0.30138858543087554,
-      "tier": null
+      "win_rate": 0.8,
+      "profit_factor": 2.43957141186879,
+      "avg_r": 0.31832144423482434,
+      "net_r": 1.5916072211741217,
+      "tier": "excellent"
     },
     "btc_usdt:HTMA_MARKITTICK:SHORT": {
       "trades": 1,
