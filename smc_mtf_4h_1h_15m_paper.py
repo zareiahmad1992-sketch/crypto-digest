@@ -411,6 +411,72 @@ def send_pending_telegram(token, chat_id, state):
     return sent, errors
 
 
+def replay_history(symbol, bars4, bars1, bars15):
+    """Replay the common closed 15M window with only then-available 4H/1H bars."""
+    replay_state = normalize_state({})
+    funnel = {
+        "15m_bars_replayed": 0, "fresh_4h_setups": 0, "fresh_15m_setups": 0,
+        "armed_4h_checks": 0, "1h_ema_aligned_checks": 0,
+        "direction_matches": 0, "mtf_entries": 0,
+    }
+    seen_4h_origins = set()
+    i4 = i1 = 0
+    for i15, bar15 in enumerate(bars15):
+        close_ms = bar15["t"] + 15 * 60 * 1000
+        while i4 < len(bars4) and bars4[i4]["t"] + 4 * 60 * 60 * 1000 <= close_ms:
+            i4 += 1
+        while i1 < len(bars1) and bars1[i1]["t"] + 60 * 60 * 1000 <= close_ms:
+            i1 += 1
+        closed4 = bars4[:i4]
+        closed1 = bars1[:i1]
+        if len(closed4) >= 40 and len(closed1) >= 30:
+            s4 = setup(closed4)
+            if s4:
+                origin = s4["bar_ms"]
+                if origin not in seen_4h_origins:
+                    funnel["fresh_4h_setups"] += 1
+                    seen_4h_origins.add(origin)
+                record_signal(
+                    replay_state, symbol, "4H_BASELINE", s4,
+                    closed4[-1]["t"] + 4 * 60 * 60 * 1000,
+                )
+            bias = update_mtf_bias(replay_state, symbol, s4, closed4)
+            if bias:
+                funnel["armed_4h_checks"] += 1
+                if htf_bias(closed1, bias["side"]):
+                    funnel["1h_ema_aligned_checks"] += 1
+
+            # Prefix slicing ensures the 15M signal never sees a future candle.
+            s15 = setup(bars15[:i15 + 1])
+            if s15:
+                funnel["fresh_15m_setups"] += 1
+            if bias and s15 and bias["side"] == s15["side"]:
+                funnel["direction_matches"] += 1
+            bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}' if bias else None
+            already_used = bool(bias_id and replay_state["mtf_used_bias"].get(symbol) == bias_id)
+            if qualify_mtf(bias, s15, closed1) and not already_used:
+                entry_bar_ms = bar15["t"] + 15 * 60 * 1000
+                trade_key = record_signal(
+                    replay_state, symbol, "4H_1H_15M_MTF", s15, entry_bar_ms,
+                    bias_origin_ms=bias["origin_bar_ms"],
+                )
+                if trade_key:
+                    replay_state["mtf_used_bias"][symbol] = bias_id
+                    funnel["mtf_entries"] += 1
+
+        update_trades(replay_state, symbol, [bar15])
+        funnel["15m_bars_replayed"] += 1
+
+    return {
+        "funnel": funnel,
+        "comparison": {
+            "4H_BASELINE": stats(replay_state["trades"], "4H_BASELINE"),
+            "4H_1H_15M_MTF": stats(replay_state["trades"], "4H_1H_15M_MTF"),
+        },
+        "trades": replay_state["trades"],
+    }
+
+
 def normalize_state(state):
     """Migrate old assumed-fill trades to a separate ledger before fill-aware testing."""
     if not isinstance(state, dict):
@@ -466,6 +532,8 @@ def main():
             if min(len(b4), len(b1), len(b15)) < 40:
                 raise ValueError("insufficient closed-candle history")
 
+            history_replays.append({"symbol": symbol, **replay_history(symbol, b4, b1, b15)})
+
             s4 = setup(b4)
             if s4:
                 diagnostics["fresh_4h_setups"] += 1
@@ -518,6 +586,29 @@ def main():
     diagnostics["telegram_pending"] = len(state["telegram_outbox"])
     diagnostics["telegram_failed_attempts"] = len(telegram_errors)
 
+    replay_trades = [trade for row in history_replays for trade in row["trades"]]
+    replay_funnel = {
+        name: sum(row["funnel"][name] for row in history_replays)
+        for name in (
+            "15m_bars_replayed", "fresh_4h_setups", "fresh_15m_setups",
+            "armed_4h_checks", "1h_ema_aligned_checks",
+            "direction_matches", "mtf_entries",
+        )
+    }
+    historical_replay = {
+        "window": "common latest closed 15M history; only closed 4H/1H/15M bars available at each step",
+        "symbols_replayed": len(history_replays),
+        "funnel": replay_funnel,
+        "comparison": {
+            "4H_BASELINE": stats(replay_trades, "4H_BASELINE"),
+            "4H_1H_15M_MTF": stats(replay_trades, "4H_1H_15M_MTF"),
+        },
+        "per_symbol": [
+            {"symbol": row["symbol"], **row["funnel"], "comparison": row["comparison"]}
+            for row in history_replays
+        ],
+        "trade_ledger": replay_trades,
+    }
     STATE_FILE.parent.mkdir(parents=True, exist_ok=True)
     STATE_FILE.write_text(json.dumps(state, indent=2))
     report = {
@@ -537,6 +628,7 @@ def main():
             "tp1": "move stop to breakeven",
         },
         "diagnostics": diagnostics,
+        "historical_replay": historical_replay,
         "comparison": {
             "4H_BASELINE": stats(state["trades"], "4H_BASELINE"),
             "4H_1H_15M_MTF": stats(state["trades"], "4H_1H_15M_MTF"),
@@ -557,7 +649,9 @@ def main():
         f'scanned={diagnostics["symbols_scanned"]}/20 errors={diagnostics["symbol_errors"]} '
         f'4h_setups={diagnostics["fresh_4h_setups"]} 15m_setups={diagnostics["fresh_15m_setups"]} '
         f'armed_bias={diagnostics["armed_4h_biases"]} mtf_entries={diagnostics["mtf_entries_recorded"]} '
-        f'telegram_sent={diagnostics["telegram_sent"]} telegram_pending={diagnostics["telegram_pending"]}'
+        f'telegram_sent={diagnostics["telegram_sent"]} telegram_pending={diagnostics["telegram_pending"]} '
+        f'history_4h_setups={replay_funnel["fresh_4h_setups"]} history_15m_setups={replay_funnel["fresh_15m_setups"]} '
+        f'history_mtf_entries={replay_funnel["mtf_entries"]}'
     )
     if diagnostics["symbols_scanned"] == 0:
         raise SystemExit("No symbols scanned successfully")
