@@ -1,8 +1,8 @@
 {
-  "seen": [
-    "xrp_usdt:4H_BASELINE:SHORT:1798646400000:1798660800000"
-  ],
-  "trades": [
+  "seen": [],
+  "trades": [],
+  "telegram_sent": {},
+  "legacy_trades": [
     {
       "id": "xrp_usdt:4H_BASELINE:SHORT:1798646400000:1798660800000",
       "symbol": "xrp_usdt",
@@ -22,5 +22,11 @@
       "exit_bar_ms": 1798660800000
     }
   ],
-  "telegram_sent": {}
+  "legacy_seen": [
+    "xrp_usdt:4H_BASELINE:SHORT:1798646400000:1798660800000"
+  ],
+  "schema_version": 2,
+  "telegram_outbox": {},
+  "mtf_bias": {},
+  "mtf_used_bias": {}
 }
