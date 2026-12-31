@@ -2,7 +2,7 @@ name: SMC MTF 4H-1H-15M Paper Comparison
 
 on:
   schedule:
-    - cron: "*/15 * * * *"
+    - cron: "7,22,37,52 * * * *"
   workflow_dispatch:
   push:
     branches:
@@ -15,7 +15,7 @@ on:
 permissions:
   contents: write
 concurrency:
-  group: smc-mtf-paper-20
+  group: smc-mtf-paper-20-${{ github.event_name }}
   cancel-in-progress: false
 
 jobs:
