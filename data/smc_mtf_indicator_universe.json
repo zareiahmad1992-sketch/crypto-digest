@@ -1,0 +1,661 @@
+{
+  "version": 3,
+  "selected_at_ms": 1798711088129,
+  "selection_method": "XT USDT-M active crypto perpetuals only; top 50 by 24h turnover after metadata verification, spread <=0.30%, 24h range <=35%, >=40 closed candles on 4h/1h/15m",
+  "metadata_rejected": [
+    "ant_usdt",
+    "xau_usdt",
+    "nvda_usdt",
+    "tfuel_usdt",
+    "gal_usdt",
+    "sxp_usdt",
+    "xag_usdt",
+    "matic_usdt",
+    "10000nft_usdt",
+    "googlx_usdt",
+    "ocean_usdt",
+    "spcx_usdt",
+    "tqqq_usdt",
+    "soxs_usdt",
+    "xaut_usdt",
+    "lever_usdt",
+    "ooki_usdt",
+    "ftt_usdt",
+    "skhy_usdt",
+    "crcl_usdt",
+    "amd_usdt",
+    "eur_usdt",
+    "samsung_usdt",
+    "nbis_usdt",
+    "bmnr_usdt",
+    "rndr_usdt",
+    "googl_usdt",
+    "unfi_usdt",
+    "clv_usdt",
+    "om_usdt",
+    "uvxy_usdt",
+    "cpool_usdt",
+    "iren_usdt",
+    "aapl_usdt",
+    "sqqq_usdt",
+    "snxx_usdt",
+    "front_usdt",
+    "rls_usdt",
+    "uro_usdt",
+    "gari_usdt",
+    "agix_usdt",
+    "ren_usdt",
+    "stpt_usdt",
+    "psg_usdt",
+    "anthropic_usdt",
+    "tsla_usdt",
+    "amznx_usdt",
+    "be_usdt",
+    "vgx_usdt",
+    "coin_usdt",
+    "ton_usdt"
+  ],
+  "history_rejected": [],
+  "symbols": [
+    {
+      "symbol": "btc_usdt",
+      "turnover_24h": 1650957288.74581,
+      "spread_pct": 0.0005895397954157589,
+      "range_24h_pct": 6.958920907418771,
+      "asset_name": "BTCUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "eth_usdt",
+      "turnover_24h": 1350151977.279,
+      "spread_pct": 0.0006117873060246309,
+      "range_24h_pct": 6.766958692247463,
+      "asset_name": "ETHUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "zec_usdt",
+      "turnover_24h": 270842105.117,
+      "spread_pct": 0.0009519321843503212,
+      "range_24h_pct": 13.043436872316738,
+      "asset_name": "ZECUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "sol_usdt",
+      "turnover_24h": 224443078.651,
+      "spread_pct": 0.032992411745303735,
+      "range_24h_pct": 6.06960250700973,
+      "asset_name": "SOLUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "ada_usdt",
+      "turnover_24h": 177924444.601,
+      "spread_pct": 0.07730962504831002,
+      "range_24h_pct": 7.656612529002314,
+      "asset_name": "ADAUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "popcat_usdt",
+      "turnover_24h": 133581106.3925,
+      "spread_pct": 0.037957866767886095,
+      "range_24h_pct": 32.561669829222,
+      "asset_name": "POPCATUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "xrp_usdt",
+      "turnover_24h": 117303466.722,
+      "spread_pct": 0.013162224415924842,
+      "range_24h_pct": 4.975648282216657,
+      "asset_name": "XRPUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "hype_usdt",
+      "turnover_24h": 68186854.879,
+      "spread_pct": 0.0014330240389850964,
+      "range_24h_pct": 8.99984235944912,
+      "asset_name": "HYPEUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "strk_usdt",
+      "turnover_24h": 63450778.87676,
+      "spread_pct": 0.012718600953907791,
+      "range_24h_pct": 27.288911495422184,
+      "asset_name": "STRKUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "tao_usdt",
+      "turnover_24h": 57918091.2397,
+      "spread_pct": 0.032284100080717595,
+      "range_24h_pct": 7.904423635776564,
+      "asset_name": "TAOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "kmno_usdt",
+      "turnover_24h": 49532981.643,
+      "spread_pct": 0.05166623611469695,
+      "range_24h_pct": 12.299741602067185,
+      "asset_name": "KMNOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "xt_usdt",
+      "turnover_24h": 40884260.4264,
+      "spread_pct": 0.03150400100812456,
+      "range_24h_pct": 6.039316993258144,
+      "asset_name": "XTUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "near_usdt",
+      "turnover_24h": 39697931.851,
+      "spread_pct": 0.037957866767883465,
+      "range_24h_pct": 12.14421252371916,
+      "asset_name": "NEARUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "pengu_usdt",
+      "turnover_24h": 37490907.7956,
+      "spread_pct": 0.08309098462817886,
+      "range_24h_pct": 13.213296398891966,
+      "asset_name": "PENGUUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "aero_usdt",
+      "turnover_24h": 34882302.462,
+      "spread_pct": 0.02293841036815896,
+      "range_24h_pct": 11.975223675154858,
+      "asset_name": "AEROUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "doge_usdt",
+      "turnover_24h": 34210946.7007,
+      "spread_pct": 0.02083984578513311,
+      "range_24h_pct": 6.313815378203788,
+      "asset_name": "DOGEUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "bio_usdt",
+      "turnover_24h": 24266402.2389,
+      "spread_pct": 0.07069635913750154,
+      "range_24h_pct": 14.073550212164076,
+      "asset_name": "BIOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "super_usdt",
+      "turnover_24h": 23938305.63967,
+      "spread_pct": 0.030137123913810085,
+      "range_24h_pct": 16.487491208680797,
+      "asset_name": "SUPERUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "fight_usdt",
+      "turnover_24h": 21525440.78275,
+      "spread_pct": 0.05497694022786147,
+      "range_24h_pct": 31.524263537464854,
+      "asset_name": "FIGHTUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "uni_usdt",
+      "turnover_24h": 20877446.827,
+      "spread_pct": 0.020199979800009003,
+      "range_24h_pct": 9.00828115532217,
+      "asset_name": "UNIUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "yb_usdt",
+      "turnover_24h": 19028530.686,
+      "spread_pct": 0.062034739454091756,
+      "range_24h_pct": 25.271486192987897,
+      "asset_name": "YBUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "dash_usdt",
+      "turnover_24h": 18878569.0729,
+      "spread_pct": 0.08353055826256756,
+      "range_24h_pct": 15.952115812917587,
+      "asset_name": "DASHUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "ondo_usdt",
+      "turnover_24h": 17749959.224,
+      "spread_pct": 0.0694203401596784,
+      "range_24h_pct": 9.923664122137408,
+      "asset_name": "ONDOUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "manta_usdt",
+      "turnover_24h": 16053815.94106,
+      "spread_pct": 0.06779661016950053,
+      "range_24h_pct": 6.576271186440681,
+      "asset_name": "MANTAUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "zama_usdt",
+      "turnover_24h": 15833553.76834,
+      "spread_pct": 0.04759638267491476,
+      "range_24h_pct": 23.1939163498099,
+      "asset_name": "ZAMAUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "sui_usdt",
+      "turnover_24h": 15033817.7543,
+      "spread_pct": 0.017757258279319718,
+      "range_24h_pct": 8.167613636363622,
+      "asset_name": "SUIUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "cc_usdt",
+      "turnover_24h": 14358185.47983,
+      "spread_pct": 0.1060701026951439,
+      "range_24h_pct": 14.198900356901717,
+      "asset_name": "CCUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "trx_usdt",
+      "turnover_24h": 14220958.862,
+      "spread_pct": 0.0034924127333403185,
+      "range_24h_pct": 0.6914856464343025,
+      "asset_name": "TRXUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "river_usdt",
+      "turnover_24h": 13391355.1319,
+      "spread_pct": 0.013175230566533464,
+      "range_24h_pct": 15.922266139657445,
+      "asset_name": "RIVERUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "plume_usdt",
+      "turnover_24h": 13288222.98455,
+      "spread_pct": 0.05905628063546366,
+      "range_24h_pct": 8.58526216343883,
+      "asset_name": "PLUMEUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "aave_usdt",
+      "turnover_24h": 12629594.137,
+      "spread_pct": 0.031054293256043825,
+      "range_24h_pct": 8.912120898457717,
+      "asset_name": "AAVEUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "bnb_usdt",
+      "turnover_24h": 12425677.0366,
+      "spread_pct": 0.0021088815546655643,
+      "range_24h_pct": 5.2616039983972644,
+      "asset_name": "BNBUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "link_usdt",
+      "turnover_24h": 11837528.1778,
+      "spread_pct": 0.03895345062650281,
+      "range_24h_pct": 8.439366398338098,
+      "asset_name": "LINKUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "arb_usdt",
+      "turnover_24h": 11805934.5239,
+      "spread_pct": 0.030243459851809314,
+      "range_24h_pct": 9.465725806451609,
+      "asset_name": "ARBUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "ltc_usdt",
+      "turnover_24h": 11532463.464,
+      "spread_pct": 0.024128362890590217,
+      "range_24h_pct": 6.465621230398069,
+      "asset_name": "LTCUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "copper_usdt",
+      "turnover_24h": 11264252.1813,
+      "spread_pct": 0.01646226026834034,
+      "range_24h_pct": 16.559670781893008,
+      "asset_name": "COPPERUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "1000bonk_usdt",
+      "turnover_24h": 11239728.8229,
+      "spread_pct": 0.05049229992426825,
+      "range_24h_pct": 7.168096920747096,
+      "asset_name": "1000BONKUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "jellyjelly_usdt",
+      "turnover_24h": 10600694.517,
+      "spread_pct": 0.09078529278257602,
+      "range_24h_pct": 22.662632375189094,
+      "asset_name": "JELLYJELLYUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "arkm_usdt",
+      "turnover_24h": 9720470.90076,
+      "spread_pct": 0.047322344033422774,
+      "range_24h_pct": 21.00615044945591,
+      "asset_name": "ARKMUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "tria_usdt",
+      "turnover_24h": 9528882.46373,
+      "spread_pct": 0.03848374061959333,
+      "range_24h_pct": 20.7175925925926,
+      "asset_name": "TRIAUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "bz_usdt",
+      "turnover_24h": 9410610.752,
+      "spread_pct": 0.011235323858215962,
+      "range_24h_pct": 5.606111672845741,
+      "asset_name": "BZUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "xmr_usdt",
+      "turnover_24h": 9364989.5328,
+      "spread_pct": 0.027371014096075657,
+      "range_24h_pct": 6.171610591280115,
+      "asset_name": "XMRUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "1000pepe_usdt",
+      "turnover_24h": 9282029.25076,
+      "spread_pct": 0.03355141754739359,
+      "range_24h_pct": 7.637311583729094,
+      "asset_name": "1000PEPEUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "xpl_usdt",
+      "turnover_24h": 8484370.38259,
+      "spread_pct": 0.038737168312994744,
+      "range_24h_pct": 9.295120061967465,
+      "asset_name": "XPLUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "somi_usdt",
+      "turnover_24h": 8292451.863,
+      "spread_pct": 0.05298013245032529,
+      "range_24h_pct": 22.469528351881287,
+      "asset_name": "SOMIUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "powr_usdt",
+      "turnover_24h": 7303782.3714,
+      "spread_pct": 0.07373724960059543,
+      "range_24h_pct": 5.554190218726956,
+      "asset_name": "POWRUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "dot_usdt",
+      "turnover_24h": 6810414.6051,
+      "spread_pct": 0.0182698456198025,
+      "range_24h_pct": 7.322863403944489,
+      "asset_name": "DOTUSDT ",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "ckb_usdt",
+      "turnover_24h": 6542213.17022,
+      "spread_pct": 0.04062893592817343,
+      "range_24h_pct": 24.701389453156743,
+      "asset_name": "CKBUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "avax_usdt",
+      "turnover_24h": 6363914.2618,
+      "spread_pct": 0.05278437582474224,
+      "range_24h_pct": 6.562280084447576,
+      "asset_name": "AVAXUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    },
+    {
+      "symbol": "o_usdt",
+      "turnover_24h": 6289632.556,
+      "spread_pct": 0.07328691828509837,
+      "range_24h_pct": 12.903225806451617,
+      "asset_name": "OUSDT",
+      "history_bars": {
+        "4h": 239,
+        "1h": 239,
+        "15m": 239
+      }
+    }
+  ]
+}

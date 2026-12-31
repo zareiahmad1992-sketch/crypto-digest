@@ -5,21 +5,27 @@
       "origin_bar_ms": 1798689600000,
       "zone_low": 0.02488,
       "zone_high": 0.02572
+    },
+    "river_usdt": {
+      "side": "SHORT",
+      "origin_bar_ms": 1798689600000,
+      "zone_low": 1.5866,
+      "zone_high": 1.6603
     }
   },
   "telegram_sent": {},
   "telegram_outbox": {},
   "schema_version": 1,
-  "last_scan_started_ms": 1798708674190,
-  "last_scan_finished_ms": 1798708696441,
+  "last_scan_started_ms": 1798711088130,
+  "last_scan_finished_ms": 1798711129487,
   "last_scan_diagnostics": {
-    "attempted": 20,
-    "scanned": 20,
+    "attempted": 50,
+    "scanned": 50,
     "errors": 0,
-    "fresh_4h_bos_ob_fvg": 1,
-    "active_4h_bias": 1,
+    "fresh_4h_bos_ob_fvg": 2,
+    "active_4h_bias": 2,
     "fresh_15m_bos_ob_fvg": 0,
-    "one_hour_aligned": 1,
+    "one_hour_aligned": 2,
     "direction_matches": 0,
     "qualified_signals": 0,
     "alerts_queued": 0
