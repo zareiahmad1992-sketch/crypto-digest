@@ -21,7 +21,7 @@
       "last_flip_ts": 1798637400000
     },
     "core_usdt": {
-      "last_flip_ts": 1798565400000
+      "last_flip_ts": 1798678800000
     },
     "dia_usdt": {
       "last_flip_ts": 1798620300000
@@ -435,7 +435,7 @@
       "last_flip_ts": 1798424100000
     },
     "esports_usdt": {
-      "last_flip_ts": 1798555500000
+      "last_flip_ts": 1798704000000
     },
     "hyper_usdt": {
       "last_flip_ts": 1798669800000
@@ -740,6 +740,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 247,
-  "last_cycle_at": "2026-12-31T08:11:25.044637+00:00"
+  "cycles": 248,
+  "last_cycle_at": "2026-12-31T08:36:14.585142+00:00"
 }
