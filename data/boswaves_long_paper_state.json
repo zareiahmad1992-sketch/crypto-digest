@@ -180,7 +180,7 @@
       "last_flip_ts": 1798378200000
     },
     "magma_usdt": {
-      "last_flip_ts": 1798726500000
+      "last_flip_ts": 1798731000000
     },
     "pharos_usdt": {
       "last_flip_ts": 1798354800000
@@ -225,7 +225,7 @@
       "last_flip_ts": 1798656300000
     },
     "take_usdt": {
-      "last_flip_ts": 1798234200000
+      "last_flip_ts": 1798730100000
     },
     "2z_usdt": {
       "last_flip_ts": 1798290000000
@@ -411,7 +411,7 @@
       "last_flip_ts": 1798344900000
     },
     "gpro_usdt": {
-      "last_flip_ts": 1798718400000
+      "last_flip_ts": 1798730100000
     },
     "minimax_usdt": {
       "last_flip_ts": 1798680600000
@@ -758,6 +758,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 265,
-  "last_cycle_at": "2026-12-31T15:26:09.241098+00:00"
+  "cycles": 266,
+  "last_cycle_at": "2026-12-31T15:46:17.326280+00:00"
 }
