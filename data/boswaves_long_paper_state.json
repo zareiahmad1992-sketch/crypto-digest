@@ -36,7 +36,7 @@
       "last_flip_ts": 1798668000000
     },
     "gwei_usdt": {
-      "last_flip_ts": 1798684200000
+      "last_flip_ts": 1798700400000
     },
     "h_usdt": {
       "last_flip_ts": 1798540200000
@@ -90,7 +90,7 @@
       "last_flip_ts": 1798521300000
     },
     "skyai_usdt": {
-      "last_flip_ts": 1798685100000
+      "last_flip_ts": 1798700400000
     },
     "slx_usdt": {
       "last_flip_ts": 1798249500000
@@ -737,6 +737,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 244,
-  "last_cycle_at": "2026-12-31T07:01:42.061989+00:00"
+  "cycles": 245,
+  "last_cycle_at": "2026-12-31T07:26:11.128412+00:00"
 }
