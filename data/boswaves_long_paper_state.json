@@ -300,7 +300,7 @@
       "last_flip_ts": 1798336800000
     },
     "river_usdt": {
-      "last_flip_ts": 1798364700000
+      "last_flip_ts": 1798690500000
     },
     "stable_usdt": {
       "last_flip_ts": 1798367400000
@@ -734,6 +734,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 240,
-  "last_cycle_at": "2026-12-31T05:31:27.702638+00:00"
+  "cycles": 241,
+  "last_cycle_at": "2026-12-31T05:56:15.614870+00:00"
 }
