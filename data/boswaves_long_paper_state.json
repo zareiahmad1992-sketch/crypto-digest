@@ -582,7 +582,7 @@
       "last_flip_ts": 1798644600000
     },
     "agt_usdt": {
-      "last_flip_ts": 1798709400000
+      "last_flip_ts": 1798713000000
     },
     "iren_usdt": {
       "last_flip_ts": 1798641000000
@@ -739,10 +739,13 @@
     },
     "star_usdt": {
       "last_flip_ts": 1798676100000
+    },
+    "aero_usdt": {
+      "last_flip_ts": 1798668000000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 254,
-  "last_cycle_at": "2026-12-31T10:26:10.723895+00:00"
+  "cycles": 255,
+  "last_cycle_at": "2026-12-31T10:46:51.252364+00:00"
 }
