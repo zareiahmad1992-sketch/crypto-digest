@@ -582,7 +582,7 @@
       "last_flip_ts": 1798644600000
     },
     "agt_usdt": {
-      "last_flip_ts": 1798635600000
+      "last_flip_ts": 1798690500000
     },
     "iren_usdt": {
       "last_flip_ts": 1798641000000
@@ -727,10 +727,13 @@
     },
     "shaz_usdt": {
       "last_flip_ts": 1798640100000
+    },
+    "popcat_usdt": {
+      "last_flip_ts": 0
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 237,
-  "last_cycle_at": "2026-12-31T04:26:28.327260+00:00"
+  "cycles": 238,
+  "last_cycle_at": "2026-12-31T04:46:31.788039+00:00"
 }
