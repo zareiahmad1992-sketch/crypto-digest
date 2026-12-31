@@ -1,0 +1,59 @@
+name: SMC MTF Live Indicator Telegram
+
+on:
+  schedule:
+    - cron: "7,22,37,52 * * * *"
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/smc-mtf-indicator.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: smc-mtf-live-indicator
+  cancel-in-progress: false
+
+jobs:
+  live-indicator:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Compile live indicator
+        run: python -m py_compile smc_mtf_4h_1h_15m_indicator.py
+      - name: Test live indicator logic and Telegram outbox
+        run: python -m unittest discover -s tests -p 'test_smc_mtf_indicator.py' -v
+      - name: Scan 20 symbols and send confirmed indicator alerts
+        env:
+          TOKEN_BOT_6ANDIKATOR: \${{ secrets.TOKEN_BOT_6ANDIKATOR }}
+          INDICATOR_CHAT_ID: \${{ secrets.INDICATOR_CHAT_ID }}
+        run: python smc_mtf_4h_1h_15m_indicator.py
+      - name: Persist alert deduplication state
+        if: success()
+        run: |
+          git config user.name "crypto-digest-smc-indicator"
+          git config user.email "crypto-digest-smc-indicator@users.noreply.github.com"
+          git add data/smc_mtf_universe.json data/smc_mtf_indicator_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "auto: persist SMC MTF indicator alert state [skip ci]"
+            git pull --rebase origin main
+            git push origin HEAD:main
+          fi
+      - name: Upload live scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: smc-mtf-live-indicator-report
+          path: artifacts/smc_mtf_indicator_latest.json
+          if-no-files-found: ignore
+          retention-days: 30
