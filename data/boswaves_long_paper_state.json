@@ -174,7 +174,7 @@
       "last_flip_ts": 1798485300000
     },
     "zest_usdt": {
-      "last_flip_ts": 1798373700000
+      "last_flip_ts": 1798647300000
     },
     "龙虾_usdt": {
       "last_flip_ts": 1798378200000
@@ -519,7 +519,7 @@
       "last_flip_ts": 1798488900000
     },
     "soxl_usdt": {
-      "last_flip_ts": 1798538400000
+      "last_flip_ts": 1798641000000
     },
     "stonk_usdt": {
       "last_flip_ts": 1798671600000
@@ -734,6 +734,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 239,
-  "last_cycle_at": "2026-12-31T05:11:32.154352+00:00"
+  "cycles": 240,
+  "last_cycle_at": "2026-12-31T05:31:27.702638+00:00"
 }
