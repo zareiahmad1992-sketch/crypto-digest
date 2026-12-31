@@ -11,21 +11,33 @@
       "origin_bar_ms": 1798689600000,
       "zone_low": 1.5866,
       "zone_high": 1.6603
+    },
+    "manta_usdt": {
+      "side": "SHORT",
+      "origin_bar_ms": 1798732800000,
+      "zone_low": 0.02833,
+      "zone_high": 0.02918
+    },
+    "arkm_usdt": {
+      "side": "SHORT",
+      "origin_bar_ms": 1798732800000,
+      "zone_low": 0.06205,
+      "zone_high": 0.06473
     }
   },
   "telegram_sent": {},
   "telegram_outbox": {},
   "schema_version": 1,
-  "last_scan_started_ms": 1798737522570,
-  "last_scan_finished_ms": 1798737562309,
+  "last_scan_started_ms": 1798756989882,
+  "last_scan_finished_ms": 1798757021348,
   "last_scan_diagnostics": {
     "attempted": 50,
     "scanned": 50,
     "errors": 0,
-    "fresh_4h_bos_ob_fvg": 0,
-    "active_4h_bias": 2,
-    "fresh_15m_bos_ob_fvg": 2,
-    "one_hour_aligned": 2,
+    "fresh_4h_bos_ob_fvg": 2,
+    "active_4h_bias": 4,
+    "fresh_15m_bos_ob_fvg": 0,
+    "one_hour_aligned": 4,
     "direction_matches": 0,
     "qualified_signals": 0,
     "alerts_queued": 0,
