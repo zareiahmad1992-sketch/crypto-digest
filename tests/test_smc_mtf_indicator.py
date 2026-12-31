@@ -90,7 +90,7 @@ class TestSmcMtfIndicator(unittest.TestCase):
     def test_mtf_gate_requires_direction_match_and_1h_alignment(self):
         rising = [{"c": float(i + 1)} for i in range(30)]
         bias = {"side": "LONG", "origin_bar_ms": 1}
-        self.assertTrue(qualify_mtf(bias, {"side": "LONG"}, rising))
+        self.assertTrue(qualify_mtf(bias, sample_signal("LONG"), rising))
         self.assertFalse(qualify_mtf(bias, sample_signal("SHORT"), rising))
         self.assertFalse(qualify_mtf(None, sample_signal("LONG"), rising))
 
