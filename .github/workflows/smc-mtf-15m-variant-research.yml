@@ -15,12 +15,12 @@ permissions:
 
 concurrency:
   group: smc-mtf-15m-variant-research
-  cancel-in-progress: false
+  cancel-in-progress: true
 
 jobs:
   historical-comparison:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
@@ -30,15 +30,15 @@ jobs:
           python-version: "3.12"
       - name: Compile research code
         run: python -m py_compile smc_mtf_15m_variant_research.py
-      - name: Test 15M variants and 5M confirmation
+      - name: Test 15M trigger, retest and 5M confirmation rules
         run: python -m unittest discover -s tests -p 'test_smc_15m_variant_research.py' -v
-      - name: Compare variants on the same production 50-symbol universe
+      - name: Compare five 15M trigger variants on the same production 50-symbol universe
         env:
           SMC_RESEARCH_LOOKBACK_DAYS: "37"
           SMC_RESEARCH_EVAL_DAYS: "30"
           SMC_FEE_PER_SIDE: "0.0005"
           SMC_SLIPPAGE_PER_SIDE: "0.0002"
-        run: python smc_mtf_15m_variant_research.py
+        run: python -u smc_mtf_15m_variant_research.py
       - name: Upload 15M comparison report
         if: always()
         uses: actions/upload-artifact@v4
