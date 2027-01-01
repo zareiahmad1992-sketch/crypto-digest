@@ -12,7 +12,7 @@
       "last_flip_ts": 1798781400000
     },
     "cap_usdt": {
-      "last_flip_ts": 1798812900000
+      "last_flip_ts": 1798818300000
     },
     "cc_usdt": {
       "last_flip_ts": 1798756200000
@@ -75,7 +75,7 @@
       "last_flip_ts": 1798697700000
     },
     "power_usdt": {
-      "last_flip_ts": 1798814700000
+      "last_flip_ts": 1798817400000
     },
     "prl_usdt": {
       "last_flip_ts": 1798689600000
@@ -336,7 +336,7 @@
       "last_flip_ts": 1798353900000
     },
     "vvv_usdt": {
-      "last_flip_ts": 1798558200000
+      "last_flip_ts": 1798808400000
     },
     "牛来_usdt": {
       "last_flip_ts": 1798421400000
@@ -363,7 +363,7 @@
       "last_flip_ts": 1798413300000
     },
     "kmno_usdt": {
-      "last_flip_ts": 1798764300000
+      "last_flip_ts": 1798795800000
     },
     "not_usdt": {
       "last_flip_ts": 1798336800000
@@ -780,7 +780,7 @@
       "last_flip_ts": 1798736400000
     },
     "m_usdt": {
-      "last_flip_ts": 1798780500000
+      "last_flip_ts": 1798814700000
     },
     "bz_usdt": {
       "last_flip_ts": 1798668000000
@@ -814,10 +814,13 @@
     },
     "tlm_usdt": {
       "last_flip_ts": 1798761600000
+    },
+    "sspc_usdt": {
+      "last_flip_ts": 1798815600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 328,
-  "last_cycle_at": "2027-01-01T15:26:15.791541+00:00"
+  "cycles": 329,
+  "last_cycle_at": "2027-01-01T16:06:17.879307+00:00"
 }
