@@ -738,7 +738,7 @@
       "last_flip_ts": 1798511400000
     },
     "star_usdt": {
-      "last_flip_ts": 1798724700000
+      "last_flip_ts": 1798771500000
     },
     "aero_usdt": {
       "last_flip_ts": 1798668000000
@@ -790,10 +790,13 @@
     },
     "rez_usdt": {
       "last_flip_ts": 1798768800000
+    },
+    "spell_usdt": {
+      "last_flip_ts": 1798763400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 295,
-  "last_cycle_at": "2027-01-01T02:55:14.004309+00:00"
+  "cycles": 296,
+  "last_cycle_at": "2027-01-01T03:15:51.308138+00:00"
 }
