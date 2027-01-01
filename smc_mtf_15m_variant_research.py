@@ -479,11 +479,11 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
             if current_bias_id != pending_bias_id:
                 funnel["retest_invalidated"] += 1
                 continue
-            if age > MAX_RETEST_WAIT_15M:
-                funnel["retest_expired"] += 1
-                continue
-            if age < 1:
+            if age <= 0:
                 retained.append(pending)
+                continue
+            if not retest_age_valid(pending["bos_index"], i):
+                funnel["retest_expired"] += 1
                 continue
             touched = bar15["l"] <= pending["zone"]["high"] and bar15["h"] >= pending["zone"]["low"]
             if touched:
@@ -653,7 +653,9 @@ def main():
                 f"[{number}/50] {symbol}: bars15={len(bars['15m'])} "
                 f"v1={row['candidate_counts']['V1_SAME_BAR_ZONE']} "
                 f"v2={row['candidate_counts']['V2_RECENT_ZONE_4']} "
-                f"v3={row['candidate_counts']['V3_RECENT_ZONE_4_PLUS_5M']}"
+                f"v3={row['candidate_counts']['V3_RECENT_ZONE_4_PLUS_5M']} "
+                f"v4={row['candidate_counts']['V4_ZONE_RETEST_4']} "
+                f"v5={row['candidate_counts']['V5_ZONE_RETEST_4_PLUS_5M']}"
             )
         except Exception as exc:
             fetch_errors.append({"symbol": symbol, "error": f"{type(exc).__name__}: {str(exc)[:220]}"})
