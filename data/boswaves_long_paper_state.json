@@ -99,7 +99,7 @@
       "last_flip_ts": 1798700400000
     },
     "towns_usdt": {
-      "last_flip_ts": 1798369200000
+      "last_flip_ts": 1798767900000
     },
     "us_usdt": {
       "last_flip_ts": 1798784100000
@@ -805,10 +805,16 @@
     },
     "ant_usdt": {
       "last_flip_ts": 1798718400000
+    },
+    "1000cheems_usdt": {
+      "last_flip_ts": 1798796700000
+    },
+    "ath_usdt": {
+      "last_flip_ts": 1798773300000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 315,
-  "last_cycle_at": "2027-01-01T10:31:31.596469+00:00"
+  "cycles": 316,
+  "last_cycle_at": "2027-01-01T10:56:04.631773+00:00"
 }
