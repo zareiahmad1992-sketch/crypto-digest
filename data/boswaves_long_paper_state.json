@@ -606,7 +606,7 @@
       "last_flip_ts": 1798732800000
     },
     "bulla_usdt": {
-      "last_flip_ts": 1798728300000
+      "last_flip_ts": 1798795800000
     },
     "genius_usdt": {
       "last_flip_ts": 1798664400000
@@ -815,6 +815,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 317,
-  "last_cycle_at": "2027-01-01T11:15:10.917038+00:00"
+  "cycles": 318,
+  "last_cycle_at": "2027-01-01T11:36:20.106651+00:00"
 }
