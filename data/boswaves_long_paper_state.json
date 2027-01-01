@@ -723,7 +723,7 @@
       "last_flip_ts": 1798644600000
     },
     "copper_usdt": {
-      "last_flip_ts": 1798682400000
+      "last_flip_ts": 1798767900000
     },
     "shaz_usdt": {
       "last_flip_ts": 1798724700000
@@ -756,7 +756,7 @@
       "last_flip_ts": 1798722900000
     },
     "glm_usdt": {
-      "last_flip_ts": 1798668000000
+      "last_flip_ts": 1798761600000
     },
     "scr_usdt": {
       "last_flip_ts": 1798689600000
@@ -791,6 +791,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 292,
-  "last_cycle_at": "2027-01-01T01:46:04.159584+00:00"
+  "cycles": 293,
+  "last_cycle_at": "2027-01-01T02:11:29.827664+00:00"
 }
