@@ -224,33 +224,7 @@
     },
     "eth_usdt": {
       "last_signal_ts": 1798801200000,
-      "active": {
-        "trade_id": "eth_usdt:1h:1798801200000",
-        "trace_id": "HTMA-ETHUSDT-1H-LONG-1798801200000",
-        "signal_id": "HTMA-ETHUSDT-1H-LONG-1798801200000",
-        "symbol": "eth_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 1613.52,
-        "entry_ts": 1798801200000,
-        "risk_distance": 22.678947189027614,
-        "active_stop": 1590.8410528109723,
-        "active_stop_stage": "SL",
-        "targets": [
-          1636.1989471890276,
-          1658.8778943780553,
-          1681.5568415670828
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3273
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "eth_usdt:1h:1797408000000",
@@ -649,6 +623,36 @@
           "exit_ts": 1798678800000,
           "exit_price": 1651.8712547358664,
           "exit_reason": "TP3"
+        },
+        {
+          "trade_id": "eth_usdt:1h:1798801200000",
+          "trace_id": "HTMA-ETHUSDT-1H-LONG-1798801200000",
+          "signal_id": "HTMA-ETHUSDT-1H-LONG-1798801200000",
+          "symbol": "eth_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 1613.52,
+          "entry_ts": 1798801200000,
+          "risk_distance": 22.678947189027614,
+          "active_stop": 1590.8410528109723,
+          "active_stop_stage": "SL",
+          "targets": [
+            1636.1989471890276,
+            1658.8778943780553,
+            1681.5568415670828
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.1130338556231165,
+          "milestones": [],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.11303385562311416,
+          "closed": true,
+          "telegram_message_id": 3273,
+          "exit_ts": 1798837500000,
+          "exit_price": 1590.8410528109723,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -1053,35 +1057,7 @@
     },
     "sol_usdt": {
       "last_signal_ts": 1798786800000,
-      "active": {
-        "trade_id": "sol_usdt:1h:1798786800000",
-        "trace_id": "HTMA-SOLUSDT-1H-LONG-1798786800000",
-        "signal_id": "HTMA-SOLUSDT-1H-LONG-1798786800000",
-        "symbol": "sol_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 60.16,
-        "entry_ts": 1798786800000,
-        "risk_distance": 1.0596164861462352,
-        "active_stop": 60.16,
-        "active_stop_stage": "BE",
-        "targets": [
-          61.21961648614623,
-          62.27923297229247,
-          63.3388494584387
-        ],
-        "next_target_index": 1,
-        "remaining_fraction": 0.6666666666666667,
-        "realized_r": 0.3027865287556137,
-        "milestones": [
-          "TP1"
-        ],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.030546804577719612,
-        "closed": false,
-        "telegram_message_id": 3250
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "sol_usdt:1h:1797372000000",
@@ -1299,6 +1275,38 @@
           "telegram_message_id": 3198,
           "exit_ts": 1798728900000,
           "exit_price": 61.45,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "sol_usdt:1h:1798786800000",
+          "trace_id": "HTMA-SOLUSDT-1H-LONG-1798786800000",
+          "signal_id": "HTMA-SOLUSDT-1H-LONG-1798786800000",
+          "symbol": "sol_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 60.16,
+          "entry_ts": 1798786800000,
+          "risk_distance": 1.0596164861462352,
+          "active_stop": 60.16,
+          "active_stop_stage": "BE",
+          "targets": [
+            61.21961648614623,
+            62.27923297229247,
+            63.3388494584387
+          ],
+          "next_target_index": 1,
+          "remaining_fraction": 0,
+          "realized_r": 0.24222625293350777,
+          "milestones": [
+            "TP1"
+          ],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.09110708039982551,
+          "closed": true,
+          "telegram_message_id": 3250,
+          "exit_ts": 1798837500000,
+          "exit_price": 60.16,
           "exit_reason": "SL"
         }
       ]
@@ -1558,19 +1566,21 @@
         "entry": 0.04603,
         "entry_ts": 1798736400000,
         "risk_distance": 0.0010249925975787538,
-        "active_stop": 0.047054992597578754,
-        "active_stop_stage": "SL",
+        "active_stop": 0.04603,
+        "active_stop_stage": "BE",
         "targets": [
           0.04500500740242125,
           0.043980014804842496,
           0.04295502220726374
         ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
+        "next_target_index": 1,
+        "remaining_fraction": 0.6666666666666667,
+        "realized_r": 0.3096492579250582,
+        "milestones": [
+          "TP1"
+        ],
+        "last_processed_candle_ts": 1798837500000,
+        "execution_cost_r": 0.02368407540827512,
         "closed": false,
         "telegram_message_id": 3236
       },
@@ -2031,33 +2041,7 @@
     },
     "link_usdt": {
       "last_signal_ts": 1798801200000,
-      "active": {
-        "trade_id": "link_usdt:1h:1798801200000",
-        "trace_id": "HTMA-LINKUSDT-1H-LONG-1798801200000",
-        "signal_id": "HTMA-LINKUSDT-1H-LONG-1798801200000",
-        "symbol": "link_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 7.533,
-        "entry_ts": 1798801200000,
-        "risk_distance": 0.1353158136813442,
-        "active_stop": 7.397684186318656,
-        "active_stop_stage": "SL",
-        "targets": [
-          7.668315813681344,
-          7.803631627362689,
-          7.938947441044033
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3274
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "link_usdt:1h:1797343200000",
@@ -2419,6 +2403,36 @@
           "exit_ts": 1798800900000,
           "exit_price": 7.547136684920462,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "link_usdt:1h:1798801200000",
+          "trace_id": "HTMA-LINKUSDT-1H-LONG-1798801200000",
+          "signal_id": "HTMA-LINKUSDT-1H-LONG-1798801200000",
+          "symbol": "link_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 7.533,
+          "entry_ts": 1798801200000,
+          "risk_distance": 0.1353158136813442,
+          "active_stop": 7.397684186318656,
+          "active_stop_stage": "SL",
+          "targets": [
+            7.668315813681344,
+            7.803631627362689,
+            7.938947441044033
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0882716293395163,
+          "milestones": [],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.08827162933951822,
+          "closed": true,
+          "telegram_message_id": 3274,
+          "exit_ts": 1798837500000,
+          "exit_price": 7.397684186318656,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -2690,7 +2704,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3303
@@ -3927,33 +3941,7 @@
     },
     "etc_usdt": {
       "last_signal_ts": 1798797600000,
-      "active": {
-        "trade_id": "etc_usdt:1h:1798797600000",
-        "trace_id": "HTMA-ETCUSDT-1H-LONG-1798797600000",
-        "signal_id": "HTMA-ETCUSDT-1H-LONG-1798797600000",
-        "symbol": "etc_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 4.754,
-        "entry_ts": 1798797600000,
-        "risk_distance": 0.0935207014863366,
-        "active_stop": 4.660479298513663,
-        "active_stop_stage": "SL",
-        "targets": [
-          4.847520701486336,
-          4.941041402972672,
-          5.03456210445901
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3261
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "etc_usdt:1h:1797393600000",
@@ -4345,6 +4333,36 @@
           "exit_ts": 1798734300000,
           "exit_price": 4.693459860661798,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "etc_usdt:1h:1798797600000",
+          "trace_id": "HTMA-ETCUSDT-1H-LONG-1798797600000",
+          "signal_id": "HTMA-ETCUSDT-1H-LONG-1798797600000",
+          "symbol": "etc_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 4.754,
+          "entry_ts": 1798797600000,
+          "risk_distance": 0.0935207014863366,
+          "active_stop": 4.660479298513663,
+          "active_stop_stage": "SL",
+          "targets": [
+            4.847520701486336,
+            4.941041402972672,
+            5.03456210445901
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0805338638302568,
+          "milestones": [],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.08053386383025898,
+          "closed": true,
+          "telegram_message_id": 3261,
+          "exit_ts": 1798837500000,
+          "exit_price": 4.660479298513663,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -4644,7 +4662,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3295
@@ -5329,35 +5347,7 @@
     },
     "near_usdt": {
       "last_signal_ts": 1798794000000,
-      "active": {
-        "trade_id": "near_usdt:1h:1798794000000",
-        "trace_id": "HTMA-NEARUSDT-1H-LONG-1798794000000",
-        "signal_id": "HTMA-NEARUSDT-1H-LONG-1798794000000",
-        "symbol": "near_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 2.629,
-        "entry_ts": 1798794000000,
-        "risk_distance": 0.08844007588160552,
-        "active_stop": 2.629,
-        "active_stop_stage": "BE",
-        "targets": [
-          2.7174400758816057,
-          2.805880151763211,
-          2.8943202276448163
-        ],
-        "next_target_index": 1,
-        "remaining_fraction": 0.6666666666666667,
-        "realized_r": 0.31721261725121425,
-        "milestones": [
-          "TP1"
-        ],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.01612071608211906,
-        "closed": false,
-        "telegram_message_id": 3257
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "near_usdt:1h:1797404400000",
@@ -5689,6 +5679,38 @@
           "exit_ts": 1798569600000,
           "exit_price": 2.2476019985232525,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "near_usdt:1h:1798794000000",
+          "trace_id": "HTMA-NEARUSDT-1H-LONG-1798794000000",
+          "signal_id": "HTMA-NEARUSDT-1H-LONG-1798794000000",
+          "symbol": "near_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 2.629,
+          "entry_ts": 1798794000000,
+          "risk_distance": 0.08844007588160552,
+          "active_stop": 2.629,
+          "active_stop_stage": "BE",
+          "targets": [
+            2.7174400758816057,
+            2.805880151763211,
+            2.8943202276448163
+          ],
+          "next_target_index": 1,
+          "remaining_fraction": 0,
+          "realized_r": 0.28550451842030944,
+          "milestones": [
+            "TP1"
+          ],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.04782881491302385,
+          "closed": true,
+          "telegram_message_id": 3257,
+          "exit_ts": 1798837500000,
+          "exit_price": 2.629,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -5716,7 +5738,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3315
@@ -6232,7 +6254,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3316
@@ -6654,7 +6676,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3251
@@ -6873,7 +6895,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3296
@@ -7115,7 +7137,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3277
@@ -8276,7 +8298,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3278
@@ -9656,33 +9678,7 @@
     },
     "jup_usdt": {
       "last_signal_ts": 1798801200000,
-      "active": {
-        "trade_id": "jup_usdt:1h:1798801200000",
-        "trace_id": "HTMA-JUPUSDT-1H-LONG-1798801200000",
-        "signal_id": "HTMA-JUPUSDT-1H-LONG-1798801200000",
-        "symbol": "jup_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 0.1977,
-        "entry_ts": 1798801200000,
-        "risk_distance": 0.005132091987623691,
-        "active_stop": 0.1925679080123763,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.20283209198762367,
-          0.20796418397524738,
-          0.21309627596287106
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3280
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "jup_usdt:1h:1797465600000",
@@ -9959,6 +9955,36 @@
           "telegram_message_id": 3098,
           "exit_ts": 1798653000000,
           "exit_price": 0.1912,
+          "exit_reason": "SL"
+        },
+        {
+          "trade_id": "jup_usdt:1h:1798801200000",
+          "trace_id": "HTMA-JUPUSDT-1H-LONG-1798801200000",
+          "signal_id": "HTMA-JUPUSDT-1H-LONG-1798801200000",
+          "symbol": "jup_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 0.1977,
+          "entry_ts": 1798801200000,
+          "risk_distance": 0.005132091987623691,
+          "active_stop": 0.1925679080123763,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.20283209198762367,
+            0.20796418397524738,
+            0.21309627596287106
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.060835683998419,
+          "milestones": [],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.06083568399842057,
+          "closed": true,
+          "telegram_message_id": 3280,
+          "exit_ts": 1798837500000,
+          "exit_price": 0.1925679080123763,
           "exit_reason": "SL"
         }
       ]
@@ -10836,35 +10862,7 @@
     },
     "pendle_usdt": {
       "last_signal_ts": 1798801200000,
-      "active": {
-        "trade_id": "pendle_usdt:1h:1798801200000",
-        "trace_id": "HTMA-PENDLEUSDT-1H-LONG-1798801200000",
-        "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1798801200000",
-        "symbol": "pendle_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 0.9954,
-        "entry_ts": 1798801200000,
-        "risk_distance": 0.021288191014606075,
-        "active_stop": 0.9954,
-        "active_stop_stage": "BE",
-        "targets": [
-          1.016688191014606,
-          1.037976382029212,
-          1.0592645730438182
-        ],
-        "next_target_index": 1,
-        "remaining_fraction": 0.6666666666666667,
-        "realized_r": 0.30812889719457964,
-        "milestones": [
-          "TP1"
-        ],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.025204436138753655,
-        "closed": false,
-        "telegram_message_id": 3281
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "pendle_usdt:1h:1797480000000",
@@ -11081,6 +11079,38 @@
           "exit_ts": 1798654200000,
           "exit_price": 0.9759,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "pendle_usdt:1h:1798801200000",
+          "trace_id": "HTMA-PENDLEUSDT-1H-LONG-1798801200000",
+          "signal_id": "HTMA-PENDLEUSDT-1H-LONG-1798801200000",
+          "symbol": "pendle_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 0.9954,
+          "entry_ts": 1798801200000,
+          "risk_distance": 0.021288191014606075,
+          "active_stop": 0.9954,
+          "active_stop_stage": "BE",
+          "targets": [
+            1.016688191014606,
+            1.037976382029212,
+            1.0592645730438182
+          ],
+          "next_target_index": 1,
+          "remaining_fraction": 0,
+          "realized_r": 0.25825335825040563,
+          "milestones": [
+            "TP1"
+          ],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.07507997508292764,
+          "closed": true,
+          "telegram_message_id": 3281,
+          "exit_ts": 1798837500000,
+          "exit_price": 0.9954,
+          "exit_reason": "SL"
         }
       ]
     },
@@ -11109,7 +11139,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11169,7 +11199,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
+        "last_processed_candle_ts": 1798837500000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3282
@@ -13049,33 +13079,7 @@
     },
     "1000shib_usdt": {
       "last_signal_ts": 1798801200000,
-      "active": {
-        "trade_id": "1000shib_usdt:1h:1798801200000",
-        "trace_id": "HTMA-1000SHIBUSDT-1H-LONG-1798801200000",
-        "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1798801200000",
-        "symbol": "1000shib_usdt",
-        "timeframe": "1h",
-        "direction": "LONG",
-        "strategy": "HTMA_MARKITTICK",
-        "entry": 0.003041,
-        "entry_ts": 1798801200000,
-        "risk_distance": 4.8688466114840985e-05,
-        "active_stop": 0.002992311533885159,
-        "active_stop_stage": "SL",
-        "targets": [
-          0.003089688466114841,
-          0.003138376932229682,
-          0.003187065398344523
-        ],
-        "next_target_index": 0,
-        "remaining_fraction": 1.0,
-        "realized_r": 0.0,
-        "milestones": [],
-        "last_processed_candle_ts": 1798837200000,
-        "execution_cost_r": 0.0,
-        "closed": false,
-        "telegram_message_id": 3279
-      },
+      "active": null,
       "history": [
         {
           "trade_id": "1000shib_usdt:1h:1797379200000",
@@ -13473,11 +13477,41 @@
           "exit_ts": 1798800900000,
           "exit_price": 0.003033,
           "exit_reason": "SL"
+        },
+        {
+          "trade_id": "1000shib_usdt:1h:1798801200000",
+          "trace_id": "HTMA-1000SHIBUSDT-1H-LONG-1798801200000",
+          "signal_id": "HTMA-1000SHIBUSDT-1H-LONG-1798801200000",
+          "symbol": "1000shib_usdt",
+          "timeframe": "1h",
+          "direction": "LONG",
+          "strategy": "HTMA_MARKITTICK",
+          "entry": 0.003041,
+          "entry_ts": 1798801200000,
+          "risk_distance": 4.8688466114840985e-05,
+          "active_stop": 0.002992311533885159,
+          "active_stop_stage": "SL",
+          "targets": [
+            0.003089688466114841,
+            0.003138376932229682,
+            0.003187065398344523
+          ],
+          "next_target_index": 0,
+          "remaining_fraction": 0,
+          "realized_r": -1.0991333186739463,
+          "milestones": [],
+          "last_processed_candle_ts": 1798837500000,
+          "execution_cost_r": 0.09913331867394545,
+          "closed": true,
+          "telegram_message_id": 3279,
+          "exit_ts": 1798837500000,
+          "exit_price": 0.002992311533885159,
+          "exit_reason": "SL"
         }
       ]
     }
   },
-  "updated_at": "2027-01-01T21:06:33.319617+00:00",
+  "updated_at": "2027-01-01T21:11:39.326177+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
