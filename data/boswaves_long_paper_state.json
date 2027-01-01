@@ -51,7 +51,7 @@
       "last_flip_ts": 1798595100000
     },
     "idol_usdt": {
-      "last_flip_ts": 1798780500000
+      "last_flip_ts": 1798829100000
     },
     "magic_usdt": {
       "last_flip_ts": 1798732800000
@@ -820,10 +820,13 @@
     },
     "tut_usdt": {
       "last_flip_ts": 1798745400000
+    },
+    "qnt_usdt": {
+      "last_flip_ts": 1798799400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 337,
-  "last_cycle_at": "2027-01-01T18:54:14.561231+00:00"
+  "cycles": 338,
+  "last_cycle_at": "2027-01-01T19:16:16.489904+00:00"
 }
