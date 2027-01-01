@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Historical comparison of three independent 15M SMC trigger variants.
+"""Historical comparison of five independent 15M SMC trigger variants.
 
 This is a read-only research job: no Telegram calls, no exchange orders, and
 no persistent strategy state. Entries are evaluated on the next 15M open with
@@ -34,7 +34,11 @@ MODELS = {
     "V1_SAME_BAR_ZONE": "15M BOS + aligned OB/FVG formed on the BOS candle (current production trigger).",
     "V2_RECENT_ZONE_4": "15M BOS + most recent aligned OB/FVG formed within the last 4 closed 15M candles.",
     "V3_RECENT_ZONE_4_PLUS_5M": "V2 plus closed 5M EMA9/EMA20 alignment and a 3-candle micro-break confirmation.",
+    "V4_ZONE_RETEST_4": "A matched 15M BOS arms the latest same-side OB/FVG; enter only after a later 1-4 candle retest/rejection and 1H alignment.",
+    "V5_ZONE_RETEST_4_PLUS_5M": "V4 plus closed 5M EMA9/EMA20 alignment and 3-candle micro-break confirmation at the retest close.",
 }
+MAX_RETEST_WAIT_15M = 4
+MAX_RETEST_EXTENSION_R = 0.5
 
 
 def _to_bar(row, interval):
@@ -205,6 +209,17 @@ def choose_recent_zone(zones, index, side, close_price, lookback=ZONE_LOOKBACK_1
     return None
 
 
+def is_retest_rejection(bar, zone, side):
+    """Require a later candle to revisit the zone and close back through its near edge."""
+    if side == "LONG":
+        touched = bar["l"] <= zone["high"] and bar["h"] >= zone["low"]
+        return touched and bar["c"] > zone["high"] and bar["c"] > bar["o"] and bar["c"] > zone["low"]
+    if side == "SHORT":
+        touched = bar["h"] >= zone["low"] and bar["l"] <= zone["high"]
+        return touched and bar["c"] < zone["low"] and bar["c"] < bar["o"] and bar["c"] < zone["high"]
+    return False
+
+
 def five_minute_confirm(bars5, close_ms, side, ema9_values=None, ema20_values=None, close_times=None):
     """At the 15M close, use only 5M candles whose close time is <= close_ms."""
     if not bars5:
@@ -284,7 +299,10 @@ def _close_price(raw_price, side, slippage):
 def evaluate_candidates(symbol, bars15, candidates, eval_start_ms, eval_end_ms):
     """Next-open execution, 50% TP1, move remaining stop to BE, 50% TP2."""
     trades = []
-    counters = {"candidate_signals": len(candidates), "filled": 0, "invalid_next_open": 0, "skipped_overlap": 0, "unresolved": 0}
+    counters = {
+        "candidate_signals": len(candidates), "filled": 0, "invalid_next_open": 0,
+        "retest_chase_rejected": 0, "skipped_overlap": 0, "unresolved": 0,
+    }
     busy_until = -1
     for item in candidates:
         i, sig, bias_origin = item["index"], item["signal"], item["bias_origin_ms"]
@@ -309,6 +327,13 @@ def evaluate_candidates(symbol, bars15, candidates, eval_start_ms, eval_end_ms):
         if risk <= 0:
             counters["invalid_next_open"] += 1
             continue
+        if item.get("entry_mode") == "zone_retest":
+            zone_edge = float(sig["zone_high"] if direction == 1 else sig["zone_low"])
+            zone_risk = abs(zone_edge - stop)
+            extension = max(0.0, entry - zone_edge) if direction == 1 else max(0.0, zone_edge - entry)
+            if zone_risk <= 0 or extension > MAX_RETEST_EXTENSION_R * zone_risk:
+                counters["retest_chase_rejected"] += 1
+                continue
         tp1 = entry + direction * risk
         tp2 = entry + direction * 2 * risk
         units_left = 1.0
@@ -387,6 +412,8 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
     bias = None
     used_bias = {name: None for name in MODELS}
     candidates = {name: [] for name in MODELS}
+    pending_retest = []
+    armed_biases = set()
     funnel = {
         "15m_closed_bars": len(bars15), "active_4h_checks": 0,
         "1h_aligned_checks": 0, "15m_bos": 0, "direction_match_checks": 0,
@@ -399,6 +426,9 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
         "v1_current_zone": 0, "v2_recent_zone": 0, "v3_5m_confirmed": 0,
         "entry_reject_reasons_v1": {},
         "entry_reject_reasons_v2": {},
+        "retest_setups_armed": 0, "retest_zone_touches": 0,
+        "retest_confirmations_v4": 0, "retest_confirmations_v5": 0,
+        "retest_expired": 0, "retest_invalidated": 0,
     }
 
     for i, bar15 in enumerate(bars15):
@@ -412,18 +442,84 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
         elif i4 >= 39 and bias is not None:
             bias = update_mtf_bias(state, symbol, None, bars4[:i4 + 1])
 
-        if not bias:
-            continue
-        funnel["active_4h_checks"] += 1
         i1 = bisect_right(close1, close_ms) - 1
-        if i1 < 29 or ema1[i1] is None:
+        aligned = False
+        if bias:
+            funnel["active_4h_checks"] += 1
+            if i1 >= 29 and ema1[i1] is not None:
+                aligned = (
+                    bars1[i1]["c"] > ema1[i1] if bias["side"] == "LONG"
+                    else bars1[i1]["c"] < ema1[i1]
+                )
+                if aligned:
+                    funnel["1h_aligned_checks"] += 1
+
+        # First process setups armed on earlier candles. Never allow same-bar fills.
+        retained = []
+        for pending in pending_retest:
+            age = i - pending["bos_index"]
+            pending_bias_id = pending["bias_id"]
+            current_bias_id = f'{bias["side"]}:{bias["origin_bar_ms"]}' if bias else None
+            if current_bias_id != pending_bias_id:
+                funnel["retest_invalidated"] += 1
+                continue
+            if age > MAX_RETEST_WAIT_15M:
+                funnel["retest_expired"] += 1
+                continue
+            if age < 1:
+                retained.append(pending)
+                continue
+            touched = bar15["l"] <= pending["zone"]["high"] and bar15["h"] >= pending["zone"]["low"]
+            if touched:
+                funnel["retest_zone_touches"] += 1
+                if not is_retest_rejection(bar15, pending["zone"], pending["side"]):
+                    # A decisive close through the far side invalidates this zone.
+                    broken = (
+                        bar15["c"] < pending["zone"]["low"] if pending["side"] == "LONG"
+                        else bar15["c"] > pending["zone"]["high"]
+                    )
+                    if broken:
+                        funnel["retest_invalidated"] += 1
+                        continue
+                    retained.append(pending)
+                    continue
+                if not aligned or not bias or bias["side"] != pending["side"]:
+                    # The rejection candle has passed without the required 1H context.
+                    funnel["retest_invalidated"] += 1
+                    continue
+                atr_value = features15[i]["atr"]
+                signal = _build_signal(pending["side"], pending["zone"], bar15, atr_value, i)
+                if not signal:
+                    funnel["retest_invalidated"] += 1
+                    continue
+                signal["entry"] = bar15["c"]
+                signal["entry_mode"] = "zone_retest"
+                name = "V4_ZONE_RETEST_4"
+                if used_bias[name] != pending_bias_id and close_ms >= eval_start_ms:
+                    candidates[name].append({
+                        "index": i, "signal": signal,
+                        "bias_origin_ms": pending["bias_origin_ms"],
+                        "entry_mode": "zone_retest",
+                    })
+                    used_bias[name] = pending_bias_id
+                    funnel["retest_confirmations_v4"] += 1
+                if five_minute_confirm(bars5, close_ms, pending["side"], ema5_9, ema5_20, close5):
+                    name = "V5_ZONE_RETEST_4_PLUS_5M"
+                    if used_bias[name] != pending_bias_id and close_ms >= eval_start_ms:
+                        candidates[name].append({
+                            "index": i, "signal": signal,
+                            "bias_origin_ms": pending["bias_origin_ms"],
+                            "entry_mode": "zone_retest",
+                        })
+                        used_bias[name] = pending_bias_id
+                        funnel["retest_confirmations_v5"] += 1
+                # Only one attempt from this armed 4H bias.
+                continue
+            retained.append(pending)
+        pending_retest = retained
+
+        if not bias or not aligned:
             continue
-        aligned = bar15["c"] is not None and (
-            bars1[i1]["c"] > ema1[i1] if bias["side"] == "LONG" else bars1[i1]["c"] < ema1[i1]
-        )
-        if not aligned:
-            continue
-        funnel["1h_aligned_checks"] += 1
 
         side = features15[i]["bos_side"]
         if not side:
@@ -473,13 +569,23 @@ def research_symbol(symbol, bars4, bars1, bars15, bars5, eval_start_ms, eval_end
             if used_bias[name] != bias_id and close_ms >= eval_start_ms:
                 candidates[name].append({"index": i, "signal": v2, "bias_origin_ms": bias["origin_bar_ms"]})
                 used_bias[name] = bias_id
-
             if five_minute_confirm(bars5, close_ms, side, ema5_9, ema5_20, close5):
-                funnel["v3_5m_confirmed"] += 1
                 name = "V3_RECENT_ZONE_4_PLUS_5M"
                 if used_bias[name] != bias_id and close_ms >= eval_start_ms:
                     candidates[name].append({"index": i, "signal": v2, "bias_origin_ms": bias["origin_bar_ms"]})
                     used_bias[name] = bias_id
+
+        # Arm a causal retest only once for this 4H structure. The zone comes
+        # from the BOS candle or the previous four closed 15M bars; later candles
+        # must revisit it, reject through its near edge and close before entry.
+        if bias_id not in armed_biases and recent_zone:
+            pending_retest.append({
+                "bos_index": i, "side": side, "zone": dict(recent_zone),
+                "bias_id": bias_id, "bias_origin_ms": bias["origin_bar_ms"],
+            })
+            armed_biases.add(bias_id)
+            funnel["retest_setups_armed"] += 1
+
 
     model_results = {}
     model_counts = {}
@@ -553,7 +659,7 @@ def main():
             "entry_cost_model": {
                 "taker_fee_per_side_pct": round(FEE_PER_SIDE * 100, 4),
                 "slippage_per_side_pct": round(SLIPPAGE_PER_SIDE * 100, 4),
-                "execution": "next 15M candle open with adverse entry/exit slippage",
+                "execution": "next 15M candle open with adverse entry/exit slippage; retest variants reject fills more than 0.5R beyond the zone's near edge",
                 "management": "50% at TP1, stop to breakeven on remaining 50%, 50% at TP2; stop wins same-candle ambiguity",
                 "max_hold_15m_bars": MAX_HOLD_15M,
             },
@@ -575,7 +681,7 @@ def main():
             "warmup_days": max(0, LOOKBACK_DAYS - EVAL_DAYS),
             "oos_start_ms": oos_start_ms, "split": "chronological first 70% IS / last 30% OOS; no tuning on OOS",
         },
-        "common_context": "Same 4H bias lifecycle, 1H EMA20 alignment, closed candles, 0.5R chase guard, one entry per 4H bias, same 50-symbol universe.",
+        "common_context": "Same 4H bias lifecycle, 1H EMA20 alignment, closed candles, one entry per 4H bias, same 50-symbol universe. V1-V3 retain the 0.5R late-breakout filter. V4-V5 use a later retest/rejection with next-open execution capped at 0.5R beyond the near zone edge.",
         "models": MODELS,
         "aggregate_comparison": comparison,
         "per_symbol": per_symbol_summary,
@@ -590,6 +696,9 @@ def main():
                     "v1_same_bar_zone_matches_before_entry_gate", "v2_recent_zone_matches_before_entry_gate",
                     "v1_rejected_by_entry_gate", "v2_rejected_by_entry_gate",
                     "v1_current_zone", "v2_recent_zone", "v3_5m_confirmed",
+                    "retest_setups_armed", "retest_zone_touches",
+                    "retest_confirmations_v4", "retest_confirmations_v5",
+                    "retest_expired", "retest_invalidated",
                 )
             },
             "candidate_totals": {
@@ -599,7 +708,7 @@ def main():
             "execution_totals": {
                 model: {
                     key: sum(row["execution_counts"][model].get(key, 0) for row in per_symbol)
-                    for key in ("candidate_signals", "filled", "invalid_next_open", "skipped_overlap", "unresolved")
+                    for key in ("candidate_signals", "filled", "invalid_next_open", "retest_chase_rejected", "skipped_overlap", "unresolved")
                 }
                 for model in MODELS
             },
