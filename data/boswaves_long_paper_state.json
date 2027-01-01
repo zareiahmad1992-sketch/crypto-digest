@@ -741,7 +741,7 @@
       "last_flip_ts": 1798771500000
     },
     "aero_usdt": {
-      "last_flip_ts": 1798730100000
+      "last_flip_ts": 1798796700000
     },
     "nvdl_usdt": {
       "last_flip_ts": 1798641000000
@@ -802,10 +802,13 @@
     },
     "s_usdt": {
       "last_flip_ts": 1798728300000
+    },
+    "ant_usdt": {
+      "last_flip_ts": 1798718400000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 313,
-  "last_cycle_at": "2027-01-01T09:46:24.822254+00:00"
+  "cycles": 314,
+  "last_cycle_at": "2027-01-01T10:06:21.445100+00:00"
 }
