@@ -177,7 +177,7 @@
       "last_flip_ts": 1798647300000
     },
     "龙虾_usdt": {
-      "last_flip_ts": 1798378200000
+      "last_flip_ts": 1798777800000
     },
     "magma_usdt": {
       "last_flip_ts": 1798731000000
@@ -429,7 +429,7 @@
       "last_flip_ts": 1798378200000
     },
     "mstu_usdt": {
-      "last_flip_ts": 1798668000000
+      "last_flip_ts": 1798731900000
     },
     "egld_usdt": {
       "last_flip_ts": 1798424100000
@@ -729,7 +729,7 @@
       "last_flip_ts": 1798724700000
     },
     "popcat_usdt": {
-      "last_flip_ts": 1798703100000
+      "last_flip_ts": 1798747200000
     },
     "mina_usdt": {
       "last_flip_ts": 1798752600000
@@ -797,6 +797,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 299,
-  "last_cycle_at": "2027-01-01T04:21:36.823186+00:00"
+  "cycles": 300,
+  "last_cycle_at": "2027-01-01T04:46:24.299926+00:00"
 }
