@@ -267,7 +267,7 @@
       "last_flip_ts": 1798416000000
     },
     "dgai_usdt": {
-      "last_flip_ts": 1798345800000
+      "last_flip_ts": 1798789500000
     },
     "night_usdt": {
       "last_flip_ts": 1798590600000
@@ -522,7 +522,7 @@
       "last_flip_ts": 1798641000000
     },
     "stonk_usdt": {
-      "last_flip_ts": 1798713900000
+      "last_flip_ts": 1798795800000
     },
     "zrx_usdt": {
       "last_flip_ts": 1798592400000
@@ -717,7 +717,7 @@
       "last_flip_ts": 0
     },
     "prove_usdt": {
-      "last_flip_ts": 1798780500000
+      "last_flip_ts": 1798794900000
     },
     "agpu_usdt": {
       "last_flip_ts": 1798644600000
@@ -806,6 +806,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 312,
-  "last_cycle_at": "2027-01-01T09:21:06.991800+00:00"
+  "cycles": 313,
+  "last_cycle_at": "2027-01-01T09:46:24.822254+00:00"
 }
