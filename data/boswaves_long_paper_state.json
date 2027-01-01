@@ -336,7 +336,7 @@
       "last_flip_ts": 1798353900000
     },
     "vvv_usdt": {
-      "last_flip_ts": 1798808400000
+      "last_flip_ts": 1798844400000
     },
     "牛来_usdt": {
       "last_flip_ts": 1798800300000
@@ -833,6 +833,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 349,
-  "last_cycle_at": "2027-01-01T23:31:24.513877+00:00"
+  "cycles": 350,
+  "last_cycle_at": "2027-01-01T23:55:58.347568+00:00"
 }
