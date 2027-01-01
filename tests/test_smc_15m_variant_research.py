@@ -4,7 +4,7 @@ import time
 from unittest.mock import patch
 from smc_mtf_15m_variant_research import (
     choose_recent_zone, five_minute_confirm, _build_signal, _stats,
-    entry_gate_reason, fetch_history, INTERVAL_MS,
+    entry_gate_reason, fetch_history, INTERVAL_MS, evaluate_candidates,
     is_retest_rejection, retest_entry_gap_ok, retest_age_valid,
 )
 
@@ -111,6 +111,42 @@ class TestSmc15mVariantResearch(unittest.TestCase):
         self.assertTrue(retest_age_valid(10, 11))
         self.assertTrue(retest_age_valid(10, 14))
         self.assertFalse(retest_age_valid(10, 15))
+
+    def test_retest_execution_rejects_next_open_that_chases_too_far(self):
+        bars = [
+            {"t": 0, "o": 101.0, "h": 103.0, "l": 100.0, "c": 102.5, "v": 1.0},
+            {"t": 900_000, "o": 104.0, "h": 104.5, "l": 103.5, "c": 104.0, "v": 1.0},
+        ]
+        signal = {
+            "side": "LONG", "sl": 99.0, "zone_low": 100.0, "zone_high": 102.0,
+            "bar_close_ms": 900_000,
+        }
+        candidates = [{
+            "index": 0, "signal": signal, "bias_origin_ms": 1,
+            "entry_mode": "zone_retest",
+        }]
+        trades, counts = evaluate_candidates("btc_usdt", bars, candidates, 0, 10_000_000)
+        self.assertEqual(trades, [])
+        self.assertEqual(counts["retest_chase_rejected"], 1)
+        self.assertEqual(counts["filled"], 0)
+
+    def test_retest_execution_accepts_open_near_zone_and_uses_next_open(self):
+        bars = [
+            {"t": 0, "o": 101.0, "h": 103.0, "l": 100.0, "c": 102.5, "v": 1.0},
+            {"t": 900_000, "o": 102.5, "h": 102.8, "l": 102.2, "c": 102.5, "v": 1.0},
+        ]
+        signal = {
+            "side": "LONG", "sl": 99.0, "zone_low": 100.0, "zone_high": 102.0,
+            "bar_close_ms": 900_000,
+        }
+        candidates = [{
+            "index": 0, "signal": signal, "bias_origin_ms": 1,
+            "entry_mode": "zone_retest",
+        }]
+        trades, counts = evaluate_candidates("btc_usdt", bars, candidates, 0, 10_000_000)
+        self.assertEqual(counts["filled"], 1)
+        self.assertEqual(counts["retest_chase_rejected"], 0)
+        self.assertAlmostEqual(trades[0]["entry_price"], 102.5 * 1.0002, places=6)
 
     def test_entry_gate_reasons_distinguish_tp1_chase_and_valid_entry(self):
         base = {
