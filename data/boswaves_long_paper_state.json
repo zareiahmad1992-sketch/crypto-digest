@@ -787,10 +787,13 @@
     },
     "virtual_usdt": {
       "last_flip_ts": 1798700400000
+    },
+    "rez_usdt": {
+      "last_flip_ts": 1798768800000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 294,
-  "last_cycle_at": "2027-01-01T02:31:53.496191+00:00"
+  "cycles": 295,
+  "last_cycle_at": "2027-01-01T02:55:14.004309+00:00"
 }
