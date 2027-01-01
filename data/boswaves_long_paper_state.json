@@ -573,7 +573,7 @@
       "last_flip_ts": 1798521300000
     },
     "brev_usdt": {
-      "last_flip_ts": 1798468200000
+      "last_flip_ts": 1798768800000
     },
     "pengu_usdt": {
       "last_flip_ts": 1798600500000
@@ -657,7 +657,7 @@
       "last_flip_ts": 1798656300000
     },
     "on_usdt": {
-      "last_flip_ts": 1798600500000
+      "last_flip_ts": 1798742700000
     },
     "aave_usdt": {
       "last_flip_ts": 1798541100000
@@ -800,6 +800,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 302,
-  "last_cycle_at": "2027-01-01T05:31:44.802669+00:00"
+  "cycles": 303,
+  "last_cycle_at": "2027-01-01T05:56:02.662361+00:00"
 }
