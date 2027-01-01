@@ -21,7 +21,7 @@
       "last_flip_ts": 1798810200000
     },
     "core_usdt": {
-      "last_flip_ts": 1798754400000
+      "last_flip_ts": 1798816500000
     },
     "dia_usdt": {
       "last_flip_ts": 1798620300000
@@ -300,7 +300,7 @@
       "last_flip_ts": 1798336800000
     },
     "river_usdt": {
-      "last_flip_ts": 1798820100000
+      "last_flip_ts": 1798842600000
     },
     "stable_usdt": {
       "last_flip_ts": 1798367400000
@@ -750,7 +750,7 @@
       "last_flip_ts": 1798776000000
     },
     "fartcoin_usdt": {
-      "last_flip_ts": 1798787700000
+      "last_flip_ts": 1798842600000
     },
     "wld_usdt": {
       "last_flip_ts": 1798786800000
@@ -827,6 +827,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 346,
-  "last_cycle_at": "2027-01-01T22:26:07.358318+00:00"
+  "cycles": 347,
+  "last_cycle_at": "2027-01-01T22:46:21.199467+00:00"
 }
