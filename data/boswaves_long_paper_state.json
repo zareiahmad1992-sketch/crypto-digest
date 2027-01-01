@@ -147,7 +147,7 @@
       "last_flip_ts": 1798737300000
     },
     "jellyjelly_usdt": {
-      "last_flip_ts": 1798728300000
+      "last_flip_ts": 1798822800000
     },
     "lit_usdt": {
       "last_flip_ts": 1798627500000
@@ -339,7 +339,7 @@
       "last_flip_ts": 1798808400000
     },
     "牛来_usdt": {
-      "last_flip_ts": 1798421400000
+      "last_flip_ts": 1798800300000
     },
     "the_usdt": {
       "last_flip_ts": 1798422300000
@@ -399,7 +399,7 @@
       "last_flip_ts": 1798536600000
     },
     "skdd_usdt": {
-      "last_flip_ts": 1798545600000
+      "last_flip_ts": 1798781400000
     },
     "soxs_usdt": {
       "last_flip_ts": 1798641000000
@@ -824,6 +824,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 331,
-  "last_cycle_at": "2027-01-01T16:56:04.316573+00:00"
+  "cycles": 332,
+  "last_cycle_at": "2027-01-01T17:16:10.901063+00:00"
 }
