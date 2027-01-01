@@ -822,11 +822,11 @@
       "last_flip_ts": 1798745400000
     },
     "qnt_usdt": {
-      "last_flip_ts": 1798799400000
+      "last_flip_ts": 1798840800000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 345,
-  "last_cycle_at": "2027-01-01T22:01:25.810758+00:00"
+  "cycles": 346,
+  "last_cycle_at": "2027-01-01T22:26:07.358318+00:00"
 }
