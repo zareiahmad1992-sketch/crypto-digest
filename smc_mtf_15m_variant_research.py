@@ -209,6 +209,24 @@ def choose_recent_zone(zones, index, side, close_price, lookback=ZONE_LOOKBACK_1
     return None
 
 
+def retest_entry_gap_ok(side, entry_price, stop_price, zone, max_extension_r=MAX_RETEST_EXTENSION_R):
+    """Reject a next-open fill only when it has already chased too far beyond the zone."""
+    edge = float(zone["high"] if side == "LONG" else zone["low"])
+    stop = float(stop_price)
+    zone_risk = abs(edge - stop)
+    if zone_risk <= 0:
+        return False
+    entry = float(entry_price)
+    extension = max(0.0, entry - edge) if side == "LONG" else max(0.0, edge - entry)
+    return extension <= max_extension_r * zone_risk
+
+
+def retest_age_valid(bos_index, current_index, max_wait=MAX_RETEST_WAIT_15M):
+    """A retest must occur on a later closed bar and within the configured window."""
+    age = current_index - bos_index
+    return 1 <= age <= max_wait
+
+
 def is_retest_rejection(bar, zone, side):
     """Require a later candle to revisit the zone and close back through its near edge."""
     if side == "LONG":
@@ -328,10 +346,8 @@ def evaluate_candidates(symbol, bars15, candidates, eval_start_ms, eval_end_ms):
             counters["invalid_next_open"] += 1
             continue
         if item.get("entry_mode") == "zone_retest":
-            zone_edge = float(sig["zone_high"] if direction == 1 else sig["zone_low"])
-            zone_risk = abs(zone_edge - stop)
-            extension = max(0.0, entry - zone_edge) if direction == 1 else max(0.0, zone_edge - entry)
-            if zone_risk <= 0 or extension > MAX_RETEST_EXTENSION_R * zone_risk:
+            zone = {"low": sig["zone_low"], "high": sig["zone_high"]}
+            if not retest_entry_gap_ok(sig["side"], entry, stop, zone):
                 counters["retest_chase_rejected"] += 1
                 continue
         tp1 = entry + direction * risk
