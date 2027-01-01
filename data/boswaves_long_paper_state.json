@@ -813,7 +813,7 @@
       "last_flip_ts": 1798827300000
     },
     "tlm_usdt": {
-      "last_flip_ts": 1798761600000
+      "last_flip_ts": 1798837200000
     },
     "sspc_usdt": {
       "last_flip_ts": 1798815600000
@@ -827,6 +827,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 343,
-  "last_cycle_at": "2027-01-01T21:11:21.133304+00:00"
+  "cycles": 344,
+  "last_cycle_at": "2027-01-01T21:36:39.794434+00:00"
 }
