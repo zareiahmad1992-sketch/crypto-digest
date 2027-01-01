@@ -5,6 +5,7 @@ from unittest.mock import patch
 from smc_mtf_15m_variant_research import (
     choose_recent_zone, five_minute_confirm, _build_signal, _stats,
     entry_gate_reason, fetch_history, INTERVAL_MS,
+    is_retest_rejection, retest_entry_gap_ok, retest_age_valid,
 )
 
 
@@ -85,6 +86,31 @@ class TestSmc15mVariantResearch(unittest.TestCase):
         with patch("smc_mtf_15m_variant_research.get_json", side_effect=[repeated, repeated]):
             with self.assertRaisesRegex(RuntimeError, "pagination made no progress"):
                 fetch_history("btc_usdt", "5m", base, base + 10 * step)
+
+    def test_retest_requires_later_touch_and_rejection_close(self):
+        zone = {"low": 100.0, "high": 102.0}
+        long_reject = {"o": 101.4, "h": 104.0, "l": 101.2, "c": 103.2}
+        long_no_touch = {"o": 102.5, "h": 104.0, "l": 102.2, "c": 103.2}
+        short_reject = {"o": 100.8, "h": 101.0, "l": 98.0, "c": 99.0}
+        short_no_touch = {"o": 99.0, "h": 99.8, "l": 97.0, "c": 98.0}
+        self.assertTrue(is_retest_rejection(long_reject, zone, "LONG"))
+        self.assertFalse(is_retest_rejection(long_no_touch, zone, "LONG"))
+        self.assertTrue(is_retest_rejection(short_reject, zone, "SHORT"))
+        self.assertFalse(is_retest_rejection(short_no_touch, zone, "SHORT"))
+
+    def test_retest_entry_gap_guard_is_symmetric_and_caps_chasing(self):
+        zone = {"low": 100.0, "high": 102.0}
+        self.assertTrue(retest_entry_gap_ok("LONG", 102.5, 99.0, zone))
+        self.assertFalse(retest_entry_gap_ok("LONG", 104.0, 99.0, zone))
+        self.assertTrue(retest_entry_gap_ok("SHORT", 99.5, 103.0, zone))
+        self.assertFalse(retest_entry_gap_ok("SHORT", 98.0, 103.0, zone))
+        self.assertFalse(retest_entry_gap_ok("LONG", 103.0, 102.0, zone))
+
+    def test_retest_must_be_after_bos_and_within_four_closed_bars(self):
+        self.assertFalse(retest_age_valid(10, 10))
+        self.assertTrue(retest_age_valid(10, 11))
+        self.assertTrue(retest_age_valid(10, 14))
+        self.assertFalse(retest_age_valid(10, 15))
 
     def test_entry_gate_reasons_distinguish_tp1_chase_and_valid_entry(self):
         base = {
