@@ -12,7 +12,7 @@
       "last_flip_ts": 1798781400000
     },
     "cap_usdt": {
-      "last_flip_ts": 1798445700000
+      "last_flip_ts": 1798619400000
     },
     "cc_usdt": {
       "last_flip_ts": 1798756200000
@@ -803,6 +803,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 308,
-  "last_cycle_at": "2027-01-01T07:46:30.691201+00:00"
+  "cycles": 309,
+  "last_cycle_at": "2027-01-01T08:11:13.620258+00:00"
 }
