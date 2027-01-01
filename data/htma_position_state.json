@@ -1579,7 +1579,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798840200000,
+        "last_processed_candle_ts": 1798840500000,
         "execution_cost_r": 0.02368407540827512,
         "closed": false,
         "telegram_message_id": 3236
@@ -5748,7 +5748,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798840200000,
+        "last_processed_candle_ts": 1798840500000,
         "execution_cost_r": 0.02260632124567281,
         "closed": false,
         "telegram_message_id": 3315
@@ -6266,7 +6266,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798840200000,
+        "last_processed_candle_ts": 1798840500000,
         "execution_cost_r": 0.020897038538649517,
         "closed": false,
         "telegram_message_id": 3316
@@ -11167,7 +11167,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798840200000,
+        "last_processed_candle_ts": 1798840500000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -12554,8 +12554,34 @@
       ]
     },
     "mana_usdt": {
-      "last_signal_ts": 1798819200000,
-      "active": null,
+      "last_signal_ts": 1798837200000,
+      "active": {
+        "trade_id": "mana_usdt:1h:1798837200000:trend_macd",
+        "trace_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798837200000",
+        "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798837200000",
+        "symbol": "mana_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "strategy": "TREND_MACD",
+        "entry": 0.04286,
+        "entry_ts": 1798837200000,
+        "risk_distance": 0.0009234676718388216,
+        "active_stop": 0.04378346767183883,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.04193653232816118,
+          0.04101306465632236,
+          0.040089596984483535
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798837200000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 3335
+      },
       "history": [
         {
           "trade_id": "mana_usdt:1h:1797436800000",
@@ -13543,7 +13569,7 @@
       ]
     }
   },
-  "updated_at": "2027-01-01T21:56:03.750047+00:00",
+  "updated_at": "2027-01-01T22:01:34.209663+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -13983,7 +14009,8 @@
     "HTMA-MANAUSDT-1H-LONG-1798819200000",
     "HTMA-LTCUSDT-1H-LONG-1798826400000",
     "HTMA-TM-APTUSDT-1H-SHORT-1798833600000",
-    "HTMA-TM-ARBUSDT-1H-SHORT-1798833600000"
+    "HTMA-TM-ARBUSDT-1H-SHORT-1798833600000",
+    "HTMA-TM-MANAUSDT-1H-SHORT-1798837200000"
   ],
   "signal_audit": [
     {
@@ -30339,6 +30366,140 @@
       "direction": "SHORT",
       "candle_timestamp_ms": 1798002000000,
       "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ETHUSDT-1H-SHORT-1798837200000",
+      "symbol": "eth_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-TRXUSDT-1H-LONG-1797955200000",
+      "symbol": "trx_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797955200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LINKUSDT-1H-LONG-1797980400000",
+      "symbol": "link_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1797980400000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-BCHUSDT-1H-SHORT-1798837200000",
+      "symbol": "bch_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-DOTUSDT-1H-SHORT-1798837200000",
+      "symbol": "dot_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-UNIUSDT-1H-SHORT-1798837200000",
+      "symbol": "uni_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-ETCUSDT-1H-SHORT-1798837200000",
+      "symbol": "etc_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-XLMUSDT-1H-SHORT-1798837200000",
+      "symbol": "xlm_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-INJUSDT-1H-SHORT-1798837200000",
+      "symbol": "inj_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-SUIUSDT-1H-SHORT-1798837200000",
+      "symbol": "sui_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-JUPUSDT-1H-SHORT-1798837200000",
+      "symbol": "jup_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-ZROUSDT-1H-SHORT-1798837200000",
+      "symbol": "zro_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-PENDLEUSDT-1H-SHORT-1798837200000",
+      "symbol": "pendle_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "status": "blocked_short_validation",
+      "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-MNTUSDT-1H-LONG-1798077600000",
+      "symbol": "mnt_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798077600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798837200000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798837200000,
+      "strategy": "TREND_MACD",
+      "status": "sent",
+      "detail": "Evaluation entry: direction-specific performance is not yet proven.",
+      "delivered_at_ms": 1798840893646
     }
   ],
   "notification_outbox": [],
