@@ -549,7 +549,7 @@
       "last_flip_ts": 1798449300000
     },
     "bico_usdt": {
-      "last_flip_ts": 1798523100000
+      "last_flip_ts": 1798763400000
     },
     "1000rats_usdt": {
       "last_flip_ts": 1798683300000
@@ -797,6 +797,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 297,
-  "last_cycle_at": "2027-01-01T03:36:35.289590+00:00"
+  "cycles": 298,
+  "last_cycle_at": "2027-01-01T04:00:29.335670+00:00"
 }
