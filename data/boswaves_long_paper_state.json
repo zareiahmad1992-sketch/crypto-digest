@@ -9,7 +9,7 @@
       "last_flip_ts": 1798482600000
     },
     "btw_usdt": {
-      "last_flip_ts": 1798765200000
+      "last_flip_ts": 1798781400000
     },
     "cap_usdt": {
       "last_flip_ts": 1798445700000
@@ -285,7 +285,7 @@
       "last_flip_ts": 1798644600000
     },
     "chip_usdt": {
-      "last_flip_ts": 1798512300000
+      "last_flip_ts": 1798755300000
     },
     "alice_usdt": {
       "last_flip_ts": 1798354800000
@@ -663,7 +663,7 @@
       "last_flip_ts": 1798541100000
     },
     "acu_usdt": {
-      "last_flip_ts": 1798697700000
+      "last_flip_ts": 1798784100000
     },
     "gigadev_usdt": {
       "last_flip_ts": 1798529400000
@@ -800,6 +800,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 304,
-  "last_cycle_at": "2027-01-01T06:21:09.336235+00:00"
+  "cycles": 305,
+  "last_cycle_at": "2027-01-01T06:41:33.525605+00:00"
 }
