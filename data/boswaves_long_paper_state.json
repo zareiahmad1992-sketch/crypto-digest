@@ -711,7 +711,7 @@
       "last_flip_ts": 1798621200000
     },
     "zen_usdt": {
-      "last_flip_ts": 1798794900000
+      "last_flip_ts": 1798814700000
     },
     "bananas31_usdt": {
       "last_flip_ts": 0
@@ -824,6 +824,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 335,
-  "last_cycle_at": "2027-01-01T18:26:29.944666+00:00"
+  "cycles": 336,
+  "last_cycle_at": "2027-01-01T18:51:07.615539+00:00"
 }
