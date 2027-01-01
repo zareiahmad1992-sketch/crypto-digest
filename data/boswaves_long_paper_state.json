@@ -102,7 +102,7 @@
       "last_flip_ts": 1798369200000
     },
     "us_usdt": {
-      "last_flip_ts": 1798350300000
+      "last_flip_ts": 1798784100000
     },
     "useless_usdt": {
       "last_flip_ts": 1798731000000
@@ -378,7 +378,7 @@
       "last_flip_ts": 1798276500000
     },
     "ff_usdt": {
-      "last_flip_ts": 1798702200000
+      "last_flip_ts": 1798758000000
     },
     "resolv_usdt": {
       "last_flip_ts": 1798270200000
@@ -803,6 +803,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 307,
-  "last_cycle_at": "2027-01-01T07:26:15.751924+00:00"
+  "cycles": 308,
+  "last_cycle_at": "2027-01-01T07:46:30.691201+00:00"
 }
