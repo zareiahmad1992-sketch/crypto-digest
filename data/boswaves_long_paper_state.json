@@ -279,7 +279,7 @@
       "last_flip_ts": 1798307100000
     },
     "ban_usdt": {
-      "last_flip_ts": 1798693200000
+      "last_flip_ts": 1798768800000
     },
     "aria_usdt": {
       "last_flip_ts": 1798644600000
@@ -747,7 +747,7 @@
       "last_flip_ts": 1798641000000
     },
     "xvg_usdt": {
-      "last_flip_ts": 1798702200000
+      "last_flip_ts": 1798776000000
     },
     "fartcoin_usdt": {
       "last_flip_ts": 1798704000000
@@ -797,6 +797,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 298,
-  "last_cycle_at": "2027-01-01T04:00:29.335670+00:00"
+  "cycles": 299,
+  "last_cycle_at": "2027-01-01T04:21:36.823186+00:00"
 }
