@@ -856,10 +856,19 @@
     },
     "oxy_usdt": {
       "last_flip_ts": 1798865100000
+    },
+    "ena_usdt": {
+      "last_flip_ts": 1798838100000
+    },
+    "tia_usdt": {
+      "last_flip_ts": 1798826400000
+    },
+    "xle_usdt": {
+      "last_flip_ts": 1798825500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 380,
-  "last_cycle_at": "2027-01-02T11:11:21.759547+00:00"
+  "cycles": 381,
+  "last_cycle_at": "2027-01-02T11:31:40.517173+00:00"
 }
