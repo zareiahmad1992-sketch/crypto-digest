@@ -510,7 +510,7 @@
       "last_flip_ts": 1798481700000
     },
     "uvxy_usdt": {
-      "last_flip_ts": 1798732800000
+      "last_flip_ts": 1798733700000
     },
     "era_usdt": {
       "last_flip_ts": 1798461000000
@@ -845,6 +845,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 365,
-  "last_cycle_at": "2027-01-02T05:26:28.242102+00:00"
+  "cycles": 366,
+  "last_cycle_at": "2027-01-02T05:51:08.334065+00:00"
 }
