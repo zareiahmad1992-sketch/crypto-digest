@@ -603,7 +603,7 @@
       "last_flip_ts": 1798732800000
     },
     "zec_usdt": {
-      "last_flip_ts": 1798732800000
+      "last_flip_ts": 1798838100000
     },
     "bulla_usdt": {
       "last_flip_ts": 1798795800000
@@ -845,6 +845,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 370,
-  "last_cycle_at": "2027-01-02T07:16:03.918753+00:00"
+  "cycles": 371,
+  "last_cycle_at": "2027-01-02T07:36:44.081391+00:00"
 }
