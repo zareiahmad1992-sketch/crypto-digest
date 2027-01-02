@@ -871,10 +871,13 @@
     },
     "w_usdt": {
       "last_flip_ts": 1798812900000
+    },
+    "slp_usdt": {
+      "last_flip_ts": 1798811100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 385,
-  "last_cycle_at": "2027-01-02T13:01:54.084673+00:00"
+  "cycles": 386,
+  "last_cycle_at": "2027-01-02T13:25:58.074245+00:00"
 }
