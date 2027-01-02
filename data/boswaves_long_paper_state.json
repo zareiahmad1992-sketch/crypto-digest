@@ -99,7 +99,7 @@
       "last_flip_ts": 1798700400000
     },
     "towns_usdt": {
-      "last_flip_ts": 1798767900000
+      "last_flip_ts": 1798813800000
     },
     "us_usdt": {
       "last_flip_ts": 1798784100000
@@ -240,7 +240,7 @@
       "last_flip_ts": 1798281000000
     },
     "fight_usdt": {
-      "last_flip_ts": 1798853400000
+      "last_flip_ts": 1798884900000
     },
     "strk_usdt": {
       "last_flip_ts": 1798812000000
@@ -285,7 +285,7 @@
       "last_flip_ts": 1798734600000
     },
     "chip_usdt": {
-      "last_flip_ts": 1798802100000
+      "last_flip_ts": 1798884900000
     },
     "alice_usdt": {
       "last_flip_ts": 1798354800000
@@ -780,7 +780,7 @@
       "last_flip_ts": 1798736400000
     },
     "m_usdt": {
-      "last_flip_ts": 1798814700000
+      "last_flip_ts": 1798885800000
     },
     "bz_usdt": {
       "last_flip_ts": 1798825500000
@@ -860,6 +860,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 378,
-  "last_cycle_at": "2027-01-02T10:21:10.855503+00:00"
+  "cycles": 379,
+  "last_cycle_at": "2027-01-02T10:46:27.645145+00:00"
 }
