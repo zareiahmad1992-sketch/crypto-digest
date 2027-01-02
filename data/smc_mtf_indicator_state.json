@@ -1,37 +1,43 @@
 {
   "mtf_bias": {
-    "manta_usdt": {
+    "ada_usdt": {
       "side": "SHORT",
-      "origin_bar_ms": 1798732800000,
-      "zone_low": 0.02833,
-      "zone_high": 0.02918
+      "origin_bar_ms": 1798833600000,
+      "zone_low": 0.1278,
+      "zone_high": 0.1312
     },
-    "arkm_usdt": {
+    "uni_usdt": {
       "side": "SHORT",
-      "origin_bar_ms": 1798732800000,
-      "zone_low": 0.06205,
-      "zone_high": 0.06473
+      "origin_bar_ms": 1798833600000,
+      "zone_low": 4.822,
+      "zone_high": 4.949
     },
-    "hype_usdt": {
-      "side": "LONG",
-      "origin_bar_ms": 1798804800000,
-      "zone_low": 70.715,
-      "zone_high": 71.4
+    "xmr_usdt": {
+      "side": "SHORT",
+      "origin_bar_ms": 1798833600000,
+      "zone_low": 400.77,
+      "zone_high": 404.91
+    },
+    "dot_usdt": {
+      "side": "SHORT",
+      "origin_bar_ms": 1798833600000,
+      "zone_low": 0.5361,
+      "zone_high": 0.5456
     }
   },
   "telegram_sent": {},
   "telegram_outbox": {},
   "schema_version": 1,
-  "last_scan_started_ms": 1798829814663,
-  "last_scan_finished_ms": 1798829863359,
+  "last_scan_started_ms": 1798850087640,
+  "last_scan_finished_ms": 1798850120066,
   "last_scan_diagnostics": {
     "attempted": 50,
     "scanned": 50,
     "errors": 0,
-    "fresh_4h_bos_ob_fvg": 1,
-    "active_4h_bias": 3,
+    "fresh_4h_bos_ob_fvg": 4,
+    "active_4h_bias": 4,
     "fresh_15m_bos_ob_fvg": 2,
-    "one_hour_aligned": 2,
+    "one_hour_aligned": 4,
     "direction_matches": 0,
     "qualified_signals": 0,
     "alerts_queued": 0,
