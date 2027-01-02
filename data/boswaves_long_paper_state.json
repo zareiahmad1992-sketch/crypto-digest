@@ -573,7 +573,7 @@
       "last_flip_ts": 1798813800000
     },
     "brev_usdt": {
-      "last_flip_ts": 1798768800000
+      "last_flip_ts": 1798798500000
     },
     "pengu_usdt": {
       "last_flip_ts": 1798600500000
@@ -869,6 +869,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 381,
-  "last_cycle_at": "2027-01-02T11:31:40.517173+00:00"
+  "cycles": 382,
+  "last_cycle_at": "2027-01-02T11:56:24.868699+00:00"
 }
