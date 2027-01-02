@@ -12,5 +12,33 @@
     "side": "LONG",
     "closed_candle_ms": 1798689600000,
     "status": "alerted"
+  },
+  "ena_usdt:4h:SHORT:1798862400000": {
+    "message_id": 191,
+    "symbol": "ena_usdt",
+    "side": "SHORT",
+    "closed_candle_ms": 1798862400000,
+    "status": "alerted"
+  },
+  "cys_usdt:4h:SHORT:1798862400000": {
+    "message_id": 192,
+    "symbol": "cys_usdt",
+    "side": "SHORT",
+    "closed_candle_ms": 1798862400000,
+    "status": "alerted"
+  },
+  "ckb_usdt:4h:SHORT:1798862400000": {
+    "message_id": 193,
+    "symbol": "ckb_usdt",
+    "side": "SHORT",
+    "closed_candle_ms": 1798862400000,
+    "status": "alerted"
+  },
+  "openai_usdt:4h:SHORT:1798862400000": {
+    "message_id": 194,
+    "symbol": "openai_usdt",
+    "side": "SHORT",
+    "closed_candle_ms": 1798862400000,
+    "status": "alerted"
   }
 }
