@@ -735,7 +735,7 @@
       "last_flip_ts": 1798752600000
     },
     "fluid_usdt": {
-      "last_flip_ts": 1798832700000
+      "last_flip_ts": 1798905600000
     },
     "star_usdt": {
       "last_flip_ts": 1798903800000
@@ -887,6 +887,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 393,
-  "last_cycle_at": "2027-01-02T16:11:25.194708+00:00"
+  "cycles": 394,
+  "last_cycle_at": "2027-01-02T16:36:22.025805+00:00"
 }
