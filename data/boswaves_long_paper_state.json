@@ -348,7 +348,7 @@
       "last_flip_ts": 1798394400000
     },
     "saga_usdt": {
-      "last_flip_ts": 1798678800000
+      "last_flip_ts": 1798812900000
     },
     "tnsr_usdt": {
       "last_flip_ts": 1798749900000
@@ -738,7 +738,7 @@
       "last_flip_ts": 1798579800000
     },
     "star_usdt": {
-      "last_flip_ts": 1798863300000
+      "last_flip_ts": 1798878600000
     },
     "aero_usdt": {
       "last_flip_ts": 1798796700000
@@ -844,10 +844,13 @@
     },
     "uso_usdt": {
       "last_flip_ts": 1798825500000
+    },
+    "ta_usdt": {
+      "last_flip_ts": 1798852500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 373,
-  "last_cycle_at": "2027-01-02T08:26:06.132170+00:00"
+  "cycles": 374,
+  "last_cycle_at": "2027-01-02T08:46:10.948363+00:00"
 }
