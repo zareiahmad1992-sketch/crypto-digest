@@ -330,7 +330,7 @@
       "last_flip_ts": 1798804800000
     },
     "init_usdt": {
-      "last_flip_ts": 1798797600000
+      "last_flip_ts": 1798826400000
     },
     "ub_usdt": {
       "last_flip_ts": 1798848000000
@@ -600,7 +600,7 @@
       "last_flip_ts": 1798479000000
     },
     "zcsh_usdt": {
-      "last_flip_ts": 1798732800000
+      "last_flip_ts": 1798838100000
     },
     "zec_usdt": {
       "last_flip_ts": 1798838100000
@@ -841,10 +841,13 @@
     },
     "sqqq_usdt": {
       "last_flip_ts": 0
+    },
+    "uso_usdt": {
+      "last_flip_ts": 1798825500000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 371,
-  "last_cycle_at": "2027-01-02T07:36:44.081391+00:00"
+  "cycles": 372,
+  "last_cycle_at": "2027-01-02T08:01:28.794277+00:00"
 }
