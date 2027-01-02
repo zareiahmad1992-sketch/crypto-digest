@@ -180,7 +180,7 @@
       "last_flip_ts": 1798777800000
     },
     "magma_usdt": {
-      "last_flip_ts": 1798792200000
+      "last_flip_ts": 1798907400000
     },
     "pharos_usdt": {
       "last_flip_ts": 1798354800000
@@ -887,6 +887,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 394,
-  "last_cycle_at": "2027-01-02T16:36:22.025805+00:00"
+  "cycles": 395,
+  "last_cycle_at": "2027-01-02T17:01:32.552737+00:00"
 }
