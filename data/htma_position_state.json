@@ -898,7 +898,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.03118636210372037,
         "closed": false,
         "telegram_message_id": 3338
@@ -1608,7 +1608,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.04710148414988358,
         "closed": false,
         "telegram_message_id": 3236
@@ -2092,7 +2092,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3339
@@ -2517,7 +2517,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.024507868979906585,
         "closed": false,
         "telegram_message_id": 3343
@@ -2787,7 +2787,7 @@
         "remaining_fraction": 1.0,
         "realized_r": 0.0,
         "milestones": [],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.0,
         "closed": false,
         "telegram_message_id": 3344
@@ -5858,7 +5858,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.04494597582467895,
         "closed": false,
         "telegram_message_id": 3315
@@ -6377,7 +6377,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.04152741041063237,
         "closed": false,
         "telegram_message_id": 3316
@@ -8004,7 +8004,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.01878327425545107,
         "closed": false,
         "telegram_message_id": 3340
@@ -8463,7 +8463,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.01933260834496954,
         "closed": false,
         "telegram_message_id": 3341
@@ -11334,7 +11334,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11371,8 +11371,34 @@
       ]
     },
     "ondo_usdt": {
-      "last_signal_ts": 1798801200000,
-      "active": null,
+      "last_signal_ts": 1798851600000,
+      "active": {
+        "trade_id": "ondo_usdt:1h:1798851600000:trend_macd",
+        "trace_id": "HTMA-TM-ONDOUSDT-1H-SHORT-1798851600000",
+        "signal_id": "HTMA-TM-ONDOUSDT-1H-SHORT-1798851600000",
+        "symbol": "ondo_usdt",
+        "timeframe": "1h",
+        "direction": "SHORT",
+        "strategy": "TREND_MACD",
+        "entry": 0.133,
+        "entry_ts": 1798851600000,
+        "risk_distance": 0.0043172099150267824,
+        "active_stop": 0.1373172099150268,
+        "active_stop_stage": "SL",
+        "targets": [
+          0.12868279008497321,
+          0.12436558016994645,
+          0.12004837025491966
+        ],
+        "next_target_index": 0,
+        "remaining_fraction": 1.0,
+        "realized_r": 0.0,
+        "milestones": [],
+        "last_processed_candle_ts": 1798851600000,
+        "execution_cost_r": 0.0,
+        "closed": false,
+        "telegram_message_id": 3355
+      },
       "history": [
         {
           "trade_id": "ondo_usdt:1h:1797472800000",
@@ -11644,7 +11670,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.016222344676635185,
         "closed": false,
         "telegram_message_id": 3342
@@ -12775,7 +12801,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.048706154603441985,
         "closed": false,
         "telegram_message_id": 3335
@@ -13359,7 +13385,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798854600000,
+        "last_processed_candle_ts": 1798854900000,
         "execution_cost_r": 0.02504149972717608,
         "closed": false,
         "telegram_message_id": 3345
@@ -13795,7 +13821,7 @@
       ]
     }
   },
-  "updated_at": "2027-01-02T01:56:02.758145+00:00",
+  "updated_at": "2027-01-02T02:02:00.505589+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -14244,7 +14270,8 @@
     "HTMA-TM-FETUSDT-1H-SHORT-1798840800000",
     "HTMA-TM-AVAXUSDT-1H-SHORT-1798844400000",
     "HTMA-TM-LTCUSDT-1H-SHORT-1798844400000",
-    "HTMA-TM-1000SHIBUSDT-1H-SHORT-1798844400000"
+    "HTMA-TM-1000SHIBUSDT-1H-SHORT-1798844400000",
+    "HTMA-TM-ONDOUSDT-1H-SHORT-1798851600000"
   ],
   "signal_audit": [
     {
@@ -30942,6 +30969,33 @@
       "candle_timestamp_ms": 1798848000000,
       "status": "blocked_short_validation",
       "detail": "Legacy/raw HTMA SHORT is disabled; Trend+MACD route did not confirm."
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-SHORT-1798005600000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798005600000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ONDOUSDT-1H-LONG-1798009200000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798009200000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-ONDOUSDT-1H-SHORT-1798851600000",
+      "symbol": "ondo_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798851600000,
+      "strategy": "TREND_MACD",
+      "status": "sent",
+      "detail": "Evaluation entry: direction-specific performance is not yet proven.",
+      "delivered_at_ms": 1798855317624
     }
   ],
   "notification_outbox": [],
