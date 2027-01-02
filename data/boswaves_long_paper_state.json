@@ -162,7 +162,7 @@
       "last_flip_ts": 1798203600000
     },
     "pixel_usdt": {
-      "last_flip_ts": 1798416000000
+      "last_flip_ts": 1798826400000
     },
     "tao_usdt": {
       "last_flip_ts": 1798605900000
@@ -850,10 +850,16 @@
     },
     "cyber_usdt": {
       "last_flip_ts": 1798833600000
+    },
+    "bb_usdt": {
+      "last_flip_ts": 1798804800000
+    },
+    "oxy_usdt": {
+      "last_flip_ts": 1798865100000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 377,
-  "last_cycle_at": "2027-01-02T09:56:20.176102+00:00"
+  "cycles": 378,
+  "last_cycle_at": "2027-01-02T10:21:10.855503+00:00"
 }
