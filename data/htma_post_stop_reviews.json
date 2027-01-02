@@ -1,6 +1,6 @@
 {
   "schema_version": 1,
-  "generated_at": "2027-01-01T23:37:42.674000+00:00",
+  "generated_at": "2027-01-02T06:14:33.790000+00:00",
   "source": "XT USDT-M public 1h/position-timeframe candles",
   "method": {
     "post_exit_only": true,
@@ -20,9 +20,9 @@
     "mixed_same_candle_ambiguous": 13,
     "mixed_tp1_then_adverse_continuation": 48,
     "possibly_too_tight_tp1_revisited": 75,
-    "incomplete_data": 265,
+    "incomplete_data": 267,
     "inconclusive_no_clear_threshold": 31,
-    "pending": 105,
+    "pending": 103,
     "mixed": 36,
     "stop_correct_adverse_continuation_then_tp1_later": 30
   },
@@ -12579,9 +12579,10 @@
           "received_candles": 24
         },
         "48h": {
-          "status": "pending",
-          "horizon_hours": 48,
-          "due_at": "2027-01-02T00:45:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 48,
+          "received_candles": 48
         }
       }
     },
@@ -15941,9 +15942,10 @@
       "tp1": 0.028506364063500215,
       "checkpoints": {
         "24h": {
-          "status": "pending",
-          "horizon_hours": 24,
-          "due_at": "2027-01-02T03:10:00+00:00"
+          "status": "incomplete_data",
+          "reason": "missing_first_post_exit_candle",
+          "expected_candles": 24,
+          "received_candles": 24
         },
         "48h": {
           "status": "pending",
