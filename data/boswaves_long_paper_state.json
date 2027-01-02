@@ -279,7 +279,7 @@
       "last_flip_ts": 1798307100000
     },
     "ban_usdt": {
-      "last_flip_ts": 1798793100000
+      "last_flip_ts": 1798881300000
     },
     "aria_usdt": {
       "last_flip_ts": 1798734600000
@@ -847,10 +847,13 @@
     },
     "ta_usdt": {
       "last_flip_ts": 1798852500000
+    },
+    "cyber_usdt": {
+      "last_flip_ts": 1798833600000
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 376,
-  "last_cycle_at": "2027-01-02T09:31:36.577674+00:00"
+  "cycles": 377,
+  "last_cycle_at": "2027-01-02T09:56:20.176102+00:00"
 }
