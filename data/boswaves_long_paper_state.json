@@ -441,7 +441,7 @@
       "last_flip_ts": 1798669800000
     },
     "rvn_usdt": {
-      "last_flip_ts": 1798268400000
+      "last_flip_ts": 1798829100000
     },
     "zhipu_usdt": {
       "last_flip_ts": 1798680600000
@@ -738,7 +738,7 @@
       "last_flip_ts": 1798832700000
     },
     "star_usdt": {
-      "last_flip_ts": 1798878600000
+      "last_flip_ts": 1798903800000
     },
     "aero_usdt": {
       "last_flip_ts": 1798796700000
@@ -884,6 +884,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 391,
-  "last_cycle_at": "2027-01-02T15:01:35.776958+00:00"
+  "cycles": 392,
+  "last_cycle_at": "2027-01-02T15:51:06.768039+00:00"
 }
