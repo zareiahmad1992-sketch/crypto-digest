@@ -306,7 +306,7 @@
       "last_flip_ts": 1798367400000
     },
     "arx_usdt": {
-      "last_flip_ts": 1798758900000
+      "last_flip_ts": 1798815600000
     },
     "bio_usdt": {
       "last_flip_ts": 1798607700000
@@ -387,7 +387,7 @@
       "last_flip_ts": 1798409700000
     },
     "zro_usdt": {
-      "last_flip_ts": 1798621200000
+      "last_flip_ts": 1798837200000
     },
     "dos_usdt": {
       "last_flip_ts": 1798337700000
@@ -875,6 +875,6 @@
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 384,
-  "last_cycle_at": "2027-01-02T12:41:11.764468+00:00"
+  "cycles": 385,
+  "last_cycle_at": "2027-01-02T13:01:54.084673+00:00"
 }
