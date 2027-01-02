@@ -899,7 +899,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.062106057540774084,
         "closed": false,
         "telegram_message_id": 3338
@@ -2101,7 +2101,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.044359337030606266,
         "closed": false,
         "telegram_message_id": 3339
@@ -2526,7 +2526,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.024507868979906585,
         "closed": false,
         "telegram_message_id": 3343
@@ -8030,7 +8030,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.03729988184423547,
         "closed": false,
         "telegram_message_id": 3340
@@ -8489,7 +8489,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.01933260834496954,
         "closed": false,
         "telegram_message_id": 3341
@@ -11360,7 +11360,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "closed": false,
         "telegram_message_id": 2452,
         "execution_cost_r": 0.005605132203713964
@@ -11423,7 +11423,7 @@
           "TP1",
           "TP2"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.03206072937358817,
         "closed": false,
         "telegram_message_id": 3355
@@ -11699,7 +11699,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.016222344676635185,
         "closed": false,
         "telegram_message_id": 3342
@@ -13419,7 +13419,7 @@
         "milestones": [
           "TP1"
         ],
-        "last_processed_candle_ts": 1798908600000,
+        "last_processed_candle_ts": 1798908900000,
         "execution_cost_r": 0.02504149972717608,
         "closed": false,
         "telegram_message_id": 3345
@@ -13855,7 +13855,7 @@
       ]
     }
   },
-  "updated_at": "2027-01-02T16:56:26.205858+00:00",
+  "updated_at": "2027-01-02T17:01:28.030697+00:00",
   "sent_signal_ids": [
     "HTMA-FILUSDT-1H-SHORT-1797267600000",
     "HTMA-TIAUSDT-1H-SHORT-1797267600000",
@@ -31226,6 +31226,47 @@
       "timeframe": "1h",
       "direction": "LONG",
       "candle_timestamp_ms": 1798020000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-ARBUSDT-1H-LONG-1798182000000",
+      "symbol": "arb_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798182000000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-TM-MANAUSDT-1H-SHORT-1798038000000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798038000000,
+      "strategy": "TREND_MACD",
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-LONG-1798066800000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798066800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-MANAUSDT-1H-SHORT-1798084800000",
+      "symbol": "mana_usdt",
+      "timeframe": "1h",
+      "direction": "SHORT",
+      "candle_timestamp_ms": 1798084800000,
+      "status": "stale"
+    },
+    {
+      "signal_id": "HTMA-LDOUSDT-1H-LONG-1798027200000",
+      "symbol": "ldo_usdt",
+      "timeframe": "1h",
+      "direction": "LONG",
+      "candle_timestamp_ms": 1798027200000,
       "status": "stale"
     }
   ],
