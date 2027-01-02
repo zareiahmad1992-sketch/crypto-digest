@@ -396,7 +396,7 @@
       "last_flip_ts": 1798686000000
     },
     "damd_usdt": {
-      "last_flip_ts": 1798536600000
+      "last_flip_ts": 1798644600000
     },
     "skdd_usdt": {
       "last_flip_ts": 1798835400000
@@ -567,7 +567,7 @@
       "last_flip_ts": 1798527600000
     },
     "coai_usdt": {
-      "last_flip_ts": 1798593300000
+      "last_flip_ts": 1798838100000
     },
     "upal_usdt": {
       "last_flip_ts": 1798813800000
@@ -838,10 +838,13 @@
     },
     "pha_usdt": {
       "last_flip_ts": 1798824600000
+    },
+    "sqqq_usdt": {
+      "last_flip_ts": 0
     }
   },
   "open_trades": {},
   "closed_trades": [],
-  "cycles": 361,
-  "last_cycle_at": "2027-01-02T03:56:04.801592+00:00"
+  "cycles": 362,
+  "last_cycle_at": "2027-01-02T04:16:10.201605+00:00"
 }

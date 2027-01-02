@@ -12,11 +12,11 @@
     ]
   },
   "started_at_ms": 1798288131557,
-  "elapsed_days": 6.644,
+  "elapsed_days": 6.658,
   "minimum_days": 14,
   "maximum_days": 28,
   "minimum_closed_trades": 30,
-  "cycles": 361,
+  "cycles": 362,
   "closed_trades": 0,
   "open_trades": 0,
   "metrics": {
@@ -45,7 +45,7 @@
   "decision": "COLLECTING",
   "complete": false,
   "last_cycle": {
-    "started_at": "2027-01-02T03:55:41.676332+00:00",
+    "started_at": "2027-01-02T04:15:51.470996+00:00",
     "symbols_selected": 40,
     "errors": [],
     "new_long_candidates": 0,
